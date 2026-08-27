@@ -1,0 +1,185 @@
+# Mimari
+
+## 1. Genel akis
+
+```
+ TARAYICI                                          SUNUCU (Node.js)
+ ────────                                          ────────────────
+ klavye/dokunmatik
+        │
+        ▼
+   input.js  ──► localPlayer.js
+                  │  ├─ shared/movement.js ile YEREL TAHMIN
+                  │  └─ inputu kuyruga koy
+                  ▼
+               net.js ──── WebSocket ────►  session.js
+                                              │ boyut / hiz / tip dogrulama
+                                              ▼
+                                          Player.inputQueue
+                                              │
+                                     ┌────────▼─────────┐
+                                     │  world.js (tick) │ 20/sn
+                                     │  scene.js        │
+                                     │   ├ input isle   │ shared/movement.js
+                                     │   ├ eylemler     │ actions.js
+                                     │   ├ mob AI       │
+                                     │   ├ node respawn │
+                                     │   └ gun/gece     │
+                                     └────────┬─────────┘
+                                              │ 10/sn
+                                       DELTA snapshot (AoI)
+        ◄──────── WebSocket ───────────────────┘
+   world.js  (entity deposu + interpolasyon)
+   localPlayer.onServerSelf()  → uzlastirma
+        │
+        ▼
+   renderer.js ──► tilemap.js (chunk onbellek) + sprites.js (PNG blit)
+```
+
+**Onemli olan:** `shared/movement.js` iki tarafta da **ayni kod**. Bu yuzden
+istemcinin tahmini sunucununkiyle birebir tutuyor ve lastik-bant hissi olusmuyor.
+
+---
+
+## 2. Neden yetkili sunucu
+
+Istemci mesajlari yalnizca **niyet** tasir:
+
+| Istemci ne der | Sunucu ne yapar |
+|---|---|
+| `input {seq, dt, u/d/l/r, run}` | dt'yi kirpar, hizi kendi hesaplar, carpismayi kendi cozer |
+| `interact {targetId}` | mesafeyi, aleti, ugras seviyesini, envanter yerini dogrular |
+| `craft {recipeId}` | istasyon yakinligini, malzemeyi, seviyeyi dogrular |
+| `moveItem {from,to}` | envanteri kendi degistirir, sonucu geri yollar |
+
+Istemci **asla** konum, hasar, miktar, sure gonderemez. Protokolde boyle bir
+alan yok (`shared/protocol.js`).
+
+### Uygulanan anti-cheat onlemleri
+
+| Saldiri | Onlem | Nerede |
+|---|---|---|
+| Hiz hilesi (cok input yollamak) | tick basina en fazla `MAX_INPUTS_PER_TICK` input islenir; kuyruk 30'u gecerse bosaltilir | `scene._processInputs` |
+| Sahte `dt` | `MAX_INPUT_DT_MS` ile kirpilir | `scene._processInputs` |
+| Duvardan gecme | carpisma **sunucuda** cozulur | `shared/movement.js` |
+| Uzaktan toplama | `INTERACT_RANGE` mesafe kontrolu (baslarken **ve** biterken) | `actions.js` |
+| Aninda toplama | sure sunucuda sayilir, `endsAt` tick dongusunde kontrol edilir | `scene._tickAction` |
+| Uretimle esya cogaltma | malzemeler **baslarken** alinir, iptalde iade edilir | `actions.handleCraft` / `scene.cancelAction` |
+| Paket bombardimani | saniyelik mesaj butcesi + maksimum paket boyutu | `session._onMessage` |
+| Ayni node'u iki kisi ayni anda | `node.gatheredBy` kilidi | `actions.startGather` |
+| Es zamanli cift giris | ayni karakter icin eski oturum dusurulur | `session._hello` |
+
+---
+
+## 3. Ilgi alani (AoI) ve delta snapshot
+
+- Sahne `CHUNK_TILES` (32) x 32 tile'lik chunk'lara bolunur → 512x512 px
+- Her entity bulundugu chunk'in kumesinde tutulur (`scene.chunks`)
+- Oyuncu **3x3 chunk** gorur (`AOI_CHUNK_RADIUS = 1`)
+- Snapshot'ta her oyuncu icin:
+  - **`add`** — yeni gorunur olanlar (tam durum)
+  - **`upd`** — zaten bilinenlerin **degisen alanlari**
+  - **`del`** — gorus alanindan cikanlar
+
+Fark hesabi tum entity'ler icin **tick basina bir kez** yapilir, sonra
+oyunculara dagitilir — oyuncu sayisi arttikca maliyet dogrusal kalir.
+
+Ag alan adlari kisa tutuldu: `id, t, x, y, f, m, s, hp, k, ly`.
+
+---
+
+## 4. Tahmin ve uzlastirma
+
+```
+istemci                              sunucu
+  t0  input#41 ─────────────────────►
+      yerel olarak uygula (aninda hareket)
+  t1  input#42 ─────────────────────►
+  t2  input#43 ─────────────────────►
+      ◄──────── self { seq:41, x, y }
+      konumu 41'deki otoriter degere al
+      42 ve 43'u YENIDEN OYNAT
+      kalan fark 1px'den kucukse yumusatarak kapat
+```
+
+- Buyuk fark (> 48 px) = isinlanma/bayilma → aninda uygula
+- Kucuk fark → `errX/errY` her karede %18 azaltilarak yumusatilir
+
+Uzak oyuncular ve moblar icin **interpolasyon**: `INTERP_DELAY_MS` (100 ms)
+geriden oynatilir, iki snapshot arasi dogrusal gecis yapilir.
+
+---
+
+## 5. Sahne ve harita
+
+`shared/tiledMap.js` `.tmj` dosyasini okur. Hem sunucu (fs ile) hem istemci
+(fetch ile) **ayni siniftan** ayni sonucu alir — carpisma izgarasi ikisinde de
+birebir ayni.
+
+| Katman adi | Rolu |
+|---|---|
+| `ground`, `decor` | entity'lerin **altinda** cizilir |
+| `overlay` (veya `aboveEntities: true` ozelligi) | entity'lerin **ustunde** cizilir |
+| `collision` | **cizilmez**, yalnizca carpisma izgarasina donusur |
+| `spawns` (obje) | node/mob/npc/istasyon yerlesimi |
+| `zones` (obje) | `player_start`, `safe`, `door` |
+
+Dinamik engeller (agac govdesi, tezgah) `Collider.addBlocker` ile tile
+kovalarina yazilir — carpisma sorgusu entity sayisindan bagimsiz sabit maliyetli.
+
+---
+
+## 6. Performans
+
+**Sunucu**
+- Sabit adimli dongu, gecikme birikirse en fazla 5 adim telafi
+- Delta snapshot + AoI → oyuncu basina paket boyutu sabit kalir
+- Mob AI 400–700 ms'de bir "dusunur", hareket her tick
+- `/status` ucundan `perf.tickMs` ve `perf.worstMs` izlenebilir
+
+**Istemci**
+- Tilemap chunk'lari offscreen canvas'a **bir kez** cizilir, sonra blit edilir
+  (tile basina `drawImage` yok) — 96 chunk'lik LRU onbellek
+- Kamera **tam piksele** oturur → pixel-art titremez
+- Gorus alani disindaki entity cizilmez
+- Isik katmani ayri bir canvas'ta, yalnizca `light < 0.98` iken
+
+---
+
+## 7. Veritabani
+
+SQLite (Node'un yerlesik `node:sqlite` modulu — derleme, kurulum, servis yok).
+
+**Tum SQL tek dosyada:** `server/db/repositories.js`.
+Oyun mantiginin hicbir yerinde ham sorgu yok. PostgreSQL'e gecerken
+degisecek dosya sayisi: **iki**.
+
+Tablolar: `players`, `characters`, `skill_lines`, `inventory`, `equipment`,
+`items`, `recipes`, `plots`, `plot_objects`, `buildings`, `market_stalls`,
+`market_listings`, `transactions`, `quests`, `quest_progress`, `mail`,
+`world_state`.
+
+`items` ve `recipes` tablolari her acilista `data/*.json` dosyalarindan
+senkronlanir — yeni icerik icin migration gerekmez.
+
+Kayit: 30 saniyede bir + oyuncu cikisinda + sunucu kapanisinda.
+
+---
+
+## 8. Ilerleme ve denge
+
+`shared/formulas.js` tek dogruluk kaynagidir.
+
+```js
+xpToNext(level)      = 55 * level^1.62 + 45
+gatherDuration(...)  = base * seviye(%44'e kadar) * alet(%35'e kadar) * bonus
+xpGain(...)          = seviye farki 4'u gecince XP azalir (kolay node farmi engellenir)
+attackDamage(...)    = silah * (1 + savasSeviyesi*0.028) * zirh azaltmasi
+```
+
+**Denge kurali:** savas gucu yalnizca savas ugraslarindan ve ekipmandan gelir.
+Bir ciftcinin seviyesi ne olursa olsun PvP'de avantaj saglamaz — bu kasitli.
+
+**Ekonomi:** `npcBuyPrice = value * 0.6`, `npcSellPrice = value * 1.8`.
+NPC fiyatlari oyuncu pazarinin **tabani ve tavani**dir, rakibi degil.
+Her uretim/tuketim `transactions` tablosuna yazilir; enflasyon buradan izlenir.

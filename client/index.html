@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1a2b1e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Crocus Plains</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ===================== OYUN TUVALI ===================== -->
+<canvas id="game" width="640" height="360"></canvas>
+
+<!-- ===================== GIRIS EKRANI ===================== -->
+<div id="login" class="screen">
+  <div class="panel login-panel">
+    <h1>Crocus Plains</h1>
+    <p class="tagline">Zorunlu savas yok. Ne yaparsan yap, iyi yap.</p>
+
+    <label for="name">Karakter adin</label>
+    <input id="name" type="text" maxlength="16" autocomplete="off" placeholder="Gezgin" />
+
+    <div class="appearance">
+      <div class="app-row">
+        <span>Ten</span>
+        <div class="choices" id="choice-base"></div>
+      </div>
+      <div class="app-row">
+        <span>Sac</span>
+        <div class="choices" id="choice-hair"></div>
+      </div>
+      <canvas id="preview" width="48" height="48" class="preview"></canvas>
+    </div>
+
+    <button id="play" class="btn-primary">Meadowbrook'a gir</button>
+    <p id="login-status" class="status"></p>
+
+    <details class="hint">
+      <summary>Kontroller</summary>
+      <ul>
+        <li><b>WASD / Yon tuslari</b> - hareket</li>
+        <li><b>Shift</b> - kos (takat harcar)</li>
+        <li><b>E</b> veya <b>fare tiklama</b> - en yakin seyle etkilesim (kes, kaz, topla, konus)</li>
+        <li><b>Bosluk</b> - saldiri</li>
+        <li><b>I</b> - canta &nbsp; <b>K</b> - ugraslar &nbsp; <b>C</b> - uretim</li>
+        <li><b>Enter</b> - sohbet &nbsp; <b>Esc</b> - iptal / kapat</li>
+        <li><b>+ / -</b> - yakinlastir / uzaklastir</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<!-- ===================== HUD ===================== -->
+<div id="hud" class="hidden">
+
+  <div id="hud-top-left" class="hud-box">
+    <div class="bar-row"><span class="bar-label">Can</span><div class="bar"><i id="bar-hp" class="fill hp"></i></div></div>
+    <div class="bar-row"><span class="bar-label">Takat</span><div class="bar"><i id="bar-st" class="fill st"></i></div></div>
+    <div class="bar-row"><span class="bar-label">Aclik</span><div class="bar"><i id="bar-hu" class="fill hu"></i></div></div>
+  </div>
+
+  <div id="hud-top-right" class="hud-box">
+    <div id="clock">Gunduz</div>
+    <div id="netinfo">-- ms</div>
+    <div id="coins">0 akce</div>
+  </div>
+
+  <div id="target-info" class="hidden"></div>
+
+  <div id="progress" class="hidden">
+    <div class="progress-label"></div>
+    <div class="progress-track"><i class="progress-fill"></i></div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="hotbar"></div>
+
+  <div id="chat">
+    <div id="chat-log"></div>
+    <input id="chat-input" type="text" maxlength="160" placeholder="Enter ile yaz..." class="hidden" />
+  </div>
+
+  <!-- Dokunmatik kontroller (yalnizca dokunmatik cihazlarda gorunur) -->
+  <div id="touch" class="hidden">
+    <div id="stick"><i></i></div>
+    <div id="touch-buttons">
+      <button data-act="interact">E</button>
+      <button data-act="attack">⚔</button>
+      <button data-act="inventory">🎒</button>
+    </div>
+  </div>
+
+  <!-- Alt menu dugmeleri -->
+  <div id="menu-buttons">
+    <button data-panel="inventory" title="Canta (I)">Canta</button>
+    <button data-panel="skills" title="Ugraslar (K)">Ugraslar</button>
+    <button data-panel="craft" title="Uretim (C)">Uretim</button>
+  </div>
+</div>
+
+<!-- ===================== PANELLER ===================== -->
+<div id="panel-inventory" class="panel window hidden">
+  <header><h2>Canta</h2><button class="close">×</button></header>
+  <div class="inv-wrap">
+    <div class="equip-col">
+      <h3>Kusanilan</h3>
+      <div id="equip-slots"></div>
+      <div id="weight"></div>
+    </div>
+    <div id="inv-slots" class="slot-grid"></div>
+  </div>
+  <p class="panel-hint">Tikla: kullan/kusan &nbsp;·&nbsp; Surukle: tasi &nbsp;·&nbsp; Sag tik: yere birak</p>
+</div>
+
+<div id="panel-skills" class="panel window hidden">
+  <header><h2>Ugraslar</h2><button class="close">×</button></header>
+  <p class="panel-hint">Tek bir seviye yok. Her ugrasin kendi seviyesi var.</p>
+  <div id="skill-list"></div>
+</div>
+
+<div id="panel-craft" class="panel window hidden">
+  <header><h2>Uretim</h2><button class="close">×</button></header>
+  <div class="craft-filter">
+    <input id="craft-search" type="text" placeholder="Ara..." />
+    <span id="craft-station"></span>
+  </div>
+  <div id="recipe-list"></div>
+</div>
+
+<div id="panel-dialog" class="panel window hidden dialog">
+  <header><h2 id="dialog-name">NPC</h2><button class="close">×</button></header>
+  <p id="dialog-text"></p>
+  <div id="dialog-options"></div>
+</div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

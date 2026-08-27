@@ -1,0 +1,25 @@
+CROCUS PLAINS - KAYNAK NODE SPRITE DUZENI
+=========================================
+Dosya : nodes.png   Hucre: 32x32   Sutun: 6
+Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.
+
+   0 : oak_full
+   1 : oak_stump
+   2 : pine_full
+   3 : pine_stump
+   4 : birch_full
+   5 : birch_stump
+   6 : berry_full
+   7 : berry_empty
+   8 : fiber_full
+   9 : fiber_empty
+  10 : stone_full
+  11 : stone_empty
+  12 : copper_full
+  13 : copper_empty
+  14 : iron_full
+  15 : iron_empty
+  16 : herb_full
+  17 : herb_empty
+
+Indeksler data/resource_nodes.json icindeki spriteFull / spriteEmpty ile eslesir.

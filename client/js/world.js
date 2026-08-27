@@ -1,0 +1,150 @@
+/**
+ * client/js/world.js
+ * ---------------------------------------------------------------------------
+ * ISTEMCI TARAFI DUNYA DURUMU.
+ *
+ * Sunucudan gelen DELTA snapshot'lari burada birlestirilir. Istemci hicbir
+ * seye karar vermez; sadece gelen durumu saklar, aradaki kareleri
+ * INTERPOLASYON ile yumusatir ve carpisma tahmini icin bir kopya tutar.
+ * ---------------------------------------------------------------------------
+ */
+import { INTERP_DELAY_MS, DIRECTIONS, ENTITY } from '/shared/constants.js';
+import { Collider } from '/shared/movement.js';
+import { Data } from './assets.js';
+
+const BUFFER_MS = 1000;
+
+export class ClientWorld {
+  constructor() {
+    this.entities = new Map();
+    this.map = null;
+    this.collider = null;
+    this.selfId = null;
+    this.timeOfDay = 0.2;
+    this.light = 1;
+    this.phase = 'day';
+    this.serverTimeOffset = 0;      // sunucu saati - yerel saat
+  }
+
+  setMap(map) {
+    this.map = map;
+    this.collider = new Collider(map);
+    // Var olan entity'lerin engellerini yeniden kaydet
+    for (const e of this.entities.values()) this._registerBlocker(e);
+  }
+
+  /** Tanim tablolarindan carpisma kutusunu bulur (sunucuyla AYNI veri). */
+  _collisionBoxOf(e) {
+    if (e.t === ENTITY.NODE) return Data.nodes[e.k]?.collision || null;
+    if (e.t === ENTITY.STATION) return Data.stations[e.k]?.collision || null;
+    return null;      // mob/oyuncu birbirini engellemez (takilmayi onler)
+  }
+
+  _registerBlocker(e) {
+    if (!this.collider) return;
+    const box = this._collisionBoxOf(e);
+    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+  }
+
+  /* ======================================================================
+   * SNAPSHOT BIRLESTIRME
+   * ====================================================================== */
+
+  applySnapshot({ add = [], upd = [], del = [] }) {
+    const now = performance.now();
+
+    for (const s of add) {
+      const e = {
+        ...s,
+        buf: [{ t: now, x: s.x, y: s.y }],
+        rx: s.x, ry: s.y,          // cizim konumu (interpolasyonlu)
+        animOffset: (s.id * 137) % 600,
+      };
+      this.entities.set(e.id, e);
+      this._registerBlocker(e);
+    }
+
+    for (const d of upd) {
+      const e = this.entities.get(d.id);
+      if (!e) continue;
+      const moved = (d.x !== undefined && d.x !== e.x) || (d.y !== undefined && d.y !== e.y);
+      Object.assign(e, d);
+      if (moved) {
+        e.buf.push({ t: now, x: e.x, y: e.y });
+        while (e.buf.length > 2 && now - e.buf[0].t > BUFFER_MS) e.buf.shift();
+        this._registerBlocker(e);
+      }
+    }
+
+    for (const id of del) {
+      if (this.collider) this.collider.removeBlocker(id);
+      this.entities.delete(id);
+    }
+  }
+
+  /** Kayitli entity'leri INTERP_DELAY_MS geriden oynatarak yumusat. */
+  interpolate() {
+    const renderTime = performance.now() - INTERP_DELAY_MS;
+    for (const e of this.entities.values()) {
+      if (e.id === this.selfId) continue;          // kendimiz tahminle ciziliyor
+      const buf = e.buf;
+      if (buf.length === 1) { e.rx = buf[0].x; e.ry = buf[0].y; continue; }
+
+      let a = buf[0], b = buf[buf.length - 1];
+      for (let i = 0; i < buf.length - 1; i++) {
+        if (buf[i].t <= renderTime && buf[i + 1].t >= renderTime) { a = buf[i]; b = buf[i + 1]; break; }
+      }
+      if (renderTime >= b.t) { e.rx = b.x; e.ry = b.y; continue; }
+      const span = b.t - a.t;
+      const k = span > 0 ? (renderTime - a.t) / span : 1;
+      e.rx = a.x + (b.x - a.x) * k;
+      e.ry = a.y + (b.y - a.y) * k;
+    }
+  }
+
+  /* ======================================================================
+   * SORGULAR
+   * ====================================================================== */
+
+  self() { return this.entities.get(this.selfId) || null; }
+
+  /** Etkilesime girilebilecek en yakin entity (oyuncu/dusen esya haric). */
+  nearestInteractable(x, y, maxDist = 34) {
+    let best = null, bestD = maxDist;
+    for (const e of this.entities.values()) {
+      if (e.id === this.selfId) continue;
+      if (e.t === ENTITY.PLAYER) continue;
+      if (e.t === ENTITY.NODE && e.s === 'empty') continue;
+      if (e.t === ENTITY.MOB && e.s === 'dead') continue;
+      const d = Math.hypot(x - e.rx, y - e.ry);
+      if (d < bestD) { best = e; bestD = d; }
+    }
+    return best;
+  }
+
+  /** En yakin canli mob (saldiri icin). */
+  nearestMob(x, y, maxDist = 40) {
+    let best = null, bestD = maxDist;
+    for (const e of this.entities.values()) {
+      if (e.t !== ENTITY.MOB || e.s === 'dead') continue;
+      const d = Math.hypot(x - e.rx, y - e.ry);
+      if (d < bestD) { best = e; bestD = d; }
+    }
+    return best;
+  }
+
+  /** Bir entity icin ekranda gosterilecek ad. */
+  displayName(e) {
+    switch (e.t) {
+      case ENTITY.PLAYER: return e.n;
+      case ENTITY.NPC: return e.n;
+      case ENTITY.NODE: return Data.nodes[e.k]?.name ?? e.k;
+      case ENTITY.MOB: return Data.mobs[e.k]?.name ?? e.k;
+      case ENTITY.STATION: return Data.stations[e.k]?.name ?? e.k;
+      case ENTITY.DROP: return `${Data.items[e.it]?.name ?? e.it} x${e.q}`;
+      default: return '';
+    }
+  }
+
+  facingName(e) { return DIRECTIONS[e.f ?? 0] || 'down'; }
+}

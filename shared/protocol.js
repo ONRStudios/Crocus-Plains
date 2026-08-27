@@ -1,0 +1,90 @@
+/**
+ * shared/protocol.js
+ * ---------------------------------------------------------------------------
+ * AG PROTOKOLU - mesaj tipleri ve kucuk yardimcilar.
+ *
+ * Su an tasima formati JSON (okunakli, hata ayiklamasi kolay). Alan adlari
+ * kisa tutuldu; ileride binary'e gecerken TIP ADLARI degismeyecek.
+ *
+ * ALTIN KURAL: Istemci -> sunucu mesajlari SADECE NIYET tasir.
+ * ("saga basiyorum", "su agaci vurmak istiyorum")
+ * Asla sonuc tasimaz. ("x=1234'e gittim", "3 kutuk aldim")
+ * ---------------------------------------------------------------------------
+ */
+
+/* --- Istemci -> Sunucu --------------------------------------------------- */
+export const C2S = {
+  HELLO:        'hello',        // { token, name, appearance }
+  INPUT:        'input',        // { seq, dt, u, d, l, r, run }
+  INTERACT:     'interact',     // { targetId }        -> node/mob/npc/station
+  CANCEL:       'cancel',       // {}                  -> devam eden isi iptal et
+  CRAFT:        'craft',        // { recipeId, qty }
+  USE_ITEM:     'useItem',      // { slot }
+  MOVE_ITEM:    'moveItem',     // { from, to }
+  DROP_ITEM:    'dropItem',     // { slot, qty }
+  EQUIP:        'equip',        // { slot }
+  UNEQUIP:      'unequip',      // { equipSlot }
+  DIALOG:       'dialog',       // { npcId, option }
+  CHAT:         'chat',         // { text }
+  PING:         'ping',         // { t }
+};
+
+/* --- Sunucu -> Istemci --------------------------------------------------- */
+export const S2C = {
+  WELCOME:      'welcome',      // { you, scene, map, tick, serverTime, content }
+  SNAPSHOT:     'snapshot',     // { tick, add[], upd[], del[] }
+  SELF:         'self',         // { seq, x, y, hp, stamina, hunger, ... }
+  INVENTORY:    'inventory',    // { slots[], equip{}, weight }
+  SKILLS:       'skills',       // { lines: { id: {xp, level} } }
+  PROGRESS:     'progress',     // { kind, targetId, startedAt, endsAt } | null
+  CHAT:         'chat',         // { from, text, channel }
+  TOAST:        'toast',        // { text, kind }
+  XP:           'xp',           // { skill, amount, level, levelUp }
+  DIALOG:       'dialog',       // { npcId, node }
+  SHOP:         'shop',         // { npcId, buys, sells }
+  TIME:         'time',         // { t, phase, light }
+  ERROR:        'error',        // { code, message }
+  PONG:         'pong',         // { t, serverTime }
+};
+
+/* --- Hata kodlari -------------------------------------------------------- */
+export const ERR = {
+  BAD_PROTOCOL:   'bad_protocol',
+  AUTH_FAILED:    'auth_failed',
+  RATE_LIMIT:     'rate_limit',
+  TOO_FAR:        'too_far',
+  BUSY:           'busy',
+  NO_TOOL:        'no_tool',
+  LOW_LEVEL:      'low_level',
+  NO_SPACE:       'no_space',
+  MISSING_ITEMS:  'missing_items',
+  NO_STATION:     'no_station',
+  DEPLETED:       'depleted',
+  NOT_FOUND:      'not_found',
+  INVALID:        'invalid',
+};
+
+export const ERR_TEXT = {
+  [ERR.TOO_FAR]:      'Cok uzaksin.',
+  [ERR.BUSY]:         'Once suanki isini bitir.',
+  [ERR.NO_TOOL]:      'Bunun icin uygun bir alet lazim.',
+  [ERR.LOW_LEVEL]:    'Bu is icin ugras seviyen yetersiz.',
+  [ERR.NO_SPACE]:     'Cantanda yer yok.',
+  [ERR.MISSING_ITEMS]:'Malzemen eksik.',
+  [ERR.NO_STATION]:   'Uygun bir istasyonun yaninda degilsin.',
+  [ERR.DEPLETED]:     'Burada alacak bir sey kalmamis.',
+  [ERR.NOT_FOUND]:    'Bulunamadi.',
+  [ERR.RATE_LIMIT]:   'Cok hizli.',
+  [ERR.INVALID]:      'Gecersiz istek.',
+};
+
+/** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */
+export function safeParse(raw) {
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+/**
+ * Mesaj olustur. DIKKAT: payload icinde "t" alani KULLANMA - tip alani odur.
+ * Yine de kazayla gelirse tip alani her zaman kazanir.
+ */
+export function msg(type, payload = {}) { return JSON.stringify({ ...payload, t: type }); }

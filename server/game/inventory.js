@@ -1,0 +1,256 @@
+/**
+ * server/game/inventory.js
+ * ---------------------------------------------------------------------------
+ * ENVANTER - tamamen sunucu otoritesinde.
+ * Istemci "su slotu su slota tasi" der; sonucu SUNUCU hesaplar ve geri yollar.
+ * ---------------------------------------------------------------------------
+ */
+import { INVENTORY_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT } from '../../shared/constants.js';
+
+export class Inventory {
+  constructor(content, size = INVENTORY_SLOTS) {
+    this.content = content;
+    this.size = size;
+    this.slots = new Array(size).fill(null);   // {item, qty, durability, meta}
+    this.equip = {};                           // equipSlot -> {item, durability, meta}
+  }
+
+  /* --- Okuma ------------------------------------------------------------- */
+
+  countOf(itemId) {
+    let n = 0;
+    for (const s of this.slots) if (s && s.item === itemId) n += s.qty;
+    return n;
+  }
+
+  has(itemId, qty = 1) { return this.countOf(itemId) >= qty; }
+
+  hasAll(list) { return list.every((i) => this.countOf(i.item) >= i.qty); }
+
+  firstEmpty() { return this.slots.findIndex((s) => s === null); }
+
+  weight() {
+    let w = 0;
+    for (const s of this.slots) if (s) w += (this.content.item(s.item)?.weight ?? 0) * s.qty;
+    for (const e of Object.values(this.equip)) if (e) w += this.content.item(e.item)?.weight ?? 0;
+    return Math.round(w * 10) / 10;
+  }
+
+  maxWeight() {
+    let extra = 0;
+    for (const e of Object.values(this.equip)) {
+      const st = this.content.item(e?.item)?.stats;
+      if (st?.carrySlots) extra += st.carrySlots * 5;
+    }
+    return BASE_CARRY_WEIGHT + extra;
+  }
+
+  /** Takili esyalarin item tanimlarini dondurur (paperdoll + istatistik icin). */
+  equippedDefs() {
+    const out = {};
+    for (const [slot, e] of Object.entries(this.equip)) {
+      if (e) out[slot] = this.content.item(e.item);
+    }
+    return out;
+  }
+
+  /** Takili aletin verilen tipe uygun olup olmadigini soyler. -1 = uygun alet yok. */
+  toolPower(toolType) {
+    if (!toolType) return 0;
+    const main = this.equip.mainhand && this.content.item(this.equip.mainhand.item);
+    if (main?.tool?.type === toolType) return main.tool.power || 1;
+    return -1;
+  }
+
+  /**
+   * Gerekli alet cantada ama elde degilse OTOMATIK KUSANIR.
+   * (Sunucu tarafinda yapilir - istemci "sunu kusan" diyemez, sadece is ister.)
+   * @returns { power, equipped } power -1 ise uygun alet hic yok.
+   */
+  ensureTool(toolType) {
+    const power = this.toolPower(toolType);
+    if (power >= 0) return { power, equipped: false };
+
+    // Cantada en guclu uygun aleti bul
+    let bestSlot = -1, bestPower = -1;
+    this.slots.forEach((s, i) => {
+      const def = s && this.content.item(s.item);
+      if (def?.tool?.type === toolType && (def.tool.power || 1) > bestPower) {
+        bestPower = def.tool.power || 1;
+        bestSlot = i;
+      }
+    });
+    if (bestSlot < 0) return { power: -1, equipped: false };
+
+    this.equipFromSlot(bestSlot);
+    return { power: this.toolPower(toolType), equipped: true };
+  }
+
+  /** Takili esyalarin toplam istatistigi. */
+  totalStats() {
+    const out = { armor: 0, damage: 0, moveSpeed: 0, gatherSpeed: 0, staminaMax: 0 };
+    for (const e of Object.values(this.equip)) {
+      const st = this.content.item(e?.item)?.stats;
+      if (!st) continue;
+      for (const k of Object.keys(out)) if (st[k]) out[k] += st[k];
+    }
+    return out;
+  }
+
+  /* --- Yazma ------------------------------------------------------------- */
+
+  /** Eklenebilecek adet (kismi ekleme oncesi kontrol icin). */
+  spaceFor(itemId, qty) {
+    const limit = this.content.stackLimit(itemId);
+    let space = 0;
+    for (const s of this.slots) {
+      if (s === null) space += limit;
+      else if (s.item === itemId) space += Math.max(0, limit - s.qty);
+      if (space >= qty) return qty;
+    }
+    return space;
+  }
+
+  /**
+   * Ekler. Sigmayan miktari dondurur (0 = hepsi sigdi).
+   * Once var olan yiginlari doldurur, sonra bos slot acar.
+   */
+  add(itemId, qty, meta = null) {
+    if (!this.content.item(itemId)) return qty;
+    const limit = this.content.stackLimit(itemId);
+    let left = qty;
+
+    if (limit > 1) {
+      for (const s of this.slots) {
+        if (left <= 0) break;
+        if (s && s.item === itemId && s.qty < limit) {
+          const take = Math.min(limit - s.qty, left);
+          s.qty += take; left -= take;
+        }
+      }
+    }
+    for (let i = 0; i < this.slots.length && left > 0; i++) {
+      if (this.slots[i] !== null) continue;
+      const take = Math.min(limit, left);
+      const def = this.content.item(itemId);
+      this.slots[i] = {
+        item: itemId, qty: take,
+        durability: def.tool?.durability ?? null,
+        meta,
+      };
+      left -= take;
+    }
+    return left;
+  }
+
+  /** Cikarir. Yeterli yoksa hicbir sey yapmaz ve false doner. */
+  remove(itemId, qty) {
+    if (this.countOf(itemId) < qty) return false;
+    let left = qty;
+    for (let i = 0; i < this.slots.length && left > 0; i++) {
+      const s = this.slots[i];
+      if (!s || s.item !== itemId) continue;
+      const take = Math.min(s.qty, left);
+      s.qty -= take; left -= take;
+      if (s.qty <= 0) this.slots[i] = null;
+    }
+    return true;
+  }
+
+  removeAll(list) {
+    if (!this.hasAll(list)) return false;
+    for (const i of list) this.remove(i.item, i.qty);
+    return true;
+  }
+
+  removeFromSlot(slot, qty) {
+    const s = this.slots[slot];
+    if (!s) return null;
+    const take = Math.min(s.qty, qty);
+    const out = { item: s.item, qty: take, durability: s.durability, meta: s.meta };
+    s.qty -= take;
+    if (s.qty <= 0) this.slots[slot] = null;
+    return out;
+  }
+
+  /** Slot tasima / birlestirme / takas. */
+  move(from, to) {
+    if (from === to) return false;
+    if (from < 0 || to < 0 || from >= this.size || to >= this.size) return false;
+    const a = this.slots[from], b = this.slots[to];
+    if (!a) return false;
+    if (b && b.item === a.item) {
+      const limit = this.content.stackLimit(a.item);
+      const take = Math.min(limit - b.qty, a.qty);
+      if (take > 0) {
+        b.qty += take; a.qty -= take;
+        if (a.qty <= 0) this.slots[from] = null;
+        return true;
+      }
+    }
+    this.slots[from] = b; this.slots[to] = a;
+    return true;
+  }
+
+  /* --- Ekipman ----------------------------------------------------------- */
+
+  /** Slottaki esyayi kusanir. Basarisizsa null, basarili ise takilan slot adi. */
+  equipFromSlot(slot) {
+    const s = this.slots[slot];
+    if (!s) return null;
+    const def = this.content.item(s.item);
+    if (!def?.equip || !EQUIP_SLOTS.includes(def.equip)) return null;
+
+    const prev = this.equip[def.equip] || null;
+    this.equip[def.equip] = { item: s.item, durability: s.durability, meta: s.meta };
+    this.slots[slot] = null;
+    if (prev) {
+      // Onceki esyayi ayni slota geri koy
+      this.slots[slot] = { item: prev.item, qty: 1, durability: prev.durability, meta: prev.meta };
+    }
+    return def.equip;
+  }
+
+  unequip(equipSlot) {
+    const e = this.equip[equipSlot];
+    if (!e) return false;
+    const idx = this.firstEmpty();
+    if (idx < 0) return false;
+    this.slots[idx] = { item: e.item, qty: 1, durability: e.durability, meta: e.meta };
+    delete this.equip[equipSlot];
+    return true;
+  }
+
+  /** Alet kullanimi -> dayaniklilik dusur; kirilirsa true doner. */
+  wearMainhand(amount = 1) {
+    const e = this.equip.mainhand;
+    if (!e || e.durability === null || e.durability === undefined) return false;
+    e.durability -= amount;
+    if (e.durability <= 0) { delete this.equip.mainhand; return true; }
+    return false;
+  }
+
+  /* --- Ag / kayit -------------------------------------------------------- */
+
+  toNet() {
+    return {
+      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: s.durability ?? null } : null)),
+      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: v.durability ?? null }])),
+      weight: this.weight(),
+      maxWeight: this.maxWeight(),
+    };
+  }
+
+  loadFromRows(rows, equipRows) {
+    this.slots = new Array(this.size).fill(null);
+    for (const r of rows) {
+      if (r.slot >= 0 && r.slot < this.size) {
+        this.slots[r.slot] = { item: r.item, qty: r.qty, durability: r.durability, meta: r.meta };
+      }
+    }
+    this.equip = {};
+    for (const [slot, e] of Object.entries(equipRows || {})) {
+      if (EQUIP_SLOTS.includes(slot)) this.equip[slot] = { item: e.item, durability: e.durability, meta: e.meta };
+    }
+  }
+}

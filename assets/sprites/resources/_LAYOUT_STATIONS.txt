@@ -1,0 +1,15 @@
+CROCUS PLAINS - ISTASYON SPRITE DUZENI
+======================================
+Dosya: stations.png   Hucre: 32x32   Sutun: 4
+Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.
+
+   0 : workbench
+   1 : forge
+   2 : campfire
+   3 : loom
+   4 : anvil
+   5 : cauldron
+   6 : well
+   7 : signpost
+
+Indeks, data/stations.json icindeki "sprite" alanidir.

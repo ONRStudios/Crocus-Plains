@@ -1,0 +1,20 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - SAHNE LISTESI",
+    "Her sahne AYRI simule edilir (kendi entity listesi, kendi AoI chunk izgarasi).",
+    "map      : Tiled .tmj dosyasinin proje koku'ne gore yolu",
+    "default  : yeni karakterin baslayacagi sahne",
+    "dayLengthMin : bir tam gun-gece dongusunun gercek dakika olarak uzunlugu"
+  ],
+  "scenes": [
+    {
+      "id": "meadowbrook",
+      "name": "Meadowbrook",
+      "map": "assets/maps/meadowbrook.tmj",
+      "default": true,
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "meadow"
+    }
+  ]
+}

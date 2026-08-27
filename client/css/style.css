@@ -1,0 +1,326 @@
+/* ==========================================================================
+ * CROCUS PLAINS - istemci arayuz stilleri
+ * Arayuz DOM tabanli (canvas'a cizilmiyor): metin net, dokunmatik uyumlu,
+ * cozunurluge gore olcekleniyor. Pixel-art cerceveler ui.png'den geliyor.
+ * ========================================================================== */
+
+:root {
+  --bg: #12100f;
+  --panel: #2c2632;
+  --panel-2: #3e3646;
+  --border: #94805f;
+  --border-dim: #5c503c;
+  --text: #f0e6d2;
+  --text-dim: #b3a68f;
+  --gold: #e2ba4c;
+  --hp: #ba3e3e;
+  --st: #56b056;
+  --hu: #d6a955;
+  --xp: #4c7ac8;
+  --shadow: 0 4px 0 rgba(0,0,0,.45);
+  --ui: url('/assets/sprites/ui/ui.png');
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas#game {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #1a2b1e;
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+/* --- Genel panel gorunumu ------------------------------------------------ */
+.panel {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--border-dim);
+  border-radius: 3px;
+}
+
+.window {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: min(560px, 92vw);
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow: auto;
+  z-index: 40;
+  padding: 0 0 14px;
+}
+.window header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border-bottom: 2px solid var(--border-dim);
+  position: sticky; top: 0; z-index: 2;
+}
+.window h2 { font-size: 17px; letter-spacing: .5px; color: var(--gold); }
+.window .close {
+  background: none; border: none; color: var(--text-dim);
+  font-size: 24px; line-height: 1; cursor: pointer; padding: 0 6px;
+}
+.window .close:hover { color: var(--text); }
+.panel-hint { padding: 8px 14px 0; font-size: 12px; color: var(--text-dim); }
+
+/* --- Giris ekrani -------------------------------------------------------- */
+.screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #2a4030, #12100f 70%);
+  padding: 16px;
+}
+.login-panel { width: min(420px, 94vw); padding: 24px 22px; text-align: center; }
+.login-panel h1 {
+  font-size: 30px; color: var(--gold); letter-spacing: 1px; margin-bottom: 4px;
+  text-shadow: 0 3px 0 #00000066;
+}
+.tagline { color: var(--text-dim); font-size: 13px; margin-bottom: 20px; }
+.login-panel label { display: block; text-align: left; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.login-panel input[type=text] {
+  width: 100%; padding: 10px 12px; font-size: 15px;
+  background: #1c1820; color: var(--text);
+  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
+}
+.login-panel input[type=text]:focus { border-color: var(--gold); }
+
+.appearance { display: flex; gap: 14px; align-items: center; margin: 16px 0; text-align: left; }
+.appearance .app-row { flex: 1; margin-bottom: 8px; }
+.appearance .app-row > span { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px; }
+.choices { display: flex; gap: 6px; flex-wrap: wrap; }
+.choices button {
+  width: 26px; height: 26px; border-radius: 3px; cursor: pointer;
+  border: 2px solid var(--border-dim); background: var(--panel-2);
+}
+.choices button.on { border-color: var(--gold); }
+.preview {
+  width: 96px; height: 96px; image-rendering: pixelated;
+  background: #1c1820; border: 2px solid var(--border-dim); border-radius: 3px;
+}
+
+.btn-primary {
+  width: 100%; margin-top: 6px; padding: 12px;
+  font-size: 16px; font-weight: bold; letter-spacing: .5px; cursor: pointer;
+  color: #2a2018; background: var(--gold);
+  border: 2px solid #8a6f28; border-radius: 3px;
+  box-shadow: 0 3px 0 #6d5620;
+}
+.btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #6d5620; }
+.btn-primary:disabled { opacity: .55; cursor: default; }
+.status { margin-top: 10px; font-size: 13px; min-height: 18px; color: var(--hu); }
+.hint { margin-top: 16px; text-align: left; font-size: 12px; color: var(--text-dim); }
+.hint summary { cursor: pointer; color: var(--gold); }
+.hint ul { margin: 8px 0 0 16px; line-height: 1.7; }
+
+/* --- HUD ----------------------------------------------------------------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+#hud > * { pointer-events: auto; }
+
+.hud-box {
+  position: absolute; padding: 8px 10px;
+  background: rgba(24,20,26,.72);
+  border: 2px solid var(--border-dim); border-radius: 3px;
+  font-size: 12px;
+}
+#hud-top-left { top: 10px; left: 10px; width: 176px; }
+#hud-top-right { top: 10px; right: 10px; text-align: right; min-width: 108px; }
+#clock { color: var(--gold); font-weight: bold; }
+#netinfo { color: var(--text-dim); font-size: 11px; }
+#coins { color: var(--gold); }
+
+.bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.bar-label { width: 38px; font-size: 10px; color: var(--text-dim); }
+.bar {
+  flex: 1; height: 9px; background: #0e0c10;
+  border: 1px solid #000; border-radius: 2px; overflow: hidden;
+}
+.fill { display: block; height: 100%; width: 100%; transition: width .18s linear; }
+.fill.hp { background: var(--hp); }
+.fill.st { background: var(--st); }
+.fill.hu { background: var(--hu); }
+
+#target-info {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  padding: 6px 12px; font-size: 13px;
+  background: rgba(24,20,26,.8); border: 2px solid var(--border-dim); border-radius: 3px;
+}
+#target-info b { color: var(--gold); }
+#target-info .req { color: var(--hp); }
+
+#progress {
+  position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%);
+  width: min(260px, 70vw); text-align: center;
+}
+.progress-label { font-size: 12px; margin-bottom: 4px; text-shadow: 0 1px 2px #000; }
+.progress-track { height: 12px; background: #0e0c10; border: 2px solid var(--border-dim); border-radius: 3px; overflow: hidden; }
+.progress-fill { display: block; height: 100%; width: 0%; background: var(--hu); }
+
+#toasts {
+  position: absolute; right: 12px; bottom: 130px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  pointer-events: none;
+}
+.toast {
+  padding: 5px 10px; font-size: 12px; border-radius: 3px;
+  background: rgba(24,20,26,.85); border-left: 3px solid var(--gold);
+  animation: toastIn .18s ease-out;
+}
+.toast.loot { border-color: var(--st); }
+.toast.levelup { border-color: var(--gold); color: var(--gold); font-weight: bold; }
+.toast.damage, .toast.warn { border-color: var(--hp); }
+.toast.err { border-color: var(--hp); color: #ffb0b0; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+/* --- Hotbar -------------------------------------------------------------- */
+#hotbar {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 4px;
+}
+.slot {
+  position: relative; width: 44px; height: 44px;
+  background: var(--ui) no-repeat -48px 0 / 512px 384px;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.slot.sel { background-position: -192px 0; }
+.slot .icon {
+  position: absolute; inset: 6px;
+  background: var(--sheet) no-repeat;
+  background-size: 512px 512px;   /* items.png 128x128 -> 4x olcek */
+  image-rendering: pixelated;
+}
+.slot .qty {
+  position: absolute; right: 3px; bottom: 1px;
+  font-size: 11px; font-weight: bold; text-shadow: 1px 1px 0 #000;
+}
+.slot .key {
+  position: absolute; left: 3px; top: 1px;
+  font-size: 9px; color: var(--text-dim);
+}
+.slot.drag-over { outline: 2px solid var(--gold); }
+
+/* --- Sohbet -------------------------------------------------------------- */
+#chat { position: absolute; left: 10px; bottom: 10px; width: min(360px, 52vw); }
+#chat-log {
+  max-height: 132px; overflow-y: auto; font-size: 12px; line-height: 1.55;
+  text-shadow: 0 1px 2px #000; margin-bottom: 4px;
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
+}
+#chat-log .from { color: var(--gold); }
+#chat-log .system { color: var(--text-dim); font-style: italic; }
+#chat-input {
+  width: 100%; padding: 6px 8px; font-size: 13px;
+  background: rgba(20,18,22,.92); color: var(--text);
+  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
+}
+
+/* --- Menu dugmeleri ------------------------------------------------------ */
+#menu-buttons { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+#menu-buttons button, #touch-buttons button {
+  padding: 9px 12px; font-size: 12px; cursor: pointer;
+  color: var(--text); background: var(--panel-2);
+  border: 2px solid var(--border-dim); border-radius: 3px;
+}
+#menu-buttons button:hover { border-color: var(--gold); }
+
+/* --- Envanter paneli ----------------------------------------------------- */
+.inv-wrap { display: flex; gap: 16px; padding: 14px; }
+.equip-col { width: 132px; flex-shrink: 0; }
+.equip-col h3 { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+#equip-slots { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+#weight { margin-top: 10px; font-size: 11px; color: var(--text-dim); }
+#weight.over { color: var(--hp); }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; flex: 1; align-content: start; }
+.equip-slot-label { font-size: 8px; color: var(--text-dim); position: absolute; bottom: -1px; left: 2px; }
+
+/* --- Ugraslar ------------------------------------------------------------ */
+#skill-list { padding: 6px 14px 0; }
+.skill-group { margin-top: 12px; }
+.skill-group > h3 { font-size: 12px; color: var(--gold); margin-bottom: 6px; letter-spacing: .5px; }
+.skill-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.skill-row .nm { width: 108px; font-size: 13px; }
+.skill-row .lv { width: 34px; text-align: right; font-weight: bold; color: var(--gold); }
+.skill-row .track { flex: 1; height: 8px; background: #0e0c10; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+.skill-row .track i { display: block; height: 100%; background: var(--xp); }
+.skill-row .xp { width: 96px; text-align: right; font-size: 10px; color: var(--text-dim); }
+
+/* --- Uretim -------------------------------------------------------------- */
+.craft-filter { display: flex; gap: 10px; align-items: center; padding: 12px 14px 6px; }
+.craft-filter input {
+  flex: 1; padding: 7px 10px; font-size: 13px;
+  background: #1c1820; color: var(--text);
+  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
+}
+#craft-station { font-size: 12px; color: var(--gold); }
+#recipe-list { padding: 6px 14px 0; }
+.recipe {
+  display: flex; align-items: center; gap: 10px; padding: 8px;
+  border: 2px solid transparent; border-radius: 3px; cursor: pointer;
+}
+.recipe:hover { border-color: var(--border-dim); background: #00000030; }
+.recipe.locked { opacity: .45; cursor: not-allowed; }
+.recipe .out-icon { width: 32px; height: 32px; flex-shrink: 0; }
+.recipe .body { flex: 1; }
+.recipe .title { font-size: 13px; }
+.recipe .meta { font-size: 11px; color: var(--text-dim); }
+.recipe .ing { font-size: 11px; margin-top: 2px; }
+.recipe .ing .ok { color: var(--st); }
+.recipe .ing .missing { color: var(--hp); }
+
+/* --- Diyalog ------------------------------------------------------------- */
+.dialog { min-width: min(460px, 92vw); }
+#dialog-text { padding: 14px; font-size: 14px; line-height: 1.6; }
+#dialog-options { padding: 0 14px; display: flex; flex-direction: column; gap: 6px; }
+#dialog-options button {
+  text-align: left; padding: 9px 12px; font-size: 13px; cursor: pointer;
+  color: var(--text); background: var(--panel-2);
+  border: 2px solid var(--border-dim); border-radius: 3px;
+}
+#dialog-options button:hover { border-color: var(--gold); }
+
+/* --- Dokunmatik ---------------------------------------------------------- */
+#touch { position: absolute; inset: 0; pointer-events: none; }
+#stick {
+  position: absolute; left: 20px; bottom: 20px;
+  width: 116px; height: 116px; border-radius: 50%;
+  background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.18);
+  pointer-events: auto; touch-action: none;
+}
+#stick i {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+  margin: -23px 0 0 -23px; border-radius: 50%;
+  background: rgba(255,255,255,.24); border: 2px solid rgba(255,255,255,.3);
+}
+#touch-buttons {
+  position: absolute; right: 20px; bottom: 84px;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
+}
+#touch-buttons button { width: 62px; height: 62px; border-radius: 50%; font-size: 20px; }
+
+/* --- Kucuk ekran --------------------------------------------------------- */
+@media (max-width: 720px) {
+  #hud-top-left { width: 148px; }
+  #chat { width: 58vw; }
+  #chat-log { max-height: 84px; }
+  #menu-buttons { bottom: 12px; right: 12px; flex-direction: column; }
+  #hotbar { bottom: 8px; }
+  .slot { width: 38px; height: 38px; }
+  #progress { bottom: 108px; }
+}

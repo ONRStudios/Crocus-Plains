@@ -1,0 +1,141 @@
+/**
+ * server/content/content.js
+ * ---------------------------------------------------------------------------
+ * ICERIK KAYIT DEFTERI.
+ *
+ * data/*.json dosyalarini okur, capraz referanslari DOGRULAR ve bellege alir.
+ * Amaç: yeni item / tarif / node / mob eklemek icin KOD DEGISTIRMEK GEREKMESIN.
+ * Bir yazim hatasi varsa sunucu daha acilirken net bir hatayla soyler.
+ * ---------------------------------------------------------------------------
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+function readJson(rootDir, rel) {
+  const abs = path.join(rootDir, rel);
+  try {
+    return JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch (e) {
+    throw new Error(`Icerik dosyasi okunamadi: ${rel}\n  ${e.message}`);
+  }
+}
+
+const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
+
+export class Content {
+  constructor(rootDir) {
+    this.rootDir = rootDir;
+    this.warnings = [];
+    this.load();
+    this.validate();
+  }
+
+  load() {
+    const R = this.rootDir;
+
+    const itemsFile = readJson(R, 'data/items.json');
+    const recipesFile = readJson(R, 'data/recipes.json');
+    const skillsFile = readJson(R, 'data/skills.json');
+    const nodesFile = readJson(R, 'data/resource_nodes.json');
+    const mobsFile = readJson(R, 'data/mobs.json');
+    const stationsFile = readJson(R, 'data/stations.json');
+    const npcsFile = readJson(R, 'data/npcs.json');
+    const scenesFile = readJson(R, 'data/scenes.json');
+
+    this.itemList = itemsFile.items;
+    this.recipeList = recipesFile.recipes;
+    this.skillList = skillsFile.lines;
+    this.nodeList = nodesFile.nodes;
+    this.mobList = mobsFile.mobs;
+    this.stationList = stationsFile.stations;
+    this.npcList = npcsFile.npcs;
+    this.sceneList = scenesFile.scenes;
+    this.maxSkillLevel = skillsFile.maxLevel ?? 50;
+
+    this.items = byId(this.itemList);
+    this.recipes = byId(this.recipeList);
+    this.skills = byId(this.skillList);
+    this.nodes = byId(this.nodeList);
+    this.mobs = byId(this.mobList);
+    this.stations = byId(this.stationList);
+    this.npcs = byId(this.npcList);
+    this.scenes = byId(this.sceneList);
+
+    /** Tiled 'spawns' katmanindaki kind -> ne tur entity oldugu */
+    this.spawnKinds = new Map();
+    for (const n of this.nodeList) this.spawnKinds.set(n.id, { type: 'node', def: n });
+    for (const m of this.mobList) this.spawnKinds.set(m.id, { type: 'mob', def: m });
+    for (const s of this.stationList) this.spawnKinds.set(s.id, { type: 'station', def: s });
+    for (const n of this.npcList) this.spawnKinds.set(n.id, { type: 'npc', def: n });
+  }
+
+  validate() {
+    const err = [];
+    const warn = (m) => this.warnings.push(m);
+    const needItem = (id, where) => { if (id && !this.items[id]) err.push(`${where}: bilinmeyen item "${id}"`); };
+    const needSkill = (id, where) => { if (id && !this.skills[id]) err.push(`${where}: bilinmeyen ugras "${id}"`); };
+
+    for (const r of this.recipeList) {
+      needSkill(r.skill, `recipes/${r.id}`);
+      for (const i of r.inputs || []) needItem(i.item, `recipes/${r.id}.inputs`);
+      for (const o of r.outputs || []) needItem(o.item, `recipes/${r.id}.outputs`);
+      if (r.station && !this.stationList.some((s) => s.station === r.station)) {
+        err.push(`recipes/${r.id}: "${r.station}" adli istasyon data/stations.json icinde yok`);
+      }
+    }
+
+    for (const n of this.nodeList) {
+      needSkill(n.skill, `resource_nodes/${n.id}`);
+      for (const y of n.yields || []) needItem(y.item, `resource_nodes/${n.id}.yields`);
+    }
+
+    for (const m of this.mobList) {
+      needSkill(m.xpSkill, `mobs/${m.id}`);
+      for (const l of m.loot || []) needItem(l.item, `mobs/${m.id}.loot`);
+    }
+
+    for (const it of this.itemList) {
+      if (it.icon === undefined) warn(`items/${it.id}: "icon" alani yok, bilinmeyen ikon kullanilacak`);
+      if (it.skill) needSkill(it.skill, `items/${it.id}`);
+    }
+
+    for (const npc of this.npcList) {
+      for (const s of npc.shop?.sells || []) needItem(s.item, `npcs/${npc.id}.shop.sells`);
+      for (const b of npc.shop?.buys || []) needItem(b, `npcs/${npc.id}.shop.buys`);
+    }
+
+    if (!this.sceneList.some((s) => s.default)) err.push('data/scenes.json: hicbir sahne "default": true degil');
+
+    if (err.length) {
+      throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+    }
+  }
+
+  /* --- Sorgu yardimcilari ------------------------------------------------ */
+
+  item(id) { return this.items[id] || null; }
+  recipe(id) { return this.recipes[id] || null; }
+  node(id) { return this.nodes[id] || null; }
+  mob(id) { return this.mobs[id] || null; }
+
+  /** Bir itemin stack limiti (tanimsizsa 1). */
+  stackLimit(id) { return this.items[id]?.stack ?? 1; }
+
+  /** Alet tipi (axe/pickaxe/...) -> itemin gucu; alet degilse null. */
+  toolOf(itemId) { return this.items[itemId]?.tool ?? null; }
+
+  defaultScene() { return this.sceneList.find((s) => s.default) || this.sceneList[0]; }
+
+  summary() {
+    return {
+      items: this.itemList.length,
+      recipes: this.recipeList.length,
+      skills: this.skillList.length,
+      nodes: this.nodeList.length,
+      mobs: this.mobList.length,
+      stations: this.stationList.length,
+      npcs: this.npcList.length,
+      scenes: this.sceneList.length,
+    };
+  }
+}

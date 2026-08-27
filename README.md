@@ -1,0 +1,197 @@
+# Crocus Plains
+
+2D pixel-art sandbox MMORPG — HTML5 istemci + **yetkili (authoritative)** Node.js sunucu.
+
+> Zorunlu savas yok. Oduncu da, asci da, savasci da yuksek mertebeye cikabilir.
+> Ekonomi oyuncu uretimine dayanir. Class yok, **tek bir global level yok** —
+> her ugrasin kendi seviyesi var. Dunya sert ama tatli; geceleri gercekten korkutucu.
+
+---
+
+## 1. Hizli baslangic
+
+Gereken tek sey **Node.js 22.5 veya ustu** (yerlesik `node:sqlite` icin).
+
+```bash
+npm install
+npm run gen:assets    # placeholder PNG'leri uretir (tek sefer)
+npm run gen:map       # baslangic Tiled haritasini uretir (tek sefer)
+npm start
+```
+
+Sonra tarayicidan:
+
+```
+http://localhost:8080
+```
+
+Disaridan (internetten) baglanmak icin: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
+
+Sunucu durumu / ping testi: `http://localhost:8080/status`
+
+---
+
+## 2. Kontroller
+
+| Tus | Ne yapar |
+|---|---|
+| `W A S D` / yon tuslari | hareket |
+| `Shift` | kos (takat harcar) |
+| `E` veya fare tiklama | en yakin seyle etkilesim: kes, kaz, topla, konus, istasyon ac |
+| `Bosluk` | saldiri |
+| `1..8` | hotbar |
+| `I` | canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim |
+| `Enter` | sohbet &nbsp;·&nbsp; `Esc` iptal / kapat |
+| `+` `-` | yakinlastir / uzaklastir |
+| `F3` | carpisma katmanini goster (hata ayiklama) |
+
+Dokunmatik cihazlarda sol altta sanal cubuk, sag altta eylem dugmeleri kendiliginden belirir.
+
+---
+
+## 3. Klasor yapisi
+
+```
+Crocus Plains/
+├─ client/                 TARAYICI TARAFI (render, girdi, arayuz)
+│  ├─ index.html
+│  ├─ css/style.css
+│  └─ js/
+│     ├─ main.js           giris noktasi + ana dongu
+│     ├─ net.js            WebSocket
+│     ├─ input.js          klavye / fare / dokunmatik
+│     ├─ world.js          entity deposu + interpolasyon
+│     ├─ localPlayer.js    tahmin (prediction) + uzlastirma
+│     ├─ assets.js         PNG ve data yukleyici
+│     ├─ render/
+│     │  ├─ renderer.js    cizim hatti + kamera + isik
+│     │  ├─ tilemap.js     Tiled harita cizimi (chunk onbellekli)
+│     │  └─ sprites.js     SADECE PNG blit - matematiksel cizim YOK
+│     └─ ui/               hud.js, panels.js, common.js
+│
+├─ server/                 SUNUCU TARAFI (oyun mantigi, ag, veritabani)
+│  ├─ index.js             giris noktasi: HTTP + WebSocket + acilis
+│  ├─ net/                 wsServer.js, session.js
+│  ├─ game/                world.js, scene.js, entities.js, actions.js,
+│  │                       inventory.js, skills.js, spawns.js
+│  ├─ db/                  database.js, repositories.js, schema.sql
+│  ├─ auth/auth.js         dev giris (Aşama 1) / Firebase (Aşama 2)
+│  └─ content/content.js   data/*.json yukleyici + DOGRULAYICI
+│
+├─ shared/                 IKI TARAFIN DA KULLANDIGI KOD
+│  ├─ constants.js         tile boyutu, tick hizi, hitbox, menzil...
+│  ├─ formulas.js          xp egrisi, toplama suresi, hasar, gun-gece
+│  ├─ movement.js          hareket + carpisma (tahmin icin ayni kod)
+│  ├─ tiledMap.js          .tmj okuyucu
+│  ├─ protocol.js          mesaj tipleri
+│  ├─ paperdoll.js         katman sirasi
+│  └─ tiles.js             tileset sozlugu
+│
+├─ data/                   ICERIK - KOD DEGISTIRMEDEN duzenlenir
+│  ├─ items.json           esya tanimlari
+│  ├─ recipes.json         tarifler
+│  ├─ skills.json          ugras (skill line) tanimlari
+│  ├─ resource_nodes.json  agac / maden / cali tanimlari
+│  ├─ mobs.json            canlilar
+│  ├─ stations.json        uretim istasyonlari
+│  ├─ npcs.json            NPC'ler ve diyaloglari
+│  └─ scenes.json          sahne listesi
+│
+├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
+│  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
+│  ├─ maps/                meadowbrook.tmj  ← Tiled ile acilir
+│  └─ sprites/
+│     ├─ characters/       paperdoll katmanlari (16x16, 4 frame x 4 yon)
+│     ├─ resources/        agac/maden node'lari + istasyonlar (32x32)
+│     ├─ mobs/             canlilar
+│     ├─ items/            item ikonlari (16x16)
+│     └─ ui/               arayuz atlasi
+│
+├─ tools/                  TEK SEFERLIK URETIM ARACLARI
+│  ├─ png.js                     bagimsiz PNG kodlayici
+│  ├─ gen-placeholder-assets.js  ilk PNG'leri uretir
+│  ├─ gen-map.js                 ilk Tiled haritasini uretir
+│  └─ db-reset.js                veritabanini sifirlar
+│
+├─ config/server.config.json  port, veritabani, auth, limitler
+└─ docs/                      DEPLOYMENT.md, ARCHITECTURE.md, CONTENT.md
+```
+
+---
+
+## 4. Temel kurallar (bunlara sadik kal)
+
+### 4.1 Sunucu yetkilidir
+Istemci **hicbir seye karar vermez**. Sadece niyet gonderir:
+`"saga basiyorum"`, `"su agaci kesmek istiyorum"`.
+Konum, hasar, sure, dusen esya, seviye — hepsini **sunucu** hesaplar.
+
+Istemciden gelen her mesaj dusman kabul edilir:
+- boyut siniri + saniyelik mesaj butcesi
+- tick basina islenecek input sayisi siniri (hiz hilesine karsi)
+- `dt` degeri sunucuda kirpilir
+- etkilesimde mesafe kontrolu, uretimde istasyon/malzeme/seviye kontrolu
+
+### 4.2 Gorseller koddan URETILMEZ
+`client/js/render/sprites.js` icinde tek bir matematiksel cizim yoktur.
+Her sey diskteki PNG'den `drawImage` ile kopyalanir.
+Sanatci PNG'yi degistirir → kod ayni kalir.
+
+`tools/gen-placeholder-assets.js` **tek seferlik** bir uretim aracidir; oyun
+calisirken calismaz. Ustune yazmaz (`--force` demeden), yani cizimlerin guvende.
+
+### 4.3 Harita koddan URETILMEZ
+Harita `assets/maps/*.tmj` dosyasidir ve **Tiled** ile acilip duzenlenir.
+Carpisma da kodda degil, haritadaki **ayri `collision` katmanindadir**.
+`tools/gen-map.js` sadece ilk haritayi tohumlar.
+
+### 4.4 Yeni icerik = JSON satiri
+Yeni item / tarif / agac / mob / istasyon / NPC eklemek icin
+`data/*.json` dosyasina bir satir eklemen yeterli. Sunucu acilirken
+tanimlari **dogrular**; yazim hatasi varsa net bir mesajla soyler.
+
+Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
+
+---
+
+## 5. Su an calisan sistemler
+
+- Yetkili tick dongusu (20 tick/sn), delta snapshot (10/sn)
+- Chunk bazli ilgi alani (AoI) — oyuncu 3x3 chunk gorur
+- Istemci tahmini + uzlastirma, uzak oyuncular icin interpolasyon
+- Tiled harita: zemin / dekor / **ustte kalan katman** (cati arkasindan gecis) / **ayri collision katmani** / spawn ve zone obje katmanlari
+- Paperdoll karakter (ten, sac, giysi, elde tutulan alet — hepsi ayri PNG katmani)
+- Toplama: alet kontrolu (cantadaysa otomatik ele alinir), ugras seviyesi,
+  sure, urun sansi, XP, node tukenme + yeniden dogma, otomatik tekrar
+- Uretim: istasyon yakinligi, malzeme, seviye; iptal edilirse malzeme iadesi
+- Envanter + ekipman + hotbar, agirlik, dayaniklilik
+- 21 ayri ugras seviyesi (global level yok)
+- Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
+- NPC diyalog agaci
+- Gun-gece dongusu + isik/karanlik katmani, ates isiklari
+- Aclik / takat / bayilma
+- SQLite kaliciligi (karakter, envanter, ekipman, ugraslar, ekonomi logu)
+- Dokunmatik kontroller (mobil sarmalama icin hazir)
+
+## 6. Yol haritasi (sonraki adimlar)
+
+- Arazi ve bina sistemi (`plots`, `plot_objects`, `buildings` tablolari hazir)
+- Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
+- Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
+- Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
+- Ic mekan sahneleri (haritada `door` zone'lari hazir)
+- Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
+- Ikili (binary) protokol — mesaj tipleri degismeden gecilebilir
+
+---
+
+## 7. Faydali komutlar
+
+```bash
+npm start                  # sunucuyu baslat
+npm run dev                # dosya degisince otomatik yeniden baslat
+npm run gen:assets         # eksik PNG'leri uret (var olanlara dokunmaz)
+npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
+npm run gen:map            # eksik haritayi uret
+npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
+```

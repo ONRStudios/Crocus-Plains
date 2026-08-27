@@ -1,0 +1,154 @@
+/**
+ * shared/formulas.js
+ * ---------------------------------------------------------------------------
+ * Tum ilerleme / sure / hasar formulleri TEK yerde.
+ * Sunucu bunlari otorite olarak kullanir; istemci sadece ONIZLEME icin
+ * (cubuk, tahmini sure) ayni formulu cagirir. Sonuc her zaman sunucununkidir.
+ * ---------------------------------------------------------------------------
+ */
+import { MAX_SKILL_LEVEL, BASE_CARRY_WEIGHT } from './constants.js';
+
+/* ==========================================================================
+ * UGRAS SEVIYESI
+ * Her ugrasin kendi XP havuzu var. Global level YOK.
+ * ========================================================================== */
+
+/** n. seviyeden n+1'e gecmek icin gereken XP. */
+export function xpToNext(level) {
+  if (level >= MAX_SKILL_LEVEL) return Infinity;
+  return Math.floor(55 * Math.pow(level, 1.62) + 45);
+}
+
+/** 1. seviyeden verilen seviyeye kadar toplam XP. */
+export function totalXpForLevel(level) {
+  let sum = 0;
+  for (let l = 1; l < level; l++) sum += xpToNext(l);
+  return sum;
+}
+
+/** Toplam XP -> { level, xpIntoLevel, xpNeeded, progress } */
+export function levelFromXp(totalXp) {
+  let level = 1, remaining = totalXp;
+  while (level < MAX_SKILL_LEVEL) {
+    const need = xpToNext(level);
+    if (remaining < need) break;
+    remaining -= need;
+    level++;
+  }
+  const need = xpToNext(level);
+  return {
+    level,
+    xpIntoLevel: remaining,
+    xpNeeded: need === Infinity ? 0 : need,
+    progress: need === Infinity ? 1 : remaining / need,
+  };
+}
+
+/* ==========================================================================
+ * TOPLAMA / URETIM SURESI
+ * Seviye ve alet gucu sureyi kisaltir; ceza degil odul mantigi.
+ * ========================================================================== */
+
+/**
+ * @param baseMs      node/tarif temel suresi
+ * @param skillLevel  ilgili ugras seviyesi (1..50)
+ * @param toolPower   alet gucu (0 = elle, 1 = bakir, 2 = demir ...)
+ * @param bonusPct    ekipman/buff toplam yuzdesi (ornegin 10 = %10 hizli)
+ */
+export function gatherDuration(baseMs, skillLevel = 1, toolPower = 0, bonusPct = 0) {
+  const skillFactor = 1 - Math.min(0.45, (skillLevel - 1) * 0.009);   // 50. sv -> %44 hizli
+  const toolFactor = 1 - Math.min(0.35, toolPower * 0.12);
+  const bonusFactor = 1 - Math.min(0.35, bonusPct / 100);
+  return Math.max(300, Math.round(baseMs * skillFactor * toolFactor * bonusFactor));
+}
+
+export function craftDuration(baseMs, skillLevel = 1, bonusPct = 0) {
+  const skillFactor = 1 - Math.min(0.45, (skillLevel - 1) * 0.009);
+  const bonusFactor = 1 - Math.min(0.35, bonusPct / 100);
+  return Math.max(250, Math.round(baseMs * skillFactor * bonusFactor));
+}
+
+/** Seviye farki buyudukce XP azalir - "kolay node farmlama" onlenir. */
+export function xpGain(baseXp, skillLevel, reqLevel) {
+  const diff = skillLevel - reqLevel;
+  if (diff <= 4) return baseXp;
+  const decay = Math.max(0.12, 1 - (diff - 4) * 0.07);
+  return Math.max(1, Math.round(baseXp * decay));
+}
+
+/** Fazladan urun sansi: yuksek seviye = ara sira ekstra. */
+export function bonusYieldChance(skillLevel, reqLevel) {
+  return Math.min(0.5, Math.max(0, (skillLevel - reqLevel) * 0.012));
+}
+
+/* ==========================================================================
+ * HAREKET
+ * ========================================================================== */
+
+/** Tasima agirligina gore hiz carpani (asiri yuk = yavas, ama asla 0 degil). */
+export function encumbranceMultiplier(weight, maxWeight = BASE_CARRY_WEIGHT) {
+  if (weight <= maxWeight) return 1;
+  const over = (weight - maxWeight) / maxWeight;
+  return Math.max(0.35, 1 - over * 0.6);
+}
+
+export function moveSpeed(base, speedBonusPct = 0, weight = 0, maxWeight = BASE_CARRY_WEIGHT) {
+  return base * (1 + speedBonusPct / 100) * encumbranceMultiplier(weight, maxWeight);
+}
+
+/* ==========================================================================
+ * SAVAS
+ * Felsefe: 20. seviye ciftci, 10. seviye savasciyi PvP'de YENMEZ.
+ * Yani savas gucu SADECE savas ugraslari + ekipmandan gelir.
+ * ========================================================================== */
+
+export function attackDamage(weaponDamage, combatLevel, targetArmor) {
+  const levelBonus = 1 + (combatLevel - 1) * 0.028;         // 50. sv -> ~%137
+  const raw = weaponDamage * levelBonus;
+  const mitigated = raw * (100 / (100 + Math.max(0, targetArmor) * 6));
+  return Math.max(1, Math.round(mitigated));
+}
+
+export function maxHp(baseHp, defenseLevel) {
+  return Math.round(baseHp + (defenseLevel - 1) * 4);
+}
+
+/* ==========================================================================
+ * GUN / GECE
+ * ========================================================================== */
+
+/** 0..1 arasi gun ilerlemesi -> { phase, light } */
+export function dayPhase(t, phases) {
+  const x = ((t % 1) + 1) % 1;
+  for (const p of phases) if (x >= p.from && x < p.to) return p;
+  return phases[phases.length - 1];
+}
+
+/** Yumusak isik gecisi (fazlar arasi lineer harmanlama). */
+export function ambientLight(t, phases) {
+  const x = ((t % 1) + 1) % 1;
+  for (let i = 0; i < phases.length; i++) {
+    const p = phases[i];
+    if (x >= p.from && x < p.to) {
+      const next = phases[(i + 1) % phases.length];
+      const span = p.to - p.from;
+      const k = span > 0 ? (x - p.from) / span : 0;
+      const blendStart = 0.72;                     // son %28'de bir sonrakine gec
+      if (k < blendStart) return p.light;
+      const u = (k - blendStart) / (1 - blendStart);
+      return p.light + (next.light - p.light) * u;
+    }
+  }
+  return 1;
+}
+
+/* ==========================================================================
+ * EKONOMI
+ * ========================================================================== */
+
+/** NPC alis fiyati - oyuncu pazarinin TABANI, tavani degil. */
+export function npcBuyPrice(itemValue) { return Math.max(1, Math.floor(itemValue * 0.6)); }
+/** NPC satis fiyati - oyuncu pazarindan pahali olmali ki oyuncular kazansin. */
+export function npcSellPrice(itemValue) { return Math.max(1, Math.ceil(itemValue * 1.8)); }
+/** Pazar tezgahi komisyonu. */
+export function marketFee(price) { return Math.max(1, Math.ceil(price * 0.05)); }

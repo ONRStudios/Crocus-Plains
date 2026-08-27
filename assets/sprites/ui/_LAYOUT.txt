@@ -1,0 +1,19 @@
+CROCUS PLAINS - UI ATLAS DUZENI
+===============================
+Dosya: ui.png (128x96)
+
+  (  0,  0) 48x48 : 9-slice panel (kose 8px)
+  ( 48,  0) 16x16 : envanter slotu
+  ( 64,  0) 16x16 : secili slot
+  ( 80,  0) 16x16 : kilitli slot
+  ( 96,  0) 16x16 : hedef vurgu cercevesi
+  (  0, 48) 64x8  : bar cercevesi
+  (  0, 56) 64x6  : can dolgusu
+  (  0, 62) 64x6  : stamina dolgusu
+  (  0, 68) 64x6  : xp dolgusu
+  (  0, 74) 64x6  : toplama ilerleme dolgusu
+  ( 64, 48) 16x16 : ikon A / B / C / D (x=64,80,96,112)
+  ( 64, 64) 64x16 : buton
+  (  0, 80) 16x16 : imlec
+
+Koordinatlar client/js/ui/uiAtlas.js icinde tanimlidir.

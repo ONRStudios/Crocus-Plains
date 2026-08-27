@@ -1,0 +1,677 @@
+/**
+ * tools/gen-placeholder-assets.js
+ * ---------------------------------------------------------------------------
+ * TEK SEFERLIK VARLIK URETICI  ("asset seeder")
+ *
+ * NEDEN VAR:
+ *   Oyunun calisma zamani (client/ + server/) hicbir gorseli matematikle
+ *   cizmez. Her sey diskteki .png dosyalarindan okunur. Ama proje sifirdan
+ *   basladigi icin o .png dosyalarinin ILK HALINI birinin uretmesi gerekiyor.
+ *   Bu arac tam olarak onu yapar: gercek PNG spritesheet'leri diske yazar.
+ *
+ * SANATCI ICIN:
+ *   Uretilen her PNG'yi kendi cizimin ile DEGISTIREBILIRSIN. Tek kural:
+ *   hucre boyutu ve izgara duzeni ayni kalsin (her klasordeki _LAYOUT.txt
+ *   dosyasi duzeni anlatir). Kodda tek satir degismesi gerekmez.
+ *
+ * GUVENLIK:
+ *   Var olan dosyanin uzerine YAZMAZ. Ustune yazmak icin: npm run gen:assets:force
+ * ---------------------------------------------------------------------------
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Canvas } from './png.js';
+import { TILE_NAMES, TILESET_COLUMNS } from '../shared/tiles.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FORCE = process.argv.includes('--force');
+let written = 0, skipped = 0;
+
+function save(relPath, canvas) {
+  const abs = path.join(ROOT, relPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  if (fs.existsSync(abs) && !FORCE) { skipped++; console.log(`  - atlandi (zaten var): ${relPath}`); return; }
+  fs.writeFileSync(abs, canvas.toPNG());
+  written++;
+  console.log(`  + yazildi: ${relPath} (${canvas.w}x${canvas.h})`);
+}
+function saveText(relPath, text) {
+  const abs = path.join(ROOT, relPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  if (fs.existsSync(abs) && !FORCE) { skipped++; return; }
+  fs.writeFileSync(abs, text, 'utf8');
+  written++;
+  console.log(`  + yazildi: ${relPath}`);
+}
+
+/* ==========================================================================
+ * PALET  (placeholder - sanatci kendi paletini getirecek)
+ * ========================================================================== */
+const C = {
+  none:        [0, 0, 0, 0],
+  grass:       [ 90, 138,  74], grassD: [ 70, 112,  58], grassL: [116, 166,  92],
+  darkGrass:   [ 62, 100,  60], darkGrassD: [ 48,  80,  48],
+  dirt:        [124,  92,  62], dirtD:  [ 98,  72,  48],
+  sand:        [214, 192, 140], sandD:  [190, 166, 116],
+  stone:       [138, 138, 146], stoneD: [104, 104, 112], stoneL: [170, 170, 178],
+  water:       [ 64, 118, 172], waterD: [ 44,  86, 136], waterL: [ 96, 152, 200],
+  wood:        [122,  84,  50], woodD:  [ 92,  62,  36], woodL:  [154, 112,  70],
+  leaf:        [ 74, 132,  62], leafD:  [ 54, 104,  48], leafL:  [104, 160,  80],
+  pine:        [ 46, 100,  66], pineD:  [ 34,  78,  52],
+  birch:       [222, 220, 208], birchD: [176, 174, 162],
+  skin:        [232, 186, 138], skinD:  [196, 148, 104],
+  hairBrown:   [ 96,  62,  38], hairBrownD: [ 70, 44, 26],
+  hairBlonde:  [222, 186, 106], hairBlondeD:[186, 148, 74],
+  hairBlack:   [ 46,  42,  48], hairBlackD: [ 30, 28, 34],
+  linen:       [206, 190, 156], linenD: [172, 156, 124],
+  shirtRed:    [176,  74,  62], shirtRedD: [140, 54, 46],
+  shirtBlue:   [ 74, 100, 168], shirtBlueD:[ 54,  76, 136],
+  wool:        [ 92,  84,  96], woolD:  [ 68,  62,  74],
+  leather:     [110,  74,  44], leatherD:[ 84,  54,  32],
+  iron:        [176, 180, 190], ironD:  [128, 132, 144],
+  copper:      [196, 118,  66], copperD:[152,  86,  46],
+  gold:        [226, 186,  76], goldD:  [186, 148,  46],
+  berry:       [186,  56,  74],
+  wheat:       [214, 178,  86],
+  flowerW:     [238, 238, 226],
+  flowerP:     [222, 138, 176],
+  herb:        [ 96, 168, 110],
+  outline:     [ 34,  30,  38],
+  uiBg:        [ 44,  38,  50], uiBgL: [ 62, 54, 70], uiBorder: [148, 128, 96],
+  red:         [200,  60,  60], green: [ 86, 176, 86], blue: [ 76, 122, 200],
+  white:       [245, 245, 240], black: [ 20, 18, 24],
+};
+
+/* deterministik gurultu - her calistirmada ayni sonuc */
+let _seed = 1337;
+function rnd() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+
+/* ==========================================================================
+ * 1) TILESET  ->  assets/tilesets/crocus_terrain.png
+ *    16x16 tile, 8 sutun. Tiled'daki tile ID'leri bu sirayla eslesir.
+ * ========================================================================== */
+const TILE = 16;
+const TILESET_COLS = TILESET_COLUMNS;
+
+// Tile sirasi tek yerde tanimli: shared/tiles.js  (== Tiled local tile id)
+const TILES = TILE_NAMES;
+
+function drawTile(cv, ox, oy, name) {
+  const P = (x, y, c) => cv.set(ox + x, oy + y, c);
+  const fill = (c) => cv.rect(ox, oy, TILE, TILE, c);
+  const speck = (c, n) => { for (let i = 0; i < n; i++) P((rnd() * TILE) | 0, (rnd() * TILE) | 0, c); };
+  switch (name) {
+    case 'void': break;
+    case 'grass':          fill(C.grass); speck(C.grassD, 14); speck(C.grassL, 10); break;
+    case 'grass_v2':       fill(C.grass); speck(C.grassD, 22); speck(C.grassL, 6); break;
+    case 'grass_v3':       fill(C.grass); speck(C.grassL, 20);
+      for (let i = 0; i < 5; i++) { const x = (rnd() * 14 | 0) + 1, y = (rnd() * 12 | 0) + 2; P(x, y, C.grassL); P(x, y + 1, C.grassL); P(x, y + 2, C.grassD); } break;
+    case 'grass_flower_w': fill(C.grass); speck(C.grassD, 12);
+      for (let i = 0; i < 4; i++) { const x = (rnd() * 12 | 0) + 2, y = (rnd() * 12 | 0) + 2; P(x, y, C.flowerW); P(x + 1, y, C.flowerW); P(x, y + 1, C.flowerW); } break;
+    case 'grass_flower_p': fill(C.grass); speck(C.grassD, 12);
+      for (let i = 0; i < 4; i++) { const x = (rnd() * 12 | 0) + 2, y = (rnd() * 12 | 0) + 2; P(x, y, C.flowerP); P(x + 1, y, C.flowerP); P(x, y + 1, C.flowerP); } break;
+    case 'dirt':           fill(C.dirt); speck(C.dirtD, 26); break;
+    case 'dirt_v2':        fill(C.dirt); speck(C.dirtD, 14); speck(C.sandD, 10); break;
+    case 'path':           fill(C.sandD); speck(C.sand, 30); speck(C.dirtD, 8); break;
+    case 'path_v2':        fill(C.sandD); speck(C.stone, 12); speck(C.dirtD, 14); break;
+    case 'sand':           fill(C.sand); speck(C.sandD, 18); break;
+    case 'sand_v2':        fill(C.sand); speck(C.sandD, 30); break;
+    case 'water':          fill(C.water); for (let y = 0; y < TILE; y += 4) for (let x = 0; x < TILE; x++) if (((x + y) >> 1) % 3 === 0) P(x, y, C.waterL); break;
+    case 'water_deep':     fill(C.waterD); for (let y = 2; y < TILE; y += 5) for (let x = 0; x < TILE; x++) if ((x + y) % 4 === 0) P(x, y, C.water); break;
+    case 'mud':            fill(C.dirtD); speck(C.dirt, 20); break;
+    case 'gravel':         fill(C.stoneD); speck(C.stone, 34); speck(C.stoneL, 10); break;
+    case 'stone_floor':    fill(C.stone); cv.outline(ox, oy, TILE, TILE, C.stoneD); speck(C.stoneL, 8); break;
+    case 'wood_floor':     fill(C.wood); for (let y = 0; y < TILE; y += 5) cv.rect(ox, oy + y, TILE, 1, C.woodD); speck(C.woodL, 8); break;
+    case 'wall_stone':     fill(C.stoneD);
+      for (let y = 0; y < TILE; y += 5) { cv.rect(ox, oy + y, TILE, 1, C.stone); for (let x = (y % 10 === 0 ? 4 : 10); x < TILE; x += 8) cv.rect(ox + x, oy + y, 1, 5, C.stone); } break;
+    case 'wall_stone_top': fill(C.stone); cv.rect(ox, oy, TILE, 4, C.stoneL); cv.rect(ox, oy + 4, TILE, 1, C.stoneD); break;
+    case 'wall_wood':      fill(C.woodD); for (let x = 0; x < TILE; x += 4) cv.rect(ox + x, oy, 1, TILE, C.wood); break;
+    case 'farm_dry':       fill(C.dirtD); for (let y = 2; y < TILE; y += 4) cv.rect(ox, oy + y, TILE, 2, C.dirt); break;
+    case 'farm_wet':       fill([ 78, 56, 38]); for (let y = 2; y < TILE; y += 4) cv.rect(ox, oy + y, TILE, 2, [96, 70, 48]); break;
+    case 'dark_grass':     fill(C.darkGrass); speck(C.darkGrassD, 20); break;
+    case 'dark_grass_v2':  fill(C.darkGrass); speck(C.darkGrassD, 10); speck(C.grass, 10); break;
+    case 'bridge_wood':    fill(C.wood); for (let y = 0; y < TILE; y += 3) cv.rect(ox, oy + y, TILE, 1, C.woodD); cv.rect(ox, oy, 1, TILE, C.woodL); cv.rect(ox + 15, oy, 1, TILE, C.woodL); break;
+    case 'fence_h':        cv.rect(ox, oy + 6, TILE, 2, C.wood); cv.rect(ox, oy + 10, TILE, 2, C.wood); cv.rect(ox + 7, oy + 3, 2, 11, C.woodD); break;
+    case 'fence_v':        cv.rect(ox + 6, oy, 2, TILE, C.wood); cv.rect(ox + 10, oy, 2, TILE, C.wood); cv.rect(ox + 3, oy + 7, 11, 2, C.woodD); break;
+    case 'roof_red':       fill([158, 66, 58]); for (let y = 0; y < TILE; y += 4) { cv.rect(ox, oy + y, TILE, 1, [122, 46, 42]); for (let x = 2; x < TILE; x += 6) cv.rect(ox + x, oy + y, 1, 4, [122, 46, 42]); } break;
+    case 'roof_red_edge':  fill([122, 46, 42]); cv.rect(ox, oy, TILE, 3, [86, 32, 30]); break;
+    case 'cliff_face':     fill(C.stoneD); for (let i = 0; i < 6; i++) { const x = rnd() * 12 | 0, y = rnd() * 12 | 0; cv.rect(ox + x, oy + y, 3, 2, C.stone); } cv.rect(ox, oy, TILE, 2, C.black); break;
+    case 'cliff_top':      fill(C.grass); cv.rect(ox, oy + 12, TILE, 4, C.stoneD); speck(C.grassD, 8); break;
+    case 'cobble':         fill(C.stoneD); for (let y = 0; y < TILE; y += 4) for (let x = (y % 8 === 0 ? 0 : 2); x < TILE; x += 4) cv.rect(ox + x, oy + y, 3, 3, C.stone); break;
+    case 'flowers_dense':  fill(C.grass); for (let i = 0; i < 10; i++) { const x = rnd() * 14 | 0, y = rnd() * 14 | 0; P(x, y, i % 2 ? C.flowerP : C.flowerW); P(x + 1, y, i % 2 ? C.flowerP : C.flowerW); } break;
+    case 'snow':           fill([230, 236, 244]); speck([206, 216, 230], 14); break;
+    case 'ice':            fill([166, 200, 226]); speck([196, 224, 240], 12); break;
+    case 'marker_red':     fill([200, 60, 60, 160]); cv.outline(ox, oy, TILE, TILE, C.red); break;
+    case 'marker_blue':    fill([76, 122, 200, 160]); cv.outline(ox, oy, TILE, TILE, C.blue); break;
+    case 'marker_green':   fill([86, 176, 86, 160]); cv.outline(ox, oy, TILE, TILE, C.green); break;
+    case 'debug_grid':     cv.outline(ox, oy, TILE, TILE, [255, 255, 255, 90]); break;
+    default:               fill([255, 0, 255]); break;
+  }
+}
+
+function genTileset() {
+  const rows = Math.ceil(TILES.length / TILESET_COLS);
+  const cv = new Canvas(TILESET_COLS * TILE, rows * TILE);
+  TILES.forEach((name, i) => drawTile(cv, (i % TILESET_COLS) * TILE, ((i / TILESET_COLS) | 0) * TILE, name));
+  save('assets/tilesets/crocus_terrain.png', cv);
+  saveText('assets/tilesets/_LAYOUT.txt',
+    `CROCUS PLAINS - TILESET DUZENI\n` +
+    `================================\n` +
+    `Dosya : crocus_terrain.png\n` +
+    `Tile  : ${TILE}x${TILE} px, ${TILESET_COLS} sutun, margin 0, spacing 0\n` +
+    `Tiled : crocus_terrain.tsj (harici tileset) uzerinden baglanir\n\n` +
+    `Tile ID -> icerik (soldan saga, satir satir):\n` +
+    TILES.map((n, i) => `  ${String(i).padStart(3)} : ${n}`).join('\n') +
+    `\n\nDEGISTIRIRKEN: PNG'yi kendi cizimin ile degistirebilirsin, ama\n` +
+    `tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.\n`);
+}
+
+/* ==========================================================================
+ * 2) KARAKTER / PAPERDOLL  ->  assets/sprites/characters/*.png
+ *    Her katman ayni izgarayi kullanir:  4 frame (sutun) x 4 yon (satir)
+ *    Hucre 16x16  ->  sheet 64x64
+ *    Satirlar: 0=asagi 1=sol 2=sag 3=yukari
+ *    Sutunlar: 0=idle  1=yuru A  2=idle  3=yuru B
+ * ========================================================================== */
+const CH = 16, DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;
+
+/** Iskelet: yon+frame icin govde parcalarinin yerini verir. */
+function skeleton(dir, frame) {
+  const bob = (frame === 1 || frame === 3) ? 1 : 0;          // yururken 1px zipla
+  const legSwing = frame === 1 ? 1 : frame === 3 ? -1 : 0;    // bacak salinimi
+  const side = dir === 'left' || dir === 'right';
+  return {
+    bob, legSwing, side, dir,
+    head:  { x: side ? 5 : 4, y: 2 - bob, w: side ? 7 : 8, h: 7 },
+    torso: { x: side ? 6 : 5, y: 9 - bob, w: side ? 5 : 6, h: 4 },
+    armL:  { x: side ? 5 : 3, y: 9 - bob + (legSwing > 0 ? 1 : 0), w: 2, h: 4 },
+    armR:  { x: side ? 9 : 11, y: 9 - bob + (legSwing < 0 ? 1 : 0), w: 2, h: 4 },
+    legL:  { x: side ? 6 : 5, y: 13 - bob, w: 2, h: 3, dx: side ? legSwing : 0 },
+    legR:  { x: side ? 9 : 9, y: 13 - bob, w: 2, h: 3, dx: side ? -legSwing : 0 },
+    handL: { x: side ? 5 : 3, y: 12 - bob },
+    handR: { x: side ? 9 : 12, y: 12 - bob },
+  };
+}
+
+function eachCell(cb) {
+  const cv = new Canvas(FRAMES * CH, DIRS.length * CH);
+  DIRS.forEach((dir, r) => {
+    for (let f = 0; f < FRAMES; f++) cb(cv, f * CH, r * CH, skeleton(dir, f), dir, f);
+  });
+  return cv;
+}
+
+function genCharacterBase(name, skin, skinD) {
+  const cv = eachCell((cv, ox, oy, s, dir) => {
+    const R = (b, c) => cv.rect(ox + b.x + (b.dx || 0), oy + b.y, b.w, b.h, c);
+    // bacaklar + kollar + govde + kafa (hepsi ten rengi; giysi katmanlari ustune biner)
+    R(s.legL, skinD); R(s.legR, skinD);
+    R(s.torso, skin);
+    R(s.armL, skinD); R(s.armR, skinD);
+    R(s.head, skin);
+    cv.rect(ox + s.head.x, oy + s.head.y + s.head.h - 1, s.head.w, 1, skinD); // cene golgesi
+    // yuz
+    if (dir === 'down') {
+      cv.set(ox + s.head.x + 2, oy + s.head.y + 4, C.outline);
+      cv.set(ox + s.head.x + 5, oy + s.head.y + 4, C.outline);
+    } else if (dir === 'left') {
+      cv.set(ox + s.head.x + 1, oy + s.head.y + 4, C.outline);
+    } else if (dir === 'right') {
+      cv.set(ox + s.head.x + 5, oy + s.head.y + 4, C.outline);
+    }
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+function genHair(name, col, colD, long) {
+  const cv = eachCell((cv, ox, oy, s, dir) => {
+    const h = s.head;
+    cv.rect(ox + h.x, oy + h.y, h.w, 3, col);
+    cv.rect(ox + h.x, oy + h.y, h.w, 1, colD);
+    if (dir === 'up') cv.rect(ox + h.x, oy + h.y, h.w, 6, col);
+    if (dir === 'left') cv.rect(ox + h.x + h.w - 2, oy + h.y, 2, 5, col);
+    if (dir === 'right') cv.rect(ox + h.x, oy + h.y, 2, 5, col);
+    if (long) {
+      cv.rect(ox + h.x - 1, oy + h.y + 2, 2, dir === 'up' ? 8 : 6, col);
+      cv.rect(ox + h.x + h.w - 1, oy + h.y + 2, 2, dir === 'up' ? 8 : 6, col);
+    }
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+function genShirt(name, col, colD) {
+  const cv = eachCell((cv, ox, oy, s) => {
+    cv.rect(ox + s.torso.x, oy + s.torso.y, s.torso.w, s.torso.h, col);
+    cv.rect(ox + s.torso.x, oy + s.torso.y + s.torso.h - 1, s.torso.w, 1, colD);
+    cv.rect(ox + s.armL.x, oy + s.armL.y, s.armL.w, 2, colD);
+    cv.rect(ox + s.armR.x, oy + s.armR.y, s.armR.w, 2, colD);
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+function genPants(name, col, colD) {
+  const cv = eachCell((cv, ox, oy, s) => {
+    cv.rect(ox + s.legL.x + s.legL.dx, oy + s.legL.y, s.legL.w, 2, col);
+    cv.rect(ox + s.legR.x + s.legR.dx, oy + s.legR.y, s.legR.w, 2, col);
+    cv.rect(ox + s.torso.x, oy + s.torso.y + s.torso.h - 1, s.torso.w, 1, colD);
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+function genBoots(name, col, colD) {
+  const cv = eachCell((cv, ox, oy, s) => {
+    cv.rect(ox + s.legL.x + s.legL.dx, oy + s.legL.y + 2, s.legL.w, 1, col);
+    cv.rect(ox + s.legR.x + s.legR.dx, oy + s.legR.y + 2, s.legR.w, 1, col);
+    cv.set(ox + s.legL.x + s.legL.dx, oy + s.legL.y + 2, colD);
+    cv.set(ox + s.legR.x + s.legR.dx + 1, oy + s.legR.y + 2, colD);
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+/** Elde tutulan alet/silah katmani (paperdoll ile ayni izgara). */
+function genHeld(name, headCol, handleCol) {
+  const cv = eachCell((cv, ox, oy, s, dir) => {
+    const hand = dir === 'left' ? s.handL : s.handR;
+    const hx = ox + hand.x, hy = oy + hand.y;
+    cv.rect(hx, hy - 4, 1, dir === 'up' ? 5 : 6, handleCol);
+    cv.rect(hx - 1, hy - 5, 3, 2, headCol);
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+function genCharacters() {
+  genCharacterBase('base_light', C.skin, C.skinD);
+  genCharacterBase('base_tan', [198, 148, 100], [162, 116, 76]);
+  genCharacterBase('base_dark', [140, 96, 64], [108, 72, 46]);
+  genHair('hair_short_brown', C.hairBrown, C.hairBrownD, false);
+  genHair('hair_short_black', C.hairBlack, C.hairBlackD, false);
+  genHair('hair_long_blonde', C.hairBlonde, C.hairBlondeD, true);
+  genShirt('shirt_linen', C.linen, C.linenD);
+  genShirt('shirt_red', C.shirtRed, C.shirtRedD);
+  genShirt('shirt_blue', C.shirtBlue, C.shirtBlueD);
+  genPants('pants_wool', C.wool, C.woolD);
+  genPants('pants_leather', C.leather, C.leatherD);
+  genBoots('boots_leather', C.leatherD, C.black);
+  genHeld('held_axe', C.iron, C.wood);
+  genHeld('held_pickaxe', C.stoneL, C.wood);
+  genHeld('held_sword', C.iron, C.woodD);
+  genHeld('held_hoe', C.copper, C.wood);
+  saveText('assets/sprites/characters/_LAYOUT.txt',
+    `CROCUS PLAINS - KARAKTER / PAPERDOLL DUZENI\n` +
+    `===========================================\n` +
+    `Her katman dosyasi AYNI izgarayi kullanir:\n` +
+    `  hucre : ${CH}x${CH} px\n` +
+    `  sheet : ${FRAMES * CH}x${DIRS.length * CH} px  (4 sutun x 4 satir)\n\n` +
+    `SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari\n` +
+    `SUTUNLAR (frame): 0=idle   1=yuru A  2=idle  3=yuru B\n\n` +
+    `KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):\n` +
+    `  base -> pants -> boots -> shirt -> hair -> held\n\n` +
+    `Yeni bir sac/kiyafet eklemek icin: ayni izgarada yeni PNG koy ve\n` +
+    `data/items.json icinde ilgili itemin "paperdoll" alanina dosya adini yaz.\n`);
+}
+
+/* ==========================================================================
+ * 3) KAYNAK NODE'LARI (agac, tas, maden...) -> assets/sprites/resources/nodes.png
+ *    Hucre 32x32, 6 sutun.  Her kaynagin "dolu" ve "bos" hali yan yana.
+ * ========================================================================== */
+const NODE_CELL = 32, NODE_COLS = 6;
+// === NODE_SPRITE_TABLE === (sira = data/resource_nodes.json icindeki sprite indeksi)
+const NODE_SPRITES = [
+  'oak_full', 'oak_stump', 'pine_full', 'pine_stump', 'birch_full', 'birch_stump',
+  'berry_full', 'berry_empty', 'fiber_full', 'fiber_empty', 'stone_full', 'stone_empty',
+  'copper_full', 'copper_empty', 'iron_full', 'iron_empty', 'herb_full', 'herb_empty',
+];
+// === /NODE_SPRITE_TABLE ===
+
+function drawTreeCanopy(cv, ox, oy, col, colD, colL, shape) {
+  if (shape === 'round') {
+    cv.circle(ox + 16, oy + 11, 10, colD);
+    cv.circle(ox + 15, oy + 10, 9, col);
+    cv.circle(ox + 13, oy + 8, 5, colL);
+  } else if (shape === 'cone') {
+    for (let y = 0; y < 20; y++) {
+      const w = 3 + y;
+      cv.rect(ox + 16 - (w >> 1), oy + 2 + y, w, 1, y % 5 === 4 ? colD : col);
+    }
+    cv.rect(ox + 13, oy + 6, 3, 6, colL);
+  } else { // tall
+    cv.circle(ox + 16, oy + 9, 8, colD);
+    cv.circle(ox + 15, oy + 8, 7, col);
+    cv.circle(ox + 13, oy + 6, 4, colL);
+  }
+}
+
+function drawNodeSprite(cv, ox, oy, name) {
+  switch (name) {
+    case 'oak_full':   cv.rect(ox + 14, oy + 18, 5, 13, C.wood); cv.rect(ox + 14, oy + 18, 1, 13, C.woodD); drawTreeCanopy(cv, ox, oy, C.leaf, C.leafD, C.leafL, 'round'); break;
+    case 'oak_stump':  cv.rect(ox + 13, oy + 24, 7, 7, C.woodD); cv.rect(ox + 13, oy + 24, 7, 2, C.woodL); break;
+    case 'pine_full':  cv.rect(ox + 15, oy + 22, 3, 9, C.woodD); drawTreeCanopy(cv, ox, oy, C.pine, C.pineD, C.leafL, 'cone'); break;
+    case 'pine_stump': cv.rect(ox + 14, oy + 25, 5, 6, C.woodD); cv.rect(ox + 14, oy + 25, 5, 2, C.woodL); break;
+    case 'birch_full': cv.rect(ox + 15, oy + 16, 4, 15, C.birch); for (let y = 17; y < 30; y += 4) cv.rect(ox + 15, oy + y, 3, 1, C.birchD); drawTreeCanopy(cv, ox, oy, C.leafL, C.leaf, [180, 210, 130], 'tall'); break;
+    case 'birch_stump':cv.rect(ox + 14, oy + 25, 5, 6, C.birch); cv.rect(ox + 14, oy + 25, 5, 2, C.birchD); break;
+    case 'berry_full': cv.circle(ox + 16, oy + 22, 8, C.leafD); cv.circle(ox + 15, oy + 21, 7, C.leaf);
+      [[11, 18], [19, 20], [14, 25], [21, 25], [16, 16]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 2, 2, C.berry); }); break;
+    case 'berry_empty':cv.circle(ox + 16, oy + 22, 8, C.leafD); cv.circle(ox + 15, oy + 21, 7, C.leaf); break;
+    case 'fiber_full': for (let i = 0; i < 7; i++) { const x = 10 + i * 2; cv.rect(ox + x, oy + 20 + (i % 3), 1, 11 - (i % 3), C.grassL); } cv.rect(ox + 10, oy + 30, 14, 1, C.grassD); break;
+    case 'fiber_empty':cv.rect(ox + 12, oy + 29, 10, 2, C.grassD); break;
+    case 'stone_full': cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone); cv.circle(ox + 12, oy + 19, 3, C.stoneL); break;
+    case 'stone_empty':cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); cv.rect(ox + 12, oy + 27, 10, 1, C.stone); break;
+    case 'copper_full':cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone);
+      [[12, 20], [18, 21], [15, 26], [20, 25]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 3, 2, C.copper); cv.set(ox + x, oy + y, C.copperD); }); break;
+    case 'copper_empty': cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); break;
+    case 'iron_full':  cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone);
+      [[12, 20], [18, 21], [15, 26], [20, 25]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 3, 2, C.iron); cv.set(ox + x, oy + y, C.ironD); }); break;
+    case 'iron_empty': cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); break;
+    case 'herb_full':  for (let i = 0; i < 5; i++) { const x = 12 + i * 2; cv.rect(ox + x, oy + 24, 1, 7, C.herb); cv.rect(ox + x - 1, oy + 23, 3, 1, C.herb); } cv.rect(ox + 15, oy + 21, 3, 2, C.flowerW); break;
+    case 'herb_empty': cv.rect(ox + 13, oy + 29, 8, 2, C.herb); break;
+    default: cv.rect(ox + 8, oy + 8, 16, 16, [255, 0, 255]); break;
+  }
+}
+
+function genNodes() {
+  const rows = Math.ceil(NODE_SPRITES.length / NODE_COLS);
+  const cv = new Canvas(NODE_COLS * NODE_CELL, rows * NODE_CELL);
+  NODE_SPRITES.forEach((n, i) => drawNodeSprite(cv, (i % NODE_COLS) * NODE_CELL, ((i / NODE_COLS) | 0) * NODE_CELL, n));
+  save('assets/sprites/resources/nodes.png', cv);
+  saveText('assets/sprites/resources/_LAYOUT.txt',
+    `CROCUS PLAINS - KAYNAK NODE SPRITE DUZENI\n=========================================\n` +
+    `Dosya : nodes.png   Hucre: ${NODE_CELL}x${NODE_CELL}   Sutun: ${NODE_COLS}\n` +
+    `Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.\n\n` +
+    NODE_SPRITES.map((n, i) => `  ${String(i).padStart(2)} : ${n}`).join('\n') +
+    `\n\nIndeksler data/resource_nodes.json icindeki spriteFull / spriteEmpty ile eslesir.\n`);
+}
+
+/* ==========================================================================
+ * 4) ITEM IKONLARI -> assets/sprites/items/items.png   (16x16, 8 sutun)
+ * ========================================================================== */
+const ITEM_COLS = 8;
+// === ITEM_ICON_TABLE === (indeks = data/items.json icindeki "icon" degeri)
+const ITEM_ICONS = [
+  'unknown', 'log_oak', 'log_pine', 'log_birch', 'plank', 'stick', 'fiber', 'rope',
+  'stone', 'copper_ore', 'iron_ore', 'coal', 'copper_ingot', 'iron_ingot', 'clay', 'brick',
+  'berry', 'herb', 'wheat', 'seed', 'carrot', 'potato', 'mushroom', 'egg',
+  'fish', 'meat_raw', 'meat_cooked', 'bread', 'stew', 'pie', 'water_flask', 'potion_red',
+  'potion_green', 'potion_blue', 'axe', 'pickaxe', 'hoe', 'fishing_rod', 'hammer', 'knife',
+  'sword', 'bow', 'arrow', 'staff', 'shield', 'helmet', 'chest', 'boots',
+  'gloves', 'ring', 'amulet', 'coin', 'pouch', 'key', 'scroll', 'book',
+  'leather', 'cloth', 'thread', 'wool', 'flower', 'honey', 'milk', 'cheese',
+];
+// === /ITEM_ICON_TABLE ===
+
+function drawItemIcon(cv, ox, oy, name) {
+  const R = (x, y, w, h, c) => cv.rect(ox + x, oy + y, w, h, c);
+  const O = (x, y, w, h, c) => cv.outline(ox + x, oy + y, w, h, c);
+  switch (name) {
+    case 'unknown':      R(3, 3, 10, 10, [200, 0, 200]); O(3, 3, 10, 10, C.outline); break;
+    case 'log_oak':      R(2, 5, 12, 6, C.wood); O(2, 5, 12, 6, C.woodD); R(3, 6, 3, 4, C.woodL); break;
+    case 'log_pine':     R(2, 5, 12, 6, C.woodD); O(2, 5, 12, 6, C.black); R(3, 6, 3, 4, C.wood); break;
+    case 'log_birch':    R(2, 5, 12, 6, C.birch); O(2, 5, 12, 6, C.birchD); R(6, 5, 1, 6, C.birchD); R(10, 5, 1, 6, C.birchD); break;
+    case 'plank':        R(1, 4, 14, 3, C.woodL); R(1, 9, 14, 3, C.woodL); O(1, 4, 14, 3, C.woodD); O(1, 9, 14, 3, C.woodD); break;
+    case 'stick':        R(3, 12, 10, 1, C.wood); R(4, 11, 8, 1, C.woodD); R(5, 3, 1, 9, C.wood); break;
+    case 'fiber':        for (let i = 0; i < 5; i++) R(3 + i * 2, 4 + (i % 2), 1, 9, C.grassL); R(2, 12, 12, 1, C.grassD); break;
+    case 'rope':         for (let y = 3; y < 13; y += 2) { R(4, y, 8, 1, C.sandD); R(5, y + 1, 6, 1, C.dirt); } break;
+    case 'stone':        cv.circle(ox + 8, oy + 9, 5, C.stoneD); cv.circle(ox + 7, oy + 8, 4, C.stone); break;
+    case 'copper_ore':   cv.circle(ox + 8, oy + 9, 5, C.stoneD); cv.circle(ox + 7, oy + 8, 4, C.stone); R(6, 6, 2, 2, C.copper); R(9, 9, 2, 2, C.copper); break;
+    case 'iron_ore':     cv.circle(ox + 8, oy + 9, 5, C.stoneD); cv.circle(ox + 7, oy + 8, 4, C.stone); R(6, 6, 2, 2, C.iron); R(9, 9, 2, 2, C.iron); break;
+    case 'coal':         cv.circle(ox + 8, oy + 9, 5, C.black); cv.circle(ox + 7, oy + 8, 3, [56, 52, 60]); break;
+    case 'copper_ingot': R(2, 7, 12, 5, C.copper); R(2, 7, 12, 1, [226, 158, 96]); R(2, 11, 12, 1, C.copperD); break;
+    case 'iron_ingot':   R(2, 7, 12, 5, C.iron); R(2, 7, 12, 1, C.white); R(2, 11, 12, 1, C.ironD); break;
+    case 'clay':         cv.circle(ox + 8, oy + 9, 5, [156, 108, 88]); cv.circle(ox + 7, oy + 8, 3, [180, 128, 104]); break;
+    case 'brick':        R(2, 6, 12, 6, [158, 78, 62]); R(2, 9, 12, 1, [110, 52, 42]); R(7, 6, 1, 3, [110, 52, 42]); break;
+    case 'berry':        cv.circle(ox + 6, oy + 9, 3, C.berry); cv.circle(ox + 10, oy + 10, 3, C.berry); R(7, 3, 1, 4, C.leafD); R(8, 4, 3, 1, C.leaf); break;
+    case 'herb':         for (let i = 0; i < 4; i++) { R(4 + i * 2, 6 + (i % 2), 1, 7, C.herb); } R(6, 3, 3, 2, C.flowerW); break;
+    case 'wheat':        R(7, 6, 2, 8, C.woodL); for (let y = 3; y < 9; y += 2) { R(5, y, 2, 2, C.wheat); R(9, y, 2, 2, C.wheat); } break;
+    case 'seed':         cv.circle(ox + 6, oy + 8, 2, C.woodL); cv.circle(ox + 10, oy + 10, 2, C.woodL); cv.circle(ox + 8, oy + 5, 2, C.wheat); break;
+    case 'carrot':       for (let i = 0; i < 6; i++) R(6 - (i >> 1), 6 + i, 5 - (i >> 1), 1, [214, 122, 52]); R(6, 3, 1, 3, C.leaf); R(8, 2, 1, 4, C.leaf); break;
+    case 'potato':       cv.circle(ox + 8, oy + 9, 5, [178, 142, 92]); cv.set(ox + 6, oy + 7, [140, 108, 68]); cv.set(ox + 10, oy + 10, [140, 108, 68]); break;
+    case 'mushroom':     R(5, 9, 6, 5, C.linen); cv.circle(ox + 8, oy + 7, 5, [186, 66, 60]); R(5, 5, 2, 2, C.white); R(10, 7, 2, 2, C.white); break;
+    case 'egg':          cv.circle(ox + 8, oy + 9, 4, C.linen); cv.circle(ox + 8, oy + 6, 3, C.linen); cv.circle(ox + 6, oy + 7, 1, C.white); break;
+    case 'fish':         cv.circle(ox + 7, oy + 8, 4, [124, 158, 186]); R(11, 5, 3, 7, [96, 130, 160]); cv.set(ox + 5, oy + 7, C.black); break;
+    case 'meat_raw':     cv.circle(ox + 8, oy + 9, 5, [186, 88, 88]); R(9, 3, 2, 6, C.linen); break;
+    case 'meat_cooked':  cv.circle(ox + 8, oy + 9, 5, [140, 88, 54]); R(9, 3, 2, 6, C.linen); break;
+    case 'bread':        cv.circle(ox + 8, oy + 9, 5, [200, 152, 88]); R(3, 9, 10, 4, [200, 152, 88]); R(5, 6, 2, 1, [164, 116, 62]); R(9, 6, 2, 1, [164, 116, 62]); break;
+    case 'stew':         R(3, 7, 10, 6, C.stoneD); R(4, 7, 8, 2, [176, 108, 56]); R(2, 8, 1, 3, C.stoneD); R(13, 8, 1, 3, C.stoneD); break;
+    case 'pie':          R(3, 8, 10, 5, [200, 152, 88]); R(3, 6, 10, 2, [176, 124, 66]); for (let x = 4; x < 13; x += 3) R(x, 6, 1, 2, [220, 180, 120]); break;
+    case 'water_flask':  R(6, 2, 4, 3, C.stoneL); R(4, 5, 8, 9, [120, 170, 210, 220]); O(4, 5, 8, 9, C.stoneD); break;
+    case 'potion_red':   R(6, 2, 4, 2, C.wood); R(4, 4, 8, 10, [200, 70, 80]); O(4, 4, 8, 10, C.outline); R(5, 5, 2, 3, [240, 150, 150]); break;
+    case 'potion_green': R(6, 2, 4, 2, C.wood); R(4, 4, 8, 10, [90, 190, 100]); O(4, 4, 8, 10, C.outline); R(5, 5, 2, 3, [170, 240, 170]); break;
+    case 'potion_blue':  R(6, 2, 4, 2, C.wood); R(4, 4, 8, 10, [80, 130, 210]); O(4, 4, 8, 10, C.outline); R(5, 5, 2, 3, [160, 200, 250]); break;
+    case 'axe':          R(7, 4, 2, 10, C.wood); R(3, 2, 5, 5, C.iron); R(3, 2, 5, 1, C.white); break;
+    case 'pickaxe':      R(7, 4, 2, 10, C.wood); R(2, 3, 12, 2, C.iron); R(2, 5, 2, 2, C.ironD); R(12, 5, 2, 2, C.ironD); break;
+    case 'hoe':          R(7, 4, 2, 10, C.wood); R(3, 3, 6, 2, C.copper); break;
+    case 'fishing_rod':  for (let i = 0; i < 11; i++) cv.set(ox + 3 + i, oy + 12 - i, C.wood); for (let i = 0; i < 8; i++) cv.set(ox + 13, oy + 3 + i, [200, 200, 200, 160]); break;
+    case 'hammer':       R(7, 5, 2, 9, C.wood); R(4, 2, 8, 4, C.ironD); R(4, 2, 8, 1, C.iron); break;
+    case 'knife':        R(7, 9, 2, 5, C.wood); R(7, 2, 2, 7, C.iron); R(7, 2, 1, 7, C.white); break;
+    case 'sword':        R(7, 8, 2, 5, C.woodD); R(5, 7, 6, 1, C.gold); R(7, 1, 2, 6, C.iron); cv.set(ox + 7, oy + 1, C.white); break;
+    case 'bow':          for (let i = 0; i < 12; i++) { const x = 4 + Math.round(3 * Math.sin(i / 11 * Math.PI)); cv.set(ox + x, oy + 2 + i, C.wood); } for (let i = 0; i < 12; i++) cv.set(ox + 4, oy + 2 + i, [220, 220, 200, 180]); break;
+    case 'arrow':        for (let i = 0; i < 10; i++) cv.set(ox + 3 + i, oy + 12 - i, C.wood); R(11, 2, 3, 3, C.iron); R(2, 11, 3, 3, C.linen); break;
+    case 'staff':        R(7, 4, 2, 11, C.woodD); cv.circle(ox + 8, oy + 3, 3, [140, 110, 210]); break;
+    case 'shield':       R(3, 2, 10, 8, C.wood); for (let i = 0; i < 5; i++) R(3 + i, 10 + i, 10 - i * 2, 1, C.wood); O(3, 2, 10, 8, C.iron); cv.circle(ox + 8, oy + 7, 2, C.iron); break;
+    case 'helmet':       cv.circle(ox + 8, oy + 8, 5, C.iron); R(3, 8, 10, 4, C.iron); R(6, 7, 4, 3, C.black); R(3, 12, 10, 1, C.ironD); break;
+    case 'chest':        R(4, 3, 8, 9, C.iron); R(2, 4, 2, 5, C.ironD); R(12, 4, 2, 5, C.ironD); R(4, 3, 8, 1, C.white); break;
+    case 'boots':        R(4, 6, 3, 6, C.leather); R(9, 6, 3, 6, C.leather); R(3, 11, 5, 2, C.leatherD); R(8, 11, 5, 2, C.leatherD); break;
+    case 'gloves':       R(4, 6, 4, 6, C.leather); R(9, 6, 4, 6, C.leather); R(4, 6, 4, 1, C.leatherD); R(9, 6, 4, 1, C.leatherD); break;
+    case 'ring':         O(5, 5, 7, 7, C.gold); cv.set(ox + 8, oy + 4, [120, 200, 230]); break;
+    case 'amulet':       for (let i = 0; i < 5; i++) { cv.set(ox + 4 + i, oy + 3 + i, C.gold); cv.set(ox + 12 - i, oy + 3 + i, C.gold); } cv.circle(ox + 8, oy + 10, 3, [180, 90, 200]); break;
+    case 'coin':         cv.circle(ox + 8, oy + 8, 5, C.goldD); cv.circle(ox + 8, oy + 8, 4, C.gold); cv.set(ox + 6, oy + 6, C.white); break;
+    case 'pouch':        cv.circle(ox + 8, oy + 10, 5, C.leather); R(5, 4, 6, 4, C.leatherD); R(4, 7, 8, 1, C.sandD); break;
+    case 'key':          O(3, 5, 6, 6, C.gold); R(9, 7, 5, 2, C.gold); R(12, 9, 1, 2, C.gold); break;
+    case 'scroll':       R(3, 4, 10, 8, C.linen); R(2, 3, 12, 2, C.sandD); R(2, 11, 12, 2, C.sandD); R(5, 7, 6, 1, C.dirtD); break;
+    case 'book':         R(3, 3, 10, 10, [140, 62, 62]); R(6, 3, 1, 10, [96, 40, 40]); R(12, 4, 1, 8, C.linen); break;
+    case 'leather':      R(3, 4, 10, 8, C.leather); O(3, 4, 10, 8, C.leatherD); R(5, 6, 3, 2, [138, 96, 60]); break;
+    case 'cloth':        R(3, 4, 10, 8, C.linen); O(3, 4, 10, 8, C.linenD); for (let y = 5; y < 12; y += 3) R(3, y, 10, 1, C.linenD); break;
+    case 'thread':       cv.circle(ox + 8, oy + 8, 5, C.linen); for (let y = 4; y < 13; y += 2) R(4, y, 8, 1, C.linenD); break;
+    case 'wool':         cv.circle(ox + 6, oy + 9, 4, C.white); cv.circle(ox + 10, oy + 8, 4, C.white); cv.circle(ox + 8, oy + 6, 3, [222, 222, 216]); break;
+    case 'flower':       R(7, 8, 1, 6, C.leaf); R(8, 10, 3, 1, C.leaf); cv.circle(ox + 7, oy + 6, 3, C.flowerP); cv.set(ox + 7, oy + 6, C.gold); break;
+    case 'honey':        R(4, 4, 8, 9, [226, 168, 56]); O(4, 4, 8, 9, [166, 116, 32]); R(4, 6, 8, 2, C.linen); break;
+    case 'milk':         R(5, 3, 6, 10, C.white); O(5, 3, 6, 10, C.stoneD); R(6, 2, 4, 2, C.stoneL); break;
+    case 'cheese':       for (let i = 0; i < 6; i++) R(3 + i, 5 + i, 11 - i, 1, C.wheat); R(3, 11, 11, 2, [186, 150, 62]); cv.set(ox + 7, oy + 8, [166, 130, 50]); break;
+    default:             R(3, 3, 10, 10, [255, 0, 255]); break;
+  }
+}
+
+function genItems() {
+  const rows = Math.ceil(ITEM_ICONS.length / ITEM_COLS);
+  const cv = new Canvas(ITEM_COLS * 16, rows * 16);
+  ITEM_ICONS.forEach((n, i) => drawItemIcon(cv, (i % ITEM_COLS) * 16, ((i / ITEM_COLS) | 0) * 16, n));
+  save('assets/sprites/items/items.png', cv);
+  saveText('assets/sprites/items/_LAYOUT.txt',
+    `CROCUS PLAINS - ITEM IKON DUZENI\n================================\n` +
+    `Dosya: items.png   Hucre: 16x16   Sutun: ${ITEM_COLS}\n\n` +
+    ITEM_ICONS.map((n, i) => `  ${String(i).padStart(3)} : ${n}`).join('\n') +
+    `\n\nIndeks, data/items.json icindeki "icon" alanidir.\n`);
+}
+
+/* ==========================================================================
+ * 4b) ISTASYONLAR / KASABA OBJELERI -> assets/sprites/resources/stations.png
+ *     Hucre 32x32, 4 sutun.  Ayak noktasi: hucrenin ALT-ORTA noktasi.
+ * ========================================================================== */
+// === STATION_SPRITE_TABLE === (indeks = data/stations.json icindeki "sprite")
+const STATION_SPRITES = [
+  'workbench', 'forge', 'campfire', 'loom',
+  'anvil', 'cauldron', 'well', 'signpost',
+];
+// === /STATION_SPRITE_TABLE ===
+
+function drawStation(cv, ox, oy, name) {
+  const R = (x, y, w, h, c) => cv.rect(ox + x, oy + y, w, h, c);
+  switch (name) {
+    case 'workbench':
+      R(4, 14, 24, 5, C.woodL); R(4, 14, 24, 1, [180, 140, 96]);
+      R(6, 19, 3, 12, C.woodD); R(23, 19, 3, 12, C.woodD);
+      R(9, 10, 6, 2, C.iron); R(18, 9, 2, 5, C.stoneL); R(17, 8, 4, 2, C.woodD);
+      break;
+    case 'forge':
+      R(4, 12, 24, 19, C.stoneD); R(4, 12, 24, 2, C.stone);
+      R(9, 18, 14, 10, [40, 30, 26]);
+      R(11, 22, 10, 6, [214, 108, 40]); R(13, 24, 6, 4, [246, 196, 86]);
+      R(12, 4, 4, 8, C.stoneD); R(11, 2, 6, 3, C.stone);
+      break;
+    case 'campfire':
+      cv.circle(ox + 16, oy + 26, 9, C.stoneD); cv.circle(ox + 16, oy + 26, 7, [58, 48, 44]);
+      R(9, 22, 14, 3, C.woodD); R(12, 19, 8, 3, C.wood);
+      R(13, 12, 6, 8, [214, 108, 40]); R(14, 8, 4, 6, [246, 196, 86]); R(15, 6, 2, 3, [252, 236, 170]);
+      break;
+    case 'loom':
+      R(5, 6, 3, 25, C.woodD); R(24, 6, 3, 25, C.woodD);
+      R(5, 6, 22, 3, C.wood); R(5, 27, 22, 3, C.wood);
+      for (let x = 9; x < 24; x += 3) R(x, 9, 1, 18, C.linen);
+      R(7, 15, 18, 3, C.linenD); R(7, 15, 18, 1, C.linen);
+      break;
+    case 'anvil':
+      R(10, 22, 12, 9, C.stoneD);
+      R(6, 14, 20, 6, C.ironD); R(6, 14, 20, 2, C.iron);
+      R(2, 15, 5, 4, C.ironD); R(25, 15, 5, 4, C.ironD);
+      break;
+    case 'cauldron':
+      R(6, 14, 20, 14, [58, 52, 58]); cv.circle(ox + 16, oy + 27, 10, [58, 52, 58]);
+      R(8, 14, 16, 3, [92, 168, 110]); R(4, 12, 24, 2, [40, 36, 42]);
+      R(10, 28, 3, 3, C.stoneD); R(19, 28, 3, 3, C.stoneD);
+      break;
+    case 'well':
+      cv.circle(ox + 16, oy + 24, 10, C.stone); cv.circle(ox + 16, oy + 24, 7, C.stoneD);
+      cv.circle(ox + 16, oy + 24, 5, C.waterD);
+      R(7, 4, 3, 16, C.woodD); R(22, 4, 3, 16, C.woodD);
+      R(5, 2, 22, 4, [158, 66, 58]); R(15, 6, 2, 6, C.wood);
+      break;
+    case 'signpost':
+      R(15, 12, 3, 19, C.woodD);
+      R(5, 8, 22, 8, C.wood); cv.outline(ox + 5, oy + 8, 22, 8, C.woodD);
+      R(8, 11, 12, 1, C.linenD); R(8, 13, 8, 1, C.linenD);
+      break;
+    default: R(8, 8, 16, 16, [255, 0, 255]); break;
+  }
+}
+
+function genStations() {
+  const cols = 4;
+  const rows = Math.ceil(STATION_SPRITES.length / cols);
+  const cv = new Canvas(cols * 32, rows * 32);
+  STATION_SPRITES.forEach((n, i) => drawStation(cv, (i % cols) * 32, ((i / cols) | 0) * 32, n));
+  save('assets/sprites/resources/stations.png', cv);
+  saveText('assets/sprites/resources/_LAYOUT_STATIONS.txt',
+    `CROCUS PLAINS - ISTASYON SPRITE DUZENI\n======================================\n` +
+    `Dosya: stations.png   Hucre: 32x32   Sutun: 4\n` +
+    `Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.\n\n` +
+    STATION_SPRITES.map((n, i) => `  ${String(i).padStart(2)} : ${n}`).join('\n') +
+    `\n\nIndeks, data/stations.json icindeki "sprite" alanidir.\n`);
+}
+
+/* ==========================================================================
+ * 5) MOBLAR -> assets/sprites/mobs/*.png  (karakterle ayni 4x4 izgara)
+ * ========================================================================== */
+function genMob(name, cell, draw) {
+  const cv = new Canvas(FRAMES * cell, DIRS.length * cell);
+  DIRS.forEach((dir, r) => { for (let f = 0; f < FRAMES; f++) draw(cv, f * cell, r * cell, dir, f, cell); });
+  save(`assets/sprites/mobs/${name}.png`, cv);
+}
+
+function genMobs() {
+  genMob('slime', 16, (cv, ox, oy, dir, f) => {
+    const squash = f === 1 || f === 3 ? 1 : 0;
+    cv.circle(ox + 8, oy + 11 + squash, 6 - squash, [96, 176, 120]);
+    cv.circle(ox + 8, oy + 10 + squash, 5 - squash, [126, 206, 148]);
+    cv.rect(ox + 2, oy + 13, 12, 2, [96, 176, 120]);
+    if (dir !== 'up') { cv.set(ox + 6, oy + 9 + squash, C.outline); cv.set(ox + 10, oy + 9 + squash, C.outline); }
+  });
+  genMob('boar', 32, (cv, ox, oy, dir, f) => {
+    const bob = f === 1 || f === 3 ? 1 : 0;
+    cv.rect(ox + 8, oy + 14 - bob, 16, 9, [110, 82, 62]);
+    cv.rect(ox + 8, oy + 14 - bob, 16, 2, [138, 106, 80]);
+    cv.rect(ox + 20, oy + 12 - bob, 7, 7, [126, 94, 70]);      // kafa
+    cv.rect(ox + 26, oy + 16 - bob, 2, 2, [60, 46, 36]);       // burun
+    cv.rect(ox + 25, oy + 15 - bob, 2, 1, C.linen);            // disi
+    cv.rect(ox + 10, oy + 22 - bob, 3, 5, [86, 64, 48]);
+    cv.rect(ox + 18, oy + 22 - bob, 3, 5, [86, 64, 48]);
+    if (dir !== 'up') cv.set(ox + 23, oy + 14 - bob, C.outline);
+  });
+  genMob('crow', 16, (cv, ox, oy, dir, f) => {
+    const flap = f === 1 || f === 3 ? 2 : 0;
+    cv.circle(ox + 8, oy + 9, 4, C.hairBlack);
+    cv.rect(ox + 3, oy + 7 - flap, 4, 2, C.hairBlackD);
+    cv.rect(ox + 9, oy + 7 - flap, 4, 2, C.hairBlackD);
+    cv.rect(ox + 11, oy + 8, 2, 1, [212, 156, 62]);
+    cv.set(ox + 9, oy + 7, C.white);
+  });
+  saveText('assets/sprites/mobs/_LAYOUT.txt',
+    `CROCUS PLAINS - MOB SPRITE DUZENI\n=================================\n` +
+    `Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).\n` +
+    `Satir: 0=asagi 1=sol 2=sag 3=yukari\n\n` +
+    `slime.png : hucre 16x16\nboar.png  : hucre 32x32\ncrow.png  : hucre 16x16\n\n` +
+    `Hucre boyutu data/mobs.json icindeki "cell" alanindan okunur.\n`);
+}
+
+/* ==========================================================================
+ * 6) UI -> assets/sprites/ui/ui.png
+ *    Tek atlas: 9-slice panel, slot, secili slot, bar parcalari, ikonlar.
+ * ========================================================================== */
+function genUI() {
+  const cv = new Canvas(128, 96);
+  // (0,0) 48x48 -> 9-slice panel, kose 8px
+  cv.rect(0, 0, 48, 48, C.uiBg);
+  cv.outline(0, 0, 48, 48, C.uiBorder);
+  cv.outline(1, 1, 46, 46, [92, 78, 60]);
+  cv.rect(2, 2, 44, 3, C.uiBgL);
+  // (48,0) 16x16 -> envanter slotu
+  cv.rect(48, 0, 16, 16, [58, 50, 64]); cv.outline(48, 0, 16, 16, [96, 84, 72]); cv.rect(49, 1, 14, 1, [78, 68, 86]);
+  // (64,0) 16x16 -> secili slot
+  cv.rect(64, 0, 16, 16, [76, 66, 86]); cv.outline(64, 0, 16, 16, C.gold); cv.rect(65, 1, 14, 1, [110, 96, 120]);
+  // (80,0) 16x16 -> kilitli slot
+  cv.rect(80, 0, 16, 16, [40, 34, 44]); cv.outline(80, 0, 16, 16, [64, 56, 68]);
+  // (96,0) 16x16 -> hedef/vurgu cercevesi
+  for (let i = 0; i < 5; i++) {
+    cv.set(96 + i, 0, C.gold); cv.set(96, i, C.gold);
+    cv.set(111 - i, 0, C.gold); cv.set(111, i, C.gold);
+    cv.set(96 + i, 15, C.gold); cv.set(96, 15 - i, C.gold);
+    cv.set(111 - i, 15, C.gold); cv.set(111, 15 - i, C.gold);
+  }
+  // (0,48) bar cerceve 64x8 ve dolgular 64x6
+  cv.rect(0, 48, 64, 8, C.black); cv.outline(0, 48, 64, 8, [86, 76, 62]);
+  cv.rect(0, 56, 64, 6, [186, 62, 62]);   // can
+  cv.rect(0, 62, 64, 6, [86, 176, 86]);   // stamina
+  cv.rect(0, 68, 64, 6, [76, 122, 200]);  // xp
+  cv.rect(0, 74, 64, 6, [214, 178, 86]);  // gather progress
+  // (64,48) 16x16 kucuk ikonlar
+  const icons = [[64, 48, C.red], [80, 48, C.green], [96, 48, C.blue], [112, 48, C.gold]];
+  icons.forEach(([x, y, c]) => { cv.circle(x + 8, y + 8, 5, c); cv.circle(x + 6, y + 6, 2, C.white); });
+  // (64,64) buton 64x16
+  cv.rect(64, 64, 64, 16, [78, 66, 52]); cv.outline(64, 64, 64, 16, C.uiBorder); cv.rect(65, 65, 62, 2, [104, 90, 70]);
+  // (0,80) 16x16 imlec
+  cv.stamp(0, 80, [
+    'X...............', 'XX..............', 'XWX.............', 'XWWX............',
+    'XWWWX...........', 'XWWWWX..........', 'XWWWWWX.........', 'XWWWWWWX........',
+    'XWWWWWWWX.......', 'XWWWWXXXX.......', 'XWWXWX..........', 'XWX.XWX.........',
+    'XX..XWX.........', 'X....XWX........', '.....XWX........', '......XX........',
+  ], { X: C.black, W: C.white });
+  save('assets/sprites/ui/ui.png', cv);
+  saveText('assets/sprites/ui/_LAYOUT.txt',
+    `CROCUS PLAINS - UI ATLAS DUZENI\n===============================\nDosya: ui.png (128x96)\n\n` +
+    `  (  0,  0) 48x48 : 9-slice panel (kose 8px)\n` +
+    `  ( 48,  0) 16x16 : envanter slotu\n` +
+    `  ( 64,  0) 16x16 : secili slot\n` +
+    `  ( 80,  0) 16x16 : kilitli slot\n` +
+    `  ( 96,  0) 16x16 : hedef vurgu cercevesi\n` +
+    `  (  0, 48) 64x8  : bar cercevesi\n` +
+    `  (  0, 56) 64x6  : can dolgusu\n` +
+    `  (  0, 62) 64x6  : stamina dolgusu\n` +
+    `  (  0, 68) 64x6  : xp dolgusu\n` +
+    `  (  0, 74) 64x6  : toplama ilerleme dolgusu\n` +
+    `  ( 64, 48) 16x16 : ikon A / B / C / D (x=64,80,96,112)\n` +
+    `  ( 64, 64) 64x16 : buton\n` +
+    `  (  0, 80) 16x16 : imlec\n\n` +
+    `Koordinatlar client/js/ui/uiAtlas.js icinde tanimlidir.\n`);
+}
+
+/* ========================================================================== */
+console.log('\nCROCUS PLAINS - placeholder varlik uretimi');
+console.log(FORCE ? '(--force: var olan dosyalarin uzerine YAZILACAK)\n' : '(var olan dosyalar korunur; ustune yazmak icin --force)\n');
+genTileset();
+genCharacters();
+genNodes();
+genItems();
+genStations();
+genMobs();
+genUI();
+console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
+if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

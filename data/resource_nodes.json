@@ -1,0 +1,118 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - KAYNAK NODE TANIMLARI",
+    "id           : Tiled 'spawns' katmanindaki 'kind' degeriyle ayni olmali",
+    "sheet        : assets/sprites/ altindaki PNG yolu",
+    "cell         : spritesheet hucre boyutu (px)",
+    "spriteFull   : dolu haldeki hucre indeksi (bkz assets/sprites/resources/_LAYOUT.txt)",
+    "spriteEmpty  : tuketilmis haldeki hucre indeksi",
+    "tool         : gerekli alet tipi (null = elle toplanabilir)",
+    "gatherMs     : temel toplama suresi - SUNUCUDA dogrulanir, istemci sadece cubuk cizer",
+    "uses         : node tukenene kadar kac kez toplanir",
+    "respawnMs    : tukendikten sonra yenilenme suresi",
+    "collision    : ayak carpisma kutusu (px). null ise uzerinden gecilir."
+  ],
+  "nodes": [
+    {
+      "id": "tree_oak", "name": "Mese Agaci",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 0, "spriteEmpty": 1,
+      "skill": "woodcutting", "reqLevel": 1, "tool": "axe",
+      "gatherMs": 2400, "xp": 12, "uses": 4, "respawnMs": 120000,
+      "collision": { "w": 10, "h": 8 },
+      "yields": [
+        { "item": "log_oak", "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "stick",   "min": 1, "max": 2, "chance": 0.45 }
+      ]
+    },
+    {
+      "id": "tree_pine", "name": "Cam Agaci",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 2, "spriteEmpty": 3,
+      "skill": "woodcutting", "reqLevel": 3, "tool": "axe",
+      "gatherMs": 2600, "xp": 15, "uses": 4, "respawnMs": 140000,
+      "collision": { "w": 10, "h": 8 },
+      "yields": [
+        { "item": "log_pine", "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "stick",    "min": 1, "max": 3, "chance": 0.5 }
+      ]
+    },
+    {
+      "id": "tree_birch", "name": "Hus Agaci",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 4, "spriteEmpty": 5,
+      "skill": "woodcutting", "reqLevel": 8, "tool": "axe",
+      "gatherMs": 3000, "xp": 26, "uses": 3, "respawnMs": 210000,
+      "collision": { "w": 10, "h": 8 },
+      "yields": [
+        { "item": "log_birch", "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "stick",     "min": 1, "max": 2, "chance": 0.35 }
+      ]
+    },
+    {
+      "id": "bush_berry", "name": "Yaban Meyvesi Calisi",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 6, "spriteEmpty": 7,
+      "skill": "foraging", "reqLevel": 1, "tool": null,
+      "gatherMs": 1300, "xp": 7, "uses": 3, "respawnMs": 90000,
+      "collision": null,
+      "yields": [
+        { "item": "berry", "min": 1, "max": 3, "chance": 1.0 },
+        { "item": "seed_carrot", "min": 1, "max": 1, "chance": 0.08 }
+      ]
+    },
+    {
+      "id": "plant_fiber", "name": "Lif Otu",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 8, "spriteEmpty": 9,
+      "skill": "foraging", "reqLevel": 1, "tool": null,
+      "gatherMs": 900, "xp": 5, "uses": 2, "respawnMs": 60000,
+      "collision": null,
+      "yields": [
+        { "item": "fiber", "min": 2, "max": 4, "chance": 1.0 },
+        { "item": "seed_wheat", "min": 1, "max": 1, "chance": 0.1 }
+      ]
+    },
+    {
+      "id": "herb_patch", "name": "Ot Obegi",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 16, "spriteEmpty": 17,
+      "skill": "foraging", "reqLevel": 4, "tool": null,
+      "gatherMs": 1600, "xp": 11, "uses": 2, "respawnMs": 150000,
+      "collision": null,
+      "yields": [
+        { "item": "herb",     "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "mushroom", "min": 1, "max": 1, "chance": 0.25 }
+      ]
+    },
+    {
+      "id": "ore_stone", "name": "Tas Yatagi",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 10, "spriteEmpty": 11,
+      "skill": "mining", "reqLevel": 1, "tool": "pickaxe",
+      "gatherMs": 2200, "xp": 10, "uses": 5, "respawnMs": 120000,
+      "collision": { "w": 14, "h": 8 },
+      "yields": [
+        { "item": "stone", "min": 1, "max": 3, "chance": 1.0 },
+        { "item": "clay",  "min": 1, "max": 1, "chance": 0.2 }
+      ]
+    },
+    {
+      "id": "ore_copper", "name": "Bakir Damari",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 12, "spriteEmpty": 13,
+      "skill": "mining", "reqLevel": 5, "tool": "pickaxe",
+      "gatherMs": 2800, "xp": 20, "uses": 4, "respawnMs": 180000,
+      "collision": { "w": 14, "h": 8 },
+      "yields": [
+        { "item": "copper_ore", "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "stone",      "min": 1, "max": 2, "chance": 0.5 },
+        { "item": "coal",       "min": 1, "max": 1, "chance": 0.15 }
+      ]
+    },
+    {
+      "id": "ore_iron", "name": "Demir Damari",
+      "sheet": "resources/nodes.png", "cell": 32, "spriteFull": 14, "spriteEmpty": 15,
+      "skill": "mining", "reqLevel": 12, "tool": "pickaxe",
+      "gatherMs": 3400, "xp": 38, "uses": 3, "respawnMs": 300000,
+      "collision": { "w": 14, "h": 8 },
+      "yields": [
+        { "item": "iron_ore", "min": 1, "max": 2, "chance": 1.0 },
+        { "item": "coal",     "min": 1, "max": 2, "chance": 0.35 },
+        { "item": "stone",    "min": 1, "max": 2, "chance": 0.4 }
+      ]
+    }
+  ]
+}

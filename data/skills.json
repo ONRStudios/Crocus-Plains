@@ -1,0 +1,35 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - UGRAS (SKILL LINE) TANIMLARI",
+    "Class yok, tek bir global level yok. Her ugrasin KENDI xp ve seviyesi var.",
+    "Yeni bir ugras eklemek icin buraya bir satir eklemek yeterli - kod degismez.",
+    "category: gathering | crafting | combat | life"
+  ],
+  "maxLevel": 50,
+  "lines": [
+    { "id": "woodcutting", "name": "Oduncululuk",   "category": "gathering", "icon": 1,  "desc": "Agac kes, kutuk topla. Marangozun hammaddesi sensin." },
+    { "id": "mining",      "name": "Madencilik",    "category": "gathering", "icon": 9,  "desc": "Tas ve cevher cikar. Demircinin hammaddesi sensin." },
+    { "id": "foraging",    "name": "Toplayicilik",  "category": "gathering", "icon": 17, "desc": "Ot, meyve, mantar topla. Simyacinin hammaddesi sensin." },
+    { "id": "farming",     "name": "Ciftcilik",     "category": "gathering", "icon": 18, "desc": "Toprak sur, ek, sula, hasat et." },
+    { "id": "fishing",     "name": "Balikcilik",    "category": "gathering", "icon": 24, "desc": "Nehir ve golden balik tut." },
+    { "id": "skinning",    "name": "Derici",        "category": "gathering", "icon": 56, "desc": "Avdan deri ve post cikar." },
+
+    { "id": "carpentry",   "name": "Marangozluk",   "category": "crafting",  "icon": 4,  "desc": "Kutugu tahtaya, tahtayi esyaya cevir." },
+    { "id": "smithing",    "name": "Demircilik",    "category": "crafting",  "icon": 13, "desc": "Cevheri erit, alet ve zirh dov." },
+    { "id": "cooking",     "name": "Ascilik",       "category": "crafting",  "icon": 28, "desc": "Yemek pisir. Iyi yemek gecenin en iyi zirhidir." },
+    { "id": "tailoring",   "name": "Terzilik",      "category": "crafting",  "icon": 57, "desc": "Lif ve yunden kumas, kumastan kiyafet." },
+    { "id": "alchemy",     "name": "Simya",         "category": "crafting",  "icon": 32, "desc": "Ot ve mantardan iksir." },
+    { "id": "masonry",     "name": "Tascilik",      "category": "crafting",  "icon": 15, "desc": "Tasi isle, bina ve temel yap." },
+
+    { "id": "one_handed",  "name": "Tek El",        "category": "combat",    "icon": 40, "desc": "Kilic, balta, gurz - tek elle." },
+    { "id": "two_handed",  "name": "Cift El",       "category": "combat",    "icon": 38, "desc": "Agir silahlar, yavas ama sert." },
+    { "id": "archery",     "name": "Okculuk",       "category": "combat",    "icon": 41, "desc": "Yay ve ok. Mesafe senin dostun." },
+    { "id": "magic",       "name": "Buyu",          "category": "combat",    "icon": 43, "desc": "Asa ve buyu kitaplari." },
+    { "id": "defense",     "name": "Savunma",       "category": "combat",    "icon": 46, "desc": "Zirh tasima ve darbe emme." },
+
+    { "id": "construction","name": "Insaat",        "category": "life",      "icon": 38, "desc": "Arazi uzerine bina kur, gelistir." },
+    { "id": "trading",     "name": "Ticaret",       "category": "life",      "icon": 51, "desc": "Pazar tezgahi, fiyat, kar." },
+    { "id": "animal_care", "name": "Hayvancilik",   "category": "life",      "icon": 62, "desc": "Hayvan besle, sut ve yumurta al." },
+    { "id": "exploration", "name": "Kesif",         "category": "life",      "icon": 54, "desc": "Yeni yerler bul, harita ac." }
+  ]
+}

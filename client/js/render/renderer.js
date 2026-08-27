@@ -1,0 +1,318 @@
+/**
+ * client/js/render/renderer.js
+ * ---------------------------------------------------------------------------
+ * CIZIM HATTI (render pipeline)
+ *
+ *   1. zemin tile katmanlari (chunk onbellekli)
+ *   2. golge + entity sprite'lari (ayak y'sine gore siralanir = derinlik)
+ *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
+ *   4. isik/karanlik katmani (gece Don't Starve baskisi)
+ *   5. ekran uzayinda etiketler (isim, can cubugu, hedef cercevesi)
+ *
+ * Pixel-art netligi: tuval dpr'a gore olceklenir, kamera TAM PIKSELE oturur,
+ * imageSmoothing kapalidir.
+ * ---------------------------------------------------------------------------
+ */
+import { ENTITY, DIRECTIONS } from '/shared/constants.js';
+import { Data } from '../assets.js';
+import {
+  drawCharacter, drawNode, drawMob, drawStation, drawItemIcon,
+  drawTargetRing, walkFrame,
+} from './sprites.js';
+
+export class Renderer {
+  constructor(canvas, world) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.world = world;
+    this.tilemap = null;
+
+    this.zoom = 3;
+    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.cam = { x: 0, y: 0, w: 0, h: 0 };
+
+    /** Isik katmani icin ayri tuval (gece karanligi + ates isiklari). */
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCtx = this.lightCanvas.getContext('2d');
+
+    this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
+    this.resize();
+    addEventListener('resize', () => this.resize());
+  }
+
+  setTilemap(tilemapRenderer) { this.tilemap = tilemapRenderer; }
+
+  setZoom(z) {
+    this.zoom = Math.max(1, Math.min(6, z));
+    this.resize();
+  }
+
+  resize() {
+    const cssW = this.canvas.clientWidth || innerWidth;
+    const cssH = this.canvas.clientHeight || innerHeight;
+    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(cssW * this.dpr);
+    this.canvas.height = Math.round(cssH * this.dpr);
+    this.lightCanvas.width = this.canvas.width;
+    this.lightCanvas.height = this.canvas.height;
+    this.cam.w = cssW / this.zoom;
+    this.cam.h = cssH / this.zoom;
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  /** Dunya noktasini ekran (CSS px) noktasina cevirir. */
+  toScreen(x, y) {
+    return { x: (x - this.cam.x) * this.zoom, y: (y - this.cam.y) * this.zoom };
+  }
+
+  /** Ekran (CSS px) noktasini dunya noktasina cevirir. */
+  toWorld(sx, sy) {
+    return { x: sx / this.zoom + this.cam.x, y: sy / this.zoom + this.cam.y };
+  }
+
+  _updateCamera(cx, cy) {
+    const map = this.world.map;
+    let x = cx - this.cam.w / 2;
+    let y = cy - this.cam.h / 2;
+    if (map) {
+      if (map.pixelWidth > this.cam.w) x = Math.max(0, Math.min(map.pixelWidth - this.cam.w, x));
+      else x = (map.pixelWidth - this.cam.w) / 2;
+      if (map.pixelHeight > this.cam.h) y = Math.max(0, Math.min(map.pixelHeight - this.cam.h, y));
+      else y = (map.pixelHeight - this.cam.h) / 2;
+    }
+    // Tam piksele otur: pixel-art titremesin
+    this.cam.x = Math.round(x * this.zoom) / this.zoom;
+    this.cam.y = Math.round(y * this.zoom) / this.zoom;
+  }
+
+  /**
+   * @param local  LocalPlayer (tahmini konum)
+   * @param target etkilesim hedefi (vurgulanacak entity) | null
+   */
+  render(local, target, timeMs) {
+    const ctx = this.ctx;
+    const scale = this.zoom * this.dpr;
+
+    this._local = local;
+    this._updateCamera(local.renderX(), local.renderY() - 4);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#101a12';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+
+    // 1) Zemin
+    if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'below');
+
+    // 2) Entity'ler - ayak y'sine gore sirala
+    const list = this._collectVisible(local);
+    list.sort((a, b) => a.sy - b.sy || a.sx - b.sx);
+
+    for (const it of list) this._drawShadow(ctx, it);
+    for (const it of list) this._drawEntity(ctx, it, timeMs);
+
+    // 3) Ustte kalan katman (cati vb.)
+    if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'above');
+
+    // 3b) Hata ayiklama: carpisma katmani
+    if (this.showCollision) this._drawCollisionDebug(ctx);
+
+    // 4) Isik / karanlik
+    this._drawLight(list);
+
+    // 5) Ekran uzayinda etiketler
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this._drawLabels(ctx, list, target, local);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  _collectVisible(local) {
+    const pad = 64;
+    const out = [];
+    const { x: cx, y: cy, w, h } = this.cam;
+
+    for (const e of this.world.entities.values()) {
+      const isSelf = e.id === this.world.selfId;
+      const wx = isSelf ? local.renderX() : e.rx;
+      const wy = isSelf ? local.renderY() : e.ry;
+      if (wx < cx - pad || wx > cx + w + pad || wy < cy - pad || wy > cy + h + pad) continue;
+      out.push({ e, isSelf, wx, wy, sx: wx - cx, sy: wy - cy });
+    }
+    return out;
+  }
+
+  /** Golge: bir SPRITE degil, isik efektidir - bu yuzden burada cizilir. */
+  _drawShadow(ctx, it) {
+    const e = it.e;
+    if (e.t === ENTITY.DROP) return;
+    let rx = 5;
+    if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
+    else if (e.t === ENTITY.MOB) rx = (Data.mobs[e.k]?.cell ?? 16) / 4;
+    else if (e.t === ENTITY.STATION) rx = (Data.stations[e.k]?.collision?.w ?? 16) / 2.2;
+
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(it.sx, it.sy - 1, rx, rx * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawEntity(ctx, it, timeMs) {
+    const e = it.e;
+    const x = it.sx, y = it.sy;
+
+    switch (e.t) {
+      case ENTITY.PLAYER: {
+        // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
+        // digerlerinde sunucudan gelen snapshot alanlarindan.
+        const dir = it.isSelf
+          ? Math.max(0, DIRECTIONS.indexOf(this._local.state.facing))
+          : (e.f ?? 0);
+        const moving = it.isSelf ? this._local.state.moving : e.m === 1;
+        drawCharacter(ctx, e.ly || ['base_light'], dir, walkFrame(moving, timeMs, e.animOffset), x, y);
+        break;
+      }
+      case ENTITY.NPC: {
+        drawCharacter(ctx, e.ly || ['base_light'], e.f ?? 0, 0, x, y);
+        break;
+      }
+      case ENTITY.MOB: {
+        const def = Data.mobs[e.k];
+        if (!def) break;
+        if (e.s === 'dead') break;
+        drawMob(ctx, def, e.f ?? 0, walkFrame(e.m === 1, timeMs, e.animOffset), x, y);
+        break;
+      }
+      case ENTITY.NODE: {
+        const def = Data.nodes[e.k];
+        if (def) drawNode(ctx, def, e.s, x, y);
+        break;
+      }
+      case ENTITY.STATION: {
+        const def = Data.stations[e.k];
+        if (def) drawStation(ctx, def, x, y);
+        break;
+      }
+      case ENTITY.DROP: {
+        const bob = Math.sin((timeMs + e.animOffset) / 320) * 1.5;
+        drawItemIcon(ctx, Data.items[e.it]?.icon ?? 0, x, y - 2 + bob, 0.75);
+        break;
+      }
+      default: break;
+    }
+  }
+
+  /**
+   * Gece karanligi ve isik kaynaklari.
+   * Bir sprite degil, atmosfer katmanidir; bu yuzden PNG kullanilmaz.
+   */
+  _drawLight(list) {
+    const light = this.world.light ?? 1;
+    if (light >= 0.98) return;
+
+    const lc = this.lightCtx;
+    const W = this.lightCanvas.width, H = this.lightCanvas.height;
+    const scale = this.zoom * this.dpr;
+
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.clearRect(0, 0, W, H);
+    lc.globalCompositeOperation = 'source-over';
+    lc.fillStyle = `rgba(10, 16, 40, ${Math.min(0.88, 1 - light)})`;
+    lc.fillRect(0, 0, W, H);
+
+    // Isik kaynaklari karanligi deler
+    lc.globalCompositeOperation = 'destination-out';
+    for (const it of list) {
+      let radius = 0;
+      if (it.e.t === ENTITY.STATION) radius = Data.stations[it.e.k]?.light?.radius ?? 0;
+      else if (it.isSelf) radius = 56;                       // oyuncunun kendi kucuk halesi
+      if (!radius) continue;
+
+      const cx = it.sx * scale, cy = (it.sy - 8) * scale, r = radius * scale;
+      const g = lc.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, 'rgba(0,0,0,0.95)');
+      g.addColorStop(0.55, 'rgba(0,0,0,0.55)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      lc.fillStyle = g;
+      lc.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    lc.globalCompositeOperation = 'source-over';
+
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.lightCanvas, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  _drawCollisionDebug(ctx) {
+    const map = this.world.map;
+    if (!map) return;
+    const t = map.tileWidth;
+    const x0 = Math.floor(this.cam.x / t), x1 = Math.ceil((this.cam.x + this.cam.w) / t);
+    const y0 = Math.floor(this.cam.y / t), y1 = Math.ceil((this.cam.y + this.cam.h) / t);
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#ff2d2d';
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        if (map.isSolidTile(tx, ty)) ctx.fillRect(tx * t - this.cam.x, ty * t - this.cam.y, t, t);
+      }
+    }
+    ctx.fillStyle = '#2d7dff';
+    for (const b of this.world.collider.blockers.values()) {
+      ctx.fillRect(b.x - b.w / 2 - this.cam.x, b.y - b.h - this.cam.y, b.w, b.h);
+    }
+    ctx.restore();
+  }
+
+  /** Isim, can cubugu, hedef cercevesi - ekran uzayinda net metin. */
+  _drawLabels(ctx, list, target, local) {
+    const z = this.zoom;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+
+    for (const it of list) {
+      const e = it.e;
+      const sx = it.sx * z, sy = it.sy * z;
+
+      // Hedef vurgusu
+      if (target && e.id === target.id) {
+        const cell = e.t === ENTITY.NODE ? (Data.nodes[e.k]?.cell ?? 32)
+          : e.t === ENTITY.STATION ? (Data.stations[e.k]?.cell ?? 32)
+            : e.t === ENTITY.MOB ? (Data.mobs[e.k]?.cell ?? 16) : 16;
+        ctx.save();
+        ctx.setTransform(this.zoom * this.dpr, 0, 0, this.zoom * this.dpr, 0, 0);
+        drawTargetRing(ctx, it.sx, it.sy, cell);
+        ctx.restore();
+      }
+
+      // Mob can cubugu (yaralandiysa)
+      if (e.t === ENTITY.MOB && e.s !== 'dead' && e.hp < e.mhp) {
+        const w = 26, h = 4;
+        const cell = Data.mobs[e.k]?.cell ?? 16;
+        const bx = sx - w / 2, by = sy - cell * z - 8;
+        ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+        ctx.fillStyle = '#3a1414'; ctx.fillRect(bx, by, w, h);
+        ctx.fillStyle = '#c94040'; ctx.fillRect(bx, by, w * (e.hp / e.mhp), h);
+      }
+
+      // Isim
+      let label = null, color = '#f0e6d2';
+      if (e.t === ENTITY.PLAYER) { label = e.n; color = it.isSelf ? '#e2ba4c' : '#cfe6ff'; }
+      else if (e.t === ENTITY.NPC) { label = e.n; color = '#a8e6a0'; }
+      if (!label) continue;
+
+      const cell = 16;
+      const ly = sy - cell * z - (e.t === ENTITY.MOB ? 14 : 6);
+      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,.85)';
+      ctx.strokeText(label, sx, ly);
+      ctx.fillStyle = color;
+      ctx.fillText(label, sx, ly);
+    }
+  }
+}

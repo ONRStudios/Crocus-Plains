@@ -1,0 +1,50 @@
+CROCUS PLAINS - TILESET DUZENI
+================================
+Dosya : crocus_terrain.png
+Tile  : 16x16 px, 8 sutun, margin 0, spacing 0
+Tiled : crocus_terrain.tsj (harici tileset) uzerinden baglanir
+
+Tile ID -> icerik (soldan saga, satir satir):
+    0 : void
+    1 : grass
+    2 : grass_v2
+    3 : grass_v3
+    4 : grass_flower_w
+    5 : grass_flower_p
+    6 : dirt
+    7 : dirt_v2
+    8 : path
+    9 : path_v2
+   10 : sand
+   11 : sand_v2
+   12 : water
+   13 : water_deep
+   14 : mud
+   15 : gravel
+   16 : stone_floor
+   17 : wood_floor
+   18 : wall_stone
+   19 : wall_stone_top
+   20 : wall_wood
+   21 : farm_dry
+   22 : farm_wet
+   23 : dark_grass
+   24 : dark_grass_v2
+   25 : bridge_wood
+   26 : fence_h
+   27 : fence_v
+   28 : roof_red
+   29 : roof_red_edge
+   30 : cliff_face
+   31 : cliff_top
+   32 : cobble
+   33 : flowers_dense
+   34 : snow
+   35 : ice
+   36 : marker_red
+   37 : marker_blue
+   38 : marker_green
+   39 : debug_grid
+
+DEGISTIRIRKEN: PNG'yi kendi cizimin ile degistirebilirsin, ama
+tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.

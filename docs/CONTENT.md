@@ -1,0 +1,203 @@
+# Icerik Ekleme Rehberi
+
+Bu dosya tek bir soruya cevap verir: **kod degistirmeden ne ekleyebilirim?**
+
+Kisa cevap: item, tarif, ugras, agac/maden, canli, istasyon, NPC, harita ve
+tum cizimler. Hepsi `data/*.json` ve `assets/` icinde.
+
+---
+
+## 1. Yeni bir esya (item)
+
+`data/items.json` → `items` dizisine bir satir:
+
+```json
+{ "id": "log_walnut", "name": "Ceviz Kutugu", "icon": 1, "tier": 3,
+  "stack": 200, "category": "material", "value": 18, "weight": 2.2,
+  "tags": ["wood"] }
+```
+
+| Alan | Anlami |
+|---|---|
+| `id` | benzersiz kimlik — tarifler ve node'lar bununla baglanir |
+| `icon` | `assets/sprites/items/items.png` icindeki hucre indeksi (bkz `_LAYOUT.txt`) |
+| `tier` | ekonomi kademesi 1–8 |
+| `stack` | tek slotta kac tane durur |
+| `value` | NPC referans fiyati (oyuncu pazarinda fiyat serbest) |
+| `equip` | `head\|chest\|legs\|feet\|hands\|mainhand\|offhand\|ring\|neck` |
+| `paperdoll` | giyildiginde karakterin uzerine cizilecek PNG adi |
+| `tool` | `{ type, power, durability }` — alet ise |
+| `stats` | `armor`, `damage`, `attackMs`, `range`, `moveSpeed`, `gatherSpeed`… |
+| `food` / `use` | `{ hp, stamina, hunger }` — yenebilir/kullanilabilirse |
+
+Sunucu acilista **dogrular**: olmayan bir ugras ya da item'a referans verdiysen
+hemen soyler.
+
+## 2. Yeni bir tarif
+
+`data/recipes.json`:
+
+```json
+{ "id": "plank_walnut", "name": "Tahta (Ceviz)", "station": "workbench",
+  "skill": "carpentry", "reqLevel": 12, "timeMs": 1800, "xp": 26,
+  "inputs":  [{ "item": "log_walnut", "qty": 2 }],
+  "outputs": [{ "item": "plank_fine", "qty": 3 }] }
+```
+
+- `station: null` → elde yapilir
+- `station` verilirse oyuncunun o istasyonun yaninda olmasi **sunucuda** kontrol edilir
+- Sure, seviye, malzeme kontrolu hep sunucuda
+
+**Ekonomi kurali:** yuksek tier ekipmani yalnizca yuksek tier hammaddeden
+yapilabilir kil. Boylece madenci olmadan demirci, oduncu olmadan marangoz
+calisamaz — meslekler birbirine muhtac kalir.
+
+## 3. Yeni bir ugras (skill line)
+
+`data/skills.json` → `lines`:
+
+```json
+{ "id": "beekeeping", "name": "Aricilik", "category": "life",
+  "icon": 61, "desc": "Kovan kur, bal topla." }
+```
+
+Kategoriler: `gathering`, `crafting`, `combat`, `life`.
+Yeni ugras aninda ugraslar panelinde gorunur; XP'si `xpToNext()` egrisini kullanir.
+
+> Unutma: savas gucu **sadece** savas ugraslarindan gelir
+> (`shared/formulas.js` → `attackDamage`). 20. seviye ciftci, 10. seviye
+> savasciyi yenemez — bu kasitli.
+
+## 4. Yeni bir kaynak (agac / maden / cali)
+
+`data/resource_nodes.json`:
+
+```json
+{ "id": "tree_walnut", "name": "Ceviz Agaci",
+  "sheet": "resources/nodes.png", "cell": 32,
+  "spriteFull": 18, "spriteEmpty": 19,
+  "skill": "woodcutting", "reqLevel": 20, "tool": "axe",
+  "gatherMs": 3600, "xp": 60, "uses": 3, "respawnMs": 280000,
+  "collision": { "w": 10, "h": 8 },
+  "yields": [{ "item": "log_walnut", "min": 1, "max": 2, "chance": 1.0 }] }
+```
+
+Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
+
+## 5. Yeni bir canli (mob)
+
+`data/mobs.json`:
+
+```json
+{ "id": "mob_wolf", "name": "Kurt", "sheet": "mobs/wolf.png", "cell": 32,
+  "hp": 90, "damage": 16, "armor": 3, "speed": 58,
+  "hostile": false, "aggroRange": 70, "attackMs": 900,
+  "wanderRadius": 120, "wanderIdleMs": [1500, 4000],
+  "xp": 40, "xpSkill": "one_handed", "respawnMs": 120000,
+  "collision": { "w": 14, "h": 8 },
+  "nightBuff": { "hp": 1.5, "damage": 1.6, "hostile": true, "aggroRange": 160 },
+  "loot": [{ "item": "meat_raw", "min": 1, "max": 2, "chance": 1.0 }] }
+```
+
+`hostile: false` = kendisi saldirmaz. **Zorunlu savas yok** felsefesi buradan gelir.
+`nightBuff` gece baskisini yaratir.
+
+## 6. Yeni bir istasyon veya NPC
+
+`data/stations.json` / `data/npcs.json`. NPC'ler karakterle ayni paperdoll
+sistemini kullanir — ayri sprite cizmene gerek yok, katman adlarini yaz:
+
+```json
+{ "id": "npc_baker", "name": "Firinci Nazli",
+  "layers": ["base_tan", "pants_wool", "boots_leather", "shirt_linen", "hair_long_blonde"],
+  "facing": "down", "interactRange": 26,
+  "dialog": { "root": { "text": "Ekmek ister misin?",
+    "options": [{ "text": "Tesekkurler.", "goto": null }] } } }
+```
+
+---
+
+## 7. Harita duzenleme (Tiled)
+
+1. [Tiled Map Editor](https://www.mapeditor.org/) indir (ucretsiz)
+2. `assets/maps/meadowbrook.tmj` dosyasini ac
+
+**Katmanlar:**
+
+| Katman | Tur | Ne ise yarar |
+|---|---|---|
+| `ground` | tile | zemin — oyuncunun altinda |
+| `decor` | tile | duvar, cit, kaya — oyuncunun altinda |
+| `overlay` | tile | cati vb. — **oyuncunun ustunde** cizilir, arkasindan gecebilirsin |
+| `collision` | tile | **gecilmez alanlar** — dolu olan her tile duvardir |
+| `spawns` | obje | agac/maden/mob/NPC/istasyon noktalari |
+| `zones` | obje | `player_start`, `safe`, `door` |
+
+**Carpisma eklemek:** `collision` katmanini sec, herhangi bir tile ile boya
+(kirmizi `marker_red` karesi bunun icin var). Hangi tile oldugunun onemi yok —
+**dolu olmasi** yeter. Boylece cizim degistiginde carpismayi ayrica ayarlayabilirsin.
+
+**Spawn eklemek:** `spawns` katmanini sec → Insert Point aracı → noktayi koy →
+ozelliklerde `kind` adinda bir string ozellik ekle, degeri `tree_oak`,
+`ore_iron`, `mob_slime`, `station_forge`, `npc_elder` gibi bir `id` olsun.
+
+Kaydettikten sonra sunucuyu yeniden baslat. Bu kadar.
+
+**Kodda spawn eklemek/kapatmak:** `server/game/spawns.js` icinde belirgin
+isaretciler var:
+
+```
+=== EXTRA_SPAWNS ===        haritaya dokunmadan ekleme yap
+=== DISABLED_SPAWNS ===     haritadaki bir spawn'u obje id'siyle kapat
+=== SPAWN_TUNING ===        node/mob yogunlugunu tek sayidan ayarla
+```
+
+`assets/maps/*.tmj` icindeki spawn'lar ile buradakiler **birlestirilir**.
+
+---
+
+## 8. Cizimleri degistirmek
+
+Her PNG klasorunde bir `_LAYOUT.txt` var; izgara duzenini anlatir.
+Tek kural: **hucre boyutu ve sira ayni kalsin.**
+
+| Dosya | Hucre | Duzen |
+|---|---|---|
+| `assets/tilesets/crocus_terrain.png` | 16x16 | 8 sutun; sira = `shared/tiles.js` |
+| `assets/sprites/characters/*.png` | 16x16 | 4 sutun (frame) x 4 satir (yon: asagi/sol/sag/yukari) |
+| `assets/sprites/mobs/*.png` | 16 veya 32 | karakterle ayni duzen |
+| `assets/sprites/resources/nodes.png` | 32x32 | 6 sutun, ayak noktasi alt-orta |
+| `assets/sprites/resources/stations.png` | 32x32 | 4 sutun |
+| `assets/sprites/items/items.png` | 16x16 | 8 sutun; indeks = `items.json` → `icon` |
+| `assets/sprites/ui/ui.png` | — | `_LAYOUT.txt` icindeki koordinatlar |
+
+**Yeni tile eklemek:** `shared/tiles.js` icindeki `TILE_NAMES` dizisinin
+**sonuna** ekle (araya sokma — kayitli haritalardaki id'ler kayar), sonra
+tileset PNG'sini o sirayla genislet ve `assets/tilesets/crocus_terrain.tsj`
+icindeki `tilecount` / `imageheight` degerlerini guncelle.
+
+**Yeni paperdoll parcasi:** `assets/sprites/characters/` icine ayni izgarada
+yeni bir PNG koy, sonra `data/items.json` icinde ilgili esyanin `paperdoll`
+alanina dosya adini (uzantisiz) yaz. Katman sirasi `shared/paperdoll.js`:
+
+```
+base → legs → feet → chest → hands → head(veya sac) → mainhand
+```
+
+> `npm run gen:assets` var olan dosyalarin **uzerine yazmaz**. Yani cizimlerin
+> guvende. Yalnizca `npm run gen:assets:force` hepsini yeniden uretir.
+
+---
+
+## 9. Yeni sahne eklemek
+
+1. Tiled'da yeni harita olustur (ayni tileset'i kullan), `assets/maps/` icine kaydet
+2. `zones` katmanina `kind = player_start` bir nokta koy
+3. `data/scenes.json` icine ekle:
+
+```json
+{ "id": "darkwood", "name": "Karaorman", "map": "assets/maps/darkwood.tmj",
+  "default": false, "pvp": false, "dayLengthMin": 40, "ambient": "forest" }
+```
+
+Her sahne **ayri simule edilir**; kendi entity listesi ve kendi AoI izgarasi olur.

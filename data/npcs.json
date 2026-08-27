@@ -1,0 +1,72 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - NPC TANIMLARI",
+    "NPC'ler karakterle AYNI paperdoll sistemini kullanir - ayri sprite gerekmez.",
+    "layers : assets/sprites/characters/ altindaki PNG adlari (alttan uste sirali)",
+    "dialog : basit diyalog agaci. 'action' alanlari sunucuda dogrulanir."
+  ],
+  "npcs": [
+    {
+      "id": "npc_elder", "name": "Ihtiyar Vesile",
+      "layers": ["base_light", "pants_wool", "boots_leather", "shirt_blue", "hair_long_blonde"],
+      "facing": "down", "interactRange": 26,
+      "dialog": {
+        "root": {
+          "text": "Meadowbrook'a hos geldin. Burada kimse sana kilic tutturmaz. Ne yaparsan yap, iyi yap - gerisi gelir.",
+          "options": [
+            { "text": "Nereden baslamaliyim?", "goto": "start" },
+            { "text": "Gece neden tehlikeli?", "goto": "night" },
+            { "text": "Simdilik bu kadar.", "goto": null }
+          ]
+        },
+        "start": {
+          "text": "Ormanda agac kes, tepede tas kir, cayirda ot topla. Tezgahta tahta bic. Her isin kendi seviyesi var.",
+          "options": [{ "text": "Anladim.", "goto": null }]
+        },
+        "night": {
+          "text": "Gunes battiginda cayirin huyu degisir. Isik tasi, ates yak, ya da eve don. Uyarmadi deme.",
+          "options": [{ "text": "Aklimda olsun.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_merchant", "name": "Tuccar Sabri",
+      "layers": ["base_tan", "pants_leather", "boots_leather", "shirt_red", "hair_short_black"],
+      "facing": "down", "interactRange": 26,
+      "shop": {
+        "buys": ["log_oak", "log_pine", "stone", "copper_ore", "fiber", "berry", "herb"],
+        "sells": [
+          { "item": "axe_copper",  "price": 90 },
+          { "item": "pick_copper", "price": 95 },
+          { "item": "hoe_copper",  "price": 75 },
+          { "item": "seed_wheat",  "price": 6 },
+          { "item": "seed_carrot", "price": 8 }
+        ],
+        "_comment": "NPC alis fiyati items.json 'value' * 0.6. Amac: oyuncu pazarinin tabani, tavani degil."
+      },
+      "dialog": {
+        "root": {
+          "text": "Ucuza alir, biraz daha ucuza satarim. Sakin bana guvenip zengin olmaya calisma - asil para oyunculardadir.",
+          "options": [
+            { "text": "Dukkani ac.", "action": "open_shop" },
+            { "text": "Sonra gelirim.", "goto": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "npc_trainer", "name": "Usta Dursun",
+      "layers": ["base_dark", "pants_leather", "boots_leather", "shirt_linen", "hair_short_brown"],
+      "facing": "down", "interactRange": 26,
+      "dialog": {
+        "root": {
+          "text": "Seviye diye tek bir sey yok burada. Oduncunun seviyesi var, ascinin seviyesi var. Neyi tekrar edersen onda ustalasirsin.",
+          "options": [
+            { "text": "Ugraslarimi goster.", "action": "open_skills" },
+            { "text": "Tesekkurler.", "goto": null }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+-- ===========================================================================
+-- CROCUS PLAINS - VERITABANI SEMASI (SQLite lehcesi)
+--
+-- Aşama 1: SQLite (kurulum yok, dosya tabanli, node:sqlite ile yerlesik)
+-- Aşama 2: Oracle Cloud'da PostgreSQL/MySQL'e tasima. Bu yuzden tum sorgular
+--          server/db/repositories.js icinde toplandi - lehce degisince tek dosya.
+--
+-- ITEM ve RECIPE TANIMLARI: data/*.json dosyalarindan her acilista senkronlanir.
+-- Yani yeni icerik eklemek icin ne kod ne de migration gerekir.
+-- ===========================================================================
+
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+-- --- Hesap ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS players (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  auth_provider TEXT    NOT NULL DEFAULT 'dev',   -- 'dev' | 'google'
+  auth_uid      TEXT    NOT NULL,                 -- Firebase uid ya da dev takma ad
+  email         TEXT,
+  display_name  TEXT,
+  created_at    INTEGER NOT NULL,
+  last_login_at INTEGER,
+  banned_until  INTEGER,
+  UNIQUE (auth_provider, auth_uid)
+);
+
+-- --- Karakter ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS characters (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  player_id   INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  name        TEXT    NOT NULL UNIQUE,
+  scene_id    TEXT    NOT NULL DEFAULT 'meadowbrook',
+  x           REAL    NOT NULL,
+  y           REAL    NOT NULL,
+  facing      TEXT    NOT NULL DEFAULT 'down',
+  hp          REAL    NOT NULL DEFAULT 100,
+  stamina     REAL    NOT NULL DEFAULT 100,
+  hunger      REAL    NOT NULL DEFAULT 100,
+  coins       INTEGER NOT NULL DEFAULT 0,
+  appearance  TEXT    NOT NULL DEFAULT '{}',      -- JSON: {base, hair}
+  playtime_ms INTEGER NOT NULL DEFAULT 0,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_characters_player ON characters(player_id);
+
+-- --- Ugras seviyeleri (LEVEL YOK, her ugras ayri) ------------------------
+CREATE TABLE IF NOT EXISTS skill_lines (
+  character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  skill_id     TEXT    NOT NULL,
+  xp           INTEGER NOT NULL DEFAULT 0,
+  level        INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (character_id, skill_id)
+);
+
+-- --- Envanter ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inventory (
+  character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  slot         INTEGER NOT NULL,
+  item_id      TEXT    NOT NULL,
+  qty          INTEGER NOT NULL,
+  durability   INTEGER,
+  meta         TEXT,                              -- JSON: kalite, uretici, vs.
+  PRIMARY KEY (character_id, slot)
+);
+
+CREATE TABLE IF NOT EXISTS equipment (
+  character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  equip_slot   TEXT    NOT NULL,                  -- head|chest|legs|feet|hands|mainhand|offhand|ring|neck
+  item_id      TEXT    NOT NULL,
+  durability   INTEGER,
+  meta         TEXT,
+  PRIMARY KEY (character_id, equip_slot)
+);
+
+-- --- Icerik tanimlari (data/*.json'dan senkronlanir) ---------------------
+CREATE TABLE IF NOT EXISTS items (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  category TEXT,
+  tier     INTEGER DEFAULT 1,
+  stack    INTEGER DEFAULT 1,
+  value    INTEGER DEFAULT 0,
+  def      TEXT NOT NULL                          -- tam JSON tanim
+);
+
+CREATE TABLE IF NOT EXISTS recipes (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  station  TEXT,
+  skill    TEXT,
+  req_level INTEGER DEFAULT 1,
+  def      TEXT NOT NULL
+);
+
+-- --- Arazi / bina --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS plots (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  scene_id     TEXT    NOT NULL,
+  tile_x       INTEGER NOT NULL,
+  tile_y       INTEGER NOT NULL,
+  width        INTEGER NOT NULL,
+  height       INTEGER NOT NULL,
+  owner_id     INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  rent_paid_until INTEGER,
+  created_at   INTEGER NOT NULL,
+  UNIQUE (scene_id, tile_x, tile_y)
+);
+
+CREATE TABLE IF NOT EXISTS plot_objects (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  plot_id   INTEGER NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
+  object_id TEXT    NOT NULL,                     -- data/*.json tanim kimligi
+  x         REAL    NOT NULL,
+  y         REAL    NOT NULL,
+  rotation  INTEGER NOT NULL DEFAULT 0,
+  state     TEXT                                  -- JSON: buyume asamasi, icerik...
+);
+CREATE INDEX IF NOT EXISTS idx_plot_objects_plot ON plot_objects(plot_id);
+
+CREATE TABLE IF NOT EXISTS buildings (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  plot_id    INTEGER REFERENCES plots(id) ON DELETE CASCADE,
+  type       TEXT    NOT NULL,
+  level      INTEGER NOT NULL DEFAULT 1,
+  owner_id   INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  rent_per_day INTEGER NOT NULL DEFAULT 0,
+  paid_until INTEGER,
+  state      TEXT
+);
+
+-- --- Ekonomi -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS market_stalls (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  scene_id    TEXT    NOT NULL,
+  owner_id    INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  x           REAL    NOT NULL,
+  y           REAL    NOT NULL,
+  name        TEXT,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS market_listings (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  stall_id   INTEGER NOT NULL REFERENCES market_stalls(id) ON DELETE CASCADE,
+  item_id    TEXT    NOT NULL,
+  qty        INTEGER NOT NULL,
+  unit_price INTEGER NOT NULL,
+  meta       TEXT,
+  listed_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_listings_item ON market_listings(item_id);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  at          INTEGER NOT NULL,
+  kind        TEXT    NOT NULL,                   -- gather|craft|npc_buy|npc_sell|market|rent|drop
+  character_id INTEGER,
+  counterparty_id INTEGER,
+  item_id     TEXT,
+  qty         INTEGER,
+  coins       INTEGER,
+  detail      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_tx_at ON transactions(at);
+CREATE INDEX IF NOT EXISTS idx_tx_char ON transactions(character_id);
+
+-- --- Gorevler ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS quests (
+  id     TEXT PRIMARY KEY,
+  name   TEXT NOT NULL,
+  def    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quest_progress (
+  character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  quest_id     TEXT    NOT NULL,
+  state        TEXT    NOT NULL DEFAULT 'active', -- active|done|failed
+  progress     TEXT,                              -- JSON
+  updated_at   INTEGER NOT NULL,
+  PRIMARY KEY (character_id, quest_id)
+);
+
+-- --- Posta ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS mail (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_id        INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  from_id      INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  subject      TEXT,
+  body         TEXT,
+  attach_item  TEXT,
+  attach_qty   INTEGER,
+  attach_coins INTEGER NOT NULL DEFAULT 0,
+  sent_at      INTEGER NOT NULL,
+  read_at      INTEGER,
+  claimed_at   INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_mail_to ON mail(to_id);
+
+-- --- Dunya durumu (node tukenmesi vb. sunucu yeniden baslasa da kalsin) ---
+CREATE TABLE IF NOT EXISTS world_state (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

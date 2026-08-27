@@ -1,0 +1,10 @@
+CROCUS PLAINS - MOB SPRITE DUZENI
+=================================
+Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).
+Satir: 0=asagi 1=sol 2=sag 3=yukari
+
+slime.png : hucre 16x16
+boar.png  : hucre 32x32
+crow.png  : hucre 16x16
+
+Hucre boyutu data/mobs.json icindeki "cell" alanindan okunur.

@@ -1,0 +1,14 @@
+# Satir sonlarini her yerde LF tut. Asama 2'de Linux sunucuya gececegimiz icin
+# onemli: Windows'ta CRLF'e cevrilmis dosyalar orada gereksiz diff uretir.
+* text=auto eol=lf
+
+# Ikili dosyalar - diff/merge denenmesin
+*.png binary
+*.jpg binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.sqlite binary
+
+# Tiled dosyalari JSON'dur ama tek satirlik olabilir; diff'i satir bazli deneme
+*.tmj -diff

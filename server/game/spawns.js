@@ -1,0 +1,103 @@
+/**
+ * server/game/spawns.js
+ * ---------------------------------------------------------------------------
+ * SPAWN (YERLESIM) LISTESI
+ *
+ * IKI KAYNAK BIRLESTIRILIR:
+ *   1) HARITA  - assets/maps/*.tmj icindeki "spawns" obje katmani.
+ *                Tiled ile suruklenip birakilarak duzenlenir. ANA KAYNAK budur.
+ *   2) BU DOSYA - kodda hizlica ekleme/kapatma yapmak icin. Asagidaki
+ *                BELIRGIN ISARETCILER arasina yaz; kolayca bulunur.
+ *
+ * Koordinat birimi: TILE (px degil). Merkez, tile'in alt-ortasi kabul edilir.
+ * ---------------------------------------------------------------------------
+ */
+import { TILE_SIZE } from '../../shared/constants.js';
+
+/* ==========================================================================
+ * === EXTRA_SPAWNS ===
+ * Haritaya DOKUNMADAN eklemek istedigin noktalar. Sahne kimligine gore.
+ * Ornek:  { kind: 'tree_oak', tx: 40, ty: 30 }
+ * ========================================================================== */
+export const EXTRA_SPAWNS = {
+  meadowbrook: [
+    // Kasaba meydaninin dort kosesine sus agaci
+    { kind: 'tree_oak', tx: 57, ty: 57 },
+    { kind: 'tree_oak', tx: 71, ty: 57 },
+    { kind: 'tree_oak', tx: 57, ty: 71 },
+    { kind: 'tree_oak', tx: 71, ty: 71 },
+    // Meydanda kuyu ve tabela
+    { kind: 'station_well', tx: 64, ty: 62 },
+    { kind: 'station_signpost', tx: 66, ty: 66 },
+    // Ocagin yaninda ors
+    { kind: 'station_anvil', tx: 52, ty: 62 },
+    // Ascinin yaninda kazan
+    { kind: 'station_cauldron', tx: 52, ty: 72 },
+  ],
+};
+/* === /EXTRA_SPAWNS === */
+
+/* ==========================================================================
+ * === DISABLED_SPAWNS ===
+ * Haritadaki bir spawn'u silmeden KAPATMAK icin obje id'sini buraya yaz.
+ * (Obje id'sini Tiled'da objeye tiklayinca gorursun.)
+ * ========================================================================== */
+export const DISABLED_OBJECT_IDS = {
+  meadowbrook: [],
+};
+/* === /DISABLED_SPAWNS === */
+
+/* ==========================================================================
+ * === SPAWN_TUNING ===
+ * Node/mob yogunlugunu tek sayidan ayarla (1.0 = haritadaki gibi).
+ * Test ederken dusur, kalabalik dunya istersen yukselt.
+ * ========================================================================== */
+export const SPAWN_DENSITY = {
+  node: 1.0,
+  mob: 1.0,
+};
+/* === /SPAWN_TUNING === */
+
+/**
+ * Haritadaki + koddaki spawn noktalarini birlestirip normalize eder.
+ * @returns Array<{ kind, x, y, objectId, props }>   (x,y = dunya pikseli, ayak noktasi)
+ */
+export function collectSpawns(sceneId, map, content) {
+  const disabled = new Set(DISABLED_OBJECT_IDS[sceneId] || []);
+  const out = [];
+  let skippedUnknown = 0;
+
+  const push = (kind, x, y, objectId = null, props = {}) => {
+    const entry = content.spawnKinds.get(kind);
+    if (!entry) { skippedUnknown++; return; }
+    const density = entry.type === 'mob' ? SPAWN_DENSITY.mob : entry.type === 'node' ? SPAWN_DENSITY.node : 1;
+    if (density < 1 && Math.random() > density) return;
+    out.push({ kind, x, y, objectId, props, entry });
+    // Yogunluk 1'in ustundeyse cevreye kopya ekle
+    if (density > 1) {
+      const extra = Math.floor(density) - 1 + (Math.random() < density % 1 ? 1 : 0);
+      for (let i = 0; i < extra; i++) {
+        out.push({
+          kind,
+          x: x + (Math.random() * 2 - 1) * TILE_SIZE * 2,
+          y: y + (Math.random() * 2 - 1) * TILE_SIZE * 2,
+          objectId: null, props, entry,
+        });
+      }
+    }
+  };
+
+  for (const o of map.spawns) {
+    if (disabled.has(o.id)) continue;
+    push(o.kind, o.x, o.y, o.id, o.props);
+  }
+
+  for (const e of EXTRA_SPAWNS[sceneId] || []) {
+    push(e.kind, e.tx * TILE_SIZE + TILE_SIZE / 2, e.ty * TILE_SIZE + TILE_SIZE, null, e);
+  }
+
+  if (skippedUnknown) {
+    console.warn(`[spawns] ${sceneId}: ${skippedUnknown} spawn atlandi - data/*.json icinde tanimi yok`);
+  }
+  return out;
+}

@@ -1,0 +1,192 @@
+/**
+ * server/index.js
+ * ---------------------------------------------------------------------------
+ * CROCUS PLAINS - SUNUCU GIRIS NOKTASI
+ *
+ * Yaptiklari:
+ *   1. Ayarlari okur
+ *   2. Veritabanini acar / semayi kurar
+ *   3. data/*.json iceriklerini yukler ve DOGRULAR
+ *   4. Tiled haritalarini yukler, sahneleri kurar
+ *   5. HTTP (istemci dosyalari) + WebSocket (oyun) sunucusunu baslatir
+ *   6. Otoriter tick dongusunu calistirir
+ *
+ * Calistirma:  npm start
+ * Disaridan baglanti icin: docs/DEPLOYMENT.md
+ * ---------------------------------------------------------------------------
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+import { openDatabase, closeDatabase } from './db/database.js';
+import { syncItemDefs, syncRecipeDefs, stats } from './db/repositories.js';
+import { Content } from './content/content.js';
+import { World } from './game/world.js';
+import { attachWebSocket } from './net/wsServer.js';
+import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/* ==========================================================================
+ * 1) AYARLAR
+ * ========================================================================== */
+const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/server.config.json'), 'utf8'));
+const HOST = process.env.HOST || config.host || '0.0.0.0';
+const PORT = Number(process.env.PORT || config.port || 8080);
+
+/* ==========================================================================
+ * 2) STATIK DOSYA SUNUCUSU
+ *    Istemci + varliklar + veri dosyalari tarayiciya buradan gider.
+ * ========================================================================== */
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.tmj': 'application/json; charset=utf-8',
+  '.tsj': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+/** URL onekleri -> disk klasorleri */
+const STATIC_ROUTES = [
+  ['/js/', 'client/js/'],
+  ['/css/', 'client/css/'],
+  ['/assets/', 'assets/'],
+  ['/data/', 'data/'],
+  ['/shared/', 'shared/'],
+];
+
+function resolveStaticPath(urlPath) {
+  const clean = decodeURIComponent(urlPath.split('?')[0]);
+  if (clean === '/' || clean === '/index.html') return path.join(ROOT, 'client/index.html');
+
+  for (const [prefix, dir] of STATIC_ROUTES) {
+    if (clean.startsWith(prefix)) {
+      const rel = clean.slice(prefix.length);
+      const abs = path.resolve(ROOT, dir, rel);
+      // Dizin disina cikma korumasi
+      if (!abs.startsWith(path.resolve(ROOT, dir))) return null;
+      return abs;
+    }
+  }
+  // client/ altindaki tekil dosyalar (style.css, favicon...)
+  const abs = path.resolve(ROOT, 'client', clean.replace(/^\/+/, ''));
+  if (abs.startsWith(path.resolve(ROOT, 'client'))) return abs;
+  return null;
+}
+
+function serveStatic(req, res) {
+  if (req.url === '/status' || req.url === '/health') {
+    const body = JSON.stringify({
+      ok: true,
+      game: 'Crocus Plains',
+      protocol: PROTOCOL_VERSION,
+      tickRate: TICK_RATE,
+      players: world.playerCount(),
+      uptimeSec: Math.round(process.uptime()),
+      perf: world.perf,
+      content: content.summary(),
+      db: stats(),
+    }, null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+    return res.end(body);
+  }
+
+  const abs = resolveStaticPath(req.url || '/');
+  if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('404 - bulunamadi');
+  }
+
+  const ext = path.extname(abs).toLowerCase();
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+  // Gelistirme sirasinda onbellek kapali olsun ki degisiklikler hemen gorunsun
+  headers['Cache-Control'] = ext === '.png' ? 'public, max-age=300' : 'no-cache';
+
+  res.writeHead(200, headers);
+  fs.createReadStream(abs).pipe(res);
+}
+
+/* ==========================================================================
+ * 3) ACILIS
+ * ========================================================================== */
+console.log('\n=========================================');
+console.log('  CROCUS PLAINS - sunucu baslatiliyor');
+console.log('=========================================\n');
+
+openDatabase(config.db.file, ROOT);
+
+let content;
+try {
+  content = new Content(ROOT);
+} catch (e) {
+  console.error('\nICERIK HATASI:\n' + e.message + '\n');
+  process.exit(1);
+}
+for (const w of content.warnings) console.warn(`[icerik] ${w}`);
+
+syncItemDefs(content.itemList);
+syncRecipeDefs(content.recipeList);
+console.log('[icerik]', JSON.stringify(content.summary()));
+
+const world = new World(content, ROOT, config);
+try {
+  world.load();
+} catch (e) {
+  console.error('\nHARITA HATASI:\n' + e.message + '\n');
+  process.exit(1);
+}
+
+const httpServer = http.createServer(serveStatic);
+attachWebSocket(httpServer, { world, content, config });
+
+httpServer.listen(PORT, HOST, () => {
+  world.start();
+  const nets = os.networkInterfaces();
+  const lan = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
+
+  console.log('\n-----------------------------------------');
+  console.log(`  Dinleniyor: ${HOST}:${PORT}`);
+  console.log(`  Bu bilgisayardan : http://localhost:${PORT}`);
+  for (const ip of lan) console.log(`  Yerel agdan      : http://${ip}:${PORT}`);
+  if (config.publicUrl) console.log(`  Internetten      : ${config.publicUrl}`);
+  else console.log('  Internetten      : port yonlendirme gerekiyor -> docs/DEPLOYMENT.md');
+  console.log(`  Durum/ping testi : http://localhost:${PORT}/status`);
+  console.log('-----------------------------------------\n');
+});
+
+/* ==========================================================================
+ * 4) DUZGUN KAPANIS - cikarken herkesi kaydet
+ * ========================================================================== */
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`\n[${signal}] kapaniyor, oyuncular kaydediliyor...`);
+  world.stop();
+  world.saveAll();
+  closeDatabase();
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('uncaughtException', (e) => {
+  console.error('[YAKALANMAMIS HATA]', e);
+});
+process.on('unhandledRejection', (e) => {
+  console.error('[YAKALANMAMIS PROMISE]', e);
+});

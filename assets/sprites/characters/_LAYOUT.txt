@@ -1,0 +1,14 @@
+CROCUS PLAINS - KARAKTER / PAPERDOLL DUZENI
+===========================================
+Her katman dosyasi AYNI izgarayi kullanir:
+  hucre : 16x16 px
+  sheet : 64x64 px  (4 sutun x 4 satir)
+
+SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari
+SUTUNLAR (frame): 0=idle   1=yuru A  2=idle  3=yuru B
+
+KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):
+  base -> pants -> boots -> shirt -> hair -> held
+
+Yeni bir sac/kiyafet eklemek icin: ayni izgarada yeni PNG koy ve
+data/items.json icinde ilgili itemin "paperdoll" alanina dosya adini yaz.

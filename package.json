@@ -1,0 +1,22 @@
+{
+  "name": "crocus-plains",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crocus Plains - 2D pixel-art sandbox MMORPG (authoritative Node.js server + HTML5 canvas client)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "gen:assets": "node tools/gen-placeholder-assets.js",
+    "gen:assets:force": "node tools/gen-placeholder-assets.js --force",
+    "gen:map": "node tools/gen-map.js",
+    "gen:map:force": "node tools/gen-map.js --force",
+    "db:reset": "node tools/db-reset.js"
+  },
+  "dependencies": {
+    "ws": "^8.21.3"
+  }
+}

@@ -1,0 +1,148 @@
+/**
+ * server/game/world.js
+ * ---------------------------------------------------------------------------
+ * DUNYA: sahneleri yukler ve OTORITER TICK DONGUSUNU calistirir.
+ *
+ * Dongu sabit adimlidir (TICK_RATE). Gecikme birikirse adimlar telafi edilir
+ * ama bir tick'te en fazla birkac adim islenir - sunucu bogulmasin diye.
+ * ---------------------------------------------------------------------------
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { TICK_MS, SNAPSHOT_EVERY_TICKS } from '../../shared/constants.js';
+import { TiledMap } from '../../shared/tiledMap.js';
+import { Scene } from './scene.js';
+import { saveCharacter, saveSkills, saveInventory, saveEquipment } from '../db/repositories.js';
+
+const MAX_CATCHUP_STEPS = 5;
+
+export class World {
+  constructor(content, rootDir, config) {
+    this.content = content;
+    this.rootDir = rootDir;
+    this.config = config;
+    this.scenes = new Map();
+    this.tickCount = 0;
+    this.running = false;
+    this._acc = 0;
+    this._lastAt = 0;
+    this._timer = null;
+    this.lastSaveAt = Date.now();
+
+    /** Performans olcumu */
+    this.perf = { tickMs: 0, worstMs: 0, entities: 0, players: 0 };
+  }
+
+  load() {
+    for (const def of this.content.sceneList) {
+      const abs = path.join(this.rootDir, def.map);
+      if (!fs.existsSync(abs)) {
+        throw new Error(
+          `Harita bulunamadi: ${def.map}\n` +
+          `  Once haritayi uret:  npm run gen:map\n` +
+          `  (Harita KOD ILE URETILMEZ; diskteki Tiled dosyasidir.)`
+        );
+      }
+      const json = JSON.parse(fs.readFileSync(abs, 'utf8'));
+      const map = new TiledMap(json, def.map);
+      this.scenes.set(def.id, new Scene(def, map, this.content));
+    }
+    return this;
+  }
+
+  defaultScene() { return this.scenes.get(this.content.defaultScene().id); }
+  scene(id) { return this.scenes.get(id) || this.defaultScene(); }
+
+  playerCount() {
+    let n = 0;
+    for (const s of this.scenes.values()) n += s.players.size;
+    return n;
+  }
+
+  /* ======================================================================
+   * DONGU
+   * ====================================================================== */
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this._lastAt = Date.now();
+    const loop = () => {
+      if (!this.running) return;
+      const now = Date.now();
+      let elapsed = now - this._lastAt;
+      this._lastAt = now;
+      if (elapsed > TICK_MS * 20) elapsed = TICK_MS * 20;   // uzun donmada zamani atla
+      this._acc += elapsed;
+
+      let steps = 0;
+      while (this._acc >= TICK_MS && steps < MAX_CATCHUP_STEPS) {
+        const t0 = performance.now();
+        this._step(TICK_MS, Date.now());
+        const dt = performance.now() - t0;
+        this.perf.tickMs = dt;
+        if (dt > this.perf.worstMs) this.perf.worstMs = dt;
+        this._acc -= TICK_MS;
+        steps++;
+      }
+      if (steps === MAX_CATCHUP_STEPS) this._acc = 0;       // geride kaldik, birakma
+
+      const delay = Math.max(0, TICK_MS - (Date.now() - now));
+      this._timer = setTimeout(loop, delay);
+    };
+    loop();
+    console.log(`[world] tick dongusu basladi (${1000 / TICK_MS} tick/sn)`);
+  }
+
+  stop() {
+    this.running = false;
+    if (this._timer) clearTimeout(this._timer);
+    this._timer = null;
+  }
+
+  _step(dtMs, now) {
+    this.tickCount++;
+
+    for (const scene of this.scenes.values()) scene.tick(dtMs, now);
+
+    if (this.tickCount % SNAPSHOT_EVERY_TICKS === 0) {
+      for (const scene of this.scenes.values()) scene.buildAndSendSnapshots(this.tickCount);
+    }
+
+    const saveEvery = this.config.save?.intervalMs ?? 30000;
+    if (now - this.lastSaveAt >= saveEvery) {
+      this.lastSaveAt = now;
+      this.saveAll();
+    }
+
+    if (this.tickCount % 200 === 0) {
+      let ent = 0;
+      for (const s of this.scenes.values()) ent += s.entities.size;
+      this.perf.entities = ent;
+      this.perf.players = this.playerCount();
+    }
+  }
+
+  /* ======================================================================
+   * KAYIT
+   * ====================================================================== */
+
+  savePlayer(player, sceneId) {
+    try {
+      saveCharacter(player.toCharacterRow(sceneId));
+      saveSkills(player.characterId, player.skills.toRows());
+      saveInventory(player.characterId, player.inventory.slots);
+      saveEquipment(player.characterId, player.inventory.equip);
+    } catch (e) {
+      console.error(`[world] kayit hatasi (${player.name}):`, e.message);
+    }
+  }
+
+  saveAll() {
+    let n = 0;
+    for (const scene of this.scenes.values()) {
+      for (const p of scene.players.values()) { this.savePlayer(p, scene.id); n++; }
+    }
+    if (n) console.log(`[world] ${n} karakter kaydedildi`);
+  }
+}

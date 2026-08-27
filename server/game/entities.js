@@ -1,0 +1,245 @@
+/**
+ * server/game/entities.js
+ * ---------------------------------------------------------------------------
+ * SUNUCU TARAFI ENTITY'LERI.
+ *
+ * Her entity'nin netState()'i ISTEMCIYE GIDECEK ALANLARI dondurur. Snapshot
+ * gonderiminde bu nesne bir oncekiyle karsilastirilip SADECE DEGISENLER
+ * yollanir (delta guncelleme) - sunucu bogulmasin diye.
+ *
+ * Alan adlari kisa: id, t(type), x, y, f(facing), m(moving), s(state)
+ * ---------------------------------------------------------------------------
+ */
+import { DIR_INDEX, ENTITY, BASE_MAX_HP, BASE_MAX_STAMINA, BASE_MAX_HUNGER } from '../../shared/constants.js';
+import { resolveLayers } from '../../shared/paperdoll.js';
+
+let _nextId = 1;
+export function newEntityId() { return _nextId++; }
+
+const r1 = (v) => Math.round(v * 10) / 10;
+
+export class Entity {
+  constructor(type, x, y) {
+    this.id = newEntityId();
+    this.type = type;
+    this.x = x;
+    this.y = y;
+    this.chunkKey = null;
+    this.removed = false;
+  }
+  netState() { return { id: this.id, t: this.type, x: r1(this.x), y: r1(this.y) }; }
+}
+
+/* ==========================================================================
+ * KAYNAK NODE (agac, tas, cali, ot...)
+ * ========================================================================== */
+export class ResourceNode extends Entity {
+  constructor(def, x, y) {
+    super(ENTITY.NODE, x, y);
+    this.def = def;
+    this.uses = def.uses ?? 1;
+    this.state = 'full';                 // 'full' | 'empty'
+    this.respawnAt = 0;
+    this.gatheredBy = null;              // ayni anda tek kisi toplasin
+  }
+
+  consume() {
+    this.uses -= 1;
+    if (this.uses <= 0) {
+      this.state = 'empty';
+      this.respawnAt = Date.now() + (this.def.respawnMs ?? 60000);
+      return true;                       // tukendi
+    }
+    return false;
+  }
+
+  tryRespawn(now) {
+    if (this.state === 'empty' && now >= this.respawnAt) {
+      this.state = 'full';
+      this.uses = this.def.uses ?? 1;
+      this.respawnAt = 0;
+      return true;
+    }
+    return false;
+  }
+
+  netState() {
+    return { ...super.netState(), k: this.def.id, s: this.state };
+  }
+}
+
+/* ==========================================================================
+ * CANLI (MOB)
+ * ========================================================================== */
+export class Mob extends Entity {
+  constructor(def, x, y) {
+    super(ENTITY.MOB, x, y);
+    this.def = def;
+    this.homeX = x;
+    this.homeY = y;
+    this.maxHp = def.hp;
+    this.hp = def.hp;
+    this.facing = 'down';
+    this.moving = false;
+    this.speed = def.speed ?? 30;
+    this.ai = 'idle';                    // idle | wander | chase | attack | dead
+    this.nextThinkAt = 0;
+    this.wanderTarget = null;
+    this.targetId = null;
+    this.attackReadyAt = 0;
+    this.deadUntil = 0;
+    this.lastHitBy = null;
+  }
+
+  isAlive() { return this.hp > 0; }
+
+  netState() {
+    return {
+      ...super.netState(),
+      k: this.def.id,
+      f: DIR_INDEX[this.facing] ?? 0,
+      m: this.moving ? 1 : 0,
+      hp: Math.max(0, Math.round(this.hp)),
+      mhp: this.maxHp,
+      s: this.hp > 0 ? 'alive' : 'dead',
+    };
+  }
+}
+
+/* ==========================================================================
+ * NPC  (karakterle ayni paperdoll sistemini kullanir)
+ * ========================================================================== */
+export class Npc extends Entity {
+  constructor(def, x, y) {
+    super(ENTITY.NPC, x, y);
+    this.def = def;
+    this.facing = def.facing || 'down';
+    this.layers = def.layers || ['base_light'];
+  }
+  netState() {
+    return {
+      ...super.netState(),
+      k: this.def.id,
+      n: this.def.name,
+      f: DIR_INDEX[this.facing] ?? 0,
+      ly: this.layers,
+    };
+  }
+}
+
+/* ==========================================================================
+ * CRAFT ISTASYONU
+ * ========================================================================== */
+export class Station extends Entity {
+  constructor(def, x, y) {
+    super(ENTITY.STATION, x, y);
+    this.def = def;
+  }
+  netState() { return { ...super.netState(), k: this.def.id }; }
+}
+
+/* ==========================================================================
+ * YERE DUSEN ESYA
+ * ========================================================================== */
+export class Drop extends Entity {
+  constructor(itemId, qty, x, y, ownerCharId = null, ttlMs = 120000) {
+    super(ENTITY.DROP, x, y);
+    this.item = itemId;
+    this.qty = qty;
+    this.ownerCharId = ownerCharId;     // ilk 30 sn sadece sahibi alabilir
+    this.protectedUntil = Date.now() + 30000;
+    /**
+     * Otomatik toplamaya karsi kisa bekleme. Oyuncu bir esyayi yere
+     * biraktiginda ayaginin dibine duser; bu olmadan aninda geri toplanir.
+     */
+    this.pickupAfter = 0;
+    this.expiresAt = Date.now() + ttlMs;
+  }
+  netState() { return { ...super.netState(), it: this.item, q: this.qty }; }
+}
+
+/* ==========================================================================
+ * OYUNCU
+ * ========================================================================== */
+export class Player extends Entity {
+  constructor({ session, character, inventory, skills, appearance }) {
+    super(ENTITY.PLAYER, character.x, character.y);
+    this.session = session;
+    this.characterId = character.id;
+    this.playerId = character.player_id;
+    this.name = character.name;
+    this.appearance = appearance;
+    this.inventory = inventory;
+    this.skills = skills;
+
+    this.facing = character.facing || 'down';
+    this.moving = false;
+    this.running = false;
+
+    this.maxHp = BASE_MAX_HP;
+    this.hp = character.hp ?? BASE_MAX_HP;
+    this.maxStamina = BASE_MAX_STAMINA;
+    this.stamina = character.stamina ?? BASE_MAX_STAMINA;
+    this.maxHunger = BASE_MAX_HUNGER;
+    this.hunger = character.hunger ?? BASE_MAX_HUNGER;
+    this.coins = character.coins ?? 0;
+
+    /** Devam eden is: { kind:'gather'|'craft', targetId, recipeId, startedAt, endsAt, repeat } */
+    this.action = null;
+
+    /** Ag: islenmis son input sirasi (reconciliation icin istemciye geri gider). */
+    this.lastSeq = 0;
+    this.inputQueue = [];
+
+    /** AoI: bu oyuncunun bildigi entity id'leri. */
+    this.known = new Set();
+    this.knownChunks = new Set();
+
+    this.attackReadyAt = 0;
+    this.dirtyInventory = true;
+    this.dirtySkills = true;
+    this.playtimeMs = character.playtime_ms ?? 0;
+    this.joinedAt = Date.now();
+  }
+
+  layers() { return resolveLayers(this.appearance, this.inventory.equippedDefs()); }
+
+  netState() {
+    return {
+      ...super.netState(),
+      n: this.name,
+      f: DIR_INDEX[this.facing] ?? 0,
+      m: this.moving ? 1 : 0,
+      hp: Math.round(this.hp),
+      mhp: this.maxHp,
+      ly: this.layers(),
+      a: this.action ? this.action.kind : null,
+    };
+  }
+
+  /** Sadece bu oyuncuya giden ozel durum (baskasi gormez). */
+  selfState() {
+    return {
+      seq: this.lastSeq,
+      x: r1(this.x),
+      y: r1(this.y),
+      f: DIR_INDEX[this.facing] ?? 0,
+      hp: Math.round(this.hp), mhp: this.maxHp,
+      st: Math.round(this.stamina), mst: this.maxStamina,
+      hu: Math.round(this.hunger), mhu: this.maxHunger,
+      coins: this.coins,
+    };
+  }
+
+  toCharacterRow(sceneId) {
+    return {
+      id: this.characterId,
+      sceneId,
+      x: this.x, y: this.y, facing: this.facing,
+      hp: this.hp, stamina: this.stamina, hunger: this.hunger,
+      coins: this.coins,
+      appearance: this.appearance,
+      playtimeMs: this.playtimeMs + (Date.now() - this.joinedAt),
+    };
+  }
+}

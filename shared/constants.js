@@ -1,0 +1,81 @@
+/**
+ * shared/constants.js
+ * ---------------------------------------------------------------------------
+ * Sunucu ve istemcinin AYNI sayilari kullandigi tek yer.
+ * Bu dosya hem Node hem tarayici tarafindan import edilir -> saf JS, node: yok.
+ * ---------------------------------------------------------------------------
+ */
+
+export const PROTOCOL_VERSION = 1;
+
+/* --- Dunya olcusu -------------------------------------------------------- */
+export const TILE_SIZE = 16;                 // px  (pixel standardi: 16x16)
+export const CHUNK_TILES = 32;               // bir chunk = 32x32 tile
+export const CHUNK_PX = CHUNK_TILES * TILE_SIZE;   // 512 px
+export const AOI_CHUNK_RADIUS = 1;           // oyuncu 3x3 chunk gorur
+
+/* --- Zaman --------------------------------------------------------------- */
+export const TICK_RATE = 20;                 // sunucu simulasyon tick/sn
+export const TICK_MS = 1000 / TICK_RATE;     // 50 ms
+export const SNAPSHOT_EVERY_TICKS = 2;       // 10 snapshot/sn (delta)
+export const CLIENT_INPUT_RATE = TICK_RATE;  // istemci de 20/sn input yollar
+export const INTERP_DELAY_MS = 100;          // istemci interpolasyon gecikmesi
+export const MAX_INPUTS_PER_TICK = 4;        // ANTI-CHEAT: tick basina islenecek max input
+export const MAX_INPUT_DT_MS = 60;           // ANTI-CHEAT: tek inputun kabul edilen max dt
+
+/* --- Oyuncu -------------------------------------------------------------- */
+export const PLAYER_SPEED = 62;              // px/sn (yaklasik 3.9 tile/sn)
+export const PLAYER_RUN_MULT = 1.45;         // kosarken (stamina harcar)
+export const PLAYER_HITBOX = { w: 10, h: 6 };// ayak carpisma kutusu (x=merkez, y=alt)
+export const PLAYER_SPRITE = { w: 16, h: 16 };
+export const RUN_STAMINA_PER_SEC = 6;
+export const STAMINA_REGEN_PER_SEC = 4;
+export const INTERACT_RANGE = 28;            // px - ANTI-CHEAT: sunucu bunu dogrular
+export const PICKUP_RANGE = 20;
+
+/* --- Envanter / ekipman -------------------------------------------------- */
+export const INVENTORY_SLOTS = 30;
+export const HOTBAR_SLOTS = 8;
+export const EQUIP_SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'mainhand', 'offhand', 'ring', 'neck'];
+export const BASE_CARRY_WEIGHT = 120;        // kg - asilirsa yavaslarsin
+
+/* --- Ilerleme ------------------------------------------------------------ */
+export const MAX_SKILL_LEVEL = 50;
+/** LEVEL YOK: tek bir global seviye yoktur. Her ugras kendi seviyesini tasir. */
+export const GLOBAL_LEVEL_EXISTS = false;
+
+/* --- Hayatta kalma ------------------------------------------------------- */
+export const BASE_MAX_HP = 100;
+export const BASE_MAX_STAMINA = 100;
+export const BASE_MAX_HUNGER = 100;
+export const HUNGER_DRAIN_PER_MIN = 1.1;
+export const STARVING_HP_LOSS_PER_MIN = 4;
+
+/* --- Gun / gece ---------------------------------------------------------- */
+export const DAY_PHASES = [
+  { id: 'dawn',  from: 0.00, to: 0.12, light: 0.55, label: 'Safak' },
+  { id: 'day',   from: 0.12, to: 0.62, light: 1.00, label: 'Gunduz' },
+  { id: 'dusk',  from: 0.62, to: 0.74, light: 0.55, label: 'Aksam' },
+  { id: 'night', from: 0.74, to: 1.00, light: 0.18, label: 'Gece' },
+];
+export const NIGHT_START = 0.74;
+
+/* --- Yon ----------------------------------------------------------------- */
+export const DIRECTIONS = ['down', 'left', 'right', 'up'];
+export const DIR_INDEX = { down: 0, left: 1, right: 2, up: 3 };
+
+/* --- Entity tipleri ------------------------------------------------------ */
+export const ENTITY = {
+  PLAYER: 'player',
+  NODE: 'node',
+  MOB: 'mob',
+  NPC: 'npc',
+  STATION: 'station',
+  DROP: 'drop',
+};
+
+/* --- Ag ------------------------------------------------------------------ */
+export const MAX_CHAT_LEN = 160;
+export const MAX_NAME_LEN = 16;
+export const MAX_MSG_BYTES = 4096;           // ANTI-CHEAT: buyuk paket reddedilir
+export const CLIENT_MSG_BUDGET_PER_SEC = 60; // ANTI-CHEAT: mesaj sıklığı kısıtı
