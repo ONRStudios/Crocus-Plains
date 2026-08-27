@@ -25,6 +25,7 @@ import { openDatabase, closeDatabase } from './db/database.js';
 import { syncItemDefs, syncRecipeDefs, stats } from './db/repositories.js';
 import { Content } from './content/content.js';
 import { World } from './game/world.js';
+import { validateStops } from './game/travel.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
@@ -149,6 +150,8 @@ try {
   console.error('\nHARITA HATASI:\n' + e.message + '\n');
   process.exit(1);
 }
+
+validateStops(world);
 
 const httpServer = http.createServer(serveStatic);
 

@@ -30,6 +30,18 @@ export const EXTRA_SPAWNS = {
     // NOT: kuyu baslangic noktasinin tam kuzeyinde - meydanin ortasi orasi.
     { kind: 'station_well', tx: 64, ty: 62 },
     { kind: 'station_signpost', tx: 66, ty: 66 },
+
+    /* ULASIM DURAKLARI (BLOK B - at arabasi hatti)
+     * Her istasyon ayni zamanda bir DURAKTIR; "label" menude gorunen addir.
+     * Ayni sahnedeki duraklar arasi = sehir ici (ucuz), baska sahne = karavan.
+     * Kapi agizlarindaki duraklar ileride arazi bolgesine acilacak. */
+    { kind: 'station_coach', tx: 68, ty: 62, label: 'Kasaba Meydani' },
+    // Kapi duraklari KORIDORUN YANINDA durur, icinde degil.
+    // Gecit acikligi 6 tile (merkez +-3); durak orada olursa oyuncu
+    // gecide giderken yandan siyrilmak zorunda kalir.
+    { kind: 'station_coach', tx: 10, ty: 69, label: 'Bati Kapisi' },
+    { kind: 'station_coach', tx: 69, ty: 10, label: 'Kuzey Kapisi' },
+    { kind: 'station_coach', tx: 69, ty: 118, label: 'Guney Kapisi' },
     // Ors ve kazan BLOK B2'de IC MEKANA tasindi:
     //   station_anvil    -> indoor_smithy
     //   station_cauldron -> indoor_kitchen

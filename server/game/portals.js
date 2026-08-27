@@ -121,7 +121,16 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
     return fail(player, ERR.NO_PORTAL);
   }
 
-  const entry = resolveEntry(toScene, portal.toEntry);
+  /**
+   * Varis noktasi iki sekilde gelebilir:
+   *   toEntry : haritadaki bir "entry" objesinin adi (normal gecitler)
+   *   at      : dogrudan koordinat (ulasim - hedef DURAGIN kendi konumu;
+   *             her istasyon icin haritaya ayrica entry objesi koymak
+   *             gereksiz tekrar olurdu, bkz. server/game/travel.js)
+   */
+  const entry = portal.at
+    ? { x: portal.at.x, y: portal.at.y, facing: portal.at.facing || 'down' }
+    : resolveEntry(toScene, portal.toEntry);
 
   fromScene.cancelAction(player, 'travel');
   fromScene.removePlayer(player);

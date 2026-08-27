@@ -69,7 +69,7 @@ export class Scene {
       if (type === 'node') e = new ResourceNode(def, s.x, s.y);
       else if (type === 'mob') e = new Mob(def, s.x, s.y);
       else if (type === 'npc') e = new Npc(def, s.x, s.y);
-      else if (type === 'station') e = new Station(def, s.x, s.y);
+      else if (type === 'station') e = new Station(def, s.x, s.y, s.props);
       if (e) this.addEntity(e);
     }
   }

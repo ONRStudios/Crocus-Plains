@@ -95,7 +95,8 @@ Crocus Plains/
 │  ├─ mobs.json            canlilar
 │  ├─ stations.json        uretim istasyonlari
 │  ├─ npcs.json            NPC'ler ve diyaloglari
-│  └─ scenes.json          sahne listesi
+│  ├─ scenes.json          sahne listesi
+│  └─ travel.json          ulasim hatlari ve ucretleri
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -169,6 +170,12 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   (Karanlik Orman / Dag Gecidi / Sisli Bataklik). Kenardaki acikliga yuruyunce
   gecersin - E'ye basmak yok. Her biyomun EKONOMIK KIMLIGI var: kereste,
   cevher, ot. Hammadde bir yerde yogunlastigi icin meslekler birbirine muhtac.
+- **Para dongusu**: NPC'ye satarak akce kazanirsin (giris), yolculuk ucreti
+  odersin (cikis). Akce ESO'daki gibi bir SAYACTIR - cantada yer kaplamaz;
+  yerde dusmus halde gorunebilir ama alinca cuzdana gider.
+- **Ulasim**: tek tip istasyon, iki hat. Ayni haritadaki duraklar **at arabasi**
+  (ucuz), baska haritadakiler **karavan** (orta). Istasyonlar ayni gorunur;
+  fark acilan menudeki resimde. Her istasyon ayni zamanda bir duraktir.
 - **Bina icleri**: sehirdeki 5 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
   Han). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
   izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.

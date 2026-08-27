@@ -1,0 +1,37 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - ULASIM (at arabasi / karavan)",
+    "",
+    "Tramvay iptal edildi: tona fazla ileri teknoloji kaciyordu (BLOK B).",
+    "Yerine TEK TIP istasyon var; dunyada tek bir sprite gorunur.",
+    "Fark sadece acilan menude: secilen hattin resmi degisir.",
+    "",
+    "HAT SECIMI VERI DEGIL KONUM ISIDIR - burada durak listesi YOKTUR:",
+    "  ayni sahnedeki durak  -> city (at arabasi)",
+    "  baska sahnedeki durak -> road (karavan)",
+    "Her ulasim istasyonu ayni zamanda bir duraktir. Yeni durak eklemek =",
+    "haritaya station_coach spawn'i koymak. Duragin menude gorunen adi,",
+    "spawn objesinin 'label' ozelligidir.",
+    "",
+    "prices : akce. BLOK B: sehir ici UCUZ, sehir disi ORTA.",
+    "         Denge sonra ayarlanacak - simdilik referans olarak:",
+    "         bir mese kutugu NPC'ye 1 akce, bakir balta 90 akce."
+  ],
+  "prices": {
+    "city": 3,
+    "road": 15
+  },
+  "lineOrder": ["city", "road"],
+  "lines": {
+    "city": {
+      "name": "Sehir ici",
+      "image": "ui/line_cart.png",
+      "note": "At arabasi - sehir ve cevresi. Ucuz."
+    },
+    "road": {
+      "name": "Sehir disi",
+      "image": "ui/line_caravan.png",
+      "note": "Karavan - uzak diyarlar. Orta pahalilikta."
+    }
+  }
+}

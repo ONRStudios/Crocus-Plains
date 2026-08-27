@@ -32,6 +32,8 @@ export class Content {
 
   load() {
     const R = this.rootDir;
+    /** Ulasim ayarlari (at arabasi / karavan ucretleri ve hat gorselleri). */
+    this.travel = readJson(R, 'data/travel.json');
 
     const itemsFile = readJson(R, 'data/items.json');
     const recipesFile = readJson(R, 'data/recipes.json');
@@ -150,6 +152,16 @@ export class Content {
 
   /** Bir itemin stack limiti (tanimsizsa 1). */
   stackLimit(id) { return this.items[id]?.stack ?? 1; }
+
+  /**
+   * Bu item PARA MI?
+   *
+   * Akce ESO'daki gibi bir SAYACTIR, cantada duran bir esya degil: stack'i
+   * yoktur, yer kaplamaz, agirligi yoktur. Yerde dusmus halde gorunebilir
+   * (mob loot'u) ama alindiginda cantaya degil CUZDANA gider.
+   * Isaret: data/items.json -> category: "currency"
+   */
+  isCurrency(id) { return this.items[id]?.category === 'currency'; }
 
   /** Alet tipi (axe/pickaxe/...) -> itemin gucu; alet degilse null. */
   toolOf(itemId) { return this.items[itemId]?.tool ?? null; }

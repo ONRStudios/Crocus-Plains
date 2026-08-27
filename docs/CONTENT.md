@@ -389,3 +389,85 @@ olmaz ve oyuncu ekonomisi olusmaz.
 Bir biyomu uretince Tiled ile acmadan once tile basina 1 px'lik bir
 onizleme almak isabet oraninin hizli yolu: zemin lekeleri kumelenmis mi,
 agaclar aciklikitan tasmis mi, gecit dogru kenarda mi hemen gorunur.
+
+---
+
+## 13. Ulasim duragi eklemek
+
+Tramvay iptal; yerine tek tip istasyon var (BLOK B). **Her istasyon ayni
+zamanda bir duraktir** - ayri bir durak listesi yoktur.
+
+Haritaya (veya `server/game/spawns.js` -> `EXTRA_SPAWNS`) bir spawn koy:
+
+```js
+{ kind: 'station_coach', tx: 68, ty: 62, label: 'Kasaba Meydani' }
+```
+
+`label` menude gorunen duragin adidir. Tiled'da spawn objesine `label`
+ozelligi eklemek de ayni isi yapar.
+
+### Hat secimi veri degil, KONUM isidir
+
+| Hedef durak nerede | Hangi hat | Ucret |
+|---|---|---|
+| ayni sahnede | `city` — at arabasi | ucuz |
+| baska sahnede | `road` — karavan | orta |
+
+Yani "bu durak hangi hatta?" diye isaretlemek gerekmez. Yeni bir sehir
+haritasi ekleyip icine bir durak koydugun an, var olan butun duraklardan
+oraya karavan seferi acilir.
+
+### Ucretler
+
+`data/travel.json`:
+
+```json
+{ "prices": { "city": 3, "road": 15 } }
+```
+
+Hat resimleri de burada (`lines.city.image`). **Istasyonlar dunyada AYNI
+gorunur**; oyuncu menude hangi hatti sectiyse o hattin resmi cikar - tasarim
+karari boyle.
+
+### Yerlestirirken dikkat
+
+Duragi gecit koridorunun **YANINA** koy, icine degil. Carpisma kutusu 26x12;
+gecit acikliginin ortasina gelirse oyuncu gecide giderken yandan siyrilmak
+zorunda kalir. (Ilk denemede tam bunu yaptim, biyom testi yakaladi.)
+
+### Bos hat
+
+Bir sahnede tek durak varsa o sahnenin sehir ici hatti bostur. Sunucu
+acilista uyarir:
+
+```
+[ulasim] sehir ici hatti bos olan sahneler: darkwood, stonepass, mirefen (tek durak var)
+[ulasim] 7 durak, 4 sahne
+```
+
+---
+
+## 14. Para (akce)
+
+Akce bir **sayactir**, cantada duran bir esya DEGIL: stack'i yok, yer
+kaplamaz, agirligi yok. ESO'daki altin gibi dusun.
+
+- Baslangic: `config/server.config.json` -> `world.startingCoins`
+- Girisi: NPC'ye satmak (`npc.shop.buys`), mob loot'u
+- Cikisi: NPC'den almak, yolculuk ucreti
+
+Bir mob'a akce dusurmek icin loot tablosuna ekle:
+
+```json
+{ "item": "coin", "min": 2, "max": 6, "chance": 0.55 }
+```
+
+Yerde bir esya gibi gorunur ama alinca **cuzdana** gider, cantaya degil.
+Isaret `data/items.json` -> `category: "currency"`.
+
+**NPC alis fiyati** `value` * 0.6'dir (`server/game/shop.js` -> `NPC_BUY_RATE`).
+Amac oyuncu pazarinin TABANINI kurmak, tavanini degil: idare sadece temel
+mallari alir, ustu oyuncular arasinda.
+
+---
+

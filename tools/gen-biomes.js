@@ -270,6 +270,29 @@ function buildBiome(b) {
       properties: [prop('kind', kind)],
     });
   };
+  /**
+   * ULASIM DURAGI: gecidin hemen icinde.
+   * Her biyomda bir durak olmasi karavan hattini calisir kilar; olmazsa
+   * biyoma sadece yuruyerek gidilir, donus icin de yurumek gerekir.
+   * scatter'dan ONCE ekleniyor ki yeri rezerve edilsin, uzerine agac dusmesin.
+   */
+  {
+    const kenar = OPPOSITE[b.side];
+    const v = gateEntry(kenar, W, H);
+    /**
+     * Durak KORIDORUN YANINDA durur, icinde degil.
+     * Gecit acikligi GATE_W tile genisliginde; duragin carpisma kutusu
+     * (26x12) tam ortaya gelirse oyuncu gecide giderken yandan siyrilmak
+     * zorunda kalir. Gecise dik yonde kaydiriyoruz.
+     */
+    const yatayGecit = kenar === 'west' || kenar === 'east';
+    const tx = Math.floor(v.x / TS) + (yatayGecit ? 0 : GATE_W - 2);
+    const ty = Math.floor(v.y / TS) + (yatayGecit ? GATE_W - 2 : 0);
+    addSpawn('station_coach', tx, ty);
+    spawns[spawns.length - 1].properties.push(prop('label', b.name));
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) reserve(tx + dx, ty + dy);
+  }
+
   for (const s of b.scatter) {
     const foot = s.foot || 1;
     for (let y = 4; y < H - 4; y += s.step) {

@@ -25,6 +25,9 @@ export const C2S = {
   EQUIP:        'equip',        // { slot }
   UNEQUIP:      'unequip',      // { equipSlot }
   DIALOG:       'dialog',       // { npcId, option }
+  BUY:          'buy',          // { npcId, item, qty }   -> NPC'den satin al
+  SELL:         'sell',         // { npcId, slot, qty }   -> NPC'ye sat
+  TRAVEL:       'travel',       // { stationId, stopId }  -> at arabasi / karavan
   USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
@@ -43,6 +46,7 @@ export const S2C = {
   XP:           'xp',           // { skill, amount, level, levelUp }
   DIALOG:       'dialog',       // { npcId, node }
   SHOP:         'shop',         // { npcId, buys, sells }
+  TRAVEL:       'travel',       // { stationId, lines[], coins } -> ulasim menusu
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
@@ -65,6 +69,9 @@ export const ERR = {
   NOT_FOUND:      'not_found',
   NO_PORTAL:      'no_portal',
   INVALID:        'invalid',
+  NO_COINS:       'no_coins',
+  NO_ROUTE:       'no_route',
+  NOT_SOLD:       'not_sold',
 };
 
 export const ERR_TEXT = {
@@ -80,6 +87,9 @@ export const ERR_TEXT = {
   [ERR.RATE_LIMIT]:   'Cok hizli.',
   [ERR.NO_PORTAL]:    'Bu kapi henuz bir yere acilmiyor.',
   [ERR.INVALID]:      'Gecersiz istek.',
+  [ERR.NO_COINS]:     'Akcen yetmiyor.',
+  [ERR.NO_ROUTE]:     'Buradan oraya sefer yok.',
+  [ERR.NOT_SOLD]:     'Burada bu alinip satilmiyor.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

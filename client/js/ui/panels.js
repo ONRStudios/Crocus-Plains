@@ -10,7 +10,7 @@
 import { INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
 import { Data } from '../assets.js';
-import { $, el, applyItemIcon, itemName, itemIcon, itemTooltip, SKILL_CATEGORY_NAMES } from './common.js';
+import { $, el, applyItemIcon, itemName, itemIcon, itemTooltip, SKILL_CATEGORY_NAMES, $$ } from './common.js';
 
 const EQUIP_LABEL = {
   head: 'Bas', chest: 'Govde', legs: 'Bacak', feet: 'Ayak', hands: 'El',
@@ -31,6 +31,14 @@ export class Panels {
     this.elSkills = $('#panel-skills');
     this.elCraft = $('#panel-craft');
     this.elDialog = $('#panel-dialog');
+    this.elShop = $('#panel-shop');
+    this.elTravel = $('#panel-travel');
+
+    /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
+    this.shop = null;
+    this.shopTab = 'sells';
+    this.travel = null;
+    this.travelTab = null;
 
     this.invSlots = $('#inv-slots');
     this.equipSlots = $('#equip-slots');
@@ -61,7 +69,10 @@ export class Panels {
   }
 
   panelOf(name) {
-    return { inventory: this.elInv, skills: this.elSkills, craft: this.elCraft, dialog: this.elDialog }[name];
+    return {
+      inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
+      dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
+    }[name];
   }
 
   /** Panel acilmadan once icerigini tazele. */
@@ -69,6 +80,8 @@ export class Panels {
     if (name === 'craft') this.renderRecipes();
     else if (name === 'skills') this.renderSkills();
     else if (name === 'inventory') this.renderInventory();
+    else if (name === 'shop') this.renderShop();
+    else if (name === 'travel') this.renderTravel();
   }
 
   toggle(name) {
@@ -316,5 +329,119 @@ export class Panels {
       opts.appendChild(b);
     });
     this.open('dialog');
+  }
+
+  /* ======================================================================
+   * DUKKAN  (BLOK D: idare sadece TIER 1 alip satar)
+   * ====================================================================== */
+
+  showShop(m) {
+    this.shop = m;
+    this.shopTab = (m.sells || []).length ? 'sells' : 'buys';
+    $('#shop-name').textContent = m.name || 'Dukkan';
+    this.open('shop');
+  }
+
+  renderShop() {
+    if (!this.shop) return;
+    const list = $('#shop-list');
+    list.innerHTML = '';
+
+    // Sekmeler
+    for (const b of $$('#panel-shop .shop-tabs button')) {
+      b.classList.toggle('on', b.dataset.tab === this.shopTab);
+      b.onclick = () => { this.shopTab = b.dataset.tab; this.renderShop(); };
+    }
+
+    const satir = (itemId, fiyat, sagYazi, onClick, alinabilir) => {
+      const row = el('div', 'shop-row');
+      const ic = el('div', 'shop-icon');
+      applyItemIcon(ic, itemIcon(itemId), 32);
+      row.appendChild(ic);
+      const ad = el('div', 'shop-text');
+      ad.appendChild(el('div', 'shop-item', itemName(itemId)));
+      ad.appendChild(el('div', 'shop-price', `${fiyat} akce`));
+      row.appendChild(ad);
+      const btn = el('button', 'shop-btn', sagYazi);
+      btn.disabled = !alinabilir;
+      btn.onclick = onClick;
+      row.appendChild(btn);
+      list.appendChild(row);
+    };
+
+    if (this.shopTab === 'sells') {
+      for (const s of this.shop.sells || []) {
+        satir(s.item, s.price, 'Al', () => {
+          this.net.send(C2S.BUY, { npcId: this.shop.npcId, item: s.item, qty: 1 });
+        }, true);
+      }
+      if (!(this.shop.sells || []).length) list.appendChild(el('p', 'panel-hint', 'Satilik bir sey yok.'));
+    } else {
+      // Alinan mallar: cantanda olani goster, yoksa gri
+      for (const b of this.shop.buys || []) {
+        const slot = this.inventory.slots.findIndex((sl) => sl && sl.item === b.item);
+        const adet = slot >= 0 ? this.inventory.slots[slot].qty : 0;
+        satir(b.item, b.price, adet ? `Sat (${adet})` : 'Yok', () => {
+          if (slot < 0) return;
+          this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: adet });
+        }, adet > 0);
+      }
+      if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir sey alinmiyor.'));
+    }
+  }
+
+  /* ======================================================================
+   * ULASIM  (BLOK B: tek tip istasyon, iki hat - fark menudeki resimde)
+   * ====================================================================== */
+
+  showTravel(m) {
+    this.travel = m;
+    // Once dolu olan hatti sec: tek duraklı bir sahnede sehir ici bos olabilir
+    const dolu = (m.lines || []).find((l) => l.stops.length);
+    this.travelTab = (dolu || m.lines?.[0])?.id ?? null;
+    $('#travel-name').textContent = m.name || 'Istasyon';
+    this.open('travel');
+  }
+
+  renderTravel() {
+    if (!this.travel) return;
+    const tabs = $('#travel-tabs');
+    const list = $('#travel-list');
+    tabs.innerHTML = '';
+    list.innerHTML = '';
+
+    for (const line of this.travel.lines || []) {
+      const b = el('button', line.id === this.travelTab ? 'on' : null, line.name);
+      b.onclick = () => { this.travelTab = line.id; this.renderTravel(); };
+      tabs.appendChild(b);
+    }
+
+    const line = (this.travel.lines || []).find((l) => l.id === this.travelTab);
+    if (!line) return;
+
+    // ISTASYON AYNI, RESIM DEGISIR - tasarim karari boyle
+    $('#travel-image').src = `/assets/sprites/${line.image}`;
+    $('#travel-note').textContent = line.note || '';
+
+    if (!line.stops.length) {
+      list.appendChild(el('p', 'panel-hint', 'Bu hatta sefer yok.'));
+      return;
+    }
+
+    for (const st of line.stops) {
+      const row = el('div', 'shop-row');
+      const ad = el('div', 'shop-text');
+      ad.appendChild(el('div', 'shop-item', st.name));
+      ad.appendChild(el('div', 'shop-price', st.where ? `${st.where} · ${st.price} akce` : `${st.price} akce`));
+      row.appendChild(ad);
+      const btn = el('button', 'shop-btn', 'Git');
+      btn.disabled = this.travel.coins < st.price;
+      btn.onclick = () => {
+        this.net.send(C2S.TRAVEL, { stationId: this.travel.stationId, stopId: st.stopId });
+        this.close('travel');
+      };
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
   }
 }

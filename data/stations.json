@@ -2,7 +2,9 @@
   "_comment": [
     "CROCUS PLAINS - URETIM ISTASYONLARI",
     "sprite : tek parca PNG yolu. Olcu PNG den okunur, burada yazmaz.",
-    "Anchor ALT-ORTA: buyuk istasyon yukari dogru buyur."
+    "Anchor ALT-ORTA: buyuk istasyon yukari dogru buyur.",
+    "travel:true  -> uretim istasyonu degil ULASIM duragi. Menusu tarif degil,",
+    "                gidilecek duraklari gosterir (bkz. server/game/travel.js)."
   ],
   "stations": [
     {
@@ -93,6 +95,17 @@
       "sprite": "resources/signpost.png",
       "collision": null,
       "interactRange": 24
+    },
+    {
+      "id": "station_coach",
+      "name": "At Arabasi Istasyonu",
+      "sprite": "resources/coach_station.png",
+      "travel": true,
+      "interactRange": 6,
+      "collision": {
+        "w": 26,
+        "h": 12
+      }
     }
   ]
 }

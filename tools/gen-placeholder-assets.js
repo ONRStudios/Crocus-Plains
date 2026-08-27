@@ -618,6 +618,7 @@ const STATION_ART = [
   { file: 'cauldron',  w: 32, h: 32 },
   { file: 'well',      w: 32, h: 32 },
   { file: 'signpost',  w: 32, h: 32 },
+  { file: 'coach_station', w: 32, h: 40 },   // at arabasi duragi - tek tip
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -667,6 +668,21 @@ function drawStation(cv, ox, oy, name) {
       R(5, 8, 22, 8, C.wood); cv.outline(ox + 5, oy + 8, 22, 8, C.woodD);
       R(8, 11, 12, 1, C.linenD); R(8, 13, 8, 1, C.linenD);
       break;
+    case 'coach_station': {
+      // Ustu acik ahsap peron + tabela direği. Tek tip: sehir ici ve disi ayni.
+      const B = (n) => cv.h - n;                       // alttan yukari
+      cv.rect(ox + 4, B(10), 24, 8, C.woodD);          // peron govdesi
+      cv.rect(ox + 4, B(10), 24, 2, C.woodL);          // peron ust kenari
+      cv.rect(ox + 6, B(2), 3, 8, C.woodD);            // ayaklar
+      cv.rect(ox + 23, B(2), 3, 8, C.woodD);
+      cv.rect(ox + 15, B(26), 3, 16, C.wood);          // direk
+      cv.rect(ox + 7, B(34), 18, 8, C.wood);           // tabela
+      cv.outline(ox + 7, B(34), 18, 8, C.woodD);
+      cv.rect(ox + 10, B(31), 12, 1, C.linenD);        // yazi izi
+      cv.rect(ox + 10, B(29), 8, 1, C.linenD);
+      cv.rect(ox + 12, B(12), 8, 2, C.iron);           // tekerlek izi / demir bant
+      break;
+    }
     default: R(8, 8, 16, 16, [255, 0, 255]); break;
   }
 }
@@ -692,6 +708,47 @@ function genMob(name, cell, draw) {
   const cv = new Canvas(FRAMES * cell, DIRS.length * cell);
   DIRS.forEach((dir, r) => { for (let f = 0; f < FRAMES; f++) draw(cv, f * cell, r * cell, dir, f, cell); });
   save(`assets/sprites/mobs/${name}.png`, cv);
+}
+
+/* ==========================================================================
+ * 5b) ULASIM HAT RESIMLERI -> assets/sprites/ui/line_*.png
+ *     Dunyada DEGIL, menude gorunur. Istasyonlarin kendisi tek tip;
+ *     oyuncu hangi hatti sectiyse menude o hattin resmi cikar.
+ * ========================================================================== */
+function genTravelLineArt() {
+  const W = 64, H = 40;
+
+  // Sehir ici: tek atli hafif araba
+  const cart = new Canvas(W, H);
+  cart.rect(0, H - 4, W, 4, C.grassD);                       // zemin
+  cart.rect(6, 20, 20, 11, C.woodD);                         // sandik
+  cart.rect(6, 20, 20, 2, C.woodL);
+  cart.circle(11, 33, 4, [48, 40, 34]); cart.circle(11, 33, 2, C.woodL);
+  cart.circle(22, 33, 4, [48, 40, 34]); cart.circle(22, 33, 2, C.woodL);
+  cart.rect(26, 24, 8, 2, C.woodD);                          // ok
+  cart.rect(34, 18, 14, 10, [126, 94, 70]);                  // at govdesi
+  cart.rect(46, 14, 7, 7, [126, 94, 70]);                    // at kafasi
+  cart.rect(52, 18, 2, 2, [60, 46, 36]);
+  cart.rect(36, 28, 3, 6, [86, 64, 48]); cart.rect(44, 28, 3, 6, [86, 64, 48]);
+  cart.rect(40, 12, 3, 7, [70, 54, 42]);                     // yele
+
+  // Sehir disi: ustu kapali karavan, iki at
+  const car = new Canvas(W, H);
+  car.rect(0, H - 4, W, 4, C.grassD);
+  car.rect(3, 19, 26, 12, C.woodD);                          // govde
+  for (let x = 3; x < 29; x += 4) car.rect(x, 12, 3, 8, C.linen);   // bez tente
+  car.rect(3, 11, 26, 2, C.linenD);
+  car.circle(9, 33, 4, [48, 40, 34]); car.circle(9, 33, 2, C.woodL);
+  car.circle(24, 33, 4, [48, 40, 34]); car.circle(24, 33, 2, C.woodL);
+  car.rect(29, 24, 6, 2, C.woodD);
+  car.rect(34, 20, 12, 9, [96, 74, 56]);                     // arka at
+  car.rect(38, 17, 12, 9, [126, 94, 70]);                    // on at
+  car.rect(49, 13, 7, 7, [126, 94, 70]);
+  car.rect(55, 17, 2, 2, [60, 46, 36]);
+  car.rect(36, 29, 3, 5, [70, 54, 42]); car.rect(45, 29, 3, 5, [86, 64, 48]);
+
+  save('assets/sprites/ui/line_cart.png', cart);
+  save('assets/sprites/ui/line_caravan.png', car);
 }
 
 function genMobs() {
@@ -798,6 +855,7 @@ genCharacters();
 genNodes();
 genItems();
 genStations();
+genTravelLineArt();
 genMobs();
 genUI();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);

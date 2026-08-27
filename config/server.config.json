@@ -9,11 +9,9 @@
   "host": "0.0.0.0",
   "port": 8080,
   "publicUrl": "",
-
   "db": {
     "file": "data/db/crocus.sqlite"
   },
-
   "auth": {
     "mode": "dev",
     "firebase": {
@@ -21,27 +19,32 @@
       "_comment": "Aşama 1'de bos. Firebase Auth'a gecince buraya proje kimligi gelir."
     }
   },
-
   "save": {
     "intervalMs": 30000,
     "_comment": "Oyuncu durumu bu araliklarla ve cikista veritabanina yazilir."
   },
-
   "limits": {
     "maxPlayers": 200,
     "msgPerSec": 60,
     "maxMsgBytes": 4096
   },
-
   "world": {
     "startingItems": [
-      { "item": "axe_copper", "qty": 1 },
-      { "item": "pick_copper", "qty": 1 },
-      { "item": "bread", "qty": 3 },
-      { "item": "coin", "qty": 50 }
-    ]
+      {
+        "item": "axe_copper",
+        "qty": 1
+      },
+      {
+        "item": "pick_copper",
+        "qty": 1
+      },
+      {
+        "item": "bread",
+        "qty": 3
+      }
+    ],
+    "startingCoins": 50
   },
-
   "debug": {
     "logPackets": false,
     "showCollisionLayer": false

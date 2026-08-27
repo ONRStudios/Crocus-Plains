@@ -131,9 +131,17 @@ export class Npc extends Entity {
  * CRAFT ISTASYONU
  * ========================================================================== */
 export class Station extends Entity {
-  constructor(def, x, y) {
+  constructor(def, x, y, props = {}) {
     super(ENTITY.STATION, x, y);
     this.def = def;
+    /**
+     * Haritadaki spawn objesinden gelen ozellikler.
+     * Ulasim istasyonlari icin ONEMLI: ayni tanimdan (station_coach) uretilen
+     * her istasyonun KENDI adi olur - "Kasaba Meydani", "Bati Kapisi"...
+     * Bu ad duragin menude gorunen adidir.
+     */
+    this.props = props;
+    this.label = props.label || def.name;
   }
   netState() { return { ...super.netState(), k: this.def.id }; }
 }

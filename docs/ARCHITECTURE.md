@@ -138,6 +138,29 @@ parcasidir — bu yuzden yeni harita eklemek kod isi degil icerik isidir.
 | `mode = use` | nokta gecit; oyuncu **E**'ye basar (bina kapisi) |
 | `mode = walk` | dikdortgen gecit; uzerine basinca gecer (biyom kenari, sehir kapisi) |
 
+### Ulasim (at arabasi / karavan)
+
+Tramvay iptal edildi (tona fazla ileri teknoloji). Yerine tek tip istasyon:
+`data/stations.json` icinde `travel: true` olan istasyon, uretim menusu yerine
+sefer menusu acar (`server/game/travel.js`).
+
+**Her istasyon ayni zamanda bir duraktir** - ayri bir durak listesi yoktur.
+Hat secimi de veri degil KONUM isidir: ayni sahnedeki durak sehir ici,
+baska sahnedeki durak sehir disi hattina duser. Yeni durak eklemek =
+haritaya `station_coach` spawn'i koymak.
+
+Yolculuk gecit motorunu yeniden kullanir: `executeTravel` normalde haritadaki
+bir `entry` objesini cozer, ulasimda ise dogrudan hedef duragin konumu
+(`portal.at`) verilir - her istasyon icin ayrica entry objesi koymak
+gereksiz tekrar olurdu.
+
+### Para
+
+Akce bir SAYACTIR (`characters.coins`), cantada duran bir esya degil:
+stack'i yok, yer kaplamaz, agirligi yok. Yerde dusmus halde gorunebilir
+(mob loot'u) ama alindiginda `Content.isCurrency()` kontrolu ile cantaya
+degil cuzdana gider. `Inventory.add()` de akceyi kabul etmez.
+
 **Su anki sahneler (9):**
 
 | | |

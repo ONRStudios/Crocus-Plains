@@ -265,9 +265,11 @@ function wireNet() {
     panels.open('craft');
   });
 
-  net.on(S2C.SHOP, (m) => {
-    hud.toast(`${m.npcKind}: dukkan yakinda acilacak`, 'info');
-  });
+  net.on(S2C.SHOP, (m) => panels.showShop(m));
+
+  // Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde.
+  // (BLOK B - tramvay iptal, yerine at arabasi / karavan)
+  net.on(S2C.TRAVEL, (m) => panels.showTravel(m));
 
   net.on(S2C.ERROR, (m) => hud.toast(m.message || m.code, 'err'));
 

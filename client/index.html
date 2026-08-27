@@ -144,6 +144,28 @@
   <div id="dialog-options"></div>
 </div>
 
+<!-- NPC dukkani: idare sadece TIER 1 alip satar (BLOK D) -->
+<div id="panel-shop" class="panel window hidden shop">
+  <header><h2 id="shop-name">Dukkan</h2><button class="close">×</button></header>
+  <div class="shop-tabs">
+    <button data-tab="sells" class="on">Satiliyor</button>
+    <button data-tab="buys">Aliniyor</button>
+  </div>
+  <div id="shop-list" class="shop-list"></div>
+  <p class="panel-hint">Idare sadece temel mallari alir satar. Ustu oyuncu pazarinda.</p>
+</div>
+
+<!-- Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde (BLOK B) -->
+<div id="panel-travel" class="panel window hidden travel">
+  <header><h2 id="travel-name">Istasyon</h2><button class="close">×</button></header>
+  <div id="travel-tabs" class="shop-tabs"></div>
+  <div class="travel-head">
+    <img id="travel-image" alt="" />
+    <p id="travel-note"></p>
+  </div>
+  <div id="travel-list" class="shop-list"></div>
+</div>
+
 <script type="module" src="/js/main.js"></script>
 </body>
 </html>

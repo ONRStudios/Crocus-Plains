@@ -22,6 +22,8 @@ import { Inventory } from '../game/inventory.js';
 import { Skills } from '../game/skills.js';
 import * as actions from '../game/actions.js';
 import * as portals from '../game/portals.js';
+import * as shop from '../game/shop.js';
+import * as travel from '../game/travel.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -138,6 +140,9 @@ export class Session {
       // ANTI-CHEAT: istemci sadece HANGI KAPI oldugunu soyler. Hedef sahneyi,
       // varis noktasini ve mesafeyi sunucu belirler.
       case C2S.USE_PORTAL: return portals.requestUsePortal(scene, p, m.id | 0);
+      case C2S.BUY:        return shop.buyFromNpc(scene, p, m);
+      case C2S.SELL:       return shop.sellToNpc(scene, p, m);
+      case C2S.TRAVEL:     return travel.requestTravel(this.ctx.world, scene, p, m);
 
       case C2S.CHAT: {
         const text = String(m.text ?? '').slice(0, MAX_CHAT_LEN).trim();
@@ -214,7 +219,11 @@ export class Session {
     inventory.loadFromRows(loadInventory(character.id), loadEquipment(character.id));
 
     if (isNew) {
-      for (const s of config.world?.startingItems || []) inventory.add(s.item, s.qty);
+      for (const s of config.world?.startingItems || []) {
+        if (content.isCurrency(s.item)) continue;      // akce cantaya girmez
+        inventory.add(s.item, s.qty);
+      }
+      character.coins = config.world?.startingCoins ?? 0;
       saveInventory(character.id, inventory.slots);
       logTransaction({ kind: 'grant', characterId: character.id, detail: { reason: 'yeni karakter' } });
     }

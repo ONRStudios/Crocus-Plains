@@ -14,6 +14,8 @@ import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
+import { openTravel } from './travel.js';
+import { sellPriceOf } from './shop.js';
 
 function fail(player, code, extra = {}) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code, ...extra });
@@ -230,7 +232,12 @@ export function handleDialog(scene, player, { npcId, option }) {
   if (!opt) { player.session.send(S2C.DIALOG, { npcId, node: null }); return true; }
 
   if (opt.action === 'open_shop' && npc.def.shop) {
-    player.session.send(S2C.SHOP, { npcId, npcKind: npc.def.id, ...npc.def.shop });
+    // Fiyatlari SUNUCU hesaplar - istemci tahmin etmesin diye alis fiyati da gonderilir
+    player.session.send(S2C.SHOP, {
+      npcId, npcKind: npc.def.id, name: npc.def.name,
+      sells: npc.def.shop.sells || [],
+      buys: (npc.def.shop.buys || []).map((id) => ({ item: id, price: sellPriceOf(scene.content, id) })),
+    });
     return true;
   }
   if (opt.action === 'open_skills') {
@@ -244,6 +251,10 @@ export function handleDialog(scene, player, { npcId, option }) {
 
 export function openStation(scene, player, station) {
   if (!inRange(player, station, station.def.interactRange ?? 0)) return fail(player, ERR.TOO_FAR);
+
+  // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
+  if (station.def.travel) return openTravel(scene.world, scene, player, station);
+
   const stationKey = station.def.station;
   if (!stationKey) {
     player.session.send(S2C.TOAST, { text: station.def.name, kind: 'info' });
@@ -258,6 +269,17 @@ export function openStation(scene, player, station) {
 
 export function pickupDrop(scene, player, drop) {
   if (!inRange(player, drop, 0)) return fail(player, ERR.TOO_FAR);
+
+  /* AKCE CANTAYA GIRMEZ. Yerde bir esya gibi gorunur ama alinca dogrudan
+   * cuzdana eklenir - envanterde yer kaplamaz, slot doluysa bile alinir. */
+  if (scene.content.isCurrency(drop.item)) {
+    player.coins += drop.qty;
+    player.session.send(S2C.TOAST, { text: `+${drop.qty} akce`, kind: 'loot' });
+    logTransaction({ kind: 'pickup_coin', characterId: player.characterId, coins: drop.qty });
+    scene.removeEntity(drop);
+    return true;
+  }
+
   const left = player.inventory.add(drop.item, drop.qty);
   if (left === drop.qty) return fail(player, ERR.NO_SPACE);
   drop.qty = left;

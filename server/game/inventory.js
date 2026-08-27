@@ -116,6 +116,10 @@ export class Inventory {
    * Once var olan yiginlari doldurur, sonra bos slot acar.
    */
   add(itemId, qty, meta = null) {
+    // AKCE CANTAYA GIRMEZ - cuzdanda tutulur (bkz. Content.isCurrency).
+    // Buraya bir yerden akce gelirse sessizce dusurmek yerine hic almiyoruz;
+    // cagiran taraf player.coins'i kullanmali.
+    if (this.content.isCurrency?.(itemId)) return qty;
     if (!this.content.item(itemId)) return qty;
     const limit = this.content.stackLimit(itemId);
     let left = qty;
