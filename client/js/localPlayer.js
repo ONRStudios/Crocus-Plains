@@ -25,6 +25,19 @@ export class LocalPlayer {
     this.world = world;
     this.net = net;
     this.state = { x: 0, y: 0, facing: 'down', moving: false };
+    /**
+     * Bir onceki simulasyon adiminin konumu.
+     *
+     * Simulasyon 20 Hz'de (TICK_MS) sabit adimlarla ilerler ama cizim 60 Hz'de
+     * olur. Ham `state` cizilirse karakter saniyede 20 kez ~3 px sicrar -
+     * hareket "parca parca" gorunur. Cizim, prev ile state ARASINDA
+     * interpolasyon yapar; boylece 20 Hz simulasyon 60 Hz'de yumusak akar.
+     *
+     * Bedeli: gorunti en fazla bir tick (50 ms) geriden gelir. Ileri tahmin
+     * (extrapolation) bu gecikmeyi kapatirdi ama duvara carpma ve ani yon
+     * degisiminde tasma yapar - lastik bantlanma hissi yaratir.
+     */
+    this.prev = { x: 0, y: 0 };
     this.pending = [];
     this.seq = 0;
     this.acc = 0;
@@ -37,13 +50,18 @@ export class LocalPlayer {
 
   reset(x, y, facing = 'down') {
     this.state.x = x; this.state.y = y; this.state.facing = facing;
+    this.prev.x = x; this.prev.y = y;
     this.pending.length = 0;
+    this.acc = 0;
     this.errX = this.errY = 0;
   }
 
-  /** Cizim icin: tahmini konum + yumusatilan hata payi. */
-  renderX() { return this.state.x + this.errX; }
-  renderY() { return this.state.y + this.errY; }
+  /** Iki simulasyon adimi arasinda neredeyiz? 0 = onceki adim, 1 = suanki. */
+  _alpha() { return Math.min(1, this.acc / TICK_MS); }
+
+  /** Cizim icin: ara kare interpolasyonu + yumusatilan hata payi. */
+  renderX() { const a = this._alpha(); return this.prev.x + (this.state.x - this.prev.x) * a + this.errX; }
+  renderY() { const a = this._alpha(); return this.prev.y + (this.state.y - this.prev.y) * a + this.errY; }
 
   /**
    * Sabit adimli guncelleme. Her adimda bir input uretilir, yerel uygulanir
@@ -71,6 +89,9 @@ export class LocalPlayer {
     };
     this.seq++;
 
+    // Interpolasyonun cikis noktasi: adimdan ONCEKI konum
+    this.prev.x = this.state.x; this.prev.y = this.state.y;
+
     const speed = PLAYER_SPEED * (1 + this.speedBonus / 100) * (input.run ? PLAYER_RUN_MULT : 1);
     applyInput(this.state, input, TICK_MS / 1000, speed, PLAYER_HITBOX, this.world.collider, this.world.selfId);
 
@@ -87,7 +108,9 @@ export class LocalPlayer {
 
   /** Sunucudan otoriter durum geldi -> uzlastir. */
   onServerSelf(s) {
-    const before = { x: this.state.x + this.errX, y: this.state.y + this.errY };
+    // Duzeltmeden onceki EKRANDAKI konum - hata payi buna gore hesaplanir ki
+    // oyuncu bir sicrama gormesin
+    const before = { x: this.renderX(), y: this.renderY() };
 
     // Sunucunun bildirdigi konumdan basla
     this.state.x = s.x; this.state.y = s.y;
@@ -101,6 +124,10 @@ export class LocalPlayer {
     for (const p of this.pending) {
       applyInput(this.state, p.input, TICK_MS / 1000, p.speed, PLAYER_HITBOX, this.world.collider, this.world.selfId);
     }
+
+    // Interpolasyon capasini tazele: yeniden oynatma sonrasi eski prev anlamsiz.
+    // Gorsel sureklilik artik errX/errY'nin isi.
+    this.prev.x = this.state.x; this.prev.y = this.state.y;
 
     // Fark buyukse aninda uygula (isinlanma/olum), kucukse yumusat
     const dx = before.x - this.state.x, dy = before.y - this.state.y;

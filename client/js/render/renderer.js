@@ -29,6 +29,18 @@ export class Renderer {
 
     this.zoom = 3;
     this.dpr = Math.min(devicePixelRatio || 1, 2);
+    /**
+     * Bir dunya pikseli (texel) kac CIHAZ pikseli? TAM SAYI OLMAK ZORUNDA.
+     *
+     * Eskiden olcek dogrudan zoom*dpr idi. Windows'ta ekran olceklemesi %125
+     * ise dpr=1.25, olcek 3.75 olur; texel'ler cihaz pikseline oturmaz ve
+     * kamera kaydikca kimi piksel sirasi 4, kimi 3 cihaz pikseli genisliginde
+     * cizilir -> hareket ederken titreme. Tam sayiya yuvarlayinca her texel
+     * her karede ayni genislikte kalir.
+     */
+    this.pixelScale = 3;
+    /** Bir dunya pikseli kac CSS pikseli (fare/etiket hesaplari icin). */
+    this.cssScale = 3;
     this.cam = { x: 0, y: 0, w: 0, h: 0 };
 
     /** Isik katmani icin ayri tuval (gece karanligi + ates isiklari). */
@@ -55,19 +67,25 @@ export class Renderer {
     this.canvas.height = Math.round(cssH * this.dpr);
     this.lightCanvas.width = this.canvas.width;
     this.lightCanvas.height = this.canvas.height;
-    this.cam.w = cssW / this.zoom;
-    this.cam.h = cssH / this.zoom;
+
+    // Texel basina TAM SAYI cihaz pikseli - pixel-art'in netligi buna bagli
+    this.pixelScale = Math.max(1, Math.round(this.zoom * this.dpr));
+    this.cssScale = this.pixelScale / this.dpr;
+
+    // Gorunur alan dunya pikseli cinsinden
+    this.cam.w = this.canvas.width / this.pixelScale;
+    this.cam.h = this.canvas.height / this.pixelScale;
     this.ctx.imageSmoothingEnabled = false;
   }
 
   /** Dunya noktasini ekran (CSS px) noktasina cevirir. */
   toScreen(x, y) {
-    return { x: (x - this.cam.x) * this.zoom, y: (y - this.cam.y) * this.zoom };
+    return { x: (x - this.cam.x) * this.cssScale, y: (y - this.cam.y) * this.cssScale };
   }
 
   /** Ekran (CSS px) noktasini dunya noktasina cevirir. */
   toWorld(sx, sy) {
-    return { x: sx / this.zoom + this.cam.x, y: sy / this.zoom + this.cam.y };
+    return { x: sx / this.cssScale + this.cam.x, y: sy / this.cssScale + this.cam.y };
   }
 
   _updateCamera(cx, cy) {
@@ -80,9 +98,13 @@ export class Renderer {
       if (map.pixelHeight > this.cam.h) y = Math.max(0, Math.min(map.pixelHeight - this.cam.h, y));
       else y = (map.pixelHeight - this.cam.h) / 2;
     }
-    // Tam piksele otur: pixel-art titremesin
-    this.cam.x = Math.round(x * this.zoom) / this.zoom;
-    this.cam.y = Math.round(y * this.zoom) / this.zoom;
+    /**
+     * Kamerayi TAM DUNYA PIKSELINE otur. pixelScale tam sayi oldugu icin bu,
+     * her texel'in tam sayi cihaz pikseline oturmasi demektir - kamera
+     * kayarken hicbir sey yeniden orneklenmez, yani titreme olmaz.
+     */
+    this.cam.x = Math.round(x);
+    this.cam.y = Math.round(y);
   }
 
   /**
@@ -91,7 +113,7 @@ export class Renderer {
    */
   render(local, target, timeMs) {
     const ctx = this.ctx;
-    const scale = this.zoom * this.dpr;
+    const scale = this.pixelScale;
 
     this._local = local;
     this._updateCamera(local.renderX(), local.renderY() - 4);
@@ -215,7 +237,7 @@ export class Renderer {
 
     const lc = this.lightCtx;
     const W = this.lightCanvas.width, H = this.lightCanvas.height;
-    const scale = this.zoom * this.dpr;
+    const scale = this.pixelScale;
 
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.clearRect(0, 0, W, H);
@@ -270,7 +292,7 @@ export class Renderer {
 
   /** Isim, can cubugu, hedef cercevesi - ekran uzayinda net metin. */
   _drawLabels(ctx, list, target, local) {
-    const z = this.zoom;
+    const z = this.cssScale;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
 
@@ -284,7 +306,7 @@ export class Renderer {
           : e.t === ENTITY.STATION ? (Data.stations[e.k]?.cell ?? 32)
             : e.t === ENTITY.MOB ? (Data.mobs[e.k]?.cell ?? 16) : 16;
         ctx.save();
-        ctx.setTransform(this.zoom * this.dpr, 0, 0, this.zoom * this.dpr, 0, 0);
+        ctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, 0, 0);
         drawTargetRing(ctx, it.sx, it.sy, cell);
         ctx.restore();
       }

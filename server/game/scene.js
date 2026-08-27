@@ -16,6 +16,7 @@ import {
   HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, DAY_PHASES, ENTITY,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
+import { collisionBoxFor } from '../../shared/collision.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
@@ -81,9 +82,18 @@ export class Scene {
     this.entities.set(e.id, e);
     this._indexChunk(e);
     if (e.type === ENTITY.PLAYER) this.players.set(e.id, e);
-    const box = e.def?.collision;
-    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    this.refreshBlocker(e);
     return e;
+  }
+
+  /**
+   * Engeli guncel konuma tasir; artik kati degilse kaldirir.
+   * KURAL shared/collision.js'te - istemci de ayni yeri okur, ikisi sapamaz.
+   */
+  refreshBlocker(e) {
+    const box = collisionBoxFor(e.type, e.def, { dead: e.isAlive ? !e.isAlive() : false });
+    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    else this.collider.removeBlocker(e.id);
   }
 
   removeEntity(e) {
@@ -327,6 +337,10 @@ export class Scene {
           e.ai = 'idle';
           e.targetId = null;
           this._indexChunk(e);
+          // Yeniden dogan mob tekrar KATI olur - ve engeli ANA KONUMUNA
+          // tasinir. Bu satir olmazsa engel oldugu yerde asili kalir:
+          // _moveEntityToward ancak mob YURUDUGUNDE engeli tazeliyor.
+          this.refreshBlocker(e);
         }
         continue;
       }
@@ -412,7 +426,7 @@ export class Scene {
     };
     const box = e.def.collision || { w: 8, h: 6 };
     applyInput(e, input, dtSec, speed, box, this.collider, e.id);
-    if (e.def.collision) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    this.refreshBlocker(e);
   }
 
   _mobAttack(mob, now, buff) {

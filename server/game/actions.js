@@ -190,6 +190,8 @@ export function attackMob(scene, player, mob) {
     mob.deadUntil = now + (mob.def.respawnMs ?? 60000);
     mob.ai = 'dead';
     mob.targetId = null;
+    // Les yol kesmesin: engel kalkmazsa oldurdugun yerde gorunmez bir duvar kalir
+    scene.refreshBlocker(mob);
 
     for (const l of mob.def.loot || []) {
       if (l.skill && player.skills.level(l.skill) < 1) continue;

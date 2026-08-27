@@ -10,6 +10,7 @@
  */
 import { INTERP_DELAY_MS, DIRECTIONS, ENTITY } from '/shared/constants.js';
 import { Collider } from '/shared/movement.js';
+import { collisionBoxFor } from '/shared/collision.js';
 import { Data } from './assets.js';
 
 const BUFFER_MS = 1000;
@@ -44,17 +45,25 @@ export class ClientWorld {
     this.collider?.clearBlockers();
   }
 
-  /** Tanim tablolarindan carpisma kutusunu bulur (sunucuyla AYNI veri). */
-  _collisionBoxOf(e) {
-    if (e.t === ENTITY.NODE) return Data.nodes[e.k]?.collision || null;
-    if (e.t === ENTITY.STATION) return Data.stations[e.k]?.collision || null;
-    return null;      // mob/oyuncu birbirini engellemez (takilmayi onler)
+  /** Snapshot entity'sinin data/*.json tanimi. */
+  _defOf(e) {
+    if (e.t === ENTITY.NODE) return Data.nodes[e.k];
+    if (e.t === ENTITY.STATION) return Data.stations[e.k];
+    if (e.t === ENTITY.MOB) return Data.mobs[e.k];
+    return null;
   }
 
+  /** Carpisma kutusu. KURAL shared/collision.js'te - sunucu da ayni yeri okur. */
+  _collisionBoxOf(e) {
+    return collisionBoxFor(e.t, this._defOf(e), { dead: e.s === 'dead' });
+  }
+
+  /** Engeli guncel konuma tasir; artik engel degilse tamamen kaldirir. */
   _registerBlocker(e) {
     if (!this.collider) return;
     const box = this._collisionBoxOf(e);
     if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    else this.collider.removeBlocker(e.id);
   }
 
   /* ======================================================================
@@ -79,12 +88,15 @@ export class ClientWorld {
       const e = this.entities.get(d.id);
       if (!e) continue;
       const moved = (d.x !== undefined && d.x !== e.x) || (d.y !== undefined && d.y !== e.y);
+      // Durum degisimi de engeli etkiler: olen mob artik yol kesmez,
+      // tukenmis node hala keser. Sadece "moved" bakmak yetmez.
+      const stateChanged = d.s !== undefined && d.s !== e.s;
       Object.assign(e, d);
       if (moved) {
         e.buf.push({ t: now, x: e.x, y: e.y });
         while (e.buf.length > 2 && now - e.buf[0].t > BUFFER_MS) e.buf.shift();
-        this._registerBlocker(e);
       }
+      if (moved || stateChanged) this._registerBlocker(e);
     }
 
     for (const id of del) {
