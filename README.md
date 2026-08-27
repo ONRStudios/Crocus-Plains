@@ -73,7 +73,7 @@ Crocus Plains/
 │  ├─ index.js             giris noktasi: HTTP + WebSocket + acilis
 │  ├─ net/                 wsServer.js, session.js
 │  ├─ game/                world.js, scene.js, entities.js, actions.js,
-│  │                       inventory.js, skills.js, spawns.js
+│  │                       inventory.js, skills.js, spawns.js, portals.js
 │  ├─ db/                  database.js, repositories.js, schema.sql
 │  ├─ auth/auth.js         dev giris (Aşama 1) / Firebase (Aşama 2)
 │  └─ content/content.js   data/*.json yukleyici + DOGRULAYICI
@@ -111,6 +111,7 @@ Crocus Plains/
 │  ├─ png.js                     bagimsiz PNG kodlayici
 │  ├─ gen-placeholder-assets.js  ilk PNG'leri uretir
 │  ├─ gen-map.js                 ilk Tiled haritasini uretir
+│  ├─ gen-test-scene.js          gecit motoru icin test odasi (gecici)
 │  └─ db-reset.js                veritabanini sifirlar
 │
 ├─ config/server.config.json  port, veritabani, auth, limitler
@@ -160,6 +161,10 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - Chunk bazli ilgi alani (AoI) — oyuncu 3x3 chunk gorur
 - Istemci tahmini + uzlastirma, uzak oyuncular icin interpolasyon
 - Tiled harita: zemin / dekor / **ustte kalan katman** (cati arkasindan gecis) / **ayri collision katmani** / spawn ve zone obje katmanlari
+- **Sahneler arasi gecis**: her bolge ayri sahne, aralarinda gecit (portal).
+  Kapidan **E** ile girilir, biyom kenarindan **uzerine basinca** gecilir.
+  Yeni harita eklemek kod isi degil: bir `.tmj` + `scenes.json` satiri +
+  karsilikli iki gecit objesi (bkz. [docs/CONTENT.md](docs/CONTENT.md) bolum 10)
 - Paperdoll karakter (ten, sac, giysi, elde tutulan alet — hepsi ayri PNG katmani)
 - Toplama: alet kontrolu (cantadaysa otomatik ele alinir), ugras seviyesi,
   sure, urun sansi, XP, node tukenme + yeniden dogma, otomatik tekrar
@@ -179,7 +184,7 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
-- Ic mekan sahneleri (haritada `door` zone'lari hazir)
+- Ic mekan sahneleri (5 bina kapisi haritada hazir, `to` ozelligi eklenince acilir)
 - Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
 - Ikili (binary) protokol — mesaj tipleri degismeden gecilebilir
 
@@ -193,5 +198,6 @@ npm run dev                # dosya degisince otomatik yeniden baslat
 npm run gen:assets         # eksik PNG'leri uret (var olanlara dokunmaz)
 npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
+npm run gen:test-scene     # gecit motoru icin test odasi ac (gecici)
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```

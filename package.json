@@ -14,6 +14,7 @@
     "gen:assets:force": "node tools/gen-placeholder-assets.js --force",
     "gen:map": "node tools/gen-map.js",
     "gen:map:force": "node tools/gen-map.js --force",
+    "gen:test-scene": "node tools/gen-test-scene.js",
     "db:reset": "node tools/db-reset.js"
   },
   "dependencies": {

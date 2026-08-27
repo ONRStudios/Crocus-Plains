@@ -33,6 +33,16 @@ export const STAMINA_REGEN_PER_SEC = 4;
 export const INTERACT_RANGE = 28;            // px - ANTI-CHEAT: sunucu bunu dogrular
 export const PICKUP_RANGE = 20;
 
+/* --- Gecitler (sahneden sahneye) ----------------------------------------- */
+export const PORTAL_USE_RANGE = 26;          // px - kapidan girmek icin gereken yakinlik
+export const PORTAL_COOLDOWN_MS = 800;       // ard arda gecis spam'ini engeller
+/**
+ * Gecisten sonra girdi gormezden gelme suresi. Istemci SCENE_CHANGE'i gorene
+ * kadar (bir gidis-donus) eski sahnede basilmis tuslari yollamaya devam eder;
+ * bunlar yeni sahnede uygulanirsa oyuncu varis noktasindan kayar.
+ */
+export const TRAVEL_INPUT_GRACE_MS = 250;
+
 /* --- Envanter / ekipman -------------------------------------------------- */
 export const INVENTORY_SLOTS = 30;
 export const HOTBAR_SLOTS = 8;

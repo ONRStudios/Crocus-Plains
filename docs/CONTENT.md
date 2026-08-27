@@ -131,7 +131,7 @@ sistemini kullanir — ayri sprite cizmene gerek yok, katman adlarini yaz:
 | `overlay` | tile | cati vb. — **oyuncunun ustunde** cizilir, arkasindan gecebilirsin |
 | `collision` | tile | **gecilmez alanlar** — dolu olan her tile duvardir |
 | `spawns` | obje | agac/maden/mob/NPC/istasyon noktalari |
-| `zones` | obje | `player_start`, `safe`, `door` |
+| `zones` | obje | `player_start`, `safe`, `portal`, `entry` — bkz. bolum 10 |
 
 **Carpisma eklemek:** `collision` katmanini sec, herhangi bir tile ile boya
 (kirmizi `marker_red` karesi bunun icin var). Hangi tile oldugunun onemi yok —
@@ -200,4 +200,74 @@ base → legs → feet → chest → hands → head(veya sac) → mainhand
   "default": false, "pvp": false, "dayLengthMin": 40, "ambient": "forest" }
 ```
 
+4. **Sahneyi dunyaya bagla** — asagidaki bolum.
+
 Her sahne **ayri simule edilir**; kendi entity listesi ve kendi AoI izgarasi olur.
+
+---
+
+## 10. Gecit (portal) acmak
+
+Crocus Plains'te tek buyuk harita yoktur; her bolge ayri sahnedir. Sahneleri
+birbirine **gecitler** baglar. Gecit bir entity degil, **haritanin bir
+parcasidir** — Tiled'da `zones` katmanina obje koyarsin, kod degismez.
+
+Bir gecis icin **iki tarafa da** obje koymak gerekir: gidilecek yerde bir
+**varis noktasi** (`entry`), gelinen yerde bir **gecit** (`portal`).
+
+### Gecit objesi — `kind = portal`
+
+| Ozellik | Zorunlu | Ne ise yarar |
+|---|---|---|
+| `kind` | evet | `portal` |
+| `to` | evet | hedef sahnenin id'si (`data/scenes.json`) |
+| `toEntry` | hayir | hedefteki `entry` objesinin **adi**; bos ise `player_start` |
+| `mode` | hayir | `walk` veya `use`. Bos ise: dikdortgen→`walk`, nokta→`use` |
+| `label` | hayir | ekranda gorunecek yazi (`Demirhane`) |
+
+- **`mode = use`** — nokta obje. Oyuncu yaklasip **E**'ye basar. Bina kapisi.
+- **`mode = walk`** — **dikdortgen** obje. Uzerine basinca gecersin. Biyom
+  kenari, sehir kapisi. Nokta obje ile `walk` kullanilamaz (sunucu acilirken
+  hata verir).
+
+### Varis noktasi — `kind = entry`
+
+| Ozellik | Zorunlu | Ne ise yarar |
+|---|---|---|
+| `kind` | evet | `entry` |
+| obje **adi** | evet | gecidin `toEntry` degeriyle eslesmeli |
+| `facing` | hayir | varista bakilacak yon: `down` / `left` / `right` / `up` |
+
+### Ornek: Meadowbrook ile bir bina arasinda gidis-donus
+
+`meadowbrook.tmj` → `zones`:
+
+```
+nokta obje "smithy_door"     kind=portal  to=smithy  toEntry=from_town  mode=use  label=Demirhane
+nokta obje "from_smithy"     kind=entry   facing=down
+```
+
+`smithy.tmj` → `zones`:
+
+```
+nokta obje "from_town"       kind=entry   facing=down
+dikdortgen "exit"            kind=portal  to=meadowbrook  toEntry=from_smithy  mode=walk
+```
+
+Kaydet, sunucuyu yeniden baslat. Bu kadar.
+
+### Sunucu acilista dogrular
+
+Kirik gecit varsa sunucu **acilmaz** ve nesini bozdugunu soyler:
+
+```
+GECIT DOGRULAMA HATASI (1):
+  - meadowbrook/smithy_door: "smithy" adli sahne data/scenes.json icinde yok
+```
+
+`to` ozelligi hic verilmemis kapilar hata degildir; "olu gecit" olarak
+uyarilir ve oyunda etkilesime girilmez. Sehirdeki bina kapilari su an boyle —
+ic mekan sahneleri gelince `to` eklenerek canlanacaklar.
+
+> **Test sahnesi:** `npm run gen:test-scene` kucuk bir oda uretip Meadowbrook'a
+> bir kapi acar. Gecit motorunu denemek icindir, gecicidir.

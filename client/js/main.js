@@ -14,7 +14,7 @@
  * ISTEMCI HICBIR SEYE KARAR VERMEZ. Sadece niyet gonderir, durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { DIRECTIONS, INTERACT_RANGE, ENTITY, HOTBAR_SLOTS } from '/shared/constants.js';
+import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE } from '/shared/paperdoll.js';
 
@@ -34,6 +34,8 @@ const loginScreen = $('#login');
 const statusLine = $('#login-status');
 const nameInput = $('#name');
 const playBtn = $('#play');
+const transitionScreen = $('#transition');
+const transitionLabel = $('#transition-label');
 
 const net = new Net();
 const input = new Input();
@@ -45,7 +47,9 @@ let panels = null;
 
 const appearance = { ...DEFAULT_APPEARANCE };
 let running = false;
-let target = null;
+let target = null;          // etkilesime girilecek entity
+let portalTarget = null;    // etkilesime girilecek kapi (haritanin parcasi, entity degil)
+let transitioning = false;  // sahne degisiyor: girdi gonderme, cizim yapma
 
 /* ==========================================================================
  * GIRIS EKRANI
@@ -104,6 +108,58 @@ function initLogin() {
 }
 
 /* ==========================================================================
+ * SAHNE YUKLEME
+ * Hem ilk girise hem de sahneler arasi gecise ayni yol hizmet eder.
+ * ========================================================================== */
+
+async function loadScene(info) {
+  const { map, tilesets } = await loadTiledMap(`/${info.map}`);
+  world.setMap(map);
+  renderer.setTilemap(new TilemapRenderer(map, tilesets));
+  world.sceneId = info.id;
+  world.sceneName = info.name || info.id;
+  world.light = info.light ?? 1;
+  world.phase = info.phase ?? 'day';
+  world.timeOfDay = info.timeOfDay ?? 0.2;
+}
+
+function showTransition(on, name = '') {
+  transitionLabel.textContent = name ? name : 'Yukleniyor...';
+  transitionScreen.classList.toggle('hidden', !on);
+}
+
+/**
+ * SUNUCU "sahne degistin" dedi.
+ *
+ * SIRALAMA KRITIK: temizlik ve kilit await'ten ONCE olmali. Yeni sahnenin
+ * snapshot'lari harita inerken cat kapi gelir; o ana kadar eski sahnenin
+ * entity'leri silinmis, girdi gonderimi durmus olmalidir.
+ */
+async function enterScene(m) {
+  transitioning = true;
+  world.clearEntities();
+  target = null;
+  portalTarget = null;
+  hud.setTarget(null);
+  hud.setProgress({ active: false });
+  panels.closeAll();
+  showTransition(true, m.scene?.name || '');
+
+  try {
+    await loadScene(m.scene);
+    local.reset(m.you.x, m.you.y, DIRECTIONS[m.you.f] ?? 'down');
+    hud.setTime({ tod: world.timeOfDay, phase: world.phase, light: world.light });
+    hud.addChat({ text: `${world.sceneName}`, channel: 'system' });
+  } catch (e) {
+    console.error(e);
+    hud.toast('Harita yuklenemedi. Sayfayi yenile.', 'err');
+  } finally {
+    showTransition(false);
+    transitioning = false;
+  }
+}
+
+/* ==========================================================================
  * OYUNA GIRIS
  * ========================================================================== */
 
@@ -121,14 +177,9 @@ async function startGame() {
     const welcome = await net.connect({ name, appearance });
 
     statusLine.textContent = 'Harita yukleniyor...';
-    const { map, tilesets } = await loadTiledMap(`/${welcome.scene.map}`);
-    world.setMap(map);
-    renderer.setTilemap(new TilemapRenderer(map, tilesets));
+    await loadScene(welcome.scene);
 
     world.selfId = welcome.you.id;
-    world.light = welcome.scene.light ?? 1;
-    world.phase = welcome.scene.phase ?? 'day';
-    world.timeOfDay = welcome.scene.timeOfDay ?? 0.2;
     local.reset(welcome.you.x, welcome.you.y);
 
     localStorage.setItem('crocus.name', name);
@@ -146,7 +197,7 @@ async function startGame() {
     // Hata ayiklama kolu: tarayici konsolundan __crocus ile her seye bakabilirsin
     window.__crocus = { net, input, world, local, renderer, hud, panels, Data };
 
-    hud.addChat({ text: `Meadowbrook'a hos geldin, ${name}.`, channel: 'system' });
+    hud.addChat({ text: `${world.sceneName}, hos geldin ${name}.`, channel: 'system' });
     if (welcome.you.isNew) {
       hud.toast('Cantanda bir balta ve kazma var. E ile agac kes.', 'info');
     }
@@ -204,6 +255,9 @@ function wireNet() {
     hud.setTime(m);
   });
 
+  // BASKA SAHNEYE GECTIN - karari sunucu verdi, istemci sadece uygular
+  net.on(S2C.SCENE_CHANGE, (m) => { enterScene(m); });
+
   net.on(S2C.DIALOG, (m) => panels.showDialog(m));
 
   net.on(S2C.STATION, (m) => {
@@ -254,8 +308,11 @@ function handleActions() {
     if (input.pressed(`Digit${i + 1}`)) hud.useHotbar(i);
   }
 
-  // Etkilesim
-  if (input.pressed('KeyE') && target) net.send(C2S.INTERACT, { targetId: target.id });
+  // Etkilesim: kapi mi, entity mi - updateTarget hangisinin yakin oldugunu secti
+  if (input.pressed('KeyE')) {
+    if (portalTarget) net.send(C2S.USE_PORTAL, { id: portalTarget.id });
+    else if (target) net.send(C2S.INTERACT, { targetId: target.id });
+  }
 
   // Saldiri
   if (input.pressed('Space')) {
@@ -268,8 +325,25 @@ function handleActions() {
     const w = renderer.toWorld(input.mouse.x, input.mouse.y);
     const hit = pickEntityAt(w.x, w.y);
     if (hit) net.send(C2S.INTERACT, { targetId: hit.id });
+    else if (portalTarget) net.send(C2S.USE_PORTAL, { id: portalTarget.id });
     else if (target) net.send(C2S.INTERACT, { targetId: target.id });
   }
+}
+
+/**
+ * En yakin GIRILEBILIR kapi. Gecitler entity degil, haritanin parcasidir -
+ * istemci ayni .tmj dosyasini okudugu icin onlari zaten biliyor.
+ * Hedefi olmayan kapilar (henuz baglanmamis binalar) sayilmaz.
+ */
+function nearestUsePortal(px, py) {
+  if (!world.map) return null;
+  let best = null, bestD = PORTAL_USE_RANGE;
+  for (const p of world.map.portals) {
+    if (p.mode !== 'use' || !p.to) continue;
+    const d = Math.hypot(px - p.cx, py - p.cy);
+    if (d < bestD) { best = p; bestD = d; }
+  }
+  return best;
 }
 
 /** Fare imlecinin altindaki entity (kaba kutu testi). */
@@ -294,8 +368,18 @@ function pickEntityAt(wx, wy) {
 function updateTarget() {
   const px = local.renderX(), py = local.renderY();
   target = world.nearestInteractable(px, py, INTERACT_RANGE + 8);
+  portalTarget = nearestUsePortal(px, py);
 
-  if (!target) { hud.setTarget(null); }
+  // Ikisi de menzildeyse YAKIN OLAN kazanir - E'nin ne yapacagi belirsiz kalmasin
+  if (target && portalTarget) {
+    const de = Math.hypot(px - target.rx, py - target.ry);
+    const dp = Math.hypot(px - portalTarget.cx, py - portalTarget.cy);
+    if (dp < de) target = null; else portalTarget = null;
+  }
+
+  if (portalTarget) {
+    hud.setTarget(`<b>${portalTarget.label || 'Gecit'}</b> — <b>E</b> ile gir`);
+  } else if (!target) { hud.setTarget(null); }
   else {
     const name = world.displayName(target);
     let hint = '', warn = false;
@@ -339,6 +423,15 @@ function loop(now) {
   if (!running) return;
   const dt = Math.min(100, now - lastFrame);
   lastFrame = now;
+
+  // Sahne degisiyor: yeni harita inene kadar ne girdi gonderilir ne cizim
+  // yapilir. Yoksa eski haritanin carpismasiyla tahmin yurutup sunucuya
+  // yeni sahnede uygulanacak girdiler yollariz.
+  if (transitioning) {
+    input.endFrame();
+    requestAnimationFrame(loop);
+    return;
+  }
 
   handleActions();
 

@@ -15,6 +15,14 @@
       "pvp": false,
       "dayLengthMin": 48,
       "ambient": "meadow"
+    },
+    {
+      "id": "portal_test",
+      "name": "Test Odasi",
+      "map": "assets/maps/portal_test.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor"
     }
   ]
 }

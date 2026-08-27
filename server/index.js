@@ -151,9 +151,39 @@ try {
 }
 
 const httpServer = http.createServer(serveStatic);
+
+/**
+ * ACILIS HATASI = OLUMCUL.
+ *
+ * Bu dinleyici olmazsa "port dolu" hatasi asagidaki uncaughtException
+ * yakalayicisina dusup YUTULUR: sunucu hicbir seyi dinlemez ama surec ayakta
+ * kalir. Her basarisiz "npm start" bir zombi surec birakir, portu tutan ESKI
+ * surec calismaya devam eder ve degisikliklerin hic yuklenmez.
+ *
+ * SIRA ONEMLI: attachWebSocket'ten ONCE. "ws" kutuphanesi de httpServer'a bir
+ * 'error' dinleyicisi ekler ve hatayi WebSocketServer'a yonlendirir; once o
+ * calisirsa asagidaki net mesaj hic gorunmez.
+ */
+httpServer.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`
+PORT DOLU: ${PORT} portunu baska bir surec kullaniyor.
+Neredeyse her zaman sebebi: onceki sunucu hala calisiyor.
+
+  Kimin tuttugunu bul :  netstat -ano | findstr :${PORT}
+  Kapat               :  taskkill /PID <pid> /F
+  Ya da baska port    :  set PORT=8081 && npm start
+`);
+  } else {
+    console.error(`\nSUNUCU BASLATILAMADI: ${e.message}\n`);
+  }
+  process.exit(1);
+});
+
 attachWebSocket(httpServer, { world, content, config });
 
 httpServer.listen(PORT, HOST, () => {
+  serverStarted = true;
   world.start();
   const nets = os.networkInterfaces();
   const lan = Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
@@ -172,6 +202,9 @@ httpServer.listen(PORT, HOST, () => {
  * 4) DUZGUN KAPANIS - cikarken herkesi kaydet
  * ========================================================================== */
 let shuttingDown = false;
+/** Sunucu portu dinlemeye basladi mi? Acilis oncesi hatalar OLUMCULDUR. */
+let serverStarted = false;
+
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -186,6 +219,12 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('uncaughtException', (e) => {
   console.error('[YAKALANMAMIS HATA]', e);
+  // Oyun ayaktayken tek bir hata sunucuyu dusurmesin. Ama HENUZ ACILMADIYSA
+  // ayakta kalmanin anlami yok: hicbir sey dinlemeyen bir zombi surec olur.
+  if (!serverStarted) {
+    console.error('\nSunucu acilamadan hata aldi - kapaniyor.\n');
+    process.exit(1);
+  }
 });
 process.on('unhandledRejection', (e) => {
   console.error('[YAKALANMAMIS PROMISE]', e);

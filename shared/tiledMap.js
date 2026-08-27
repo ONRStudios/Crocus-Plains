@@ -34,6 +34,55 @@ function parseObject(o) {
   };
 }
 
+/** Bir zone objesinin merkezi. Nokta zone icin objenin kendisi. */
+function zoneCenter(z) {
+  if (z.point || (!z.width && !z.height)) return { x: z.x, y: z.y };
+  return { x: z.x + z.width / 2, y: z.y + z.height / 2 };
+}
+
+/**
+ * GECIT (portal) objesini normalize eder.
+ *
+ * Tiled'da "zones" katmanina bir obje koy, ozelliklerini gir:
+ *   kind     = "portal"          (eski haritalardaki "door" da kabul edilir)
+ *   to       = hedef sahne id'si     ("shirefield_indoor")
+ *   toEntry  = hedef sahnedeki entry objesinin ADI  ("from_meadowbrook")
+ *   mode     = "walk" | "use"    (bos birakilirsa: dikdortgen->walk, nokta->use)
+ *   label    = ekranda gorunecek yazi ("Demirhane")
+ *
+ * mode="walk" : uzerine BASINCA gecersin -> biyom kenari, sehir kapisi
+ * mode="use"  : E ile GIRERSIN            -> bina kapisi
+ */
+function normalizePortal(z) {
+  const c = zoneCenter(z);
+  const isPoint = z.point || (!z.width && !z.height);
+  return {
+    id: z.id,
+    name: z.name || `portal_${z.id}`,
+    to: z.props.to || '',
+    toEntry: z.props.toEntry || '',
+    mode: z.props.mode || (isPoint ? 'use' : 'walk'),
+    label: z.props.label || z.props.building || '',
+    x: z.x, y: z.y, w: z.width, h: z.height,
+    cx: c.x, cy: c.y,
+    isPoint,
+    /** Bir dunya noktasi bu gecidin icinde mi? */
+    contains(px, py) {
+      if (this.isPoint) return false;      // nokta gecit yuruyerek tetiklenmez
+      return px >= this.x && px < this.x + this.w && py >= this.y && py < this.y + this.h;
+    },
+  };
+}
+
+/**
+ * VARIS NOKTASI (entry): baska bir sahneden gelen oyuncunun ayak basacagi yer.
+ *   kind = "entry", name = "<benzersiz ad>", facing = "down|left|right|up"
+ */
+function normalizeEntry(z) {
+  const c = zoneCenter(z);
+  return { id: z.id, name: z.name, x: c.x, y: c.y, facing: z.props.facing || '' };
+}
+
 export class TiledMap {
   /**
    * @param {object} json  .tmj dosyasinin JSON.parse edilmis hali
@@ -89,6 +138,16 @@ export class TiledMap {
     if (!this.hasCollisionLayer) {
       console.warn(`[TiledMap] UYARI: "${sourcePath}" icinde 'collision' katmani yok - hicbir yer kati degil.`);
     }
+
+    /* --- GECITLER (BLOK B: sahneden sahneye baglanti) ---------------------
+     * Bunlar entity DEGILDIR; haritanin bir parcasidir. Yeni bir gecit acmak
+     * icin Tiled'da bir obje koyman yeter - KOD DEGISMEZ.
+     * ------------------------------------------------------------------- */
+    this.portals = this.zones
+      .filter((z) => z.kind === 'portal' || z.kind === 'door')
+      .map(normalizePortal);
+    this.walkPortals = this.portals.filter((p) => p.mode === 'walk');
+    this.entries = this.zones.filter((z) => z.kind === 'entry').map(normalizeEntry);
   }
 
   get spawns() { return this.objectLayers.spawns || []; }
@@ -96,6 +155,12 @@ export class TiledMap {
 
   /** Belirli bir kind'e sahip ilk zone objesini bul. */
   findZone(kind) { return this.zones.find((z) => z.kind === kind || z.props.kind === kind); }
+
+  /** Adiyla varis noktasi. */
+  findEntry(name) { return this.entries.find((e) => e.name === name) || null; }
+
+  /** Tiled obje id'siyle gecit. */
+  portal(id) { return this.portals.find((p) => p.id === (id | 0)) || null; }
 
   inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.width && ty < this.height; }
 

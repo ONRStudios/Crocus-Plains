@@ -20,15 +20,18 @@ import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/fo
 import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
 import { collectSpawns } from './spawns.js';
+import { checkWalkPortals } from './portals.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
 export class Scene {
-  constructor(def, map, content) {
+  constructor(def, map, content, world = null) {
     this.id = def.id;
     this.def = def;
     this.map = map;
     this.content = content;
+    /** Sahneler arasi gecis icin World'e geri referans (bkz. portals.js). */
+    this.world = world;
     this.collider = new Collider(map);
 
     this.entities = new Map();      // id -> entity
@@ -43,7 +46,8 @@ export class Scene {
     this.startPoint = this._resolveStartPoint();
     this._spawnFromMap();
 
-    console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
+    const gates = map.portals.length ? `, ${map.portals.length} gecit` : '';
+    console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity${gates}, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
   }
 
   /* ======================================================================
@@ -89,6 +93,10 @@ export class Scene {
     this.collider.removeBlocker(e.id);
     const set = this.chunks.get(e.chunkKey);
     if (set) { set.delete(e); if (!set.size) this.chunks.delete(e.chunkKey); }
+    // Artik hicbir chunk indeksinde degil. Bunu SIFIRLAMAK sart: entity baska
+    // bir sahneye tasinirsa (gecit) _indexChunk ayni anahtari gorup "zaten
+    // dogru yerdesin" diye erken cikar ve entity hicbir yere kaydolmaz.
+    e.chunkKey = null;
     e.removed = true;
   }
 
@@ -136,9 +144,12 @@ export class Scene {
   }
 
   removePlayer(player) {
+    // DIKKAT: burada diger oyuncularin "known" listesinden SILME.
+    // Silinen entity'nin gittigi haberi (snapshot "del" listesi) tam da o
+    // listeden hesaplanir: known'da olup artik gorunmeyen = silindi. Onceden
+    // silersen haber hic gitmez ve entity istemcide HAYALET olarak kalir.
+    // removeEntity onu chunk indeksinden dusurmesi yeterli.
     this.removeEntity(player);
-    // Diger oyuncularin "bildigi" listesinden dus
-    for (const p of this.players.values()) p.known.delete(player.id);
   }
 
   broadcast(type, payload, exceptId = null) {
@@ -193,9 +204,20 @@ export class Scene {
     this._tickAction(p, now);
     this._autoPickup(p);
     this._indexChunk(p);
+    // Yuruyerek gecilen gecitler (biyom kenari, sehir kapisi). Gecisin kendisi
+    // burada YAPILMAZ; kuyruga girer, World tick sonunda bosaltir.
+    checkWalkPortals(this, p, now);
   }
 
   _processInputs(p, dtMs) {
+    // Sahne gecisinden hemen sonra: istemci SCENE_CHANGE'i gormeden once yola
+    // cikmis tuslar yeni sahnede uygulanmasin, yoksa varis noktasindan kayar.
+    if (Date.now() < p.inputBlockedUntil) {
+      p.inputQueue.length = 0;
+      p.moving = false;
+      return;
+    }
+
     // ANTI-CHEAT: birikmis input kuyrugu makul degilse at (hiz hilesi girisimi)
     if (p.inputQueue.length > 30) p.inputQueue.length = 0;
 
@@ -416,7 +438,7 @@ export class Scene {
     p.x = this.startPoint.x; p.y = this.startPoint.y;
     this.cancelAction(p, 'down');
     this._indexChunk(p);
-    p.session.send(S2C.TOAST, { text: 'Bayildin. Meadowbrook meydaninda kendine geldin.', kind: 'down' });
+    p.session.send(S2C.TOAST, { text: `Bayildin. ${this.def.name} baslangicinda kendine geldin.`, kind: 'down' });
   }
 
   /* --- Yere dusen esya ----------------------------------------------- */

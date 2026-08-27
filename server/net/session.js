@@ -21,6 +21,7 @@ import { Player } from '../game/entities.js';
 import { Inventory } from '../game/inventory.js';
 import { Skills } from '../game/skills.js';
 import * as actions from '../game/actions.js';
+import * as portals from '../game/portals.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -133,6 +134,10 @@ export class Session {
       case C2S.EQUIP:     return actions.handleEquip(scene, p, { slot: m.slot });
       case C2S.UNEQUIP:   return actions.handleUnequip(scene, p, { equipSlot: String(m.equipSlot || '') });
       case C2S.DIALOG:    return actions.handleDialog(scene, p, { npcId: m.npcId, option: m.option });
+
+      // ANTI-CHEAT: istemci sadece HANGI KAPI oldugunu soyler. Hedef sahneyi,
+      // varis noktasini ve mesafeyi sunucu belirler.
+      case C2S.USE_PORTAL: return portals.requestUsePortal(scene, p, m.id | 0);
 
       case C2S.CHAT: {
         const text = String(m.text ?? '').slice(0, MAX_CHAT_LEN).trim();

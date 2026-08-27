@@ -25,6 +25,7 @@ export const C2S = {
   EQUIP:        'equip',        // { slot }
   UNEQUIP:      'unequip',      // { equipSlot }
   DIALOG:       'dialog',       // { npcId, option }
+  USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
 };
@@ -43,6 +44,7 @@ export const S2C = {
   DIALOG:       'dialog',       // { npcId, node }
   SHOP:         'shop',         // { npcId, buys, sells }
   TIME:         'time',         // { t, phase, light }
+  SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
   PONG:         'pong',         // { t, serverTime }
 };
@@ -61,6 +63,7 @@ export const ERR = {
   NO_STATION:     'no_station',
   DEPLETED:       'depleted',
   NOT_FOUND:      'not_found',
+  NO_PORTAL:      'no_portal',
   INVALID:        'invalid',
 };
 
@@ -75,6 +78,7 @@ export const ERR_TEXT = {
   [ERR.DEPLETED]:     'Burada alacak bir sey kalmamis.',
   [ERR.NOT_FOUND]:    'Bulunamadi.',
   [ERR.RATE_LIMIT]:   'Cok hizli.',
+  [ERR.NO_PORTAL]:    'Bu kapi henuz bir yere acilmiyor.',
   [ERR.INVALID]:      'Gecersiz istek.',
 };
 

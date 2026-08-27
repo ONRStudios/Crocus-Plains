@@ -20,6 +20,8 @@ export class ClientWorld {
     this.map = null;
     this.collider = null;
     this.selfId = null;
+    this.sceneId = null;
+    this.sceneName = '';
     this.timeOfDay = 0.2;
     this.light = 1;
     this.phase = 'day';
@@ -31,6 +33,15 @@ export class ClientWorld {
     this.collider = new Collider(map);
     // Var olan entity'lerin engellerini yeniden kaydet
     for (const e of this.entities.values()) this._registerBlocker(e);
+  }
+
+  /**
+   * SAHNE DEGISTIRIRKEN: eski sahnenin entity'lerini tamamen unut.
+   * Sunucu yeni sahnenin her seyini "add" olarak bastan gonderecek.
+   */
+  clearEntities() {
+    this.entities.clear();
+    this.collider?.clearBlockers();
   }
 
   /** Tanim tablolarindan carpisma kutusunu bulur (sunucuyla AYNI veri). */

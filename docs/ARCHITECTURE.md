@@ -122,10 +122,48 @@ birebir ayni.
 | `overlay` (veya `aboveEntities: true` ozelligi) | entity'lerin **ustunde** cizilir |
 | `collision` | **cizilmez**, yalnizca carpisma izgarasina donusur |
 | `spawns` (obje) | node/mob/npc/istasyon yerlesimi |
-| `zones` (obje) | `player_start`, `safe`, `door` |
+| `zones` (obje) | `player_start`, `safe`, `portal`, `entry` |
 
 Dinamik engeller (agac govdesi, tezgah) `Collider.addBlocker` ile tile
 kovalarina yazilir — carpisma sorgusu entity sayisindan bagimsiz sabit maliyetli.
+
+### Sahneler arasi gecis
+
+Tek buyuk harita yoktur. Her bolge ayri bir sahnedir ve sahneleri **gecitler**
+baglar (`server/game/portals.js`). Gecit bir entity degil, haritanin bir
+parcasidir — bu yuzden yeni harita eklemek kod isi degil icerik isidir.
+
+| | |
+|---|---|
+| `mode = use` | nokta gecit; oyuncu **E**'ye basar (bina kapisi) |
+| `mode = walk` | dikdortgen gecit; uzerine basinca gecer (biyom kenari, sehir kapisi) |
+
+**Karar sunucunundur.** Istemci yalnizca *hangi kapi* oldugunu soyler
+(`usePortal { id }`); hedef sahneyi, varis koordinatini ve mesafe kontrolunu
+sunucu yapar. Yuruyerek gecis zaten tamamen sunucu tarafindadir.
+
+Gecisin sirasi onemli — ucu de gercek hatalara karsi:
+
+1. **Gecis tick'in ortasinda yapilmaz.** `World.queueTravel` kuyruga alir,
+   `_drainTravel` tick bitiminde (snapshot'tan hemen once) bosaltir. Yoksa
+   oyuncu listesi uzerinde donerken liste degistirilmis olur.
+2. **Tasinan oyuncunun durumu sifirlanir:** `known` (istemci de siler),
+   `inputQueue`, `chunkKey`, `_last`. Ozellikle `chunkKey`: null yapilmazsa
+   `_indexChunk` "zaten dogru chunk'tasin" deyip erken doner ve oyuncu yeni
+   sahnenin ilgi alani izgarasina hic girmez.
+3. **Iki tarafli savrulma kilidi.** Varis noktasi donus gecidinin icine
+   dusebilir. Bu zaman asimiyla degil **durumla** cozulur: geldigin gecitten
+   bir kez cikmadan (`standingPortalId`) o gecit tekrar tetiklenmez.
+
+Ayrica gecisten sonra `TRAVEL_INPUT_GRACE_MS` boyunca girdi kabul edilmez:
+istemci `sceneChange`'i gorene kadar (bir gidis-donus) eski sahnede basilmis
+tuslari yollamaya devam eder, bunlar yeni sahnede uygulanirsa oyuncu varis
+noktasindan kayar. Istemci tarafinda da ayni sure `transitioning` bayragiyla
+oyun dongusu duraklatilir.
+
+Kirik gecitler **acilista** yakalanir (`validatePortals`): olmayan sahne veya
+olmayan varis noktasi = sunucu acilmaz ve nesini bozdugunu soyler. `to`
+verilmemis kapilar hata degil, "olu gecit" uyarisidir.
 
 ---
 

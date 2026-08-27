@@ -80,6 +80,21 @@ canvas#game {
 .window .close:hover { color: var(--text); }
 .panel-hint { padding: 8px 14px 0; font-size: 12px; color: var(--text-dim); }
 
+/* --- Sahne gecis perdesi -------------------------------------------------
+   Kapidan girerken ekrani orter. z-index HUD'in (20) ve pencerelerin (40)
+   ustunde, giris ekraninin (100) altinda kalir.                           */
+#transition {
+  position: fixed; inset: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center;
+  background: #0b0a09;
+  animation: fade-in 140ms ease-out;
+}
+#transition-label {
+  color: var(--gold); font-size: 15px; letter-spacing: 2px;
+  text-transform: uppercase; opacity: .75;
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* --- Giris ekrani -------------------------------------------------------- */
 .screen {
   position: fixed; inset: 0; z-index: 100;

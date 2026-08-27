@@ -19,6 +19,14 @@ export function attachWebSocket(httpServer, ctx) {
 
   const sessions = new Set();
 
+  /**
+   * "ws" HTTP sunucusunun hatalarini buraya yonlendirir. Dinleyici olmazsa
+   * EventEmitter kurali geregi hata FIRLATILIR - tek bir soket sorunu tum
+   * sunucuyu dusurebilir. Acilis hatalarini (port dolu vb.) server/index.js
+   * zaten kendi dinleyicisinde ele alip surecten cikiyor.
+   */
+  wss.on('error', (e) => console.error('[ws] hata:', e.message));
+
   wss.on('connection', (ws, req) => {
     const ip = (req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress || '?').trim();
     ws.isAlive = true;

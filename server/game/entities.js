@@ -195,6 +195,17 @@ export class Player extends Entity {
     this.known = new Set();
     this.knownChunks = new Set();
 
+    /**
+     * GECIT durumu (bkz. portals.js)
+     * standingPortalId : su an uzerinde durdugu yuruyus gecidi - buradan
+     *   CIKMADAN tekrar tetiklenmez, yoksa iki sahne arasinda savrulursun.
+     * portalCooldownUntil : ard arda gecis spam'ini engeller.
+     */
+    this.standingPortalId = null;
+    this.portalCooldownUntil = 0;
+    /** Gecisten sonra kisa sure girdi kabul edilmez (yolda kalan tuslar). */
+    this.inputBlockedUntil = 0;
+
     this.attackReadyAt = 0;
     this.dirtyInventory = true;
     this.dirtySkills = true;

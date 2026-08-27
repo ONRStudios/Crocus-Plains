@@ -12,6 +12,7 @@ import path from 'node:path';
 import { TICK_MS, SNAPSHOT_EVERY_TICKS } from '../../shared/constants.js';
 import { TiledMap } from '../../shared/tiledMap.js';
 import { Scene } from './scene.js';
+import { executeTravel, validatePortals } from './portals.js';
 import { saveCharacter, saveSkills, saveInventory, saveEquipment } from '../db/repositories.js';
 
 const MAX_CATCHUP_STEPS = 5;
@@ -29,6 +30,9 @@ export class World {
     this._timer = null;
     this.lastSaveAt = Date.now();
 
+    /** Bekleyen sahne gecisleri - tick ORTASINDA degil, SONUNDA islenir. */
+    this.travelQueue = [];
+
     /** Performans olcumu */
     this.perf = { tickMs: 0, worstMs: 0, entities: 0, players: 0 };
   }
@@ -45,8 +49,10 @@ export class World {
       }
       const json = JSON.parse(fs.readFileSync(abs, 'utf8'));
       const map = new TiledMap(json, def.map);
-      this.scenes.set(def.id, new Scene(def, map, this.content));
+      this.scenes.set(def.id, new Scene(def, map, this.content, this));
     }
+    // Gecitler ancak TUM sahneler yuklendikten sonra dogrulanabilir
+    validatePortals(this);
     return this;
   }
 
@@ -100,10 +106,33 @@ export class World {
     this._timer = null;
   }
 
+  /**
+   * Bir sahne gecisi talep et. Hemen YAPILMAZ - tick sonuna kuyruklanir.
+   * Boylece oyuncu listesi uzerinde donerken liste degistirilmis olmaz.
+   */
+  queueTravel(player, fromScene, portal, via = 'walk') {
+    if (this.travelQueue.some((t) => t.player === player)) return;   // ayni tick'te tek gecis
+    this.travelQueue.push({ player, fromScene, portal, via });
+  }
+
+  _drainTravel() {
+    if (!this.travelQueue.length) return;
+    const queue = this.travelQueue;
+    this.travelQueue = [];
+    for (const t of queue) {
+      try { executeTravel(this, t); }
+      catch (e) { console.error(`[gecit] hata (${t.player?.name}):`, e); }
+    }
+  }
+
   _step(dtMs, now) {
     this.tickCount++;
 
     for (const scene of this.scenes.values()) scene.tick(dtMs, now);
+
+    // Gecisler tick'ten SONRA, snapshot'tan ONCE: oyuncu ayni tick icinde
+    // yeni sahnesinin ilk snapshot'ini alsin.
+    this._drainTravel();
 
     if (this.tickCount % SNAPSHOT_EVERY_TICKS === 0) {
       for (const scene of this.scenes.values()) scene.buildAndSendSnapshots(this.tickCount);
