@@ -54,8 +54,12 @@ TEMEL FELSEFE:
 
 TON: Sıcak, renkli, "cozy" pixel art — ama geceleri gerçekten korkutucu.
 
-PIXEL STANDARDI: Tüm item/mob/karakter sprite'ları 16x16 px tabanlı
-(büyük moblar 32x32 / 48x48 katları). Tile boyutu 16x16 px.
+PIXEL STANDARDI: Tile 16x16 px. Item ikonları 16x16 px.
+Karakter hücresi 32x32 px (çizimin kendisi ~16x16, üstündeki boşluk
+şapka/silah/sırt çantası içindir — paperdoll taşmasın diye).
+Node/ağaç/istasyon: KARE ZORUNLULUĞU YOK, serbest boy (ağaç 32x48 gibi).
+Anchor her şeyde ALT-ORTA: sprite büyüyünce yukarı doğru büyür.
+SPRITE ÖLÇÜSÜ KODA YAZILMAZ — PNG dosyasından okunur.
 Düşük yoğunluklu, okunaklı, net silüetli çizim.
 ```
 
@@ -430,11 +434,21 @@ KOD ORGANİZASYONU:
 ```
 STANDART:
 - Tile: 16x16 px
-- Item ikonları: 16x16 px (mantar mantara benzemeli — okunaklı silüet şart)
-- Karakter: 16x16 veya 16x24 taban, paperdoll katmanlı
-- Büyük moblar: 32x32 / 48x48
+- Item ikonları: 16x16 px, TEK ATLAS (envanterde yan yana çizilir, hepsi aynı boy)
+- Karakter: 32x32 px hücre, paperdoll katmanlı. Çizim hücrenin ALT-ORTASINA
+  oturur; üstte 16 px, yanlarda 8 px boşluk kalır — şapka sorgucu, omuzdan
+  geçen mizrak, sırt çantası buraya sığar.
+- Moblar: 4 sütun (yürüyüş karesi) x 4 satır (yön) spritesheet. Kare ölçüsü
+  serbest — PNG genişliği/4 kadardır.
+- Node / ağaç / istasyon / dekor: HER BİRİ AYRI PNG, tek parça, serbest boy.
+  Atlas yok. Ağaç 32x48, kütük 32x16, tükenmiş maden 32x8 olabilir.
 - Sınırlı palet, sıcak ve doygun renkler, "cozy" his
-- Her şey PNG spritesheet olarak dışa aktarılabilir
+
+ÖLÇÜ KURALI (hepsinde geçerli):
+Sprite ölçüsü ne kodda ne data dosyasında yazar — PNG'nin kendi ölçüsü
+kullanılır. Ağacı uzatmak için sadece PNG'yi değiştir. Anchor ALT-ORTA
+olduğu için sprite yukarı doğru uzar, ayak noktası yerinde kalır.
+Çarpışma kutusu (collision) sprite ölçüsünden BAĞIMSIZDIR; o data/*.json'da.
 
 ÜRETİLECEK VARLIK LİSTESİ:
 - Karakter tabanı × 6–9 ten rengi (idle + yürüyüş 4 yön)

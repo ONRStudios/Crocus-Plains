@@ -99,9 +99,13 @@ export function buildImageManifest(appearanceOptions) {
     for (const n of list) urls.push(PATHS.character(n));
   }
   for (const it of Data.itemList) if (it.paperdoll) urls.push(PATHS.character(it.paperdoll));
-  for (const n of Object.values(Data.nodes)) urls.push(PATHS.sprite(n.sheet));
-  for (const m of Object.values(Data.mobs)) urls.push(PATHS.sprite(m.sheet));
-  for (const s of Object.values(Data.stations)) urls.push(PATHS.sprite(s.sheet));
+  // Node'lar tek parca PNG: dolu ve bos halleri AYRI dosya
+  for (const n of Object.values(Data.nodes)) {
+    if (n.sprite) urls.push(PATHS.sprite(n.sprite));
+    if (n.spriteEmpty) urls.push(PATHS.sprite(n.spriteEmpty));
+  }
+  for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
+  for (const m of Object.values(Data.mobs)) if (m.sheet) urls.push(PATHS.sprite(m.sheet));
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
 
   return [...new Set(urls)];

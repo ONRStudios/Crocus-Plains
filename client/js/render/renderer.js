@@ -18,6 +18,7 @@ import { Data } from '../assets.js';
 import {
   drawCharacter, drawNode, drawMob, drawStation, drawItemIcon,
   drawTargetRing, walkFrame,
+  worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
 } from './sprites.js';
 
 export class Renderer {
@@ -164,13 +165,34 @@ export class Renderer {
     return out;
   }
 
+  /**
+   * Bir entity'nin sprite YUKSEKLIGI (dunya px). Olcu PNG'den gelir, bu yuzden
+   * sanatci sprite'i buyuttugunde can cubugu ve hedef cercevesi kendiliginden
+   * dogru yere kayar - hicbir sayi elle guncellenmez.
+   */
+  _spriteHeightOf(e) {
+    switch (e.t) {
+      case ENTITY.NODE:
+        return worldSpriteSize(nodeSpriteFile(Data.nodes[e.k] || {}, e.s))?.h ?? 32;
+      case ENTITY.STATION:
+        return worldSpriteSize(Data.stations[e.k]?.sprite)?.h ?? 32;
+      case ENTITY.MOB:
+        return mobFrameSize(Data.mobs[e.k])?.h ?? 16;
+      case ENTITY.PLAYER:
+      case ENTITY.NPC:
+        return characterFrameSize(e.ly?.[0] || 'base_light')?.h ?? 32;
+      default:
+        return 16;
+    }
+  }
+
   /** Golge: bir SPRITE degil, isik efektidir - bu yuzden burada cizilir. */
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP) return;
     let rx = 5;
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
-    else if (e.t === ENTITY.MOB) rx = (Data.mobs[e.k]?.cell ?? 16) / 4;
+    else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;
     else if (e.t === ENTITY.STATION) rx = (Data.stations[e.k]?.collision?.w ?? 16) / 2.2;
 
     ctx.save();
@@ -302,20 +324,16 @@ export class Renderer {
 
       // Hedef vurgusu
       if (target && e.id === target.id) {
-        const cell = e.t === ENTITY.NODE ? (Data.nodes[e.k]?.cell ?? 32)
-          : e.t === ENTITY.STATION ? (Data.stations[e.k]?.cell ?? 32)
-            : e.t === ENTITY.MOB ? (Data.mobs[e.k]?.cell ?? 16) : 16;
         ctx.save();
         ctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, 0, 0);
-        drawTargetRing(ctx, it.sx, it.sy, cell);
+        drawTargetRing(ctx, it.sx, it.sy, this._spriteHeightOf(e));
         ctx.restore();
       }
 
       // Mob can cubugu (yaralandiysa)
       if (e.t === ENTITY.MOB && e.s !== 'dead' && e.hp < e.mhp) {
         const w = 26, h = 4;
-        const cell = Data.mobs[e.k]?.cell ?? 16;
-        const bx = sx - w / 2, by = sy - cell * z - 8;
+        const bx = sx - w / 2, by = sy - this._spriteHeightOf(e) * z - 8;
         ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
         ctx.fillStyle = '#3a1414'; ctx.fillRect(bx, by, w, h);
         ctx.fillStyle = '#c94040'; ctx.fillRect(bx, by, w * (e.hp / e.mhp), h);

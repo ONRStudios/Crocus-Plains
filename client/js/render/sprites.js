@@ -15,8 +15,27 @@
  */
 import { img, PATHS } from '../assets.js';
 
-/* Karakter/mob sheet duzeni: 4 sutun (frame) x 4 satir (yon) */
-export const FRAMES_PER_DIR = 4;
+/* ==========================================================================
+ * OLCU SOZLESMESI
+ *
+ * Sprite olculeri JSON'DA YAZMAZ - PNG'nin kendisinden okunur.
+ * Sanatci agaci 32x48'den 32x64'e buyutmek isterse sadece PNG'yi degistirir;
+ * ne kod ne data dosyasi ellenir.
+ *
+ *   Animasyonlu (karakter, paperdoll katmani, mob):
+ *     4 sutun (frame) x 4 satir (yon) SHEET.  Kare olcusu = PNG / 4.
+ *     64x64 PNG   -> 16x16 kare
+ *     128x128 PNG -> 32x32 kare      <- karakterlerin yeni standardi
+ *     64x128 PNG  -> 16x32 kare      (dar ve uzun da olabilir)
+ *
+ *   Duran dunya objesi (agac, kaya, istasyon, dekor):
+ *     TEK PARCA PNG. Olcu = PNG'nin kendi olcusu, serbest.
+ *
+ * ANCHOR her ikisinde de ayni: (x, y) = ALT-ORTA (ayak noktasi).
+ * Yani sprite ne kadar uzarsa YUKARI dogru uzar; ayak yerinde kalir.
+ * ========================================================================== */
+export const FRAMES_PER_DIR = 4;      // sutun: yuruyus karesi
+export const DIR_ROWS = 4;            // satir: down, left, right, up
 export const WALK_FRAME_MS = 150;
 
 /** Yuruyus animasyon karesi (0..3). Duruyorsa 0. */
@@ -25,73 +44,92 @@ export function walkFrame(moving, timeMs, offset = 0) {
   return Math.floor((timeMs + offset) / WALK_FRAME_MS) % FRAMES_PER_DIR;
 }
 
-/**
- * Spritesheet'ten tek hucre cizer.
- * @param cell   hucre boyutu (kare)
- * @param col    sutun (frame)
- * @param row    satir (yon)
- * @param dx,dy  hedef SOL-UST kosesi
- */
-function blitCell(ctx, image, cell, col, row, dx, dy) {
-  if (!image) return;
-  ctx.drawImage(image, col * cell, row * cell, cell, cell, dx, dy, cell, cell);
+/** Bir sheet'in TEK KARE olcusu. PNG yuklenmediyse null. */
+export function frameSize(image) {
+  if (!image) return null;
+  return { w: image.width / FRAMES_PER_DIR, h: image.height / DIR_ROWS };
 }
 
 /**
- * Izgara indeksinden (satir-major) hucre cizer.
- * @param cols  sheet'teki sutun sayisi
+ * Sheet'ten tek kare cizer. Kare olcusu PNG'den turetilir.
+ * @param col   sutun (frame)
+ * @param row   satir (yon)
+ * @param x,y   AYAK noktasi (alt-orta)
  */
-function blitIndex(ctx, image, cell, index, cols, dx, dy) {
+function blitFrame(ctx, image, col, row, x, y) {
   if (!image) return;
-  const sx = (index % cols) * cell;
-  const sy = Math.floor(index / cols) * cell;
-  ctx.drawImage(image, sx, sy, cell, cell, dx, dy, cell, cell);
+  const fw = image.width / FRAMES_PER_DIR;
+  const fh = image.height / DIR_ROWS;
+  ctx.drawImage(image, col * fw, row * fh, fw, fh,
+    Math.round(x - fw / 2), Math.round(y - fh), fw, fh);
+}
+
+/**
+ * Tek parca dunya sprite'i - olcusu tamamen PNG'nin kendi olcusu.
+ * @param x,y  AYAK noktasi (alt-orta)
+ */
+export function drawWorldSprite(ctx, file, x, y) {
+  const image = img(PATHS.sprite(file));
+  if (!image) return;
+  ctx.drawImage(image, Math.round(x - image.width / 2), Math.round(y - image.height));
+}
+
+/** Tek parca dunya sprite'inin olcusu (golge/etiket hesabi icin). */
+export function worldSpriteSize(file) {
+  const image = file ? img(PATHS.sprite(file)) : null;
+  return image ? { w: image.width, h: image.height } : null;
 }
 
 /* ==========================================================================
  * KARAKTER / NPC  (paperdoll - katman katman ayni izgara)
  * ========================================================================== */
-export const CHAR_CELL = 16;
-
+/**
+ * Paperdoll: katmanlar ust uste ayni izgarada cizilir.
+ *
+ * Tum katmanlar AYNI kare olcusunu paylasmalidir (hepsi ayni sheet duzeni).
+ * Kare 32x32 oldugu icin cizimin ustunde ve yaninda bos alan vardir -
+ * sapka, mizrak, sirt cantasi tasmadan sigar.
+ */
 export function drawCharacter(ctx, layerNames, dirIndex, frame, x, y) {
-  const dx = Math.round(x - CHAR_CELL / 2);
-  const dy = Math.round(y - CHAR_CELL);
   for (const name of layerNames) {
-    blitCell(ctx, img(PATHS.character(name)), CHAR_CELL, frame, dirIndex, dx, dy);
+    blitFrame(ctx, img(PATHS.character(name)), frame, dirIndex, x, y);
   }
 }
 
+/** Karakter katmaninin kare olcusu (golge/etiket hesabi icin). */
+export function characterFrameSize(layerName) {
+  return frameSize(img(PATHS.character(layerName)));
+}
+
 /* ==========================================================================
- * KAYNAK NODE (agac, tas, cali...)
+ * KAYNAK NODE (agac, tas, cali...)  - tek parca PNG, serbest olcu
  * ========================================================================== */
 export function drawNode(ctx, def, state, x, y) {
-  const cell = def.cell ?? 32;
-  const index = state === 'empty' ? def.spriteEmpty : def.spriteFull;
-  const image = img(PATHS.sprite(def.sheet));
-  if (!image) return;
-  const cols = Math.max(1, Math.floor(image.width / cell));
-  blitIndex(ctx, image, cell, index, cols, Math.round(x - cell / 2), Math.round(y - cell));
+  drawWorldSprite(ctx, nodeSpriteFile(def, state), x, y);
+}
+
+/** Node'un o anki haline karsilik gelen PNG. Bos hali yoksa dolu hali cizilir. */
+export function nodeSpriteFile(def, state) {
+  return state === 'empty' ? (def.spriteEmpty || def.sprite) : def.sprite;
 }
 
 /* ==========================================================================
- * ISTASYON
+ * ISTASYON  - tek parca PNG, serbest olcu
  * ========================================================================== */
 export function drawStation(ctx, def, x, y) {
-  const cell = def.cell ?? 32;
-  const image = img(PATHS.sprite(def.sheet));
-  if (!image) return;
-  const cols = Math.max(1, Math.floor(image.width / cell));
-  blitIndex(ctx, image, cell, def.sprite ?? 0, cols, Math.round(x - cell / 2), Math.round(y - cell));
+  drawWorldSprite(ctx, def.sprite, x, y);
 }
 
 /* ==========================================================================
- * MOB
+ * MOB  - animasyonlu sheet, kare olcusu PNG'den
  * ========================================================================== */
 export function drawMob(ctx, def, dirIndex, frame, x, y) {
-  const cell = def.cell ?? 16;
-  const image = img(PATHS.sprite(def.sheet));
-  if (!image) return;
-  blitCell(ctx, image, cell, frame, dirIndex, Math.round(x - cell / 2), Math.round(y - cell));
+  blitFrame(ctx, img(PATHS.sprite(def.sheet)), frame, dirIndex, x, y);
+}
+
+/** Mob'un kare olcusu (golge/can cubugu hesabi icin). */
+export function mobFrameSize(def) {
+  return frameSize(def?.sheet ? img(PATHS.sprite(def.sheet)) : null);
 }
 
 /* ==========================================================================

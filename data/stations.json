@@ -1,18 +1,98 @@
 {
   "_comment": [
-    "CROCUS PLAINS - CRAFT ISTASYONLARI",
-    "id     : Tiled 'spawns' katmanindaki 'kind' degeri",
-    "station: recipes.json icindeki 'station' alaniyla eslesen anahtar",
-    "sprite : assets/sprites/resources/stations.png hucre indeksi"
+    "CROCUS PLAINS - URETIM ISTASYONLARI",
+    "sprite : tek parca PNG yolu. Olcu PNG den okunur, burada yazmaz.",
+    "Anchor ALT-ORTA: buyuk istasyon yukari dogru buyur."
   ],
   "stations": [
-    { "id": "station_workbench", "station": "workbench", "name": "Tezgah",     "sheet": "resources/stations.png", "cell": 32, "sprite": 0, "collision": { "w": 26, "h": 10 }, "interactRange": 28 },
-    { "id": "station_forge",     "station": "forge",     "name": "Ocak",       "sheet": "resources/stations.png", "cell": 32, "sprite": 1, "collision": { "w": 26, "h": 12 }, "interactRange": 28 },
-    { "id": "station_campfire",  "station": "campfire",  "name": "Kamp Atesi", "sheet": "resources/stations.png", "cell": 32, "sprite": 2, "collision": { "w": 18, "h": 8 },  "interactRange": 28, "light": { "radius": 96, "color": "#ffb45a" } },
-    { "id": "station_loom",      "station": "loom",      "name": "Dokuma Tezgahi", "sheet": "resources/stations.png", "cell": 32, "sprite": 3, "collision": { "w": 24, "h": 10 }, "interactRange": 28 },
-    { "id": "station_anvil",     "station": "anvil",     "name": "Ors",        "sheet": "resources/stations.png", "cell": 32, "sprite": 4, "collision": { "w": 22, "h": 10 }, "interactRange": 28 },
-    { "id": "station_cauldron",  "station": "cauldron",  "name": "Kazan",      "sheet": "resources/stations.png", "cell": 32, "sprite": 5, "collision": { "w": 22, "h": 10 }, "interactRange": 28 },
-    { "id": "station_well",      "station": "well",      "name": "Kuyu",       "sheet": "resources/stations.png", "cell": 32, "sprite": 6, "collision": { "w": 22, "h": 12 }, "interactRange": 28 },
-    { "id": "station_signpost",  "station": null,        "name": "Tabela",     "sheet": "resources/stations.png", "cell": 32, "sprite": 7, "collision": null, "interactRange": 24 }
+    {
+      "id": "station_workbench",
+      "station": "workbench",
+      "name": "Tezgah",
+      "sprite": "resources/workbench.png",
+      "collision": {
+        "w": 26,
+        "h": 10
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_forge",
+      "station": "forge",
+      "name": "Ocak",
+      "sprite": "resources/forge.png",
+      "collision": {
+        "w": 26,
+        "h": 12
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_campfire",
+      "station": "campfire",
+      "name": "Kamp Atesi",
+      "sprite": "resources/campfire.png",
+      "collision": {
+        "w": 18,
+        "h": 8
+      },
+      "interactRange": 28,
+      "light": {
+        "radius": 96,
+        "color": "#ffb45a"
+      }
+    },
+    {
+      "id": "station_loom",
+      "station": "loom",
+      "name": "Dokuma Tezgahi",
+      "sprite": "resources/loom.png",
+      "collision": {
+        "w": 24,
+        "h": 10
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_anvil",
+      "station": "anvil",
+      "name": "Ors",
+      "sprite": "resources/anvil.png",
+      "collision": {
+        "w": 22,
+        "h": 10
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_cauldron",
+      "station": "cauldron",
+      "name": "Kazan",
+      "sprite": "resources/cauldron.png",
+      "collision": {
+        "w": 22,
+        "h": 10
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_well",
+      "station": "well",
+      "name": "Kuyu",
+      "sprite": "resources/well.png",
+      "collision": {
+        "w": 22,
+        "h": 12
+      },
+      "interactRange": 28
+    },
+    {
+      "id": "station_signpost",
+      "station": null,
+      "name": "Tabela",
+      "sprite": "resources/signpost.png",
+      "collision": null,
+      "interactRange": 24
+    }
   ]
 }

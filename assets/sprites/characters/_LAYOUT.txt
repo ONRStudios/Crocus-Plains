@@ -1,8 +1,14 @@
 CROCUS PLAINS - KARAKTER / PAPERDOLL DUZENI
 ===========================================
 Her katman dosyasi AYNI izgarayi kullanir:
-  hucre : 16x16 px
-  sheet : 64x64 px  (4 sutun x 4 satir)
+  hucre : 32x32 px
+  sheet : 128x128 px  (4 sutun x 4 satir)
+  cizim : 16x16 px, hucrenin ALT-ORTASINA oturur.
+          Ustte 16 px, yanlarda 8 px BOS ALAN vardir -
+          sapka sorgucu, mizrak, sirt cantasi tasmadan sigsin diye.
+
+OLCU KODA YAZILI DEGIL: oyun kare olcusunu PNG'den okur (genislik / 4).
+Butun katmanlari 48x48'e buyutmek istersen PNG'leri degistirmen yeter.
 
 SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari
 SUTUNLAR (frame): 0=idle   1=yuru A  2=idle  3=yuru B

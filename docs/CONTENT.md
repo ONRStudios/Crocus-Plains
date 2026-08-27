@@ -74,8 +74,8 @@ Yeni ugras aninda ugraslar panelinde gorunur; XP'si `xpToNext()` egrisini kullan
 
 ```json
 { "id": "tree_walnut", "name": "Ceviz Agaci",
-  "sheet": "resources/nodes.png", "cell": 32,
-  "spriteFull": 18, "spriteEmpty": 19,
+  "sprite": "resources/tree_walnut.png",
+  "spriteEmpty": "resources/tree_walnut_stump.png",
   "skill": "woodcutting", "reqLevel": 20, "tool": "axe",
   "gatherMs": 3600, "xp": 60, "uses": 3, "respawnMs": 280000,
   "collision": { "w": 10, "h": 8 },
@@ -89,7 +89,7 @@ Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
 `data/mobs.json`:
 
 ```json
-{ "id": "mob_wolf", "name": "Kurt", "sheet": "mobs/wolf.png", "cell": 32,
+{ "id": "mob_wolf", "name": "Kurt", "sheet": "mobs/wolf.png",
   "hp": 90, "damage": 16, "armor": 3, "speed": 58,
   "hostile": false, "aggroRange": 70, "attackMs": 900,
   "wanderRadius": 120, "wanderIdleMs": [1500, 4000],
@@ -158,16 +158,23 @@ isaretciler var:
 
 ## 8. Cizimleri degistirmek
 
-Her PNG klasorunde bir `_LAYOUT.txt` var; izgara duzenini anlatir.
-Tek kural: **hucre boyutu ve sira ayni kalsin.**
+Her PNG klasorunde bir `_LAYOUT.txt` var; duzeni anlatir.
+
+**Sprite olculeri hicbir yerde YAZILI DEGILDIR - PNG'nin kendisinden okunur.**
+Agaci 32x48'den 32x64'e buyutmek icin sadece PNG'yi degistir: ne kod, ne
+`data/*.json`, ne de bu tablo ellenir. Anchor ALT-ORTA oldugu icin sprite
+YUKARI dogru uzar, ayak noktasi yerinde kalir.
+
+Animasyonlu sheet'lerde tek kural: **4 sutun x 4 satir**. Kare olcusu
+PNG genisligi / 4 ve yuksekligi / 4 olarak bulunur - yani 128x128 bir sheet
+32x32 kare demektir, 64x128 ise 16x32.
 
 | Dosya | Hucre | Duzen |
 |---|---|---|
 | `assets/tilesets/crocus_terrain.png` | 16x16 | 8 sutun; sira = `shared/tiles.js` |
-| `assets/sprites/characters/*.png` | 16x16 | 4 sutun (frame) x 4 satir (yon: asagi/sol/sag/yukari) |
-| `assets/sprites/mobs/*.png` | 16 veya 32 | karakterle ayni duzen |
-| `assets/sprites/resources/nodes.png` | 32x32 | 6 sutun, ayak noktasi alt-orta |
-| `assets/sprites/resources/stations.png` | 32x32 | 4 sutun |
+| `assets/sprites/characters/*.png` | 32x32 | 4 sutun (frame) x 4 satir (yon: asagi/sol/sag/yukari) |
+| `assets/sprites/mobs/*.png` | PNG'den | karakterle ayni 4x4 duzen |
+| `assets/sprites/resources/*.png` | serbest | her node/istasyon AYRI dosya, ayak noktasi alt-orta |
 | `assets/sprites/items/items.png` | 16x16 | 8 sutun; indeks = `items.json` → `icon` |
 | `assets/sprites/ui/ui.png` | — | `_LAYOUT.txt` icindeki koordinatlar |
 

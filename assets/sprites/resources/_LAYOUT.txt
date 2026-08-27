@@ -1,25 +1,30 @@
-CROCUS PLAINS - KAYNAK NODE SPRITE DUZENI
-=========================================
-Dosya : nodes.png   Hucre: 32x32   Sutun: 6
-Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.
+CROCUS PLAINS - KAYNAK NODE SPRITE'LARI
+=======================================
 
-   0 : oak_full
-   1 : oak_stump
-   2 : pine_full
-   3 : pine_stump
-   4 : birch_full
-   5 : birch_stump
-   6 : berry_full
-   7 : berry_empty
-   8 : fiber_full
-   9 : fiber_empty
-  10 : stone_full
-  11 : stone_empty
-  12 : copper_full
-  13 : copper_empty
-  14 : iron_full
-  15 : iron_empty
-  16 : herb_full
-  17 : herb_empty
+ATLAS YOK. Her node KENDI PNG dosyasidir; boyutu serbesttir.
+Anchor: PNG'nin ALT-ORTA noktasi = node'un ayak noktasi.
+Sprite'i buyutmek istersen SADECE PNG'yi degistir - olcu PNG'den okunur,
+ne kodda ne data/resource_nodes.json icinde bir sayi guncellenir.
+Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.
 
-Indeksler data/resource_nodes.json icindeki spriteFull / spriteEmpty ile eslesir.
+  tree_oak               32x48
+  tree_oak_stump         32x16
+  tree_pine              32x48
+  tree_pine_stump        32x16
+  tree_birch             32x48
+  tree_birch_stump       32x16
+  bush_berry             32x24
+  bush_berry_empty       32x24
+  plant_fiber            32x16
+  plant_fiber_empty      32x8
+  ore_stone              32x24
+  ore_stone_empty        32x8
+  ore_copper             32x24
+  ore_copper_empty       32x8
+  ore_iron               32x24
+  ore_iron_empty         32x8
+  herb_patch             32x16
+  herb_patch_empty       32x8
+
+Dosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.
+Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.

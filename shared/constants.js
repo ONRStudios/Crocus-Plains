@@ -27,7 +27,16 @@ export const MAX_INPUT_DT_MS = 60;           // ANTI-CHEAT: tek inputun kabul ed
 export const PLAYER_SPEED = 62;              // px/sn (yaklasik 3.9 tile/sn)
 export const PLAYER_RUN_MULT = 1.45;         // kosarken (stamina harcar)
 export const PLAYER_HITBOX = { w: 10, h: 6 };// ayak carpisma kutusu (x=merkez, y=alt)
-export const PLAYER_SPRITE = { w: 16, h: 16 };
+/**
+ * SPRITE OLCUSU BURADA YAZMAZ - kasitli olarak.
+ *
+ * Karakter kare olcusu PNG'nin kendisinden okunur (sheet genisligi / 4).
+ * Su an 32x32; icindeki cizim 16x16, etrafi sapka/mizrak/sirt cantasi payi.
+ * Sanatci PNG'leri 48x48'e buyutse kod degismez.
+ *
+ * Carpisma kutusu (PLAYER_HITBOX) sprite olcusunden BAGIMSIZDIR: sprite
+ * buyudugunde oyuncunun carptigi alan buyumemelidir.
+ */
 export const RUN_STAMINA_PER_SEC = 6;
 export const STAMINA_REGEN_PER_SEC = 4;
 export const INTERACT_RANGE = 28;            // px - ANTI-CHEAT: sunucu bunu dogrular

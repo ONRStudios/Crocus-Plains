@@ -1,15 +1,16 @@
-CROCUS PLAINS - ISTASYON SPRITE DUZENI
-======================================
-Dosya: stations.png   Hucre: 32x32   Sutun: 4
-Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.
+CROCUS PLAINS - ISTASYON SPRITE'LARI
+====================================
 
-   0 : workbench
-   1 : forge
-   2 : campfire
-   3 : loom
-   4 : anvil
-   5 : cauldron
-   6 : well
-   7 : signpost
+ATLAS YOK. Her istasyon KENDI PNG dosyasidir; boyutu serbesttir.
+Anchor: PNG'nin ALT-ORTA noktasi.
 
-Indeks, data/stations.json icindeki "sprite" alanidir.
+  workbench      32x32
+  forge          32x32
+  campfire       32x32
+  loom           32x32
+  anvil          32x32
+  cauldron       32x32
+  well           32x32
+  signpost       32x32
+
+Dosya adlari data/stations.json icindeki "sprite" alani ile eslesir.

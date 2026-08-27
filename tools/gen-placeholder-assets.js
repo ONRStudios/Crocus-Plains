@@ -170,11 +170,29 @@ function genTileset() {
 /* ==========================================================================
  * 2) KARAKTER / PAPERDOLL  ->  assets/sprites/characters/*.png
  *    Her katman ayni izgarayi kullanir:  4 frame (sutun) x 4 yon (satir)
- *    Hucre 16x16  ->  sheet 64x64
+ *    Hucre 32x32  ->  sheet 128x128   (cizim 16x16, etrafi paperdoll payi)
  *    Satirlar: 0=asagi 1=sol 2=sag 3=yukari
  *    Sutunlar: 0=idle  1=yuru A  2=idle  3=yuru B
  * ========================================================================== */
-const CH = 16, DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;
+/**
+ * KARAKTER HUCRESI 32x32.
+ *
+ * Cizimin kendisi hala 16x16 (ART). Hucre buyudu cunku paperdoll katmanlari
+ * govdenin DISINA tasar: sapkanin sorgucu, omuzdan gecen mizrak, sirt cantasi,
+ * savrulan pelerin. 16x16 hucrede bunlarin hepsi kirpilirdi.
+ *
+ * Cizim hucrenin ALT-ORTASINA oturur:
+ *   yanlarda (32-16)/2 = 8 px,  ustte 32-16 = 16 px bos alan.
+ * Ayak noktasi hucrenin alt kenarindadir - anchor sozlesmesi degismedi.
+ *
+ * Ileride 48x48 gerekirse: burada CH'yi degistir, PNG'ler buyur, KOD DEGISMEZ
+ * (istemci kare olcusunu PNG'den okuyor).
+ */
+const CH = 32;                  // hucre
+const ART = 16;                 // cizimin kendi olcusu
+const PAD_X = (CH - ART) / 2;   // 8  - yatayda ortala
+const PAD_Y = CH - ART;         // 16 - dikeyde ALTA yasla
+const DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;
 
 /** Iskelet: yon+frame icin govde parcalarinin yerini verir. */
 function skeleton(dir, frame) {
@@ -197,7 +215,11 @@ function skeleton(dir, frame) {
 function eachCell(cb) {
   const cv = new Canvas(FRAMES * CH, DIRS.length * CH);
   DIRS.forEach((dir, r) => {
-    for (let f = 0; f < FRAMES; f++) cb(cv, f * CH, r * CH, skeleton(dir, f), dir, f);
+    // Cizim kodu hala 16x16 koordinat uzayinda dusunur; PAD ile hucrenin
+    // alt-ortasina kaydiriyoruz. Boylece tek bir cizim satiri degismedi.
+    for (let f = 0; f < FRAMES; f++) {
+      cb(cv, f * CH + PAD_X, r * CH + PAD_Y, skeleton(dir, f), dir, f);
+    }
   });
   return cv;
 }
@@ -302,7 +324,12 @@ function genCharacters() {
     `===========================================\n` +
     `Her katman dosyasi AYNI izgarayi kullanir:\n` +
     `  hucre : ${CH}x${CH} px\n` +
-    `  sheet : ${FRAMES * CH}x${DIRS.length * CH} px  (4 sutun x 4 satir)\n\n` +
+    `  sheet : ${FRAMES * CH}x${DIRS.length * CH} px  (4 sutun x 4 satir)\n` +
+    `  cizim : ${ART}x${ART} px, hucrenin ALT-ORTASINA oturur.\n` +
+    `          Ustte ${PAD_Y} px, yanlarda ${PAD_X} px BOS ALAN vardir -\n` +
+    `          sapka sorgucu, mizrak, sirt cantasi tasmadan sigsin diye.\n\n` +
+    `OLCU KODA YAZILI DEGIL: oyun kare olcusunu PNG'den okur (genislik / 4).\n` +
+    `Butun katmanlari 48x48'e buyutmek istersen PNG'leri degistirmen yeter.\n\n` +
     `SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari\n` +
     `SUTUNLAR (frame): 0=idle   1=yuru A  2=idle  3=yuru B\n\n` +
     `KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):\n` +
@@ -312,74 +339,164 @@ function genCharacters() {
 }
 
 /* ==========================================================================
- * 3) KAYNAK NODE'LARI (agac, tas, maden...) -> assets/sprites/resources/nodes.png
- *    Hucre 32x32, 6 sutun.  Her kaynagin "dolu" ve "bos" hali yan yana.
+ * 3) KAYNAK NODE'LARI (agac, tas, maden...) -> assets/sprites/resources/*.png
+ *    Her node AYRI PNG, boyutu serbest (agac 32x48, kutuk 32x16...).
  * ========================================================================== */
-const NODE_CELL = 32, NODE_COLS = 6;
-// === NODE_SPRITE_TABLE === (sira = data/resource_nodes.json icindeki sprite indeksi)
-const NODE_SPRITES = [
-  'oak_full', 'oak_stump', 'pine_full', 'pine_stump', 'birch_full', 'birch_stump',
-  'berry_full', 'berry_empty', 'fiber_full', 'fiber_empty', 'stone_full', 'stone_empty',
-  'copper_full', 'copper_empty', 'iron_full', 'iron_empty', 'herb_full', 'herb_empty',
+/**
+ * === NODE_SPRITE_TABLE ===
+ *
+ * Her node HER BIRI AYRI PNG. Atlas yok, kare hucre zorunlulugu yok.
+ * Boyut serbest: agac 32x48, kutuk 32x16, ot yatagi 32x8.
+ *
+ * Bu tablo SADECE bu uretim aracini ilgilendirir. Oyun sprite olcusunu
+ * PNG dosyasinin kendisinden okur - yani bir agaci 32x64 yapmak icin sadece
+ * PNG'yi degistirmen yeter, ne bu tablo ne data/*.json ne de kod ellenir.
+ *
+ * "file" degeri data/resource_nodes.json icindeki sprite/spriteEmpty ile eslesir.
+ */
+const NODE_ART = [
+  { file: 'tree_oak',           w: 32, h: 48 },
+  { file: 'tree_oak_stump',     w: 32, h: 16 },
+  { file: 'tree_pine',          w: 32, h: 48 },
+  { file: 'tree_pine_stump',    w: 32, h: 16 },
+  { file: 'tree_birch',         w: 32, h: 48 },
+  { file: 'tree_birch_stump',   w: 32, h: 16 },
+  { file: 'bush_berry',         w: 32, h: 24 },
+  { file: 'bush_berry_empty',   w: 32, h: 24 },
+  { file: 'plant_fiber',        w: 32, h: 16 },
+  { file: 'plant_fiber_empty',  w: 32, h: 8 },
+  { file: 'ore_stone',          w: 32, h: 24 },
+  { file: 'ore_stone_empty',    w: 32, h: 8 },
+  { file: 'ore_copper',         w: 32, h: 24 },
+  { file: 'ore_copper_empty',   w: 32, h: 8 },
+  { file: 'ore_iron',           w: 32, h: 24 },
+  { file: 'ore_iron_empty',     w: 32, h: 8 },
+  { file: 'herb_patch',         w: 32, h: 16 },
+  { file: 'herb_patch_empty',   w: 32, h: 8 },
 ];
 // === /NODE_SPRITE_TABLE ===
 
-function drawTreeCanopy(cv, ox, oy, col, colD, colL, shape) {
-  if (shape === 'round') {
-    cv.circle(ox + 16, oy + 11, 10, colD);
-    cv.circle(ox + 15, oy + 10, 9, col);
-    cv.circle(ox + 13, oy + 8, 5, colL);
-  } else if (shape === 'cone') {
-    for (let y = 0; y < 20; y++) {
-      const w = 3 + y;
-      cv.rect(ox + 16 - (w >> 1), oy + 2 + y, w, 1, y % 5 === 4 ? colD : col);
+/** Yapraklik. cy = tacin MERKEZI (tuval koordinati), r = yaricap. */
+function drawTreeCanopy(cv, cx, cy, r, col, colD, colL, shape) {
+  if (shape === 'cone') {
+    const top = cy - r, hgt = r * 2;
+    for (let y = 0; y < hgt; y++) {
+      const w = 3 + Math.round((y / hgt) * (r * 2 - 2));
+      cv.rect(cx - (w >> 1), top + y, w, 1, y % 5 === 4 ? colD : col);
     }
-    cv.rect(ox + 13, oy + 6, 3, 6, colL);
-  } else { // tall
-    cv.circle(ox + 16, oy + 9, 8, colD);
-    cv.circle(ox + 15, oy + 8, 7, col);
-    cv.circle(ox + 13, oy + 6, 4, colL);
+    cv.rect(cx - 4, cy - r + 5, 3, 7, colL);
+    return;
   }
+  const squash = shape === 'tall' ? 1 : 0;      // huzme daha dar
+  cv.circle(cx, cy, r - squash, colD);
+  cv.circle(cx - 1, cy - 1, r - 1 - squash, col);
+  cv.circle(cx - 3, cy - 3, Math.max(2, (r >> 1) - squash), colL);
 }
 
-function drawNodeSprite(cv, ox, oy, name) {
+/**
+ * Bir node sprite'ini KENDI tuvaline cizer.
+ * Koordinatlar tuvalin ALT kenarina goredir: B(n) = alttan n px yukarisi.
+ * Boylece ayni cizim 16, 24 veya 48 px yuksek bir tuvalde ayni yere oturur.
+ */
+function drawNodeSprite(cv, name) {
+  const W = cv.w, H = cv.h;
+  const cx = W >> 1;                    // yatay merkez
+  const B = (n) => H - n;               // alttan yukari mesafe
+  const R = (x, yFromBottom, w, h, c) => cv.rect(x, B(yFromBottom), w, h, c);
+
   switch (name) {
-    case 'oak_full':   cv.rect(ox + 14, oy + 18, 5, 13, C.wood); cv.rect(ox + 14, oy + 18, 1, 13, C.woodD); drawTreeCanopy(cv, ox, oy, C.leaf, C.leafD, C.leafL, 'round'); break;
-    case 'oak_stump':  cv.rect(ox + 13, oy + 24, 7, 7, C.woodD); cv.rect(ox + 13, oy + 24, 7, 2, C.woodL); break;
-    case 'pine_full':  cv.rect(ox + 15, oy + 22, 3, 9, C.woodD); drawTreeCanopy(cv, ox, oy, C.pine, C.pineD, C.leafL, 'cone'); break;
-    case 'pine_stump': cv.rect(ox + 14, oy + 25, 5, 6, C.woodD); cv.rect(ox + 14, oy + 25, 5, 2, C.woodL); break;
-    case 'birch_full': cv.rect(ox + 15, oy + 16, 4, 15, C.birch); for (let y = 17; y < 30; y += 4) cv.rect(ox + 15, oy + y, 3, 1, C.birchD); drawTreeCanopy(cv, ox, oy, C.leafL, C.leaf, [180, 210, 130], 'tall'); break;
-    case 'birch_stump':cv.rect(ox + 14, oy + 25, 5, 6, C.birch); cv.rect(ox + 14, oy + 25, 5, 2, C.birchD); break;
-    case 'berry_full': cv.circle(ox + 16, oy + 22, 8, C.leafD); cv.circle(ox + 15, oy + 21, 7, C.leaf);
-      [[11, 18], [19, 20], [14, 25], [21, 25], [16, 16]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 2, 2, C.berry); }); break;
-    case 'berry_empty':cv.circle(ox + 16, oy + 22, 8, C.leafD); cv.circle(ox + 15, oy + 21, 7, C.leaf); break;
-    case 'fiber_full': for (let i = 0; i < 7; i++) { const x = 10 + i * 2; cv.rect(ox + x, oy + 20 + (i % 3), 1, 11 - (i % 3), C.grassL); } cv.rect(ox + 10, oy + 30, 14, 1, C.grassD); break;
-    case 'fiber_empty':cv.rect(ox + 12, oy + 29, 10, 2, C.grassD); break;
-    case 'stone_full': cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone); cv.circle(ox + 12, oy + 19, 3, C.stoneL); break;
-    case 'stone_empty':cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); cv.rect(ox + 12, oy + 27, 10, 1, C.stone); break;
-    case 'copper_full':cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone);
-      [[12, 20], [18, 21], [15, 26], [20, 25]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 3, 2, C.copper); cv.set(ox + x, oy + y, C.copperD); }); break;
-    case 'copper_empty': cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); break;
-    case 'iron_full':  cv.circle(ox + 16, oy + 23, 9, C.stoneD); cv.circle(ox + 15, oy + 22, 8, C.stone);
-      [[12, 20], [18, 21], [15, 26], [20, 25]].forEach(([x, y]) => { cv.rect(ox + x, oy + y, 3, 2, C.iron); cv.set(ox + x, oy + y, C.ironD); }); break;
-    case 'iron_empty': cv.rect(ox + 11, oy + 27, 12, 4, C.stoneD); break;
-    case 'herb_full':  for (let i = 0; i < 5; i++) { const x = 12 + i * 2; cv.rect(ox + x, oy + 24, 1, 7, C.herb); cv.rect(ox + x - 1, oy + 23, 3, 1, C.herb); } cv.rect(ox + 15, oy + 21, 3, 2, C.flowerW); break;
-    case 'herb_empty': cv.rect(ox + 13, oy + 29, 8, 2, C.herb); break;
-    default: cv.rect(ox + 8, oy + 8, 16, 16, [255, 0, 255]); break;
+    /* --- Agaclar: 32x48. Govde uzun, tac yukarida ---------------------- */
+    case 'tree_oak':
+      R(cx - 2, 26, 5, 26, C.wood); R(cx - 2, 26, 1, 26, C.woodD);
+      drawTreeCanopy(cv, cx, B(32), 13, C.leaf, C.leafD, C.leafL, 'round');
+      break;
+    case 'tree_pine':
+      R(cx - 1, 20, 3, 20, C.woodD);
+      drawTreeCanopy(cv, cx, B(30), 14, C.pine, C.pineD, C.leafL, 'cone');
+      break;
+    case 'tree_birch':
+      R(cx - 1, 30, 4, 30, C.birch);
+      for (let y = 4; y < 28; y += 5) cv.rect(cx - 1, B(y), 3, 1, C.birchD);
+      drawTreeCanopy(cv, cx, B(34), 11, C.leafL, C.leaf, [180, 210, 130], 'tall');
+      break;
+
+    /* --- Kutukler: 32x16 ----------------------------------------------- */
+    case 'tree_oak_stump':
+      R(cx - 3, 7, 7, 7, C.woodD); R(cx - 3, 7, 7, 2, C.woodL); break;
+    case 'tree_pine_stump':
+      R(cx - 2, 6, 5, 6, C.woodD); R(cx - 2, 6, 5, 2, C.woodL); break;
+    case 'tree_birch_stump':
+      R(cx - 2, 6, 5, 6, C.birch); R(cx - 2, 6, 5, 2, C.birchD); break;
+
+    /* --- Cali: 32x24 ---------------------------------------------------- */
+    case 'bush_berry':
+    case 'bush_berry_empty':
+      cv.circle(cx, B(9), 8, C.leafD); cv.circle(cx - 1, B(10), 7, C.leaf);
+      if (name === 'bush_berry') {
+        [[-5, 13], [3, 11], [-2, 6], [5, 6], [0, 15]]
+          .forEach(([dx, y]) => cv.rect(cx + dx, B(y), 2, 2, C.berry));
+      }
+      break;
+
+    /* --- Lif: 32x16 / 32x8 ---------------------------------------------- */
+    case 'plant_fiber':
+      for (let i = 0; i < 7; i++) {
+        const x = cx - 6 + i * 2;
+        cv.rect(x, B(11 - (i % 3)), 1, 11 - (i % 3), C.grassL);
+      }
+      R(cx - 6, 1, 14, 1, C.grassD); break;
+    case 'plant_fiber_empty':
+      R(cx - 5, 2, 10, 2, C.grassD); break;
+
+    /* --- Madenler: 32x24 / 32x8 ----------------------------------------- */
+    case 'ore_stone':
+      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
+      cv.circle(cx - 4, B(12), 3, C.stoneL); break;
+    case 'ore_copper':
+    case 'ore_iron': {
+      const [ore, oreD] = name === 'ore_copper' ? [C.copper, C.copperD] : [C.iron, C.ironD];
+      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
+      [[-4, 11], [2, 10], [-1, 5], [4, 6]].forEach(([dx, y]) => {
+        cv.rect(cx + dx, B(y), 3, 2, ore); cv.set(cx + dx, B(y), oreD);
+      });
+      break;
+    }
+    case 'ore_stone_empty':
+      R(cx - 6, 4, 12, 4, C.stoneD); R(cx - 5, 4, 10, 1, C.stone); break;
+    case 'ore_copper_empty':
+    case 'ore_iron_empty':
+      R(cx - 6, 4, 12, 4, C.stoneD); break;
+
+    /* --- Ot yatagi: 32x16 / 32x8 ---------------------------------------- */
+    case 'herb_patch':
+      for (let i = 0; i < 5; i++) {
+        const x = cx - 4 + i * 2;
+        cv.rect(x, B(7), 1, 7, C.herb); cv.rect(x - 1, B(8), 3, 1, C.herb);
+      }
+      R(cx - 1, 10, 3, 2, C.flowerW); break;
+    case 'herb_patch_empty':
+      R(cx - 4, 2, 8, 2, C.herb); break;
+
+    default: cv.rect(0, 0, W, H, [255, 0, 255]); break;
   }
 }
 
 function genNodes() {
-  const rows = Math.ceil(NODE_SPRITES.length / NODE_COLS);
-  const cv = new Canvas(NODE_COLS * NODE_CELL, rows * NODE_CELL);
-  NODE_SPRITES.forEach((n, i) => drawNodeSprite(cv, (i % NODE_COLS) * NODE_CELL, ((i / NODE_COLS) | 0) * NODE_CELL, n));
-  save('assets/sprites/resources/nodes.png', cv);
+  for (const a of NODE_ART) {
+    const cv = new Canvas(a.w, a.h);
+    drawNodeSprite(cv, a.file);
+    save(`assets/sprites/resources/${a.file}.png`, cv);
+  }
   saveText('assets/sprites/resources/_LAYOUT.txt',
-    `CROCUS PLAINS - KAYNAK NODE SPRITE DUZENI\n=========================================\n` +
-    `Dosya : nodes.png   Hucre: ${NODE_CELL}x${NODE_CELL}   Sutun: ${NODE_COLS}\n` +
-    `Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.\n\n` +
-    NODE_SPRITES.map((n, i) => `  ${String(i).padStart(2)} : ${n}`).join('\n') +
-    `\n\nIndeksler data/resource_nodes.json icindeki spriteFull / spriteEmpty ile eslesir.\n`);
+    `CROCUS PLAINS - KAYNAK NODE SPRITE'LARI\n=======================================\n\n` +
+    `ATLAS YOK. Her node KENDI PNG dosyasidir; boyutu serbesttir.\n` +
+    `Anchor: PNG'nin ALT-ORTA noktasi = node'un ayak noktasi.\n` +
+    `Sprite'i buyutmek istersen SADECE PNG'yi degistir - olcu PNG'den okunur,\n` +
+    `ne kodda ne data/resource_nodes.json icinde bir sayi guncellenir.\n` +
+    `Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.\n\n` +
+    NODE_ART.map((a) => `  ${a.file.padEnd(22)} ${a.w}x${a.h}`).join('\n') +
+    `\n\nDosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.\n` +
+    `Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.\n`);
 }
 
 /* ==========================================================================
@@ -484,13 +601,23 @@ function genItems() {
 }
 
 /* ==========================================================================
- * 4b) ISTASYONLAR / KASABA OBJELERI -> assets/sprites/resources/stations.png
- *     Hucre 32x32, 4 sutun.  Ayak noktasi: hucrenin ALT-ORTA noktasi.
+ * 4b) ISTASYONLAR / KASABA OBJELERI -> assets/sprites/resources/*.png
+ *     Her istasyon AYRI PNG. Ayak noktasi: PNG'nin ALT-ORTA noktasi.
  * ========================================================================== */
-// === STATION_SPRITE_TABLE === (indeks = data/stations.json icindeki "sprite")
-const STATION_SPRITES = [
-  'workbench', 'forge', 'campfire', 'loom',
-  'anvil', 'cauldron', 'well', 'signpost',
+/**
+ * === STATION_SPRITE_TABLE ===
+ * Her istasyon AYRI PNG, boyutu serbest. Node'lardaki kural burada da gecerli:
+ * olcu PNG'den okunur, dosya adi data/stations.json icindeki "sprite" ile eslesir.
+ */
+const STATION_ART = [
+  { file: 'workbench', w: 32, h: 32 },
+  { file: 'forge',     w: 32, h: 32 },
+  { file: 'campfire',  w: 32, h: 32 },
+  { file: 'loom',      w: 32, h: 32 },
+  { file: 'anvil',     w: 32, h: 32 },
+  { file: 'cauldron',  w: 32, h: 32 },
+  { file: 'well',      w: 32, h: 32 },
+  { file: 'signpost',  w: 32, h: 32 },
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -545,17 +672,17 @@ function drawStation(cv, ox, oy, name) {
 }
 
 function genStations() {
-  const cols = 4;
-  const rows = Math.ceil(STATION_SPRITES.length / cols);
-  const cv = new Canvas(cols * 32, rows * 32);
-  STATION_SPRITES.forEach((n, i) => drawStation(cv, (i % cols) * 32, ((i / cols) | 0) * 32, n));
-  save('assets/sprites/resources/stations.png', cv);
+  for (const a of STATION_ART) {
+    const cv = new Canvas(a.w, a.h);
+    drawStation(cv, 0, 0, a.file);
+    save(`assets/sprites/resources/${a.file}.png`, cv);
+  }
   saveText('assets/sprites/resources/_LAYOUT_STATIONS.txt',
-    `CROCUS PLAINS - ISTASYON SPRITE DUZENI\n======================================\n` +
-    `Dosya: stations.png   Hucre: 32x32   Sutun: 4\n` +
-    `Ayak noktasi (anchor): hucrenin ALT-ORTA noktasi.\n\n` +
-    STATION_SPRITES.map((n, i) => `  ${String(i).padStart(2)} : ${n}`).join('\n') +
-    `\n\nIndeks, data/stations.json icindeki "sprite" alanidir.\n`);
+    `CROCUS PLAINS - ISTASYON SPRITE'LARI\n====================================\n\n` +
+    `ATLAS YOK. Her istasyon KENDI PNG dosyasidir; boyutu serbesttir.\n` +
+    `Anchor: PNG'nin ALT-ORTA noktasi.\n\n` +
+    STATION_ART.map((a) => `  ${a.file.padEnd(14)} ${a.w}x${a.h}`).join('\n') +
+    `\n\nDosya adlari data/stations.json icindeki "sprite" alani ile eslesir.\n`);
 }
 
 /* ==========================================================================

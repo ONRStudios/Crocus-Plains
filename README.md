@@ -101,8 +101,8 @@ Crocus Plains/
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
 │  ├─ maps/                meadowbrook.tmj  ← Tiled ile acilir
 │  └─ sprites/
-│     ├─ characters/       paperdoll katmanlari (16x16, 4 frame x 4 yon)
-│     ├─ resources/        agac/maden node'lari + istasyonlar (32x32)
+│     ├─ characters/       paperdoll katmanlari (32x32 hucre, 4 frame x 4 yon)
+│     ├─ resources/        agac/maden/istasyon - HER BIRI AYRI PNG, serbest boy
 │     ├─ mobs/             canlilar
 │     ├─ items/            item ikonlari (16x16)
 │     └─ ui/               arayuz atlasi

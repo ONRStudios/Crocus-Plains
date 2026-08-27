@@ -106,6 +106,36 @@ export class Content {
 
     if (!this.sceneList.some((s) => s.default)) err.push('data/scenes.json: hicbir sahne "default": true degil');
 
+    /* --- Sprite dosyalari gercekten var mi? -----------------------------
+     * Sprite olculeri artik JSON'da degil, PNG'nin kendisinde. Bu, yolun
+     * yanlis yazilmasini sessiz bir hataya cevirir: oyun acilir, sprite
+     * cizilmez, kimse sebebini anlamaz. O yuzden acilista kontrol ediyoruz.
+     */
+    const needSprite = (rel, where) => {
+      if (rel === undefined || rel === null) return;
+      if (typeof rel !== 'string') {
+        // Eski sema sayisal atlas indeksi kullaniyordu. Bir yerde kalmis olabilir.
+        err.push(`${where}: dosya yolu bekleniyor, sayi geldi (${rel}). ` +
+          `Atlas indeksi artik kullanilmiyor -> "resources/xxx.png" yaz.`);
+        return;
+      }
+      const abs = path.join(this.rootDir, 'assets', 'sprites', rel);
+      if (!fs.existsSync(abs)) err.push(`${where}: sprite dosyasi yok -> assets/sprites/${rel}`);
+    };
+    for (const n of this.nodeList) {
+      needSprite(n.sprite, `resource_nodes/${n.id}.sprite`);
+      needSprite(n.spriteEmpty, `resource_nodes/${n.id}.spriteEmpty`);
+      if (!n.sprite) err.push(`resource_nodes/${n.id}: "sprite" alani zorunlu`);
+    }
+    for (const s of this.stationList) {
+      needSprite(s.sprite, `stations/${s.id}.sprite`);
+      if (!s.sprite) err.push(`stations/${s.id}: "sprite" alani zorunlu`);
+    }
+    for (const m of this.mobList) {
+      needSprite(m.sheet, `mobs/${m.id}.sheet`);
+      if (!m.sheet) err.push(`mobs/${m.id}: "sheet" alani zorunlu`);
+    }
+
     if (err.length) {
       throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
     }
