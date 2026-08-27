@@ -138,9 +138,13 @@ parcasidir — bu yuzden yeni harita eklemek kod isi degil icerik isidir.
 | `mode = use` | nokta gecit; oyuncu **E**'ye basar (bina kapisi) |
 | `mode = walk` | dikdortgen gecit; uzerine basinca gecer (biyom kenari, sehir kapisi) |
 
-**Su anki sahneler:** `meadowbrook` (dis dunya + kasaba) ve 5 bina ici —
-`indoor_town_hall`, `indoor_smithy`, `indoor_general_shop`,
-`indoor_kitchen`, `indoor_lodge`.
+**Su anki sahneler (9):**
+
+| | |
+|---|---|
+| `meadowbrook` | dis dunya + kasaba (128x128) |
+| `darkwood` / `stonepass` / `mirefen` | komsu biyomlar (96x96), kenar gecitleriyle bagli |
+| `indoor_*` | 5 bina ici (town_hall, smithy, general_shop, kitchen, lodge) |
 
 Ic mekanlar gun dongusunu **izlemez**: `data/scenes.json` icindeki
 `indoorLight` verilmisse `Scene.currentLight()` o sabit degeri dondurur.

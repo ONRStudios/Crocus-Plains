@@ -62,6 +62,30 @@
       "dayLengthMin": 48,
       "ambient": "indoor",
       "indoorLight": 0.82
+    },
+    {
+      "id": "darkwood",
+      "name": "Karanlik Orman",
+      "map": "assets/maps/darkwood.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "darkwood"
+    },
+    {
+      "id": "stonepass",
+      "name": "Dag Gecidi",
+      "map": "assets/maps/stonepass.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "stonepass"
+    },
+    {
+      "id": "mirefen",
+      "name": "Sisli Bataklik",
+      "map": "assets/maps/mirefen.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "mirefen"
     }
   ]
 }

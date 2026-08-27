@@ -16,6 +16,8 @@
     "gen:map:force": "node tools/gen-map.js --force",
     "gen:indoor": "node tools/gen-indoor-scenes.js",
     "gen:indoor:force": "node tools/gen-indoor-scenes.js --force",
+    "gen:biomes": "node tools/gen-biomes.js",
+    "gen:biomes:force": "node tools/gen-biomes.js --force",
     "db:reset": "node tools/db-reset.js"
   },
   "dependencies": {

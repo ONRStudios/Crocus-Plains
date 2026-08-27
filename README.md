@@ -99,7 +99,7 @@ Crocus Plains/
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
-│  ├─ maps/                meadowbrook.tmj + indoor_*.tmj  ← Tiled ile acilir
+│  ├─ maps/                meadowbrook + biyomlar + indoor_*  ← Tiled ile acilir
 │  └─ sprites/
 │     ├─ characters/       paperdoll katmanlari (32x32 hucre, 4 frame x 4 yon)
 │     ├─ resources/        agac/maden/istasyon - HER BIRI AYRI PNG, serbest boy
@@ -165,6 +165,10 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   Kapidan **E** ile girilir, biyom kenarindan **uzerine basinca** gecilir.
   Yeni harita eklemek kod isi degil: bir `.tmj` + `scenes.json` satiri +
   karsilikli iki gecit objesi (bkz. [docs/CONTENT.md](docs/CONTENT.md) bolum 10)
+- **Biyom haritalari**: Meadowbrook'un uc kenarindan komsu biyomlara cikilir
+  (Karanlik Orman / Dag Gecidi / Sisli Bataklik). Kenardaki acikliga yuruyunce
+  gecersin - E'ye basmak yok. Her biyomun EKONOMIK KIMLIGI var: kereste,
+  cevher, ot. Hammadde bir yerde yogunlastigi icin meslekler birbirine muhtac.
 - **Bina icleri**: sehirdeki 5 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
   Han). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
   izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.
@@ -202,5 +206,6 @@ npm run gen:assets         # eksik PNG'leri uret (var olanlara dokunmaz)
 npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
 npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
+npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```

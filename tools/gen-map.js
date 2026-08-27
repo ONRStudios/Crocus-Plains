@@ -289,13 +289,16 @@ scatter({ x0: 20, y0: 10, x1: 60, y1: 46 }, 12, 0.5, () => 'mob_crow');
 // === /MOB_SPAWNS ===
 
 // === TOWN_NPC_AND_STATION_SPAWNS ===  (kasaba meydani - elle yerlestirildi)
+//
+// DIKKAT: Asagidakiler BLOK B2'de BINA ICINE tasindi. Buraya geri eklersen
+// ayni NPC/istasyondan IKI TANE olur - biri meydanda, biri binanin icinde:
+//   npc_elder        -> indoor_town_hall      station_forge    -> indoor_smithy
+//   npc_merchant     -> indoor_general_shop   station_campfire -> indoor_kitchen
+//   npc_trainer      -> indoor_smithy         station_loom     -> indoor_lodge
+// Ic mekan yerlesimleri: tools/gen-indoor-scenes.js -> INDOOR_TABLE
+//
+// Meydanda kalan tek istasyon: herkese acik uretim tezgahi.
 addSpawn('station_workbench', 60, 58);
-addSpawn('station_forge',     50, 62);
-addSpawn('station_campfire',  50, 72);
-addSpawn('station_loom',      68, 58);
-addSpawn('npc_elder',         64, 55);
-addSpawn('npc_merchant',      82, 62);
-addSpawn('npc_trainer',       58, 70);
 // === /TOWN_NPC_AND_STATION_SPAWNS ===
 
 /* ========================================================================== */

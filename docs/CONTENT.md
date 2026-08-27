@@ -326,3 +326,66 @@ Bir NPC'yi/istasyonu ic mekana tasirken **iki yere** de bakmak gerekir:
 
 Ikincisini unutursan ayni istasyondan iki tane olur: biri iceride, biri
 disarida. `npm run gen:indoor` bu durumu fark ederse uyarir.
+
+---
+
+## 12. Yeni biyom eklemek
+
+Dis dunya tek harita degil: Meadowbrook'un kenarlarindan komsu biyomlara
+cikilir. Hepsi `tools/gen-biomes.js` icindeki tek tablodan uretilir:
+
+```js
+// === BIOME_TABLE ===
+{
+  id: 'stonepass', name: 'Dag Gecidi',
+  side: 'north',              // Meadowbrook'a GORE yonu
+  w: 96, h: 96, seed: 771103,
+  ground: {
+    base: 'gravel',
+    patch: [{ tile: 'dirt', scale: 10, above: 0.58, salt: 3 }],
+  },
+  rock: true,                 // kaya kumeleri + kar ortusu
+  scatter: [
+    { kind: () => 'ore_stone', step: 5, chance: 0.7,
+      clump: { scale: 10, below: 0.28, salt: 11 } },
+  ],
+}
+```
+
+`npm run gen:biomes` haritayi uretir, Meadowbrook'un o kenarindaki duvari
+gecit yerinde acar ve karsilikli `walk` gecitlerini kurar.
+
+### Gurultu neden var
+
+`ground.patch` ve `scatter[].clump` **deger gurultusu** kullanir. Tile'i
+tek tek rastgele secmek tuz-biber gurultusu uretir; goz hicbir sekil goremez.
+Gurultu ile tile'lar KUME halinde degisir - cim lekesi, kar ortusu, koru ve
+aciklik olusur.
+
+`clump` ayrica ormanin GECILEBILIR olmasini saglar: duz bir `chance`
+degeriyle ilk denemede 96x96'lik haritaya 595 agac dusmustu, harita gecilmez
+bir duvardi. Gurultuyle carpinca koru ve aciklik ayrisir.
+
+**Ipucu:** zemin lekesi ile agac kumesi AYNI `scale`+`salt` degerini
+paylasirsa acik renkli aciklik gercekten agacsiz olur. Farkli gurultu
+kullanirsan "aciklik" gibi gorunen yerde agac biter, goz tutarsizligi yakalar.
+
+### Biyomun ekonomik kimligi (BLOK D)
+
+Her biyom bir hammaddede yogunlasmali:
+
+| Biyom | Baskin kaynak | Kimin isi |
+|---|---|---|
+| Karanlik Orman | kereste | oduncu |
+| Dag Gecidi | cevher | madenci |
+| Sisli Bataklik | ot, mantar | simyaci / asci |
+
+"Tier'i yuksek madenci yoksa ust tier metal yok" kurali ancak hammadde bir
+yerde toplanirsa isler. Her biyomda her sey bulunursa kimse kimseye muhtac
+olmaz ve oyuncu ekonomisi olusmaz.
+
+### Harita onizlemesi
+
+Bir biyomu uretince Tiled ile acmadan once tile basina 1 px'lik bir
+onizleme almak isabet oraninin hizli yolu: zemin lekeleri kumelenmis mi,
+agaclar aciklikitan tasmis mi, gecit dogru kenarda mi hemen gorunur.
