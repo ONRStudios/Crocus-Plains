@@ -1,0 +1,96 @@
+/**
+ * tests/run.mjs
+ * ---------------------------------------------------------------------------
+ * TEST KOSUCUSU
+ *
+ * Iki tur test var:
+ *   CEVRIMDISI - sunucuya ihtiyac duymaz. Paylasilan kodu ve diskteki
+ *                varliklari dogrudan sinar (carpisma kurali, sprite bicimi,
+ *                hareket puruzsuzlugu).
+ *   CEVRIMICI  - gercek bir WebSocket istemcisi gibi baglanir ve oyunu
+ *                OYNAR: yurur, kapi acar, agac keser, mal satar, yolculuk
+ *                yapar. Once sunucu ayakta olmali.
+ *
+ * Kullanim:
+ *   npm test              butun testler (sunucu ayakta olmali)
+ *   npm run test:offline  sadece sunucu gerektirmeyenler
+ *
+ * Cevrimici testler benzersiz isimli karakter olusturur; her kosuda
+ * veritabaninda birkac test karakteri birikir. Rahatsiz ederse:
+ *   npm run db:reset -- --yes
+ * ---------------------------------------------------------------------------
+ */
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = process.env.PORT || 8080;
+const SADECE_CEVRIMDISI = process.argv.includes('--offline');
+
+const CEVRIMDISI = [
+  ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
+  ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],
+  ['sprite-format', 'sprite bicimi - olculer PNG den mi okunuyor'],
+];
+
+const CEVRIMICI = [
+  ['indoor', 'bina icleri - bes binaya girip cikma'],
+  ['biome', 'biyom gecitleri - harita kenarindan komsu biyoma'],
+  ['economy', 'para dongusu ve ulasim - kes, sat, yolculuk yap'],
+];
+
+function kosuVer(ad) {
+  return new Promise((resolve) => {
+    const p = spawn(process.execPath, [path.join(HERE, `${ad}.test.mjs`)], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: String(PORT), NAME: `T${ad.slice(0, 3)}${Date.now() % 100000}` },
+    });
+    let cikti = '';
+    p.stdout.on('data', (d) => { cikti += d; });
+    p.stderr.on('data', (d) => { cikti += d; });
+    p.on('close', (kod) => {
+      const ozet = cikti.trim().split('\n').filter((l) => /\d+\/\d+ gecti/.test(l)).pop()
+        || cikti.trim().split('\n').pop() || '(cikti yok)';
+      resolve({ ad, kod, ozet, cikti });
+    });
+  });
+}
+
+async function sunucuAyaktaMi() {
+  try {
+    const r = await fetch(`http://localhost:${PORT}/status`, { signal: AbortSignal.timeout(2000) });
+    return r.ok;
+  } catch { return false; }
+}
+
+const liste = [...CEVRIMDISI];
+if (!SADECE_CEVRIMDISI) {
+  if (await sunucuAyaktaMi()) {
+    liste.push(...CEVRIMICI);
+  } else {
+    console.log(`\nSunucu ${PORT} portunda yok - cevrimici testler ATLANIYOR.`);
+    console.log('Once baska bir terminalde:  npm start\n');
+  }
+}
+
+console.log('\nCROCUS PLAINS - testler\n');
+const sonuclar = [];
+for (const [ad, aciklama] of liste) {
+  process.stdout.write(`  ${ad.padEnd(15)} ${aciklama} ... `);
+  const r = await kosuVer(ad);
+  sonuclar.push(r);
+  console.log(r.kod === 0 ? r.ozet : `KALDI  (${r.ozet})`);
+}
+
+const kalan = sonuclar.filter((r) => r.kod !== 0);
+if (kalan.length) {
+  console.log(`\n${kalan.length} test paketi KALDI. Ayrinti:\n`);
+  for (const r of kalan) {
+    console.log(`--- ${r.ad} ---`);
+    console.log(r.cikti.split('\n').filter((l) => l.startsWith('KALDI') || /\d+\/\d+ gecti/.test(l)).join('\n'));
+    console.log();
+  }
+  process.exit(1);
+}
+console.log(`\n${sonuclar.length} paketin hepsi gecti.\n`);

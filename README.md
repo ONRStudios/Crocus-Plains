@@ -108,6 +108,11 @@ Crocus Plains/
 │     ├─ items/            item ikonlari (16x16)
 │     └─ ui/               arayuz atlasi
 │
+├─ tests/                  TESTLER  (npm test)
+│  ├─ run.mjs             kosucu - cevrimdisi + cevrimici ayrimi
+│  ├─ collision / smoothness / sprite-format   sunucusuz
+│  └─ indoor / biome / economy                 sunucu ayakta olmali
+│
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
 │  ├─ gen-placeholder-assets.js  ilk PNG'leri uretir
@@ -193,6 +198,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - SQLite kaliciligi (karakter, envanter, ekipman, ugraslar, ekonomi logu)
 - Dokunmatik kontroller (mobil sarmalama icin hazir)
 
+### Testler
+
+`npm test` alti paketi kosar (145 kontrol). Cevrimici olanlar gercek bir
+WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
+haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
+yolculuk yapar. Sunucu ayakta degilse onlari atlar.
+
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Arazi ve bina sistemi (`plots`, `plot_objects`, `buildings` tablolari hazir)
@@ -214,5 +226,8 @@ npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
 npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
 npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
+npm test                   # butun testler (sunucu ayakta olmali)
+npm run test:offline       # sadece sunucu gerektirmeyenler
+npm run map:preview        # haritalarin 1px/tile onizlemesini uret
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```

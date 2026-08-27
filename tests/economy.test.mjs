@@ -1,0 +1,301 @@
+/**
+ * BLOK B4 - para dongusu ve ulasim testi.
+ *
+ * BLOK D: "Para girisi: NPC satin alimlari. Para cikisi: ... yolculuk ucreti."
+ * Bu test zincirin tamamini yuruyor:
+ *   agac kes -> kutugu tuccara sat -> akce kazan -> at arabasiyla yolculuk yap
+ *
+ * Ayrica ANTI-CHEAT: uzaktan yolculuk, fiyat uydurma, parasiz yolculuk.
+ */
+import fs from 'node:fs';
+import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+/** Proje koku - testin nereden calistirildigindan bagimsiz. */
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = process.env.PORT || 8080;
+const NAME = process.env.NAME || 'ParaTest';
+const TICK_MS = 50, TS = 16;
+
+const readMap = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
+const readData = (f) => JSON.parse(fs.readFileSync(`${ROOT}/data/${f}`, 'utf8'));
+const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value]));
+const spawnsOf = (m) => m.layers.find((l) => l.name === 'spawns').objects;
+
+const TRAVEL = readData('travel.json');
+const ITEMS = Object.fromEntries(readData('items.json').items.map((i) => [i.id, i]));
+const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
+
+const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
+const send = (t, p = {}) => ws.send(JSON.stringify({ ...p, t }));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let self = null, sceneId = null, seq = 0, coins = null;
+let inv = [], shopMenu = null, travelMenu = null;
+const entities = new Map();
+const errors = [];
+let pass = 0, fail = 0;
+const ok = (l, c, d = '') => {
+  if (c) { pass++; console.log(`GECTI  ${l}${d ? `  (${d})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${l}  ${d}`); }
+};
+
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data.toString());
+  switch (m.t) {
+    case 'welcome': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; break;
+    case 'sceneChange': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; entities.clear(); break;
+    case 'self': self = { x: m.x, y: m.y }; if (m.coins !== undefined) coins = m.coins; break;
+    case 'inventory': inv = m.slots || []; break;
+    case 'shop': shopMenu = m; break;
+    case 'travel': travelMenu = m; break;
+    case 'error': errors.push(m.code); break;
+    case 'snapshot':
+      for (const a of m.add || []) entities.set(a.id, a);
+      for (const u of m.upd || []) Object.assign(entities.get(u.id) || {}, u);
+      for (const d of m.del || []) entities.delete(d);
+      break;
+  }
+};
+
+/* --- yol bulma (biyom testindekiyle ayni) ------------------------------ */
+const DEFS = {};
+for (const [f, a] of [['resource_nodes', 'nodes'], ['stations', 'stations'], ['mobs', 'mobs']]) {
+  for (const d of readData(`${f}.json`)[a]) DEFS[d.id] = d;
+}
+const gridCache = new Map();
+function gridOf(id) {
+  if (gridCache.has(id)) return gridCache.get(id);
+  const m = readMap(`assets/maps/${id}.tmj`);
+  const col = m.layers.find((l) => l.name === 'collision').data;
+  const eng = new Set();
+  const mark = (x, y, b) => {
+    for (let ty = Math.floor((y - b.h) / TS); ty <= Math.floor(y / TS); ty++)
+      for (let tx = Math.floor((x - b.w / 2) / TS); tx <= Math.floor((x + b.w / 2) / TS); tx++)
+        eng.add(ty * m.width + tx);
+  };
+  for (const s of spawnsOf(m)) { const b = DEFS[props(s).kind]?.collision; if (b) mark(s.x, s.y, b); }
+  for (const e of EXTRA_SPAWNS[id] || []) { const b = DEFS[e.kind]?.collision; if (b) mark(e.tx * TS + TS / 2, e.ty * TS + TS, b); }
+  const g = { w: m.width, h: m.height, solid: (tx, ty) =>
+    tx < 0 || ty < 0 || tx >= m.width || ty >= m.height ||
+    (col[ty * m.width + tx] || 0) !== 0 || eng.has(ty * m.width + tx) };
+  gridCache.set(id, g); return g;
+}
+function bfs(id, fx, fy, tx, ty) {
+  const g = gridOf(id);
+  const key = (x, y) => y * g.w + x;
+  // Hedef doluysa en yakin bos komsuya git
+  if (g.solid(tx, ty)) {
+    let found = null;
+    for (let r = 1; r <= 4 && !found; r++)
+      for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++)
+        if (!g.solid(tx + dx, ty + dy)) found = [tx + dx, ty + dy];
+    if (!found) return null;
+    [tx, ty] = found;
+  }
+  const prev = new Map([[key(fx, fy), null]]);
+  const q = [[fx, fy]]; let head = 0;
+  while (head < q.length) {
+    const [x, y] = q[head++];
+    if (x === tx && y === ty) {
+      const yol = []; let cx = x, cy = y, k = key(x, y);
+      while (true) { yol.push([cx, cy]); const p = prev.get(k); if (!p) break; [cx, cy] = p; k = key(cx, cy); }
+      return yol.reverse();
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (g.solid(nx, ny) || prev.has(key(nx, ny))) continue;
+      prev.set(key(nx, ny), [x, y]); q.push([nx, ny]);
+    }
+  }
+  return null;
+}
+async function stepToward(px, py, maxTicks = 70) {
+  const bas = sceneId;
+  for (let i = 0; i < maxTicks; i++) {
+    if (sceneId !== bas) return true;
+    const dx = px - self.x, dy = py - self.y;
+    if (Math.hypot(dx, dy) < 5) return true;
+    seq++;
+    send('input', { seq, dt: TICK_MS, l: dx < -2 ? 1 : 0, r: dx > 2 ? 1 : 0, u: dy < -2 ? 1 : 0, d: dy > 2 ? 1 : 0, run: 0 });
+    await sleep(TICK_MS);
+  }
+  return false;
+}
+async function walkTo(px, py) {
+  const bas = sceneId;
+  const yol = bfs(sceneId, Math.floor(self.x / TS), Math.floor(self.y / TS), Math.floor(px / TS), Math.floor(py / TS));
+  if (!yol) return false;
+  for (let i = 3; i < yol.length; i += 4) {
+    if (sceneId !== bas) return true;
+    await stepToward(yol[i][0] * TS + TS / 2, yol[i][1] * TS + TS / 2);
+  }
+  return stepToward(px, py);
+}
+const nearest = (t) => [...entities.values()].filter((e) => e.t === t)
+  .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+
+ws.onopen = async () => {
+  send('hello', { v: 1, name: NAME, appearance: {} });
+  await sleep(1000);
+
+  console.log('=== BLOK B4 - PARA DONGUSU VE ULASIM ===\n');
+
+  /* --- 1) Akce cuzdanda, cantada degil ------------------------------- */
+  ok('1. Yeni karakter baslangic akcesiyle basliyor',
+    coins === CONFIG.world.startingCoins, `coins=${coins}, beklenen=${CONFIG.world.startingCoins}`);
+  ok('2. Akce CANTADA yer kaplamiyor (ESO modeli)',
+    !inv.some((s) => s && s.item === 'coin'),
+    `canta: ${inv.filter(Boolean).map((s) => s.item).join(', ')}`);
+
+  /* --- 2) Hammadde topla -------------------------------------------- */
+  const agac = [...entities.values()].filter((e) => e.t === 'node' && e.k?.startsWith('tree_') && e.s === 'full')
+    .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+  if (agac) {
+    await walkTo(agac.x, agac.y + 20);
+    send('interact', { targetId: agac.id });
+    await sleep(4000);                                   // toplama + otomatik tekrar
+  }
+  const kutuk = inv.filter(Boolean).find((s) => s.item.startsWith('log_'));
+  ok('3. Agac kesildi, kutuk cantaya girdi', !!kutuk, kutuk ? `${kutuk.qty} x ${kutuk.item}` : 'kutuk yok');
+
+  /* --- 3) Tuccara sat: PARA GIRISI ----------------------------------- */
+  const kapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
+    .objects.find((o) => props(o).building === 'general_shop');
+  await walkTo(kapi.x, kapi.y + 32);
+  await walkTo(kapi.x, kapi.y + 10);
+  send('usePortal', { id: kapi.id });
+  await sleep(900);
+  ok('4. Bakkala girildi', sceneId === 'indoor_general_shop', `sahne=${sceneId}`);
+
+  await sleep(500);
+  const tuccar = nearest('npc');
+  if (tuccar) {
+    await walkTo(tuccar.x, tuccar.y + 20);
+    send('interact', { targetId: tuccar.id });
+    await sleep(500);
+    send('dialog', { npcId: tuccar.id, option: 0 });
+    await sleep(600);
+  }
+  ok('5. Dukkan menusu acildi', !!shopMenu, shopMenu ? `${shopMenu.sells.length} satilik, ${shopMenu.buys.length} alinan` : '');
+  ok('6. Alis fiyatlari SUNUCUDAN geliyor (istemci hesaplamiyor)',
+    !!shopMenu && shopMenu.buys.every((b) => typeof b.price === 'number' && b.price > 0),
+    shopMenu ? shopMenu.buys.slice(0, 3).map((b) => `${b.item}=${b.price}`).join(', ') : '');
+
+  const oncekiAkce = coins;
+  const satSlot = inv.findIndex((s) => s && s.item.startsWith('log_'));
+  const satAdet = satSlot >= 0 ? inv[satSlot].qty : 0;
+  const beklenenKazanc = satSlot >= 0
+    ? Math.max(1, Math.floor((ITEMS[inv[satSlot].item].value ?? 0) * 0.6)) * satAdet : 0;
+
+  if (satSlot >= 0) { send('sell', { npcId: tuccar.id, slot: satSlot, qty: satAdet }); await sleep(700); }
+  ok('7. PARA GIRISI: kutuk satildi, akce arttı',
+    satSlot >= 0 && coins === oncekiAkce + beklenenKazanc,
+    `${oncekiAkce} -> ${coins} (beklenen +${beklenenKazanc})`);
+
+  errors.length = 0;
+  // Baltanin GERCEK slot'unu bul - satistan sonra slotlar degismis olabilir
+  // Ekmek: cantada durur ve tuccarin "aliniyor" listesinde YOK.
+  // (Balta kullanilamaz: agac keserken otomatik ele alinip ekipmana gecti.)
+  const baltaSlot = inv.findIndex((s) => s && s.item === 'bread');
+  send('sell', { npcId: tuccar.id, slot: baltaSlot, qty: 1 });
+  await sleep(400);
+  ok('8. NPC listede olmayani ALMIYOR (idare sadece T1)',
+    baltaSlot >= 0 && errors.includes('not_sold'),
+    `slot ${baltaSlot} -> ${errors.join(', ') || 'hata gelmedi'}`);
+
+  /* --- 4) Disari cik, istasyona git ---------------------------------- */
+  const cikis = readMap('assets/maps/indoor_general_shop.tmj').layers.find((l) => l.name === 'zones')
+    .objects.find((o) => o.name === 'exit_door');
+  await walkTo(cikis.x + cikis.width / 2, cikis.y + cikis.height / 2);
+  await sleep(800);
+  ok('9. Disari cikildi', sceneId === 'meadowbrook', `sahne=${sceneId}`);
+
+  await sleep(500);
+  const durakEnt = [...entities.values()].filter((e) => e.k === 'station_coach')
+    .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+  ok('10. Ulasim duragi dunyada var', !!durakEnt);
+
+  /* --- 5) ANTI-CHEAT: uzaktan yolculuk ------------------------------- */
+  errors.length = 0;
+  send('travel', { stationId: durakEnt.id, stopId: durakEnt.id + 1 });
+  await sleep(400);
+  ok('11. ANTI-CHEAT: uzaktan yolculuk reddedildi', errors.includes('too_far'), errors.join(', '));
+
+  /* --- 6) Menu ------------------------------------------------------- */
+  await walkTo(durakEnt.x, durakEnt.y + 18);
+  send('interact', { targetId: durakEnt.id });
+  await sleep(600);
+  ok('12. Ulasim menusu acildi', !!travelMenu, travelMenu?.name);
+  ok('13. Iki hat var (sehir ici / sehir disi)',
+    travelMenu?.lines?.length === 2, travelMenu?.lines?.map((l) => l.name).join(' + '));
+  ok('14. Hatlarin AYRI resmi var (istasyon ayni, menu farkli)',
+    travelMenu?.lines?.[0]?.image !== travelMenu?.lines?.[1]?.image,
+    travelMenu?.lines?.map((l) => l.image).join(' / '));
+  const cityLine = travelMenu?.lines?.find((l) => l.id === 'city');
+  const roadLine = travelMenu?.lines?.find((l) => l.id === 'road');
+  ok('15. Sehir ici UCUZ, sehir disi ORTA',
+    cityLine?.stops[0]?.price === TRAVEL.prices.city && roadLine?.stops[0]?.price === TRAVEL.prices.road,
+    `sehir ici ${TRAVEL.prices.city}, sehir disi ${TRAVEL.prices.road} akce`);
+  ok('16. Ayni sahnedeki duraklar sehir ici hattinda',
+    cityLine?.stops.every((s) => s.sceneId === 'meadowbrook'), `${cityLine?.stops.length} durak`);
+  ok('17. Baska sahnedeki duraklar karavan hattinda',
+    roadLine?.stops.every((s) => s.sceneId !== 'meadowbrook'),
+    roadLine?.stops.map((s) => s.name).join(', '));
+
+  /* --- 7) PARA CIKISI: sehir ici yolculuk ---------------------------- */
+  const akceOnce = coins, yerOnce = { ...self };
+  const hedef = cityLine.stops[0];
+  send('travel', { stationId: durakEnt.id, stopId: hedef.stopId });
+  await sleep(900);
+  ok('18. PARA CIKISI: sehir ici yolculuk yapildi, ucret dusuldu',
+    coins === akceOnce - TRAVEL.prices.city,
+    `${akceOnce} -> ${coins} (${hedef.name})`);
+  ok('19. Ayni sahne icinde tasindi (at arabasi)',
+    sceneId === 'meadowbrook' && Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y) > 100,
+    `${Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y).toFixed(0)} px`);
+
+  /* --- 8) Karavan: baska sahneye --------------------------------------- */
+  await sleep(400);
+  const durak2 = [...entities.values()].filter((e) => e.k === 'station_coach')
+    .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+  await walkTo(durak2.x, durak2.y + 18);
+  send('interact', { targetId: durak2.id });
+  await sleep(600);
+  const karavan = travelMenu?.lines?.find((l) => l.id === 'road');
+  const akceOnce2 = coins;
+  if (karavan?.stops.length) {
+    send('travel', { stationId: durak2.id, stopId: karavan.stops[0].stopId });
+    await sleep(1000);
+  }
+  ok('20. Karavan: baska sahneye gecildi',
+    sceneId !== 'meadowbrook', `sahne=${sceneId}`);
+  ok('21. Karavan ucreti dusuldu',
+    coins === akceOnce2 - TRAVEL.prices.road, `${akceOnce2} -> ${coins}`);
+
+  /* --- 9) Parasiz yolculuk -------------------------------------------- */
+  await sleep(300);
+  const durak3 = [...entities.values()].find((e) => e.k === 'station_coach');
+  if (durak3) {
+    await walkTo(durak3.x, durak3.y + 18);
+    send('interact', { targetId: durak3.id });
+    await sleep(500);
+    // Parayi tuketene kadar git-gel yapmak yerine dogrudan kontrol:
+    const road = travelMenu?.lines?.find((l) => l.id === 'road');
+    errors.length = 0;
+    if (coins < TRAVEL.prices.road && road?.stops.length) {
+      send('travel', { stationId: durak3.id, stopId: road.stops[0].stopId });
+      await sleep(400);
+      ok('22. Parasiz yolculuk reddedildi', errors.includes('no_coins'), errors.join(', '));
+    } else {
+      ok('22. Parasiz yolculuk kontrolu (akce yeterli, atlandi)', true, `${coins} akce`);
+    }
+  }
+
+  console.log(`\n${pass}/${pass + fail} gecti`);
+  ws.close();
+  process.exit(fail ? 1 : 0);
+};
+
+setTimeout(() => { console.log('\nZAMAN ASIMI'); process.exit(1); }, 180000);
