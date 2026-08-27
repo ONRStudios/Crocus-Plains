@@ -86,15 +86,19 @@ SCENE HİYERARŞİSİ:
    - Not: Dungeon'lar sadece savaşçıya değil — madenci/toplayıcı için de
      yüksek tier node'lar barındırmalı (tehlikeli ama değerli)
 
-3. OUTER GATE SECTIONS
-   - Outer Wall'da 8 yönde kapı var. Hangi kapıdan girersen o section'a girersin.
-   - Her kapı section'ı AYRI BİR HARİTA
-   - İçerik: oyuncu arazileri + tramvay istasyonu + meşale direkleri + kuyular
-
-4. INNER CITY
-   - Inner Wall kapılarından girilir, girilen kapıya göre şehir haritası yüklenir
+3. CITY (Şehir)   [SUR MODELİ İPTAL — bkz. BLOK E]
+   - Her şehir AYRI BİR HARİTA. Katmanlı sur yapısı (Outer/Inner Wall) YOK;
+     ESO'daki gibi şehir kendi bölgesidir, çevresi Wild'dır.
    - İçinde: Kale (idari), Katedral, Postane, Banka, idare (NPC) dükkânları,
-     kiralık binalar, pazar meydanı, tramvay istasyonu, görev panoları
+     kiralık binalar, pazar meydanı, AT ARABASI İSTASYONU, görev panoları
+   - Şehir kapısından çıkınca komşu Wild haritasına geçilir
+
+4. ARAZİ BÖLGESİ  (ayrı bir bölge DEĞİL — Wild'ın içinde)
+   - "Sur arası arazi bölgesi" diye ayrı bir harita katmanı YOK.
+     Araziler, şehre KOMŞU ilk Wild haritasının içinde durur.
+   - Araziler arası: dar yürüyüş yolları + aralıklı ortak kuyular
+   - Yol kenarlarında meşale direkleri (loş, aralıklı ışık)
+   - Bölgede bir at arabası istasyonu olur: şehre ucuz gidiş-geliş
 
 5. INDOOR (Bina içleri)
    - Şehirde binaların SADECE ön cephesi ve çatısı görünür
@@ -107,14 +111,26 @@ kaliteli yapılabilir, güncelleme ile yeni harita eklemek kolay olur.
 CHUNK: Her scene kendi içinde chunk'lara bölünür. Oyuncu sadece kendi
 chunk'ı + komşu chunk'lardaki entity güncellemelerini alır.
 
-TRAMVAY (Şehir içi fast travel):
-- Outer Wall ile Inner Wall arasında dairesel hat, 8 doğrultu + ara istasyonlar
-- TEK SIRA ray (3'lü değil)
-- Dış çember daha PERİFERE yakın olmalı — köşe istasyonları şu an çok içeride
-- Kapı çıkışlarının hemen yanına da istasyon konmalı
-- Inner Wall içinde de istasyon olmalı (şu an yok)
-- Ray hattı HİÇBİR ARAZİYİ KESMEMELİ — arazi ızgarası önce, ray sonra planlanır
-- Ücret: çok ucuz (şehir içi dolaşım engellenmemeli)
+ULAŞIM (fast travel)   [TRAMVAY İPTAL]
+
+Tramvay bu oyunun tonuna fazla ileri teknoloji kaçıyor. Hedeflenen his
+ESO'nun pixel-art hâli / Graveyard Keeper — oraya ray ve vagon oturmuyor.
+Yerine AT ARABASI (şehir içi) ve KARAVAN (şehirler arası).
+
+TEK TİP İSTASYON:
+- İstasyonların GÖRÜNÜŞÜ AYNI. Şehir içi/dışı diye ayrı sprite yok, ayrı
+  yapı yok. Dünyada tek bir "at arabası istasyonu" durur.
+- Fark sadece AÇILAN MENÜDE: seçilen hatta göre farklı resim çıkar
+  (şehir içi → at arabası, şehir dışı → karavan).
+
+İKİ HAT:
+| Hat | Nereye | Ücret |
+|---|---|---|
+| Şehir içi (at arabası) | şehir ↔ arazi bölgesi, şehrin kendi durakları | UCUZ — dolaşım engellenmemeli |
+| Şehir dışı (karavan) | başka şehirlere (zaten ayrı haritalar) | ORTA — son denge sonra ayarlanır |
+
+Not: karavan ekonomiye bağlanabilir (mal + insan taşır, oyuncunun
+soyabileceği bir hedef olur). Bu ileri faz; önce hat ve ücret çalışsın.
 ```
 
 ---
@@ -200,7 +216,7 @@ CRAFT SİSTEMİ:
 
 EKONOMİ DÖNGÜSÜ (kritik):
 - Para girişi: görev ödülleri + idarenin (NPC) satın alımları
-- Para çıkışı: arazi bedeli, bina kirası, pazar standı kirası, tramvay,
+- Para çıkışı: arazi bedeli, bina kirası, pazar standı kirası, yolculuk ücreti,
   onarım, craft istasyonu ücretleri, ölüm cezası
 - İdare (oyunun kendisi) sadece TIER 1 item satar ve alır.
   Üst tier tamamen oyuncu ekonomisine bırakılır.
@@ -221,9 +237,17 @@ TİCARET KANALLARI:
 # BLOK E — ŞEHİR, ARAZİ & KİRALAMA
 
 ```
-ŞEHİR YAPISI (Ba Sing Se modeli):
+ŞEHİR YAPISI (ESO modeli)   [BA SING SE MODELİ İPTAL]
 
-[ Dış Dünya ] → OUTER WALL → [ Arazi Bölgesi + Tramvay ] → INNER WALL → [ Şehir ]
+Katmanlı sur yapısından vazgeçildi: harita ESO'ya benzeyeceği için şehir
+kendi bölgesidir, çevresi Wild'dır. Araziler ayrı bir "sur arası bölgede"
+değil, şehre KOMŞU Wild haritasının içindedir.
+
+[ Wild ]  ←→  [ Wild + ARAZİ BÖLGESİ ]  ←→  [ ŞEHİR ]   ...   [ Başka Şehir ]
+                      ↑ at arabası (ucuz)                  ↑ karavan (orta)
+
+- Şehirler arası mesafeyi Wild haritaları kurar; karavan bu mesafeyi kapatır.
+- Yürüyerek gitmek her zaman mümkün; ulaşım bir kolaylık, zorunluluk değil.
 
 ARAZİ SİSTEMİ (oyunun kalbi):
 - Her oyuncuya en fazla 1 arazi
@@ -330,7 +354,7 @@ GÜN DÖNGÜSÜ (oyun saati):
 - UI'da sadece SAAT yazılacak. "Şafak", "alacakaranlık" gibi terim yok.
 
 KARANLIK:
-- Outer Wall dışında gece parlaklık = 1 (neredeyse tam karanlık).
+- Şehir ve arazi bölgesi DIŞINDA gece parlaklık = 1 (neredeyse tam karanlık).
   Işık kaynağı olmadan hiçbir şey seçilemez. (şu an gece çok aydınlık)
 - Arazi bölgesi: aralıklı meşale direkleri → loş
 - Şehir içi: bol meşale direği + duvar meşalesi → karanlık nokta az
@@ -457,14 +481,15 @@ olduğu için sprite yukarı doğru uzar, ayak noktası yerinde kalır.
 - Node'lar: ağaç (kesilmiş hâli dahil), çalı, kaya, cevher damarı, ot
 - Moblar: idle / yürüyüş / saldırı / ölüm
 - Çevre objeleri: kuyu, çit, kapı, meşale direği, craft istasyonları
-- Yapılar: TRAMVAY İSTASYONU (şu an hiç çizimi yok), GÖREV PANOSU (yok),
+- Yapılar: AT ARABASI İSTASYONU (tek tip — şehir içi ve dışı aynı görünür),
+  menü içi resimler: at arabası ve karavan; GÖREV PANOSU (yok),
   pazar standı (boş ve dolu hâli), dükkân cepheleri, kale, katedral, postane, banka
 - Tileset: çim, toprak, taş yol, su (sığ/derin, animasyonlu), kum, kar, ahşap zemin
 - UI: envanter, karakter penceresi, minimap ikonları
 
 MİNİMAP İKONLARI (şu an yok):
 kendi arazim, general store, postane, banka, kale, katedral,
-tramvay peronu, görev panosu, pazar
+at arabası istasyonu, görev panosu, pazar
 
 ÇİZİM DÜZELTMELERİ:
 - Çalı vb. node'lar gölgelerinden kopuk → "havada uçuyor" gibi duruyor.
@@ -497,7 +522,8 @@ ANİMASYON KURALLARI:
 8. Kale, banka gibi binalar boş ve girilemiyor → indoor scene'leri eklenecek
 9. Görev panoları çizimi ve etkileşimi yok → görev alınamıyor
 10. Pazar standları hiç yok → boş standlar dünyaya yerleştirilecek
-11. Tramvay Inner Wall içinde istasyonu yok, istasyon çizimi yok, peronlar fonksiyonel değil
+11. ~~Tramvay istasyonu/peronları~~ → GEÇERSİZ: tramvay iptal edildi.
+    Yerine at arabası istasyonu (tek tip) yapılacak.
 12. Karakter stat penceresi yok
 13. Çalılardan toplanan otların hiçbir kullanımı yok
 
@@ -518,15 +544,16 @@ ANİMASYON KURALLARI:
 23. Collision: oyuncu-mob-ağaç arasında olmalı (çalı geçilebilir)
 
 **IŞIK & ZAMAN**
-24. Gece çok aydınlık → Outer Wall dışında gece parlaklık = 1
+24. Gece çok aydınlık → şehir/arazi bölgesi dışında gece parlaklık = 1
 25. Tüm ışıklar meşale rengi + flicker + oyuncu ışıklarının paylaşılması
 26. Karanlık/ışık minimap'e yansımalı
 27. UI'da "şafak/alacakaranlık" yerine sadece saat
 
 **ARAZİ & ŞEHİR PLANI**
 28. Tüm arazilerin eşit olduğu doğrulanacak
-29. Tramvay rayı bazı arazileri kesiyor → hat yeniden çizilecek
-30. Tramvay tek sıra ray; dış çember daha perifere; kapı yanlarına istasyon
+29. ~~Tramvay rayı arazileri kesiyor~~ → GEÇERSİZ: ray yok, tramvay iptal.
+30. ~~Tramvay hat düzeni~~ → GEÇERSİZ. Arazi bölgesi artık Wild'ın içinde;
+    ulaşım noktası olarak tek bir at arabası istasyonu konur.
 
 **UI / UX**
 31. İsim girerken e, t gibi birçok harf yazılmıyor (input event bug'ı)
@@ -552,7 +579,7 @@ Envanter drag&drop + anlık senkron, skill XP'leri, görev panosu
 
 FAZ 2 — ŞEHİR VE ARAZİ
 Arazi satın alma ve sandbox inşa, çit/kilit/yağma, pazar standları,
-kiralık binalar, tramvay, indoor scene'ler
+kiralık binalar, at arabası + karavan hatları, indoor scene'ler
 
 FAZ 3 — ATMOSFER VE DERİNLİK
 Gün döngüsü + ışık sistemi, dinamik hava, gece mobları,
@@ -570,19 +597,17 @@ Yeni biyomlar, yeni şehir, Alliance War, mobil sarmalama (Play Store / App Stor
 
 # BLOK N — AÇIK SORULAR & KARAR BEKLEYENLER
 
-### 1. Şehir dışı fast travel (senin de düşündüğün konu)
-Tramvay şehir içi için oturmuş. Şehir dışı için dört seçenek:
+### 1. ~~Şehir dışı fast travel~~ — KARARLAŞTIRILDI
 
-| Seçenek | Nasıl çalışır | Artı | Eksi |
-|---|---|---|---|
-| **Wayshrine ağı (ESO)** | Dünyaya serpilmiş taşlar; keşfettiğine ışınlanırsın, ücret mesafeyle artar | Keşfi ödüllendirir, tanıdık | Dünyayı küçültür |
-| **Karavan / at arabası (Albion+)** | Sabit hatlar, sabit kalkış saatleri, yolculuk süresi var | Ekonomiye bağlanır, oyuncu taşımacı olabilir | Bekleme can sıkabilir |
-| **Kuş/postane hattı** | Sadece şehirler arası, pahalı, eşya taşımaz (sadece karakter) | Uzun mesafeyi çözer, ekonomi bozulmaz | Hammadde taşıma sorunu kalır |
-| **Tek yönlü dönüş** | Şehre dönüş ucuz, şehirden çıkış yürüyerek | Dış dünya "yolculuk" hissi korur | Bazı oyunculara sıkıcı gelir |
+Tramvay iptal (tona fazla ileri teknoloji). Yerine tek tip istasyon,
+iki hat: **at arabası** (şehir içi, ucuz) ve **karavan** (şehirler arası,
+orta pahalılıkta). İstasyonlar aynı görünür; fark açılan menüdeki resimde.
+Detay: BLOK B "ULAŞIM" ve BLOK E "ŞEHİR YAPISI".
 
-**Benim önerim:** Karavan (mal + insan, ekonomiye bağlı, oyuncunun soyabileceği bir hedef)
-+ sadece şehre dönüş için ucuz tek yönlü "eve dön" taşı. Böylece dış dünya
-büyük kalır ama kimse saatlerce yürümek zorunda kalmaz.
+Aynı kararla **Ba Sing Se modeli de iptal**: şehir kendi haritası, çevresi
+Wild, araziler şehre komşu Wild haritasının içinde.
+
+Açık kalan tek şey ücret dengesi — "ucuz" ve "orta" rakama sonra çevrilecek.
 
 ### 2. Ten rengi → Pact bağlantısı ⚠️
 Ten rengini fraksiyona bağlamak, gerçek dünyadaki ırk gruplarını oyun içi
