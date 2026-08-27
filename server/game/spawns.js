@@ -27,12 +27,13 @@ export const EXTRA_SPAWNS = {
     { kind: 'tree_oak', tx: 57, ty: 71 },
     { kind: 'tree_oak', tx: 71, ty: 71 },
     // Meydanda kuyu ve tabela
+    // NOT: kuyu baslangic noktasinin tam kuzeyinde - meydanin ortasi orasi.
     { kind: 'station_well', tx: 64, ty: 62 },
     { kind: 'station_signpost', tx: 66, ty: 66 },
-    // Ocagin yaninda ors
-    { kind: 'station_anvil', tx: 52, ty: 62 },
-    // Ascinin yaninda kazan
-    { kind: 'station_cauldron', tx: 52, ty: 72 },
+    // Ors ve kazan BLOK B2'de IC MEKANA tasindi:
+    //   station_anvil    -> indoor_smithy
+    //   station_cauldron -> indoor_kitchen
+    // Buraya geri eklersen ayni istasyon hem iceride hem disarida olur.
   ],
 };
 /* === /EXTRA_SPAWNS === */

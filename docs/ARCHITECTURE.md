@@ -138,6 +138,16 @@ parcasidir — bu yuzden yeni harita eklemek kod isi degil icerik isidir.
 | `mode = use` | nokta gecit; oyuncu **E**'ye basar (bina kapisi) |
 | `mode = walk` | dikdortgen gecit; uzerine basinca gecer (biyom kenari, sehir kapisi) |
 
+**Su anki sahneler:** `meadowbrook` (dis dunya + kasaba) ve 5 bina ici —
+`indoor_town_hall`, `indoor_smithy`, `indoor_general_shop`,
+`indoor_kitchen`, `indoor_lodge`.
+
+Ic mekanlar gun dongusunu **izlemez**: `data/scenes.json` icindeki
+`indoorLight` verilmisse `Scene.currentLight()` o sabit degeri dondurur.
+Aksi halde gece dukkanin ici zifiri karanlik olurdu. Gun saati yine akar,
+sadece parlaklik sabittir — BLOK B'nin "her sahne kendi isiklandirmasi"
+gerekcesi bu.
+
 **Karar sunucunundur.** Istemci yalnizca *hangi kapi* oldugunu soyler
 (`usePortal { id }`); hedef sahneyi, varis koordinatini ve mesafe kontrolunu
 sunucu yapar. Yuruyerek gecis zaten tamamen sunucu tarafindadir.

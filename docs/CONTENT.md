@@ -273,8 +273,56 @@ GECIT DOGRULAMA HATASI (1):
 ```
 
 `to` ozelligi hic verilmemis kapilar hata degildir; "olu gecit" olarak
-uyarilir ve oyunda etkilesime girilmez. Sehirdeki bina kapilari su an boyle —
-ic mekan sahneleri gelince `to` eklenerek canlanacaklar.
+uyarilir ve oyunda etkilesime girilmez. Yeni bir bina cizip kapisini henuz
+baglamadiysan bu normaldir.
 
-> **Test sahnesi:** `npm run gen:test-scene` kucuk bir oda uretip Meadowbrook'a
-> bir kapi acar. Gecit motorunu denemek icindir, gecicidir.
+---
+
+## 11. Bina ici (indoor) sahne eklemek
+
+Sehirdeki 5 bina (Kale, Demirci, Bakkal, Asevi, Han) girilebilir. Hepsi
+`tools/gen-indoor-scenes.js` icindeki **tek bir tablodan** uretilir:
+
+```js
+// === INDOOR_TABLE ===
+{
+  door: 'smithy',            // disaridaki kapinin "building" ozelligi
+  id: 'indoor_smithy',       // sahne id'si + harita dosya adi
+  name: 'Demirci',
+  w: 20, h: 14,              // tile
+  floor: 'stone_floor', wall: 'wall_stone', rug: 'gravel',
+  spawns: [
+    { kind: 'station_forge', tx: 5, ty: 5 },
+    { kind: 'npc_trainer',   tx: 9, ty: 7 },
+  ],
+}
+```
+
+Yeni bina: bu tabloya bir satir + disarida `building` ozellikli bir kapi
+objesi. Sonra `npm run gen:indoor`. Arac kapiyi baglar, kapinin onune varis
+noktasi koyar ve `data/scenes.json`'a satiri ekler.
+
+Uretilen `.tmj` **Tiled ile acilip elle duzenlenebilir**; arac var olan
+dosyanin ustune yazmaz (`--force` demedikce).
+
+### Ic mekan isigi
+
+`data/scenes.json` icindeki `indoorLight` gun dongusunu **yok sayar**:
+
+```json
+{ "id": "indoor_smithy", "name": "Demirci", "map": "assets/maps/indoor_smithy.tmj",
+  "ambient": "indoor", "indoorLight": 0.82 }
+```
+
+Bu alan olmasa gece dukkanin ici zifiri karanlik olurdu — disarisi karariyor
+diye tezgahtari goremezdin. Gun SAATI yine akar, sadece parlaklik sabittir.
+
+### Dikkat: spawn'in IKI kaynagi var
+
+Bir NPC'yi/istasyonu ic mekana tasirken **iki yere** de bakmak gerekir:
+
+1. `assets/maps/meadowbrook.tmj` → `spawns` katmani (arac bunu temizler)
+2. `server/game/spawns.js` → `EXTRA_SPAWNS` (**kodda, arac silemez**)
+
+Ikincisini unutursan ayni istasyondan iki tane olur: biri iceride, biri
+disarida. `npm run gen:indoor` bu durumu fark ederse uyarir.

@@ -99,7 +99,7 @@ Crocus Plains/
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
-│  ├─ maps/                meadowbrook.tmj  ← Tiled ile acilir
+│  ├─ maps/                meadowbrook.tmj + indoor_*.tmj  ← Tiled ile acilir
 │  └─ sprites/
 │     ├─ characters/       paperdoll katmanlari (32x32 hucre, 4 frame x 4 yon)
 │     ├─ resources/        agac/maden/istasyon - HER BIRI AYRI PNG, serbest boy
@@ -165,6 +165,10 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   Kapidan **E** ile girilir, biyom kenarindan **uzerine basinca** gecilir.
   Yeni harita eklemek kod isi degil: bir `.tmj` + `scenes.json` satiri +
   karsilikli iki gecit objesi (bkz. [docs/CONTENT.md](docs/CONTENT.md) bolum 10)
+- **Bina icleri**: sehirdeki 5 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
+  Han). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
+  izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.
+  Dukkanci NPC'leri ve uretim istasyonlari ait olduklari binanin icinde.
 - Paperdoll karakter (ten, sac, giysi, elde tutulan alet — hepsi ayri PNG katmani)
 - Toplama: alet kontrolu (cantadaysa otomatik ele alinir), ugras seviyesi,
   sure, urun sansi, XP, node tukenme + yeniden dogma, otomatik tekrar
@@ -184,7 +188,6 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
-- Ic mekan sahneleri (5 bina kapisi haritada hazir, `to` ozelligi eklenince acilir)
 - Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
 - Ikili (binary) protokol — mesaj tipleri degismeden gecilebilir
 
@@ -198,6 +201,6 @@ npm run dev                # dosya degisince otomatik yeniden baslat
 npm run gen:assets         # eksik PNG'leri uret (var olanlara dokunmaz)
 npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
-npm run gen:test-scene     # gecit motoru icin test odasi ac (gecici)
+npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```

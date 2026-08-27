@@ -2,9 +2,11 @@
   "_comment": [
     "CROCUS PLAINS - SAHNE LISTESI",
     "Her sahne AYRI simule edilir (kendi entity listesi, kendi AoI chunk izgarasi).",
-    "map      : Tiled .tmj dosyasinin proje koku'ne gore yolu",
-    "default  : yeni karakterin baslayacagi sahne",
-    "dayLengthMin : bir tam gun-gece dongusunun gercek dakika olarak uzunlugu"
+    "map          : Tiled .tmj dosyasinin proje koku ne gore yolu",
+    "default      : yeni karakterin baslayacagi sahne",
+    "dayLengthMin : bir tam gun-gece dongusunun gercek dakika olarak uzunlugu",
+    "indoorLight  : VARSA gun dongusu yok sayilir, isik bu sabit degerde kalir.",
+    "               Ic mekanlar icin: gece dukkanin ici zifiri karanlik olmasin."
   ],
   "scenes": [
     {
@@ -17,12 +19,49 @@
       "ambient": "meadow"
     },
     {
-      "id": "portal_test",
-      "name": "Test Odasi",
-      "map": "assets/maps/portal_test.tmj",
+      "id": "indoor_town_hall",
+      "name": "Kale",
+      "map": "assets/maps/indoor_town_hall.tmj",
       "pvp": false,
       "dayLengthMin": 48,
-      "ambient": "indoor"
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_smithy",
+      "name": "Demirci",
+      "map": "assets/maps/indoor_smithy.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_general_shop",
+      "name": "Bakkal",
+      "map": "assets/maps/indoor_general_shop.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_kitchen",
+      "name": "Asevi",
+      "map": "assets/maps/indoor_kitchen.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_lodge",
+      "name": "Han",
+      "map": "assets/maps/indoor_lodge.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
     }
   ]
 }

@@ -199,7 +199,7 @@ export class Scene {
       this.broadcast(S2C.TIME, {
         tod: Math.round(this.timeOfDay * 1000) / 1000,
         phase: phase.id,
-        light: Math.round(ambientLight(this.timeOfDay, DAY_PHASES) * 100) / 100,
+        light: Math.round(this.currentLight() * 100) / 100,
       });
     }
   }
@@ -538,6 +538,22 @@ export class Scene {
   }
 
   /** WELCOME icin sahne bilgisi. */
+  /**
+   * Sahnenin su anki isik seviyesi (0..1).
+   *
+   * IC MEKANLAR GUN DONGUSUNU IZLEMEZ. data/scenes.json icinde "indoorLight"
+   * verilmisse o sabit deger kullanilir. Yoksa dukkanin ici gece zifiri
+   * karanlik olurdu: disarisi karariyor diye tezgahtari goremezdin.
+   * BLOK B'nin "her sahne ayri isiklandirma" gerekcesi tam olarak bu.
+   *
+   * Gun SAATI yine de akar (netInfo'daki timeOfDay) - iceride ne kadar
+   * kaldigini bilirsin, sadece parlaklik sabittir.
+   */
+  currentLight() {
+    if (typeof this.def.indoorLight === 'number') return this.def.indoorLight;
+    return ambientLight(this.timeOfDay, DAY_PHASES);
+  }
+
   netInfo() {
     return {
       id: this.id,
@@ -546,7 +562,7 @@ export class Scene {
       pixelWidth: this.map.pixelWidth,
       pixelHeight: this.map.pixelHeight,
       timeOfDay: Math.round(this.timeOfDay * 1000) / 1000,
-      light: Math.round(ambientLight(this.timeOfDay, DAY_PHASES) * 100) / 100,
+      light: Math.round(this.currentLight() * 100) / 100,
       phase: dayPhase(this.timeOfDay, DAY_PHASES).id,
     };
   }
