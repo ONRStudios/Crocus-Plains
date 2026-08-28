@@ -23,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas } from './png.js';
 import { TILE_NAMES, TILESET_COLUMNS } from '../shared/tiles.js';
+import { SKIN_TONES } from '../shared/paperdoll.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -302,10 +303,35 @@ function genHeld(name, headCol, handleCol) {
   save(`assets/sprites/characters/${name}.png`, cv);
 }
 
+/**
+ * TEN TONU PALETI  (BLOK C: 6-9 secenek, aciktan koyuya)
+ *
+ * Ton LISTESI shared/paperdoll.js icindedir (oyun onu okur); burada sadece
+ * her tonun placeholder RENGI durur - yani sanatci tarafi. Sanatci bir tonun
+ * PNG'sini kendi cizimiyle degistirdiginde buradaki renk bir daha kullanilmaz.
+ *
+ * [ ana ten , golge ]  - golge bacak/kol ve cene altinda kullanilir.
+ */
+const SKIN_COLORS = {
+  base_porcelain: [[246, 218, 190], [214, 182, 152]],
+  base_light:     [C.skin,          C.skinD],
+  base_fair:      [[220, 170, 126], [184, 136,  96]],
+  base_tan:       [[198, 148, 100], [162, 116,  76]],
+  base_olive:     [[176, 132,  92], [142, 102,  68]],
+  base_bronze:    [[158, 112,  74], [124,  84,  54]],
+  base_dark:      [[140,  96,  64], [108,  72,  46]],
+  base_umber:     [[112,  74,  50], [ 86,  56,  36]],
+  base_ebony:     [[ 86,  56,  40], [ 64,  40,  28]],
+};
+
 function genCharacters() {
-  genCharacterBase('base_light', C.skin, C.skinD);
-  genCharacterBase('base_tan', [198, 148, 100], [162, 116, 76]);
-  genCharacterBase('base_dark', [140, 96, 64], [108, 72, 46]);
+  // Ton listesi TEK YERDE: shared/paperdoll.js. Buraya yeni ton eklenmez -
+  // oraya eklenir, sonra ustteki palete rengi yazilir.
+  for (const tone of SKIN_TONES) {
+    const renk = SKIN_COLORS[tone.id];
+    if (!renk) throw new Error(`Ten tonu icin renk tanimli degil: ${tone.id} (tools/gen-placeholder-assets.js -> SKIN_COLORS)`);
+    genCharacterBase(tone.id, renk[0], renk[1]);
+  }
   genHair('hair_short_brown', C.hairBrown, C.hairBrownD, false);
   genHair('hair_short_black', C.hairBlack, C.hairBlackD, false);
   genHair('hair_long_blonde', C.hairBlonde, C.hairBlondeD, true);

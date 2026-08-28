@@ -32,6 +32,7 @@ const CEVRIMDISI = [
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
   ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],
   ['sprite-format', 'sprite bicimi - olculer PNG den mi okunuyor'],
+  ['appearance', 'karakter olusturma - ten renkleri kozmetik mi, isim kutusu calisiyor mu'],
 ];
 
 const CEVRIMICI = [

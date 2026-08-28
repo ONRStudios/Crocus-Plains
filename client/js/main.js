@@ -16,7 +16,7 @@
  */
 import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S, S2C } from '/shared/protocol.js';
-import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE } from '/shared/paperdoll.js';
+import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
 
 import { loadContentData, loadImages, buildImageManifest, loadImage, PATHS, Data } from './assets.js';
 import { Net } from './net.js';
@@ -24,6 +24,7 @@ import { Input } from './input.js';
 import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
 import { Renderer } from './render/renderer.js';
+import { FRAMES_PER_DIR } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
@@ -55,42 +56,80 @@ let transitioning = false;  // sahne degisiyor: girdi gonderme, cizim yapma
  * GIRIS EKRANI
  * ========================================================================== */
 
-function buildAppearanceChoices() {
-  const mk = (key, containerId) => {
+const SWATCH_PX = 26;      // .choices button olcusu (client/css/style.css)
+const PREVIEW_PX = 96;     // .preview olcusu (client/css/style.css)
+
+/**
+ * GORUNUM SECENEKLERI  (BLOK C)
+ *
+ * Ten rengi 9 secenek, aciktan koyuya - ve TAMAMEN KOZMETIKTIR: hicbir pasif
+ * ya da fraksiyon ten rengine bagli degil (bkz. shared/paperdoll.js).
+ *
+ * Dugmenin uzerinde sprite'in KENDISI gorunur: PNG'den "asagi bakan idle"
+ * hucresi kirpilir. HUCRE OLCUSU KODA YAZILMAZ - PNG genisliginden turetilir
+ * (sheet / 4 sutun). Sanatci hucreyi 48x48 yaparsa burada tek satir degismez.
+ */
+async function buildAppearanceChoices() {
+  const mk = async (key, containerId) => {
     const box = $(containerId);
     box.innerHTML = '';
-    APPEARANCE_OPTIONS[key].forEach((name) => {
+    for (const name of APPEARANCE_OPTIONS[key]) {
       const b = document.createElement('button');
-      b.title = name;
+      b.title = appearanceLabel(name);
       b.dataset.value = name;
       b.classList.toggle('on', appearance[key] === name);
-      // Dugmenin uzerinde sprite'in kendisi gorunsun (PNG'den kirpilarak)
       b.style.backgroundImage = `url('${PATHS.character(name)}')`;
-      b.style.backgroundSize = '104px auto';         // 64px sheet -> 26px hucre icin
-      b.style.backgroundPosition = '0px 0px';
+      b.style.backgroundPosition = '0px 0px';        // sutun 0, satir 0 = asagi bakan idle
       b.style.imageRendering = 'pixelated';
+      try {
+        const im = await loadImage(PATHS.character(name));
+        const cell = im.width / FRAMES_PER_DIR;
+        b.style.backgroundSize = `${im.width * (SWATCH_PX / cell)}px auto`;
+      } catch { /* eksik PNG - dugme bos kalir, oyun yine acilir */ }
       b.addEventListener('click', () => {
         appearance[key] = name;
         [...box.children].forEach((c) => c.classList.toggle('on', c === b));
+        updateAppearanceNote();
         drawPreview();
       });
       box.appendChild(b);
-    });
+    }
   };
-  mk('base', '#choice-base');
-  mk('hair', '#choice-hair');
+  await mk('base', '#choice-base');
+  await mk('hair', '#choice-hair');
+  updateAppearanceNote();
 }
 
+function updateAppearanceNote() {
+  const note = $('#appearance-note');
+  if (note) note.textContent = `${appearanceLabel(appearance.base)} ten · ${appearanceLabel(appearance.hair)}`;
+}
+
+/**
+ * Onizleme: "asagi bakan idle" hucresinin TAMAMI cizilir.
+ * Cizim hucrenin alt-ortasinda oturur; hucrenin ustundeki bosluk paperdoll
+ * payidir (sapka, mizrak). Onizlemede de o bosluk gorunur - oyundaki gibi.
+ */
 async function drawPreview() {
   const cv = $('#preview');
+  const katmanlar = [];
+  for (const name of [appearance.base, appearance.hair]) {
+    try { katmanlar.push(await loadImage(PATHS.character(name))); }
+    catch { /* eksik PNG - sessizce gec */ }
+  }
+  if (!katmanlar.length) return;
+
+  // Tam sayi buyutme: pixel art bulanmasin diye tuval hucrenin tam kati olur
+  const cell = katmanlar[0].width / FRAMES_PER_DIR;
+  const kat = Math.max(1, Math.floor(PREVIEW_PX / cell));
+  if (cv.width !== cell * kat) { cv.width = cv.height = cell * kat; }
+
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cv.width, cv.height);
-  for (const name of [appearance.base, appearance.hair]) {
-    try {
-      const im = await loadImage(PATHS.character(name));
-      g.drawImage(im, 0, 0, 16, 16, 0, 0, 48, 48);
-    } catch { /* eksik PNG - sessizce gec */ }
+  for (const im of katmanlar) {
+    const c = im.width / FRAMES_PER_DIR;
+    g.drawImage(im, 0, 0, c, c, 0, 0, cv.width, cv.height);
   }
 }
 
@@ -104,7 +143,18 @@ function initLogin() {
   drawPreview();
 
   playBtn.addEventListener('click', startGame);
-  nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(); });
+
+  /**
+   * ISIM KUTUSU (BLOK L #31: "e, t gibi harfler yazilmiyordu")
+   * Oyun tuslari belgeye baglidir; metin kutusundayken devreye girmemeli.
+   * Iki katmanli koruma: burada odak bayragi, input.js'te de hedef kontrolu.
+   */
+  nameInput.addEventListener('focus', () => input.setTextFocus(true));
+  nameInput.addEventListener('blur', () => input.setTextFocus(false));
+  nameInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') startGame();
+  });
 }
 
 /* ==========================================================================

@@ -23,17 +23,22 @@
     <label for="name">Karakter adin</label>
     <input id="name" type="text" maxlength="16" autocomplete="off" placeholder="Gezgin" />
 
+    <!-- Ten rengi 9 secenek, aciktan koyuya - ve TAMAMEN KOZMETIK.
+         Hicbir pasif/fraksiyon buna bagli degil (bkz. shared/paperdoll.js). -->
     <div class="appearance">
-      <div class="app-row">
-        <span>Ten</span>
-        <div class="choices" id="choice-base"></div>
+      <div class="app-cols">
+        <div class="app-row">
+          <span>Ten rengi</span>
+          <div class="choices" id="choice-base"></div>
+        </div>
+        <div class="app-row">
+          <span>Sac</span>
+          <div class="choices" id="choice-hair"></div>
+        </div>
       </div>
-      <div class="app-row">
-        <span>Sac</span>
-        <div class="choices" id="choice-hair"></div>
-      </div>
-      <canvas id="preview" width="48" height="48" class="preview"></canvas>
+      <canvas id="preview" width="96" height="96" class="preview"></canvas>
     </div>
+    <p id="appearance-note" class="appearance-note"></p>
 
     <button id="play" class="btn-primary">Meadowbrook'a gir</button>
     <p id="login-status" class="status"></p>

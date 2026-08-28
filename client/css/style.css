@@ -116,8 +116,9 @@ canvas#game {
 }
 .login-panel input[type=text]:focus { border-color: var(--gold); }
 
-.appearance { display: flex; gap: 14px; align-items: center; margin: 16px 0; text-align: left; }
-.appearance .app-row { flex: 1; margin-bottom: 8px; }
+.appearance { display: flex; gap: 14px; align-items: center; margin: 16px 0 6px; text-align: left; }
+.appearance .app-cols { flex: 1; min-width: 0; }
+.appearance .app-row { margin-bottom: 10px; }
 .appearance .app-row > span { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px; }
 .choices { display: flex; gap: 6px; flex-wrap: wrap; }
 .choices button {
@@ -128,6 +129,10 @@ canvas#game {
 .preview {
   width: 96px; height: 96px; image-rendering: pixelated;
   background: #1c1820; border: 2px solid var(--border-dim); border-radius: 3px;
+  flex: 0 0 auto;
+}
+.appearance-note {
+  font-size: 12px; color: var(--text-dim); text-align: left; margin-bottom: 12px;
 }
 
 .btn-primary {

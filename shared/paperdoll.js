@@ -15,6 +15,38 @@
 /** Alttan uste cizim sirasi. */
 export const LAYER_ORDER = ['base', 'legs', 'feet', 'chest', 'hands', 'head', 'mainhand'];
 
+/* ==========================================================================
+ * TEN RENGI - 9 secenek, aciktan koyuya  (BLOK C)
+ *
+ * KARAR (2026-08-28): TEN RENGI TAMAMEN KOZMETIKTIR.
+ * Hicbir pasif, hicbir fraksiyon (Pact) ten rengine baglanmaz.
+ *   - Pasifler ileride BURC'lardan gelecek: haritaya yerlestirilen burc
+ *     taslari (ESO'daki Mundus benzeri), dokunan pasifi kazanir.
+ *   - Pact secimi Faz 4'e (Alliance War) birakildi ve ten renginden
+ *     BAGIMSIZ secilecek.
+ * Bu yuzden burada renk disinda hicbir alan yok - olmamali da.
+ *
+ * Yeni bir ton eklemek: buraya bir satir + ayni adda bir PNG
+ * (tools/gen-placeholder-assets.js icindeki SKIN_COLORS'a da bir renk).
+ * ========================================================================== */
+export const SKIN_TONES = [
+  { id: 'base_porcelain', label: 'Porselen' },
+  { id: 'base_light',     label: 'Acik' },
+  { id: 'base_fair',      label: 'Bal' },
+  { id: 'base_tan',       label: 'Bugday' },
+  { id: 'base_olive',     label: 'Zeytin' },
+  { id: 'base_bronze',    label: 'Bronz' },
+  { id: 'base_dark',      label: 'Koyu' },
+  { id: 'base_umber',     label: 'Kestane' },
+  { id: 'base_ebony',     label: 'Abanoz' },
+];
+
+export const HAIR_STYLES = [
+  { id: 'hair_short_brown', label: 'Kisa kumral' },
+  { id: 'hair_short_black', label: 'Kisa siyah' },
+  { id: 'hair_long_blonde', label: 'Uzun sarisin' },
+];
+
 /** Varsayilan gorunum (yeni karakter). */
 export const DEFAULT_APPEARANCE = {
   base: 'base_light',
@@ -22,9 +54,14 @@ export const DEFAULT_APPEARANCE = {
 };
 
 export const APPEARANCE_OPTIONS = {
-  base: ['base_light', 'base_tan', 'base_dark'],
-  hair: ['hair_short_brown', 'hair_short_black', 'hair_long_blonde'],
+  base: SKIN_TONES.map((t) => t.id),
+  hair: HAIR_STYLES.map((h) => h.id),
 };
+
+/** Secenek kimliginden okunabilir ad (arayuz etiketleri icin). */
+export function appearanceLabel(id) {
+  return (SKIN_TONES.find((t) => t.id === id) || HAIR_STYLES.find((h) => h.id === id))?.label ?? id;
+}
 
 /**
  * Gorunum + ekipmandan cizilecek PNG adlarini sirali olarak uretir.

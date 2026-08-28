@@ -32,11 +32,28 @@ export class Input {
     if (v) for (const k of Object.keys(this.keys)) this.keys[k] = false;
   }
 
+  /**
+   * Tus, bir YAZI ALANINA mi gidiyor?  (BLOK L #31)
+   *
+   * Eski hata: oyun "W/A/S/D/E/Bosluk" gibi tuslari belge duzeyinde yakalayip
+   * preventDefault ediyordu. Isim kutusuna "e" ya da "t" yazmak isteyen oyuncu
+   * harfin ekrana gelmedigini goruyordu. Bayrak (setTextFocus) unutulabilir;
+   * bu kontrol olayin HEDEFINE bakar, yani unutulacak bir yeri yoktur.
+   */
+  static isTextTarget(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
   attach(canvas) {
     if (this._bound) return;
     this._bound = true;
 
     addEventListener('keydown', (e) => {
+      // Yazi alanindaysak tusa DOKUNMA: harf kutuya gitsin (BLOK L #31)
+      if (Input.isTextTarget(e.target)) return;
       if (this.textFocused) {
         if (e.code === 'Escape' || e.code === 'Enter') this.actions.add(e.code);
         return;
@@ -48,6 +65,7 @@ export class Input {
     });
 
     addEventListener('keyup', (e) => {
+      if (Input.isTextTarget(e.target)) return;
       const k = KEYMAP[e.code];
       if (k) this.keys[k] = false;
     });
