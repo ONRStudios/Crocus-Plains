@@ -194,7 +194,10 @@ ws.onopen = async () => {
 
   console.log('=== BLOK B2 - IC MEKAN TESTI ===\n');
   ok('0. Meadowbrook\'a giris', sceneId === 'meadowbrook', `sahne=${sceneId}`);
-  ok('0b. Bes bina da acilmis', BINALAR.length === 5, `${BINALAR.length} bina`);
+  // Bina sayisi sabit degil: data/scenes.json'daki her ic mekan acik olmali
+  const icMekanSayisi = scenes.filter((x) => x.id.startsWith('indoor_')).length;
+  ok('0b. Butun ic mekanlarin kapisi acik', BINALAR.length === icMekanSayisi,
+    `${BINALAR.length} kapi / ${icMekanSayisi} ic mekan`);
 
   let n = 0;
   for (const b of BINALAR) {

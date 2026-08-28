@@ -36,10 +36,11 @@ const CEVRIMDISI = [
   ['stats', 'karakter statlari - hasar/direnc/kapasite dogru mu turetiliyor'],
   ['effects', 'ihtiyac sistemi - aclik statlari dusuruyor mu, buff/alkol calisiyor mu'],
   ['inventory', 'envanter - sirt cantasi slot aciyor mu, kilitli slot tutuyor mu'],
+  ['shops', 'idarenin dukkanlari - T1 kurali, zincir ve arbitraj kontrolu'],
 ];
 
 const CEVRIMICI = [
-  ['indoor', 'bina icleri - bes binaya girip cikma'],
+  ['indoor', 'bina icleri - butun binalara girip cikma'],
   ['biome', 'biyom gecitleri - harita kenarindan komsu biyoma'],
   ['economy', 'para dongusu ve ulasim - kes, sat, yolculuk yap'],
   ['character', 'karakter sistemi - stat penceresi, kusanma, yemek ve icki etkileri'],

@@ -553,3 +553,50 @@ gorunur (katman sirasi `shared/paperdoll.js` → `LAYER_ORDER`, "back" tenin
 hemen ustunde). Su an PNG yok, alan `null` — kod bunu sorunsuz gecer.
 
 ---
+
+## 17. Yeni bir dukkan / bina eklemek (BLOK D1)
+
+Artik bina eklemek icin haritayi elle cizmek gerekmiyor. `tools/gen-indoor-scenes.js`
+icindeki `INDOOR_TABLE`'a bir satir yeter:
+
+```js
+{
+  door: 'butcher', id: 'indoor_butcher', name: 'Kasap',
+  w: 18, h: 14, floor: 'stone_floor', wall: 'wall_stone', rug: 'gravel',
+  outside: { x: 78, y: 78, w: 7, h: 6 },     // <-- YENI: disaridaki cephe
+  spawns: [{ kind: 'npc_butcher', tx: 9, ty: 5 }],
+},
+```
+
+`npm run gen:indoor` calistirinca arac:
+
+1. Kapi haritada YOKSA ve `outside` verilmisse **cepheyi cizer** (cati overlay
+   katmanina, duvar decor + collision katmanina), kapiyi acar.
+2. Binanin oturdugu yerdeki agac/cali/mob spawn'larini kaldirir ve soyler.
+3. **Kapinin onunde 3x3'luk bir alan acar** — cit ya da kaya kapiyi kapatirsa
+   disari cikan oyuncu yana savrulur, o yuzden burasi hep bos tutulur.
+4. Ic mekan haritasini uretir, `data/scenes.json`'a satiri ekler.
+5. Ic mekan zaten varsa **ustune yazmaz**, sadece tabloya sonradan eklenmis
+   NPC/istasyon varsa onu iceri koyar. (Sanatci/tasarimci isi guvende.)
+
+`outside` vermezsen arac kapiyi haritada arar; bulamazsa o binayi atlar.
+
+### Dukkanci NPC eklemek
+
+`data/npcs.json` icine `shop` alani olan bir NPC koy, sonra yukaridaki tabloya
+onun `kind`'ini spawn olarak yaz:
+
+```json
+"shop": {
+  "buys": ["meat_raw", "leather", "wool"],
+  "sells": [{ "item": "meat_raw", "price": 14 }]
+}
+```
+
+**KURAL (BLOK D):** idare **sadece tier 1** alir ve satar. Ust tier tamamen
+oyuncu ekonomisine birakilir. `tests/shops.test.mjs` bunu ve sunlari denetler:
+her toplama isi icin gereken aletin satin alinabildigini, ayni mali iki
+dukkanin birden satmadigini ve **idareden alip idareye satarak para
+basilamadigini**.
+
+---

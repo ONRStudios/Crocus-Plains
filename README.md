@@ -183,8 +183,8 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - **Ulasim**: tek tip istasyon, iki hat. Ayni haritadaki duraklar **at arabasi**
   (ucuz), baska haritadakiler **karavan** (orta). Istasyonlar ayni gorunur;
   fark acilan menudeki resimde. Her istasyon ayni zamanda bir duraktir.
-- **Bina icleri**: sehirdeki 5 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
-  Han). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
+- **Bina icleri**: sehirdeki 7 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
+  Han, Tohumcu, Kasap). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
   izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.
   Dukkanci NPC'leri ve uretim istasyonlari ait olduklari binanin icinde.
 - Paperdoll karakter (ten, sac, giysi, elde tutulan alet — hepsi ayri PNG katmani)
@@ -203,7 +203,10 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   ikonu imlecle birlikte gider, dokunmatikte de calisir. Sirt cantasi
   envanteri BUYUTUR; cantayi cikarmadan once acilan slotlari bosaltman gerekir.
   Agirlik, dayaniklilik, hotbar ve anlik senkron.
-- 21 ayri ugras seviyesi (global level yok)
+- **Idarenin T1 dukkanlari**: Demirci alet, Tohumcu tohum, Kasap et/deri,
+  Bakkal genel mal satar; hammaddeyi dordu de alir. Ust tier tamamen oyuncu
+  ekonomisine birakildi - idare tavan degil TABAN kurar.
+- 22 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci
 - Gun-gece dongusu + isik/karanlik katmani, ates isiklari

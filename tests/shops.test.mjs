@@ -1,0 +1,153 @@
+/**
+ * BLOK D1 - idarenin dukkanlari ve meslek zinciri (sunucu gerekmez).
+ *
+ * BLOK D:
+ *   "Idare (oyunun kendisi) sadece TIER 1 item satar ve alir.
+ *    Bu yuzden sehirde MUTLAKA olmali: General Store, Demirci (T1 alet),
+ *    Tohumcu, Kasap, Banka, Postane - ve bunlarin ICINE GIRILEBILIR olmasi.
+ *    (su an oyuncu balta alamiyor -> agac kesemiyor -> craft yapamiyor.
+ *     Zincir kopuk.)"
+ *
+ * Bu test zincirin kopuk olmadigini dogrular: her toplama isi icin gereken
+ * alet bir yerden ALINABILIYOR mu, dukkanlar T1 sinirinda kaliyor mu ve
+ * fiyatlar sonsuz para basmaya izin veriyor mu.
+ *
+ * Banka ve Postane BILEREK yok: arkalarinda emanet ve posta sistemi olmadan
+ * bos kabuk olurlar (BLOK E / BLOK I). Geldiklerinde bu teste eklenecekler.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { npcBuyPrice } from '../shared/formulas.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const readData = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
+const readMap = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'maps', `${id}.tmj`), 'utf8'));
+
+const ITEMS = Object.fromEntries(readData('items.json').items.map((i) => [i.id, i]));
+const NPCS = readData('npcs.json').npcs;
+const NODES = readData('resource_nodes.json').nodes;
+const RECIPES = readData('recipes.json').recipes;
+const SKILLS = Object.fromEntries(readData('skills.json').lines.map((s) => [s.id, s]));
+const SCENES = readData('scenes.json').scenes;
+
+const DUKKANCILAR = NPCS.filter((n) => n.shop);
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, detay = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
+};
+
+console.log('=== BLOK D1 - IDARENIN DUKKANLARI VE ZINCIR ===\n');
+
+/* --- 1) Dukkanlar var mi? ------------------------------------------------ */
+ok('1. Sehirde birden fazla dukkan var',
+  DUKKANCILAR.length >= 4, DUKKANCILAR.map((n) => n.name).join(', '));
+
+/* --- 2) IDARE SADECE T1 ALIR SATAR --------------------------------------- */
+const ustTier = [];
+for (const n of DUKKANCILAR) {
+  for (const s of n.shop.sells || []) if ((ITEMS[s.item]?.tier ?? 1) > 1) ustTier.push(`${n.name} satiyor: ${s.item} (T${ITEMS[s.item].tier})`);
+  for (const b of n.shop.buys || []) if ((ITEMS[b]?.tier ?? 1) > 1) ustTier.push(`${n.name} aliyor: ${b} (T${ITEMS[b].tier})`);
+}
+ok('2. Idare SADECE tier 1 alip satiyor (ustu oyuncu ekonomisi)',
+  ustTier.length === 0, ustTier.join(' | '));
+
+/* --- 3) ZINCIR: toplama icin gereken alet satin alinabiliyor mu? --------- */
+const satilanlar = new Set(DUKKANCILAR.flatMap((n) => (n.shop.sells || []).map((s) => s.item)));
+const gerekenAletler = [...new Set(NODES.map((n) => n.tool).filter(Boolean))];
+const alinamayan = gerekenAletler.filter((tip) =>
+  ![...satilanlar].some((id) => ITEMS[id]?.tool?.type === tip));
+ok('3. Her toplama isi icin gereken alet bir dukkandan ALINABILIYOR',
+  alinamayan.length === 0,
+  alinamayan.length ? `alinamayan: ${alinamayan.join(', ')}` : gerekenAletler.join(', '));
+
+const baltaSatan = DUKKANCILAR.find((n) => (n.shop.sells || []).some((s) => ITEMS[s.item]?.tool?.type === 'axe'));
+ok('4. Baltayi satan belli bir dukkanci var (BLOK L #7)', !!baltaSatan, baltaSatan?.name);
+
+/* --- 4) Dukkanlarin kimligi ayrisiyor ------------------------------------ */
+const satisSahibi = {};
+const cakisan = [];
+for (const n of DUKKANCILAR) {
+  for (const s of n.shop.sells || []) {
+    if (satisSahibi[s.item]) cakisan.push(`${s.item}: ${satisSahibi[s.item]} + ${n.name}`);
+    satisSahibi[s.item] = n.name;
+  }
+}
+ok('5. Ayni mali iki dukkan birden satmiyor (her dukkanin kendi kimligi)',
+  cakisan.length === 0, cakisan.join(' | '));
+
+const kimlik = {
+  npc_smith: (n) => (n.shop.sells || []).every((s) => ITEMS[s.item]?.tool || ITEMS[s.item]?.category === 'weapon'),
+  npc_seedsman: (n) => (n.shop.sells || []).every((s) => ITEMS[s.item]?.category === 'seed'),
+  npc_butcher: (n) => (n.shop.sells || []).every((s) => ITEMS[s.item]?.category === 'food'),
+};
+const kimlikHatasi = Object.entries(kimlik)
+  .filter(([id, kural]) => { const n = NPCS.find((x) => x.id === id); return !n || !kural(n); })
+  .map(([id]) => id);
+ok('6. Demirci alet, Tohumcu tohum, Kasap yiyecek satiyor',
+  kimlikHatasi.length === 0, kimlikHatasi.join(', ') || 'uc dukkan da kendi isinde');
+
+/* --- 5) EKONOMI: sonsuz para basilamiyor --------------------------------- */
+// Bir mali idareden ucuza alip yine idareye pahaliya satabiliyorsan para
+// yoktan var olur. En dusuk SATIS fiyati, en yuksek ALIS fiyatindan buyuk olmali.
+const arbitraj = [];
+for (const [itemId, _] of Object.entries(satisSahibi)) {
+  const enUcuzSatis = Math.min(...DUKKANCILAR
+    .flatMap((n) => (n.shop.sells || []).filter((s) => s.item === itemId).map((s) => s.price)));
+  const alanlar = DUKKANCILAR.filter((n) => (n.shop.buys || []).includes(itemId));
+  if (!alanlar.length) continue;
+  const enYuksekAlis = npcBuyPrice(ITEMS[itemId]?.value ?? 0);
+  if (enYuksekAlis >= enUcuzSatis) arbitraj.push(`${itemId}: al ${enUcuzSatis} / sat ${enYuksekAlis}`);
+}
+ok('7. Idareden alip idareye satarak para basilamiyor', arbitraj.length === 0, arbitraj.join(' | '));
+
+const hammaddeAlan = DUKKANCILAR.filter((n) => (n.shop.buys || []).length);
+ok('8. Para GIRISI acik: hammadde alan dukkanlar var',
+  hammaddeAlan.length >= 3,
+  hammaddeAlan.map((n) => `${n.name} (${n.shop.buys.length} kalem)`).join(', '));
+
+/* --- 6) Her dukkan bir BINANIN ICINDE ------------------------------------ */
+const icMekanlar = SCENES.filter((s) => s.id.startsWith('indoor_'));
+const icerdekiNpcler = new Set();
+for (const s of icMekanlar) {
+  const m = readMap(s.id);
+  for (const o of m.layers.find((l) => l.name === 'spawns')?.objects || []) {
+    const kind = Object.fromEntries((o.properties || []).map((p) => [p.name, p.value])).kind;
+    if (kind) icerdekiNpcler.add(kind);
+  }
+}
+const disarda = DUKKANCILAR.filter((n) => !icerdekiNpcler.has(n.id)).map((n) => n.name);
+ok('9. Her dukkanci bir BINANIN ICINDE (girilebilir)', disarda.length === 0, disarda.join(', '));
+
+/* --- 7) Binalarin kapisi haritada ---------------------------------------- */
+const base = readMap('meadowbrook');
+const kapilar = (base.layers.find((l) => l.name === 'zones')?.objects || [])
+  .map((o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value])))
+  .filter((p) => p.building);
+const kapisiz = icMekanlar.filter((s) => !kapilar.some((k) => k.to === s.id)).map((s) => s.name);
+ok('10. Her ic mekanin haritada bir kapisi var', kapisiz.length === 0,
+  kapisiz.length ? kapisiz.join(', ') : `${kapilar.length} kapi`);
+
+/* --- 8) Yeni meslek hatti: icki uretimi ---------------------------------- */
+ok('11. Icki uretimi ayri bir ugras hatti oldu', !!SKILLS.brewing, SKILLS.brewing?.name);
+const ickiTarifleri = RECIPES.filter((r) => r.skill === 'brewing');
+ok('12. Icki hattinin tarifleri var', ickiTarifleri.length >= 2,
+  ickiTarifleri.map((r) => `${r.name} (sv.${r.reqLevel})`).join(', '));
+
+const alkolluler = Object.values(ITEMS).filter((i) => (i.tags || []).includes('alcohol'));
+const yanlisHat = alkolluler.filter((i) => {
+  const tarif = RECIPES.find((r) => (r.outputs || []).some((o) => o.item === i.id));
+  return tarif && tarif.skill !== 'brewing';
+}).map((i) => i.name);
+ok('13. Butun alkollu icecekler icki hattindan uretiliyor', yanlisHat.length === 0,
+  yanlisHat.join(', ') || alkolluler.map((i) => i.name).join(', '));
+
+/* --- 9) Kaydedilmis kapsam disi: Banka / Postane -------------------------- */
+ok('14. Banka ve Postane henuz yok - bilerek (BLOK E / BLOK I bekliyor)',
+  !SCENES.some((s) => s.id === 'indoor_bank' || s.id === 'indoor_post'),
+  'sistemleri gelince eklenecek');
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

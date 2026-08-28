@@ -20,6 +20,7 @@
     { "id": "tailoring",   "name": "Terzilik",      "category": "crafting",  "icon": 57, "desc": "Lif ve yunden kumas, kumastan kiyafet." },
     { "id": "alchemy",     "name": "Simya",         "category": "crafting",  "icon": 32, "desc": "Ot ve mantardan iksir." },
     { "id": "masonry",     "name": "Tascilik",      "category": "crafting",  "icon": 15, "desc": "Tasi isle, bina ve temel yap." },
+    { "id": "brewing",     "name": "Icki Uretimi",  "category": "crafting",  "icon": 30, "desc": "Bira, sarap, damitik. Tavernanin ekonomisi sende." },
 
     { "id": "one_handed",  "name": "Tek El",        "category": "combat",    "icon": 40, "desc": "Kilic, balta, gurz - tek elle." },
     { "id": "two_handed",  "name": "Cift El",       "category": "combat",    "icon": 38, "desc": "Agir silahlar, yavas ama sert." },

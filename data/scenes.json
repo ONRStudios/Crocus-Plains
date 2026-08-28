@@ -86,6 +86,24 @@
       "pvp": false,
       "dayLengthMin": 48,
       "ambient": "mirefen"
+    },
+    {
+      "id": "indoor_seed_shop",
+      "name": "Tohumcu",
+      "map": "assets/maps/indoor_seed_shop.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_butcher",
+      "name": "Kasap",
+      "map": "assets/maps/indoor_butcher.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
     }
   ]
 }

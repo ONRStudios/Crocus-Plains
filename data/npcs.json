@@ -36,14 +36,17 @@
       "shop": {
         "buys": ["log_oak", "log_pine", "stone", "copper_ore", "fiber", "berry", "herb"],
         "sells": [
-          { "item": "axe_copper",  "price": 90 },
-          { "item": "pick_copper", "price": 95 },
-          { "item": "hoe_copper",  "price": 75 },
-          { "item": "seed_wheat",  "price": 6 },
-          { "item": "seed_carrot", "price": 8 },
-          { "item": "ale_mug",     "price": 24 }
+          { "item": "rope",        "price": 18 },
+          { "item": "flask_water", "price": 20 },
+          { "item": "bread",       "price": 26 },
+          { "item": "ale_mug",     "price": 24 },
+          { "item": "pouch_small", "price": 180 }
         ],
-        "_comment": "NPC alis fiyati items.json 'value' * 0.6. Amac: oyuncu pazarinin tabani, tavani degil."
+        "_comment": [
+          "BLOK D1: aletler DEMIRCIYE, tohumlar TOHUMCUYA tasindi. Bakkal genel mal satar.",
+          "NPC alis fiyati items.json 'value' * 0.6. Amac: oyuncu pazarinin tabani, tavani degil.",
+          "Bira ileride Han'in tavernacisina gecebilir (BLOK E)."
+        ]
       },
       "dialog": {
         "root": {
@@ -51,6 +54,74 @@
           "options": [
             { "text": "Dukkani ac.", "action": "open_shop" },
             { "text": "Sonra gelirim.", "goto": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "npc_smith", "name": "Demirci Sadik",
+      "layers": ["base_bronze", "pants_leather", "boots_leather", "shirt_red", "hair_short_black"],
+      "facing": "down", "interactRange": 26,
+      "_comment": "BLOK D1: 'Idare sadece T1 alet satar.' Ust tier alet tamamen oyuncu demircilerinin isi.",
+      "shop": {
+        "buys": ["copper_ore", "stone", "coal", "clay", "copper_ingot"],
+        "sells": [
+          { "item": "axe_copper",    "price": 90 },
+          { "item": "pick_copper",   "price": 95 },
+          { "item": "hoe_copper",    "price": 75 },
+          { "item": "knife_copper",  "price": 60 },
+          { "item": "hammer_stone",  "price": 50 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Bakir alet satarim, o kadar. Demir istiyorsan bir oyuncu demircisi bulacaksin - benim ocagim o isi kaldirmaz.",
+          "options": [
+            { "text": "Aletlere bakayim.", "action": "open_shop" },
+            { "text": "Kolay gelsin.", "goto": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "npc_seedsman", "name": "Tohumcu Zehra",
+      "layers": ["base_fair", "pants_wool", "boots_leather", "shirt_linen", "hair_long_blonde"],
+      "facing": "down", "interactRange": 26,
+      "shop": {
+        "buys": ["wheat", "carrot", "potato", "fiber"],
+        "sells": [
+          { "item": "seed_wheat",  "price": 6 },
+          { "item": "seed_carrot", "price": 8 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Tohum ucuz, sabir pahali. Ektigini sulamayi unutma; ciftlik kuzeyimde zaten.",
+          "options": [
+            { "text": "Tohumlara bakayim.", "action": "open_shop" },
+            { "text": "Sonra ugrarim.", "goto": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "npc_butcher", "name": "Kasap Niyazi",
+      "layers": ["base_umber", "pants_wool", "boots_leather", "shirt_red", "hair_short_brown"],
+      "facing": "down", "interactRange": 26,
+      "shop": {
+        "buys": ["meat_raw", "fish_river", "leather", "wool", "egg", "milk"],
+        "sells": [
+          { "item": "meat_raw", "price": 14 },
+          { "item": "egg",      "price": 10 },
+          { "item": "milk",     "price": 14 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Avladigini bana getir, deri de post da para eder. Pisirmek istersen asevi karsida.",
+          "options": [
+            { "text": "Tezgaha bakayim.", "action": "open_shop" },
+            { "text": "Simdilik yok.", "goto": null }
           ]
         }
       }
