@@ -256,6 +256,7 @@ export class Session {
 
     this.send(S2C.INVENTORY, inventory.toNet());
     this.send(S2C.SKILLS, { lines: skills.toNet() });
+    this.send(S2C.STATS, player.statsNet());
     targetScene.broadcast(S2C.CHAT, { from: '', text: `${player.name} Meadowbrook'a geldi.`, channel: 'system' }, player.id);
 
     console.log(`[giris] ${player.name} (#${player.characterId}) -> ${targetScene.id} | cevrimici: ${world.playerCount()}`);

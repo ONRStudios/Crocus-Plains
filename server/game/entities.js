@@ -12,6 +12,7 @@
  */
 import { DIR_INDEX, ENTITY, BASE_MAX_HP, BASE_MAX_STAMINA, BASE_MAX_HUNGER } from '../../shared/constants.js';
 import { resolveLayers } from '../../shared/paperdoll.js';
+import { derivedStats } from '../../shared/stats.js';
 
 let _nextId = 1;
 export function newEntityId() { return _nextId++; }
@@ -192,6 +193,17 @@ export class Player extends Entity {
     this.hunger = character.hunger ?? BASE_MAX_HUNGER;
     this.coins = character.coins ?? 0;
 
+    /**
+     * ETKILER (BLOK C - ihtiyac sistemi, bkz. game/effects.js)
+     *   timedEffects : yemek/iksir/icki - suresi dolunca gider
+     *   effects      : yukaridakiler + aclik cezasi, tam tanimlariyla.
+     *                  Statlari shared/stats.js bu listeden hesaplar.
+     */
+    this.timedEffects = [];
+    this.effects = [];
+    /** Karakter penceresi icin: stat blogu degisti mi? */
+    this.dirtyStats = true;
+
     /** Devam eden is: { kind:'gather'|'craft', targetId, recipeId, startedAt, endsAt, repeat } */
     this.action = null;
 
@@ -219,9 +231,65 @@ export class Player extends Entity {
     this.dirtySkills = true;
     this.playtimeMs = character.playtime_ms ?? 0;
     this.joinedAt = Date.now();
+
+    // Ust sinirlar ekipman + ugras seviyesinden gelir; kayittan gelen can/takat
+    // yeni sinirlarin ustunde kalmasin diye ilk hesap burada yapilir.
+    this.refreshVitals();
   }
 
   layers() { return resolveLayers(this.appearance, this.inventory.equippedDefs()); }
+
+  /* ------------------------------------------------------------------
+   * STATLAR  (BLOK C - karakter penceresi)
+   * Hesap shared/stats.js'te; burada sadece kaynaklar toplanip verilir.
+   * ------------------------------------------------------------------ */
+
+  statBlock() {
+    return derivedStats({
+      skillLevel: (id) => this.skills.level(id),
+      equipStats: this.inventory.totalStats(),
+      mainhand: this.inventory.equippedDefs().mainhand || null,
+      weight: this.inventory.weight(),
+      maxWeight: this.inventory.maxWeight(),
+      effects: this.effects,
+    });
+  }
+
+  /**
+   * Ekipman / ugras seviyesi / etki degisti -> UST SINIRLAR degisti.
+   * Yeni sinirin altinda kalan degerleri kirpar. Zirhini cikarinca canin
+   * maksimumun ustunde kalmasin diye her degisimde cagrilir.
+   */
+  refreshVitals() {
+    const s = this.statBlock();
+    /**
+     * Tick basina tek hesap: hareket hizi, toplama suresi ve zirh bu blogu
+     * okur. Her degisim noktasi (kusanma, seviye, etki) burayi cagirdigi icin
+     * onbellek hep tazedir.
+     */
+    this.cachedStats = s;
+    this.maxHp = s.maxHp;
+    this.maxStamina = s.maxStamina;
+    this.maxHunger = s.maxHunger;
+    this.hp = Math.min(this.hp, this.maxHp);
+    this.stamina = Math.min(this.stamina, this.maxStamina);
+    this.hunger = Math.min(this.hunger, this.maxHunger);
+    this.dirtyStats = true;
+    return s;
+  }
+
+  /** Karakter penceresine giden paket. */
+  statsNet() {
+    const s = this.statBlock();
+    return {
+      name: this.name,
+      layers: this.layers(),          // kusanilan hali - pencerede cizilir
+      hp: Math.round(this.hp), stamina: Math.round(this.stamina), hunger: Math.round(this.hunger),
+      coins: this.coins,
+      playtimeMs: this.playtimeMs + (Date.now() - this.joinedAt),
+      stats: s,
+    };
+  }
 
   netState() {
     return {

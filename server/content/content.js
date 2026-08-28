@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { EQUIP_STAT_KEYS } from '../../shared/stats.js';
 
 function readJson(rootDir, rel) {
   const abs = path.join(rootDir, rel);
@@ -43,6 +44,7 @@ export class Content {
     const stationsFile = readJson(R, 'data/stations.json');
     const npcsFile = readJson(R, 'data/npcs.json');
     const scenesFile = readJson(R, 'data/scenes.json');
+    const effectsFile = readJson(R, 'data/effects.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -52,6 +54,9 @@ export class Content {
     this.stationList = stationsFile.stations;
     this.npcList = npcsFile.npcs;
     this.sceneList = scenesFile.scenes;
+    this.effectList = effectsFile.effects || [];
+    /** Aclik esikleri: en dusuk "below" kazanir (bkz. game/effects.js). */
+    this.hungerTiers = [...(effectsFile.hungerTiers || [])].sort((a, b) => a.below - b.below);
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
 
     this.items = byId(this.itemList);
@@ -62,6 +67,7 @@ export class Content {
     this.stations = byId(this.stationList);
     this.npcs = byId(this.npcList);
     this.scenes = byId(this.sceneList);
+    this.effects = byId(this.effectList);
 
     /** Tiled 'spawns' katmanindaki kind -> ne tur entity oldugu */
     this.spawnKinds = new Map();
@@ -99,6 +105,30 @@ export class Content {
     for (const it of this.itemList) {
       if (it.icon === undefined) warn(`items/${it.id}: "icon" alani yok, bilinmeyen ikon kullanilacak`);
       if (it.skill) needSkill(it.skill, `items/${it.id}`);
+      // Yiyecek/iksir bir etki veriyorsa o etki gercekten tanimli olmali
+      if (it.buff?.id && !this.effects[it.buff.id]) {
+        err.push(`items/${it.id}.buff: bilinmeyen etki "${it.buff.id}" (data/effects.json)`);
+      }
+    }
+
+    /* --- Etkiler (buff/debuff) -----------------------------------------
+     * Stat adi yanlis yazilirsa etki sessizce hicbir sey yapmaz. Bunu
+     * calisma zamaninda fark etmek zor - o yuzden acilista yakaliyoruz.
+     */
+    for (const e of this.effectList) {
+      if (e.kind !== 'buff' && e.kind !== 'debuff') err.push(`effects/${e.id}: "kind" buff veya debuff olmali`);
+      if (e.upgradesTo && !this.effects[e.upgradesTo]) {
+        err.push(`effects/${e.id}.upgradesTo: bilinmeyen etki "${e.upgradesTo}"`);
+      }
+      for (const k of Object.keys(e.stats || {})) {
+        if (!EQUIP_STAT_KEYS.includes(k)) {
+          err.push(`effects/${e.id}.stats: bilinmeyen stat "${k}" (shared/stats.js -> EQUIP_STAT_KEYS)`);
+        }
+      }
+    }
+    for (const t of this.hungerTiers) {
+      if (!this.effects[t.effect]) err.push(`effects.json/hungerTiers: bilinmeyen etki "${t.effect}"`);
+      if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayi olmali`);
     }
 
     for (const npc of this.npcList) {
@@ -146,6 +176,7 @@ export class Content {
   /* --- Sorgu yardimcilari ------------------------------------------------ */
 
   item(id) { return this.items[id] || null; }
+  effect(id) { return this.effects[id] || null; }
   recipe(id) { return this.recipes[id] || null; }
   node(id) { return this.nodes[id] || null; }
   mob(id) { return this.mobs[id] || null; }
@@ -177,6 +208,7 @@ export class Content {
       mobs: this.mobList.length,
       stations: this.stationList.length,
       npcs: this.npcList.length,
+      effects: this.effectList.length,
       scenes: this.sceneList.length,
     };
   }

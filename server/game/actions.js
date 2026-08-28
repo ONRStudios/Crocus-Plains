@@ -9,13 +9,14 @@
  * ---------------------------------------------------------------------------
  */
 import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
-import { gatherDuration, craftDuration, bonusYieldChance, attackDamage } from '../../shared/formulas.js';
+import { gatherDuration, craftDuration, bonusYieldChance, mitigate } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
 import { sellPriceOf } from './shop.js';
+import { applyEffect, tickEffects } from './effects.js';
 
 function fail(player, code, extra = {}) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code, ...extra });
@@ -65,6 +66,7 @@ export function startGather(scene, player, node) {
     toolPower = t.power;
     if (t.equipped) {
       player.dirtyInventory = true;
+      player.refreshVitals();               // elde alet degisti -> statlar tazelensin
       const toolName = scene.content.item(player.inventory.equip.mainhand.item)?.name ?? def.tool;
       player.session.send(S2C.TOAST, { text: `${toolName} eline alindi`, kind: 'info' });
     }
@@ -73,8 +75,8 @@ export function startGather(scene, player, node) {
   const primary = def.yields?.[0]?.item;
   if (primary && player.inventory.spaceFor(primary, 1) < 1) return fail(player, ERR.NO_SPACE);
 
-  const stats = player.inventory.totalStats();
-  const ms = gatherDuration(def.gatherMs, level, toolPower, stats.gatherSpeed);
+  // Toplama hizi: ekipman + AKTIF ETKILER (ac oyuncu yavas toplar - BLOK C)
+  const ms = gatherDuration(def.gatherMs, level, toolPower, player.cachedStats.gatherSpeed);
   const now = Date.now();
 
   node.gatheredBy = player.id;
@@ -166,7 +168,6 @@ export function attackMob(scene, player, mob) {
   if (now < player.attackReadyAt) return false;
 
   const mainDef = player.inventory.equippedDefs().mainhand;
-  const weaponDamage = mainDef?.stats?.damage ?? 2;             // yumruk = 2
   const attackMs = mainDef?.stats?.attackMs ?? 1000;
   const range = mainDef?.stats?.range ?? 24;
   const skillId = mainDef?.skill ?? 'one_handed';
@@ -178,7 +179,12 @@ export function attackMob(scene, player, mob) {
   player.facing = facingToward(player, mob);
   player.attackReadyAt = now + attackMs;
 
-  const dmg = attackDamage(weaponDamage, player.skills.level(skillId), mob.def.armor ?? 0);
+  /* Hasar KARAKTER PENCERESINDEKI sayidan gelir (shared/stats.js): silah +
+   * o silahin ugras seviyesi + aktif etkiler. Buradaki tek fark hedefin zirhi.
+   * Boylece "pencerede 9 yaziyor ama 4 vuruyor" durumu olmaz. */
+  const buyuSilahi = mainDef?.skill === 'magic';
+  const ham = buyuSilahi ? player.cachedStats.magicDamage : player.cachedStats.physicalDamage;
+  const dmg = mitigate(ham, mob.def.armor ?? 0);
   mob.hp -= dmg;
   mob.lastHitBy = player.id;
   mob.targetId = player.id;
@@ -317,8 +323,8 @@ export function handleCraft(scene, player, { recipeId }) {
   player.inventory.removeAll(recipe.inputs || []);
   player.dirtyInventory = true;
 
-  const stats = player.inventory.totalStats();
-  const ms = craftDuration(recipe.timeMs, level, stats.gatherSpeed);
+  // URETIM hizi uretim bonusundan gelir (eskiden yanlislikla toplama bonusu okunuyordu)
+  const ms = craftDuration(recipe.timeMs, level, player.cachedStats.craftSpeed);
   const now = Date.now();
 
   player.action = {
@@ -388,6 +394,7 @@ export function handleEquip(scene, player, { slot }) {
   const equipped = player.inventory.equipFromSlot(slot | 0);
   if (!equipped) return fail(player, ERR.INVALID);
   player.dirtyInventory = true;
+  player.refreshVitals();                  // zirh/silah degisti -> statlar hemen
   return true;
 }
 
@@ -395,6 +402,7 @@ export function handleUnequip(scene, player, { equipSlot }) {
   if (!EQUIP_SLOTS.includes(equipSlot)) return fail(player, ERR.INVALID);
   if (!player.inventory.unequip(equipSlot)) return fail(player, ERR.NO_SPACE);
   player.dirtyInventory = true;
+  player.refreshVitals();
   return true;
 }
 
@@ -408,16 +416,25 @@ export function handleUseItem(scene, player, { slot }) {
   if (def.equip) return handleEquip(scene, player, { slot });
 
   const eff = def.food || def.use;
-  if (!eff) return fail(player, ERR.INVALID);
+  if (!eff && !def.buff) return fail(player, ERR.INVALID);
 
-  if (eff.hp) player.hp = Math.min(player.maxHp, player.hp + eff.hp);
-  if (eff.stamina) player.stamina = Math.min(player.maxStamina, player.stamina + eff.stamina);
-  if (eff.hunger) player.hunger = Math.min(player.maxHunger, player.hunger + eff.hunger);
-  if (eff.recall) { player.x = scene.startPoint.x; player.y = scene.startPoint.y; }
+  if (eff?.hp) player.hp = Math.min(player.maxHp, player.hp + eff.hp);
+  if (eff?.stamina) player.stamina = Math.min(player.maxStamina, player.stamina + eff.stamina);
+  if (eff?.hunger) player.hunger = Math.min(player.maxHunger, player.hunger + eff.hunger);
+  if (eff?.recall) { player.x = scene.startPoint.x; player.y = scene.startPoint.y; }
 
   player.inventory.removeFromSlot(slot | 0, 1);
   player.dirtyInventory = true;
   player.session.send(S2C.TOAST, { text: `${def.name} kullanildi`, kind: 'use' });
+
+  /* BLOK C - IHTIYAC SISTEMI
+   * "Yemek bunlari doldurur, BAZILARI GECICI BUFF verir."
+   * Hangi yemegin ne verdigi data/items.json -> "buff" alanindadir; icki de
+   * ayni yoldan gecer (bir tane cakirkeyif, ikincisi sarhos eder). */
+  if (def.buff?.id) applyEffect(player, scene.content, def.buff.id, def.buff.durationMs);
+
+  // Karnin doymasi aclik cezasini ANINDA kaldirsin - bir sonraki tick'i bekleme
+  tickEffects(player, scene.content);
   return true;
 }
 

@@ -1,0 +1,77 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - ETKI (BUFF / DEBUFF) TANIMLARI",
+    "",
+    "BLOK C - IHTIYAC SISTEMI:",
+    "  'Hunger/Energy belli esigin altina ininCe statlar duser.'",
+    "  'Yemek bunlari doldurur, bazilari gecici buff verir.'",
+    "  'Alkol: farkli buff/debuff dengesi.'",
+    "",
+    "Yeni bir etki eklemek KOD ISI DEGIL: buraya bir satir ekle, sonra",
+    "data/items.json icinde o yiyecege \"buff\": { \"id\": \"...\" } yaz.",
+    "",
+    "kind       : buff | debuff  (pencerede rengi degisir)",
+    "durationMs : varsayilan sure. Item kendi suresini verirse o kazanir.",
+    "stats      : shared/stats.js -> EQUIP_STAT_KEYS icindeki alanlar.",
+    "             Bilinmeyen bir alan yazarsan sunucu ACILISTA soyler.",
+    "hungerTiers: aclik esikleri. 'below' degerinin ALTINA inince o etki",
+    "             kendiliginden yapisir, karni doyunca kendiliginden kalkar.",
+    "             Sirali olmasi sart degil - en dusuk esik kazanir."
+  ],
+
+  "hungerTiers": [
+    { "below": 60, "effect": "hungry" },
+    { "below": 30, "effect": "very_hungry" },
+    { "below": 10, "effect": "starving" }
+  ],
+
+  "effects": [
+    {
+      "id": "well_fed", "name": "Karni tok", "kind": "buff",
+      "durationMs": 900000,
+      "stats": { "hpMax": 10, "staminaMax": 10 },
+      "note": "Doyurucu bir yemek yedin"
+    },
+    {
+      "id": "gather_speed", "name": "Eli cabuk", "kind": "buff",
+      "durationMs": 600000,
+      "stats": { "gatherSpeed": 10 },
+      "note": "Is elinde cabuk gidiyor"
+    },
+    {
+      "id": "craft_speed", "name": "Odaklanmis", "kind": "buff",
+      "durationMs": 600000,
+      "stats": { "craftSpeed": 12, "craftQuality": 5 },
+      "note": "Kafan tezgaha kilitli"
+    },
+    {
+      "id": "tipsy", "name": "Cakirkeyif", "kind": "buff",
+      "durationMs": 240000,
+      "upgradesTo": "drunk",
+      "stats": { "armor": 3, "craftQuality": -8 },
+      "note": "Cesaret geldi, el biraz titriyor"
+    },
+    {
+      "id": "drunk", "name": "Sarhos", "kind": "debuff",
+      "durationMs": 300000,
+      "stats": { "armor": 5, "gatherSpeed": -15, "craftQuality": -20, "moveSpeed": -8 },
+      "note": "Bir tane daha icmeyecektin"
+    },
+
+    {
+      "id": "hungry", "name": "Ac", "kind": "debuff",
+      "stats": { "gatherSpeed": -10, "moveSpeed": -4 },
+      "note": "Karnin guruldiyor - bir seyler ye"
+    },
+    {
+      "id": "very_hungry", "name": "Cok ac", "kind": "debuff",
+      "stats": { "gatherSpeed": -22, "moveSpeed": -10, "staminaMax": -20 },
+      "note": "Elin ayagin cekilmeye basladi"
+    },
+    {
+      "id": "starving", "name": "Aclıktan bitkin", "kind": "debuff",
+      "stats": { "gatherSpeed": -35, "moveSpeed": -18, "staminaMax": -40 },
+      "note": "Bu halde is yapilmaz - canin da eriyor"
+    }
+  ]
+}

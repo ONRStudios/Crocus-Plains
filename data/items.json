@@ -50,6 +50,9 @@
     { "id": "stew",         "name": "Guvec",           "icon": 28, "tier": 2, "stack": 20,  "category": "food",     "value": 48, "weight": 1.2, "food": { "hunger": 45, "hp": 20, "stamina": 25 }, "buff": { "id": "well_fed", "durationMs": 900000 } },
     { "id": "pie",          "name": "Turta",           "icon": 29, "tier": 2, "stack": 20,  "category": "food",     "value": 55, "weight": 0.9, "food": { "hunger": 40, "stamina": 30 }, "buff": { "id": "gather_speed", "durationMs": 600000 } },
 
+    { "id": "ale_mug",      "name": "Bira",            "icon": 30, "tier": 1, "stack": 20,  "category": "food",     "value": 18, "weight": 0.5, "food": { "hunger": 8, "stamina": 6 }, "buff": { "id": "tipsy" }, "tags": ["drink", "alcohol"],
+      "_comment": "ALKOL (BLOK C): birincisi cakirkeyif eder, ustune icersen sarhos olursun - bkz. data/effects.json 'tipsy' -> upgradesTo. Ikon simdilik matara; sanatci maşrapa cizince sadece PNG degisir." },
+
     { "id": "potion_health","name": "Can Iksiri",      "icon": 31, "tier": 1, "stack": 20,  "category": "potion",   "value": 45, "weight": 0.3, "use": { "hp": 35 } },
     { "id": "potion_stam",  "name": "Takat Iksiri",    "icon": 32, "tier": 1, "stack": 20,  "category": "potion",   "value": 40, "weight": 0.3, "use": { "stamina": 60 } },
     { "id": "potion_focus", "name": "Odak Iksiri",     "icon": 33, "tier": 2, "stack": 20,  "category": "potion",   "value": 90, "weight": 0.3, "buff": { "id": "craft_speed", "durationMs": 600000 } },

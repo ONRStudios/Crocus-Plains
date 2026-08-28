@@ -271,7 +271,11 @@ function wireNet() {
   net.on(S2C.SELF, (m) => {
     local.onServerSelf(m);
     hud.setVitals(m);
+    panels.setVitals(m);
   });
+
+  // Karakter penceresi: statlar SUNUCUDA hesaplanir, istemci sadece gosterir
+  net.on(S2C.STATS, (m) => panels.setStats(m));
 
   net.on(S2C.INVENTORY, (m) => {
     hud.setInventory(m);
@@ -349,6 +353,7 @@ function handleActions() {
 
   if (uiLocked) return;
 
+  if (input.pressed('KeyP')) panels.toggle('character');
   if (input.pressed('KeyI')) panels.toggle('inventory');
   if (input.pressed('KeyK')) panels.toggle('skills');
   if (input.pressed('KeyC')) panels.toggle('craft');

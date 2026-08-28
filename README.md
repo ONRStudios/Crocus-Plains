@@ -40,7 +40,7 @@ Sunucu durumu / ping testi: `http://localhost:8080/status`
 | `E` veya fare tiklama | en yakin seyle etkilesim: kes, kaz, topla, konus, istasyon ac |
 | `Bosluk` | saldiri |
 | `1..8` | hotbar |
-| `I` | canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim |
+| `P` | karakter &nbsp;·&nbsp; `I` canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim |
 | `Enter` | sohbet &nbsp;·&nbsp; `Esc` iptal / kapat |
 | `+` `-` | yakinlastir / uzaklastir |
 | `F3` | carpisma katmanini goster (hata ayiklama) |
@@ -91,6 +91,7 @@ Crocus Plains/
 │  ├─ items.json           esya tanimlari
 │  ├─ recipes.json         tarifler
 │  ├─ skills.json          ugras (skill line) tanimlari
+│  ├─ effects.json         buff / debuff ve aclik esikleri
 │  ├─ resource_nodes.json  agac / maden / cali tanimlari
 │  ├─ mobs.json            canlilar
 │  ├─ stations.json        uretim istasyonlari
@@ -111,7 +112,8 @@ Crocus Plains/
 ├─ tests/                  TESTLER  (npm test)
 │  ├─ run.mjs             kosucu - cevrimdisi + cevrimici ayrimi
 │  ├─ collision / smoothness / sprite-format   sunucusuz
-│  └─ indoor / biome / economy                 sunucu ayakta olmali
+│  ├─ appearance / stats / effects             sunucusuz
+│  └─ indoor / biome / economy / character     sunucu ayakta olmali
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
@@ -186,6 +188,14 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.
   Dukkanci NPC'leri ve uretim istasyonlari ait olduklari binanin icinde.
 - Paperdoll karakter (ten, sac, giysi, elde tutulan alet — hepsi ayri PNG katmani)
+- **Karakter**: 9 ten rengi (aciktan koyuya, TAMAMEN kozmetik - pasifler
+  ileride burclardan gelecek, Pact secimi Faz 4'te). Karakter penceresi (P):
+  can/takat/enerji, tasima, fiziksel & buyu hasari, direnc, toplama-uretim
+  bonuslari ve aktif etkiler. Statlarin hepsi SUNUCUDA hesaplanir.
+- **Ihtiyac sistemi**: aclik esigin altina inince statlar duser (yavaslarsin,
+  yavas toplarsin, takatin azalir); yemek doldurur, bazi yemekler buff verir.
+  Alkolun iki yuzu var: bir bira cakirkeyif, ikincisi sarhos eder.
+  Esikler ve etkiler `data/effects.json` icinde - denge kod degil VERI isi.
 - Toplama: alet kontrolu (cantadaysa otomatik ele alinir), ugras seviyesi,
   sure, urun sansi, XP, node tukenme + yeniden dogma, otomatik tekrar
 - Uretim: istasyon yakinligi, malzeme, seviye; iptal edilirse malzeme iadesi

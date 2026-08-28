@@ -9,8 +9,23 @@
  */
 import { INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
-import { Data } from '../assets.js';
+import { STAT_LABELS } from '/shared/stats.js';
+import { Data, loadImage, PATHS } from '../assets.js';
+import { FRAMES_PER_DIR } from '../render/sprites.js';
 import { $, el, applyItemIcon, itemName, itemIcon, itemTooltip, SKILL_CATEGORY_NAMES, $$ } from './common.js';
+
+/** "3 sa 12 dk" - oynama suresi gibi uzun sureler icin. */
+function sureMetni(ms) {
+  const dk = Math.floor(ms / 60000);
+  if (dk < 60) return `${dk} dk`;
+  return `${Math.floor(dk / 60)} sa ${dk % 60} dk`;
+}
+
+/** "4:20" - buff sayaci icin. */
+function kalanSure(ms) {
+  const sn = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}`;
+}
 
 const EQUIP_LABEL = {
   head: 'Bas', chest: 'Govde', legs: 'Bacak', feet: 'Ayak', hands: 'El',
@@ -27,6 +42,11 @@ export class Panels {
     this.nearStation = null;      // { station, name } - yakindaki istasyon
     this.dragFrom = null;
 
+    /** Karakter penceresi: statlarin TAMAMI sunucudan gelir (BLOK C). */
+    this.stats = null;
+    this.vitals = null;
+
+    this.elChar = $('#panel-character');
     this.elInv = $('#panel-inventory');
     this.elSkills = $('#panel-skills');
     this.elCraft = $('#panel-craft');
@@ -51,6 +71,7 @@ export class Panels {
     this._buildInventory();
     this._bindChrome();
     this._buildSkills();
+    this._buildCharacter();
   }
 
   /* --- Panel acma / kapama ----------------------------------------------- */
@@ -70,6 +91,7 @@ export class Panels {
 
   panelOf(name) {
     return {
+      character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
     }[name];
@@ -80,6 +102,7 @@ export class Panels {
     if (name === 'craft') this.renderRecipes();
     else if (name === 'skills') this.renderSkills();
     else if (name === 'inventory') this.renderInventory();
+    else if (name === 'character') this.renderCharacter();
     else if (name === 'shop') this.renderShop();
     else if (name === 'travel') this.renderTravel();
   }
@@ -101,11 +124,11 @@ export class Panels {
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
   anyOpen() {
-    return [this.elInv, this.elSkills, this.elCraft, this.elDialog].some((p) => !p.classList.contains('hidden'));
+    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog].some((p) => !p.classList.contains('hidden'));
   }
 
   closeAll() {
-    for (const p of [this.elInv, this.elSkills, this.elCraft, this.elDialog]) p.classList.add('hidden');
+    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog]) p.classList.add('hidden');
   }
 
   /* ======================================================================
@@ -190,6 +213,144 @@ export class Panels {
     const over = this.inventory.weight > this.inventory.maxWeight;
     this.weightEl.textContent = `Agirlik: ${this.inventory.weight} / ${this.inventory.maxWeight}`;
     this.weightEl.classList.toggle('over', over);
+  }
+
+  /* ======================================================================
+   * KARAKTER PENCERESI  (BLOK C)
+   *
+   * Buradaki hicbir sayi istemcide HESAPLANMAZ. Sunucu shared/stats.js ile
+   * hesaplar, STATS paketiyle yollar, burasi sadece cizer.
+   * ====================================================================== */
+
+  _buildCharacter() {
+    const box = $('#char-vitals');
+    box.innerHTML = '';
+    this._vitalRows = {};
+    for (const [anahtar, etiket, sinif] of [['hp', 'Can', 'hp'], ['st', 'Takat', 'st'], ['hu', 'Enerji', 'hu']]) {
+      const row = el('div', 'bar-row');
+      const bar = el('div', 'bar');
+      const fill = el('i', `fill ${sinif}`);
+      bar.appendChild(fill);
+      const num = el('span', 'bar-num', '');
+      row.append(el('span', 'bar-label', etiket), bar, num);
+      box.appendChild(row);
+      this._vitalRows[anahtar] = { fill, num };
+    }
+    this._effectRows = [];
+  }
+
+  setStats(m) {
+    this.stats = m;
+    if (!this.elChar.classList.contains('hidden')) this.renderCharacter();
+  }
+
+  /** SELF paketinden gelen anlik can/takat/aclik (saniyede 10 kez gelir). */
+  setVitals(s) {
+    this.vitals = s;
+    if (!this.elChar.classList.contains('hidden')) this.renderVitals();
+  }
+
+  renderCharacter() {
+    const m = this.stats;
+    if (!m) return;
+    const s = m.stats;
+
+    $('#char-name').textContent = m.name || '-';
+    this.renderVitals();
+    this._renderDoll(m.layers || []);
+
+    const grid = $('#char-stats');
+    grid.innerHTML = '';
+    const satir = (ad, deger, ipucu = '') => {
+      const row = el('div', 'stat-row');
+      row.append(el('span', 'stat-name', ad), el('span', 'stat-val', String(deger)));
+      if (ipucu) row.title = ipucu;
+      grid.appendChild(row);
+    };
+    const yuzde = (v) => `${v > 0 ? '+' : ''}%${Math.round(v)}`;
+
+    satir('Tasima', `${s.weight} / ${s.maxWeight} kg`, 'Kapasiteyi asarsan yavaslarsin.');
+    satir(STAT_LABELS.damage, s.physicalDamage,
+      'Silah + o silahin ugras seviyesi. Ciftcilik seviyesi savasta ise yaramaz.');
+    satir(STAT_LABELS.magicDamage, s.magicDamage, 'Asa/buyu esyasi + Buyu ugrasi.');
+    satir('Vurus araligi', `${(s.attackMs / 1000).toFixed(1)} sn`);
+    satir(STAT_LABELS.armor, s.armor, 'Gelen fiziksel hasari azaltir.');
+    satir(STAT_LABELS.magicResist, s.magicResist);
+    satir(STAT_LABELS.gatherSpeed, yuzde(s.gatherSpeed), 'Ekipman ve etkilerden gelen toplama hizi.');
+    satir(STAT_LABELS.craftSpeed, yuzde(s.craftSpeed));
+    satir(STAT_LABELS.craftQuality, yuzde(s.craftQuality));
+    satir(STAT_LABELS.moveSpeed, yuzde(s.moveSpeed));
+    satir('Akce', m.coins ?? 0);
+    satir('Oynama suresi', sureMetni(m.playtimeMs ?? 0));
+
+    this._renderEffects(s.effects || []);
+  }
+
+  renderVitals() {
+    if (!this._vitalRows) return;
+    const s = this.stats?.stats;
+    const v = this.vitals;
+    const cift = {
+      hp: [v?.hp ?? this.stats?.hp ?? 0, v?.mhp ?? s?.maxHp ?? 100],
+      st: [v?.st ?? this.stats?.stamina ?? 0, v?.mst ?? s?.maxStamina ?? 100],
+      hu: [v?.hu ?? this.stats?.hunger ?? 0, v?.mhu ?? s?.maxHunger ?? 100],
+    };
+    for (const [anahtar, [deger, max]] of Object.entries(cift)) {
+      const row = this._vitalRows[anahtar];
+      if (!row) continue;
+      row.fill.style.width = `${max ? Math.max(0, Math.min(1, deger / max)) * 100 : 0}%`;
+      row.num.textContent = `${Math.round(deger)} / ${Math.round(max)}`;
+    }
+    // Etki sayaclarini da tazele (panel acikken saniyede 10 kez gelir)
+    const simdi = Date.now() + (this.net.serverTimeOffset || 0);
+    for (const r of this._effectRows || []) {
+      if (r.endsAt) r.time.textContent = kalanSure(r.endsAt - simdi);
+    }
+  }
+
+  _renderEffects(list) {
+    const box = $('#char-effects');
+    box.innerHTML = '';
+    this._effectRows = [];
+    if (!list.length) {
+      box.appendChild(el('p', 'panel-hint', 'Su an aktif bir etki yok. Yemek ve iksirler buraya duser.'));
+      return;
+    }
+    const simdi = Date.now() + (this.net.serverTimeOffset || 0);
+    for (const e of list) {
+      const row = el('div', `effect ${e.kind === 'debuff' ? 'bad' : 'good'}`);
+      row.appendChild(el('span', 'effect-name', e.name || e.id));
+      const ozet = e.note || Object.entries(e.stats || {})
+        .filter(([, v]) => v)
+        .map(([k, v]) => `${STAT_LABELS[k] || k} ${v > 0 ? '+' : ''}${v}`)
+        .join(', ');
+      row.appendChild(el('span', 'effect-note', ozet));
+      const time = el('span', 'effect-time', e.endsAt ? kalanSure(e.endsAt - simdi) : 'surekli');
+      row.appendChild(time);
+      box.appendChild(row);
+      this._effectRows.push({ time, endsAt: e.endsAt });
+    }
+  }
+
+  /** Kusanilan hali - katmanlar sunucudan gelir, cizim PNG'den. */
+  async _renderDoll(layerNames) {
+    const cv = $('#char-doll');
+    if (!cv || !layerNames.length) return;
+    const images = [];
+    for (const n of layerNames) {
+      try { images.push(await loadImage(PATHS.character(n))); } catch { /* eksik PNG */ }
+    }
+    if (!images.length) return;
+    const cell = images[0].width / FRAMES_PER_DIR;
+    const kat = Math.max(1, Math.floor(96 / cell));
+    if (cv.width !== cell * kat) { cv.width = cv.height = cell * kat; }
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (const im of images) {
+      const c = im.width / FRAMES_PER_DIR;
+      g.drawImage(im, 0, 0, c, c, 0, 0, cv.width, cv.height);
+    }
   }
 
   /* ======================================================================

@@ -104,9 +104,16 @@ export function moveSpeed(base, speedBonusPct = 0, weight = 0, maxWeight = BASE_
 
 export function attackDamage(weaponDamage, combatLevel, targetArmor) {
   const levelBonus = 1 + (combatLevel - 1) * 0.028;         // 50. sv -> ~%137
-  const raw = weaponDamage * levelBonus;
-  const mitigated = raw * (100 / (100 + Math.max(0, targetArmor) * 6));
-  return Math.max(1, Math.round(mitigated));
+  return mitigate(weaponDamage * levelBonus, targetArmor);
+}
+
+/**
+ * Zirh emilimi. Ayri durmasi onemli: karakter penceresi hasari ZIRHSIZ
+ * gosterir (shared/stats.js), vurus aninda ayni sayi buradan gecirilir.
+ * Boylece pencerede yazan ile sahada olan ayni hesabin iki ucudur.
+ */
+export function mitigate(rawDamage, targetArmor) {
+  return Math.max(1, Math.round(rawDamage * (100 / (100 + Math.max(0, targetArmor) * 6))));
 }
 
 export function maxHp(baseHp, defenseLevel) {

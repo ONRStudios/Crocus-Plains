@@ -40,6 +40,8 @@ export const S2C = {
   SELF:         'self',         // { seq, x, y, hp, stamina, hunger, ... }
   INVENTORY:    'inventory',    // { slots[], equip{}, weight }
   SKILLS:       'skills',       // { lines: { id: {xp, level} } }
+  STATS:        'stats',        // { name, hp, stamina, hunger, stats{} } -> karakter penceresi
+  STATION:      'station',      // { stationId, station, name, recipes[] } -> uretim istasyonu acildi
   PROGRESS:     'progress',     // { kind, targetId, startedAt, endsAt } | null
   CHAT:         'chat',         // { from, text, channel }
   TOAST:        'toast',        // { text, kind }

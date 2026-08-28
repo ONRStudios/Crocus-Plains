@@ -6,6 +6,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INVENTORY_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT } from '../../shared/constants.js';
+import { sumStats } from '../../shared/stats.js';
 
 export class Inventory {
   constructor(content, size = INVENTORY_SLOTS) {
@@ -86,15 +87,13 @@ export class Inventory {
     return { power: this.toolPower(toolType), equipped: true };
   }
 
-  /** Takili esyalarin toplam istatistigi. */
+  /**
+   * Takili esyalarin toplam istatistigi.
+   * Hangi alanlarin toplandigi shared/stats.js icinde (EQUIP_STAT_KEYS):
+   * yeni bir stat eklemek icin oraya bir anahtar + items.json'a bir satir.
+   */
   totalStats() {
-    const out = { armor: 0, damage: 0, moveSpeed: 0, gatherSpeed: 0, staminaMax: 0 };
-    for (const e of Object.values(this.equip)) {
-      const st = this.content.item(e?.item)?.stats;
-      if (!st) continue;
-      for (const k of Object.keys(out)) if (st[k]) out[k] += st[k];
-    }
-    return out;
+    return sumStats(Object.values(this.equip).map((e) => this.content.item(e?.item)?.stats));
   }
 
   /* --- Yazma ------------------------------------------------------------- */

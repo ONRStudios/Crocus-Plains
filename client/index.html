@@ -50,7 +50,7 @@
         <li><b>Shift</b> - kos (takat harcar)</li>
         <li><b>E</b> veya <b>fare tiklama</b> - en yakin seyle etkilesim (kes, kaz, topla, konus)</li>
         <li><b>Bosluk</b> - saldiri</li>
-        <li><b>I</b> - canta &nbsp; <b>K</b> - ugraslar &nbsp; <b>C</b> - uretim</li>
+        <li><b>P</b> - karakter &nbsp; <b>I</b> - canta &nbsp; <b>K</b> - ugraslar &nbsp; <b>C</b> - uretim</li>
         <li><b>Enter</b> - sohbet &nbsp; <b>Esc</b> - iptal / kapat</li>
         <li><b>+ / -</b> - yakinlastir / uzaklastir</li>
       </ul>
@@ -108,6 +108,7 @@
 
   <!-- Alt menu dugmeleri -->
   <div id="menu-buttons">
+    <button data-panel="character" title="Karakter (P)">Karakter</button>
     <button data-panel="inventory" title="Canta (I)">Canta</button>
     <button data-panel="skills" title="Ugraslar (K)">Ugraslar</button>
     <button data-panel="craft" title="Uretim (C)">Uretim</button>
@@ -126,6 +127,22 @@
     <div id="inv-slots" class="slot-grid"></div>
   </div>
   <p class="panel-hint">Tikla: kullan/kusan &nbsp;·&nbsp; Surukle: tasi &nbsp;·&nbsp; Sag tik: yere birak</p>
+</div>
+
+<!-- Karakter penceresi (BLOK C): statlar sunucudan gelir, istemci hesaplamaz -->
+<div id="panel-character" class="panel window hidden">
+  <header><h2>Karakter</h2><button class="close">×</button></header>
+  <div class="char-head">
+    <canvas id="char-doll" width="96" height="96" class="preview"></canvas>
+    <div class="char-id">
+      <div id="char-name" class="char-name">-</div>
+      <div id="char-sub" class="panel-hint">Tek bir seviye yok - her ugrasin kendi seviyesi var (K).</div>
+      <div class="char-vitals" id="char-vitals"></div>
+    </div>
+  </div>
+  <div id="char-stats" class="stat-grid"></div>
+  <h3 class="char-section">Aktif etkiler</h3>
+  <div id="char-effects" class="effect-list"></div>
 </div>
 
 <div id="panel-skills" class="panel window hidden">

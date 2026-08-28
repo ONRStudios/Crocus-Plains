@@ -40,7 +40,8 @@
           { "item": "pick_copper", "price": 95 },
           { "item": "hoe_copper",  "price": 75 },
           { "item": "seed_wheat",  "price": 6 },
-          { "item": "seed_carrot", "price": 8 }
+          { "item": "seed_carrot", "price": 8 },
+          { "item": "ale_mug",     "price": 24 }
         ],
         "_comment": "NPC alis fiyati items.json 'value' * 0.6. Amac: oyuncu pazarinin tabani, tavani degil."
       },

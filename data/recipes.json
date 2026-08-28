@@ -71,6 +71,9 @@
       "inputs": [{ "item": "wheat", "qty": 2 }, { "item": "berry", "qty": 4 }, { "item": "honey", "qty": 1 }], "outputs": [{ "item": "pie", "qty": 1 }] },
     { "id": "cheese",      "name": "Peynir",       "station": "cauldron", "skill": "cooking", "reqLevel": 6, "timeMs": 3600, "xp": 30,
       "inputs": [{ "item": "milk", "qty": 3 }], "outputs": [{ "item": "cheese", "qty": 1 }] },
+    { "id": "ale_brew",    "name": "Bira Demle",   "station": "cauldron", "skill": "cooking", "reqLevel": 5, "timeMs": 4000, "xp": 32,
+      "_comment": "BLOK D'de icki uretimi AYRI bir ugras hatti olacak; o hat acilinca skill alanini degistirmek yeter.",
+      "inputs": [{ "item": "wheat", "qty": 3 }, { "item": "flask_water", "qty": 1 }], "outputs": [{ "item": "ale_mug", "qty": 2 }] },
 
     { "id": "potion_health","name": "Can Iksiri",  "station": "cauldron", "skill": "alchemy", "reqLevel": 2, "timeMs": 3000, "xp": 24,
       "inputs": [{ "item": "herb", "qty": 3 }, { "item": "flask_water", "qty": 1 }], "outputs": [{ "item": "potion_health", "qty": 1 }] },

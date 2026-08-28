@@ -471,3 +471,62 @@ mallari alir, ustu oyuncular arasinda.
 
 ---
 
+
+## 15. Etkiler: buff, debuff ve aclik (BLOK C)
+
+Yemek buff'i, icki, aclik cezasi — hepsi ayni sistemden gecer ve hepsi
+`data/effects.json` icindedir. Yeni bir etki eklemek **kod isi degildir**.
+
+```json
+{
+  "id": "well_rested", "name": "Dinlenmis", "kind": "buff",
+  "durationMs": 600000,
+  "stats": { "staminaMax": 15, "gatherSpeed": 5 },
+  "note": "Iyi bir uyku cektin"
+}
+```
+
+| Alan | Ne ise yarar |
+|---|---|
+| `kind` | `buff` \| `debuff` — karakter penceresinde rengi degisir |
+| `durationMs` | varsayilan sure; item kendi suresini verirse o kazanir |
+| `stats` | `shared/stats.js` → `EQUIP_STAT_KEYS` icindeki alanlar |
+| `upgradesTo` | etki zaten aktifken tekrar gelirse **buna** yukselir |
+| `note` | pencerede gorunen kisa aciklama |
+
+Bir yiyecege baglamak icin `data/items.json`:
+
+```json
+"buff": { "id": "well_rested", "durationMs": 300000 }
+```
+
+### Alkolun iki yuzu
+
+`upgradesTo` tam olarak bunun icin var: bira `tipsy` (cakirkeyif — zirh +3,
+uretim kalitesi −8) verir; ustune bir tane daha icersen `drunk`'a yukselir
+(zirh +5 ama hiz, toplama ve kalite duser). Ayni desen "ikinci kahve", "ust
+uste iksir" gibi her sey icin kullanilabilir.
+
+### Aclik esikleri
+
+```json
+"hungerTiers": [
+  { "below": 60, "effect": "hungry" },
+  { "below": 30, "effect": "very_hungry" },
+  { "below": 10, "effect": "starving" }
+]
+```
+
+Aclik degeri esigin **altina** inince o etki kendiliginden yapisir, karni
+doyunca kendiliginden kalkar. Denge ayari icin kod degil bu dosya duzenlenir.
+Sunucu acilista dogrular: tanimsiz bir etki ya da yanlis yazilmis bir stat
+adi varsa **acilista** soyler, oyunda sessizce kaybolmaz.
+
+### Yeni bir stat eklemek
+
+`shared/stats.js` → `EQUIP_STAT_KEYS` listesine anahtari, `STAT_LABELS`
+icine Turkce adini ekle. Bundan sonra hem `items.json` → `stats`, hem
+`effects.json` → `stats` o anahtari kullanabilir; toplama ve pencerede
+gosterim kendiliginden calisir.
+
+---

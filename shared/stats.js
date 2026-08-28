@@ -1,0 +1,151 @@
+/**
+ * shared/stats.js
+ * ---------------------------------------------------------------------------
+ * KARAKTER STATLARI - hepsinin hesaplandigi TEK yer.  (BLOK C)
+ *
+ * BLOK C, karakter penceresinde su statlarin gorunmesini istiyor:
+ *   Can / Takat / Enerji(Aclik), tasima kapasitesi, fiziksel & buyu hasari,
+ *   direnc, toplama hizi, uretim kalite sansi, aktif buff/debuff listesi.
+ *
+ * KURAL: bu dosya SAF hesaptir - ne oyuncuyu ne envanteri tanir. Sunucu
+ * otorite olarak cagirir ve sonucu istemciye yollar; istemci sadece GOSTERIR.
+ * Boylece "istemci kendi statini uydurur" diye bir sey olamaz.
+ *
+ * STATLAR NEREDEN GELIR:
+ *   1. Taban sabitler          (shared/constants.js)
+ *   2. Ugras seviyeleri        (savunma -> can, silah ugrasi -> hasar)
+ *   3. Kusanilan esya          (data/items.json -> "stats")
+ *   4. Aktif etkiler           (yemek/iksir buff'i, aclik cezasi - BLOK C3)
+ *   5. (ileride) BURC pasifi   - haritaya konan burc taslari, Faz sonrasi
+ *      KARAR (2026-08-28): pasif TEN RENGINDEN gelmez. Kaynak eklendiginde
+ *      derivedStats'a yeni bir "kaynak" olarak girer, gerisi degismez.
+ * ---------------------------------------------------------------------------
+ */
+import {
+  BASE_MAX_HP, BASE_MAX_STAMINA, BASE_MAX_HUNGER,
+} from './constants.js';
+import { maxHp as maxHpFor, attackDamage } from './formulas.js';
+
+/**
+ * Kusanilan esyanin verebilecegi stat alanlari.
+ *
+ * YENI STAT EKLEMEK KOD ISI DEGIL: buraya bir anahtar ekle, data/items.json
+ * icinde "stats": { ... } altinda kullan. Toplama otomatik yapilir.
+ * (carrySlots burada YOK - o tasima kapasitesini ayrica buyutur.)
+ */
+export const EQUIP_STAT_KEYS = [
+  'armor',        // fiziksel direnc
+  'magicResist',  // buyu direnci
+  'damage',       // fiziksel hasar
+  'magicDamage',  // buyu hasari
+  'hpMax',        // ek can
+  'staminaMax',   // ek takat
+  'moveSpeed',    // % hareket hizi
+  'gatherSpeed',  // % toplama hizi
+  'craftSpeed',   // % uretim hizi
+  'craftQuality', // % uretim kalite sansi
+  'block',        // kalkan
+];
+
+/** Arayuzde gorunecek adlar - sunucu ve istemci ayni sozlugu kullanir. */
+export const STAT_LABELS = {
+  armor: 'Zirh',
+  magicResist: 'Buyu direnci',
+  damage: 'Fiziksel hasar',
+  magicDamage: 'Buyu hasari',
+  hpMax: 'Ek can',
+  staminaMax: 'Ek takat',
+  moveSpeed: 'Hareket hizi',
+  gatherSpeed: 'Toplama hizi',
+  craftSpeed: 'Uretim hizi',
+  craftQuality: 'Uretim kalitesi',
+  block: 'Blok',
+};
+
+/** Bos stat toplami. */
+export function emptyStats() {
+  return Object.fromEntries(EQUIP_STAT_KEYS.map((k) => [k, 0]));
+}
+
+/** Birden fazla stat kaynagini toplar (ekipman + etkiler + ileride burc). */
+export function sumStats(sources) {
+  const out = emptyStats();
+  for (const src of sources) {
+    if (!src) continue;
+    for (const k of EQUIP_STAT_KEYS) if (src[k]) out[k] += src[k];
+  }
+  return out;
+}
+
+const yuvarla = (v) => Math.round(v * 10) / 10;
+
+/**
+ * Turetilmis stat blogu.
+ *
+ * @param skillLevel  (skillId) => seviye
+ * @param equipStats  kusanilan esyalarin toplami (sumStats sonucu)
+ * @param mainhand    elde tutulan item TANIMI (null olabilir)
+ * @param weight      cantadaki agirlik
+ * @param maxWeight   tasima kapasitesi (sirt cantasi vb. dahil)
+ * @param effects     aktif buff/debuff listesi: [{ id, name, kind, stats, endsAt }]
+ */
+export function derivedStats({
+  skillLevel = () => 1,
+  equipStats = emptyStats(),
+  mainhand = null,
+  weight = 0,
+  maxWeight = 0,
+  effects = [],
+} = {}) {
+  const bonus = sumStats([equipStats, ...effects.map((e) => e.stats)]);
+
+  /* --- Hasar ---------------------------------------------------------
+   * Silahin hasari ZATEN bonus.damage icinde; iki kez saymamak icin
+   * silahinkini ayirip, "diger parcalardan gelen" hasari ustune koyuyoruz.
+   * Felsefe (BLOK A/3): savas gucu SADECE savas ugraslari + ekipmandan gelir.
+   * 20. seviye ciftci, 10. seviye savasciyi yenmez.
+   */
+  const silahUgrasi = mainhand?.skill ?? 'one_handed';
+  const buyuSilahi = silahUgrasi === 'magic';
+  const silahHasari = mainhand?.stats?.damage ?? 0;
+  const digerHasar = Math.max(0, bonus.damage - silahHasari);
+  const YUMRUK = 2;
+
+  const hamFiziksel = buyuSilahi ? digerHasar : (silahHasari || YUMRUK) + digerHasar;
+  const hamBuyu = (buyuSilahi ? silahHasari : 0) + bonus.magicDamage;
+
+  const fiziksel = hamFiziksel > 0
+    ? attackDamage(hamFiziksel, skillLevel(buyuSilahi ? 'one_handed' : silahUgrasi), 0) : 0;
+  const buyu = hamBuyu > 0 ? attackDamage(hamBuyu, skillLevel('magic'), 0) : 0;
+
+  return {
+    /* Ust sinirlar */
+    maxHp: maxHpFor(BASE_MAX_HP, skillLevel('defense')) + bonus.hpMax,
+    maxStamina: BASE_MAX_STAMINA + bonus.staminaMax,
+    maxHunger: BASE_MAX_HUNGER,
+
+    /* Tasima */
+    weight: yuvarla(weight),
+    maxWeight: yuvarla(maxWeight),
+
+    /* Savas */
+    physicalDamage: fiziksel,
+    magicDamage: buyu,
+    attackMs: mainhand?.stats?.attackMs ?? 1000,
+    armor: bonus.armor,
+    magicResist: bonus.magicResist,
+
+    /* Is gucu (yuzde) */
+    gatherSpeed: bonus.gatherSpeed,
+    craftSpeed: bonus.craftSpeed,
+    craftQuality: bonus.craftQuality,
+    moveSpeed: bonus.moveSpeed,
+
+    /* Kaynak dokumu - pencerede "nereden geliyor" diye gostermek icin */
+    equip: equipStats,
+    effects: effects.map((e) => ({
+      id: e.id, name: e.name, kind: e.kind ?? 'buff',
+      endsAt: e.endsAt ?? null, stats: e.stats ?? null, note: e.note ?? null,
+    })),
+  };
+}

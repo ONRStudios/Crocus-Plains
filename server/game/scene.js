@@ -22,6 +22,7 @@ import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
 import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
+import { tickEffects } from './effects.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -209,6 +210,9 @@ export class Scene {
   /* --- Oyuncu -------------------------------------------------------- */
 
   _tickPlayer(p, dtMs, now) {
+    // Once etkiler: suresi dolan buff'lar dusmeli, aclik esigi degistiyse
+    // cezasi bu tick'in hareketine ve toplamasina yansimali.
+    tickEffects(p, this.content, now);
     this._processInputs(p, dtMs);
     this._tickSurvival(p, dtMs);
     this._tickAction(p, now);
@@ -241,7 +245,8 @@ export class Scene {
       // ANTI-CHEAT: dt istemciden gelir ama SUNUCU kirpar
       const dtSec = Math.min(Math.max(inp.dt ?? TICK_MS, 0), MAX_INPUT_DT_MS) / 1000;
 
-      const stats = p.inventory.totalStats();
+      // Hiz: ekipman + AKTIF ETKILER (ac oyuncu yavaslar - BLOK C)
+      const stats = p.cachedStats;
       let speed = moveSpeed(PLAYER_SPEED, stats.moveSpeed, p.inventory.weight(), p.inventory.maxWeight());
 
       const wantsRun = !!inp.run && p.stamina > 1;
@@ -435,8 +440,8 @@ export class Scene {
     if (dist(mob.x, mob.y, target.x, target.y) > 22) return;
 
     const dmg = Math.max(1, Math.round((mob.def.damage || 1) * (buff?.damage ?? 1)));
-    const stats = target.inventory.totalStats();
-    const applied = attackDamage(dmg, 1, stats.armor);
+    // Zirh: ekipman + aktif etkiler (BLOK C)
+    const applied = attackDamage(dmg, 1, target.cachedStats.armor);
     target.hp = Math.max(0, target.hp - applied);
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
 
@@ -526,8 +531,20 @@ export class Scene {
       // Sadece bu oyuncuya ozel durum (uzlastirma icin her snapshot'ta)
       p.session.send(S2C.SELF, p.selfState());
 
-      if (p.dirtyInventory) { p.session.send(S2C.INVENTORY, p.inventory.toNet()); p.dirtyInventory = false; }
-      if (p.dirtySkills) { p.session.send(S2C.SKILLS, { lines: p.skills.toNet() }); p.dirtySkills = false; }
+      // Envanter/ugras degistiyse UST SINIRLAR da degismis olabilir (zirh
+      // kusandin, savunma seviyen atladi). Tek cikis noktasi burasi olsun ki
+      // her eylemde tek tek hatirlamak gerekmesin.
+      if (p.dirtyInventory) {
+        p.session.send(S2C.INVENTORY, p.inventory.toNet());
+        p.dirtyInventory = false;
+        p.refreshVitals();
+      }
+      if (p.dirtySkills) {
+        p.session.send(S2C.SKILLS, { lines: p.skills.toNet() });
+        p.dirtySkills = false;
+        p.refreshVitals();
+      }
+      if (p.dirtyStats) { p.session.send(S2C.STATS, p.statsNet()); p.dirtyStats = false; }
     }
 
     // 3) Bir sonraki fark icin son durumu sakla
