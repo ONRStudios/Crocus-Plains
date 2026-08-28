@@ -86,7 +86,9 @@
     { "id": "amulet_herb",  "name": "Ot Muskasi",      "icon": 50, "tier": 1, "stack": 1, "category": "trinket", "value": 95,  "weight": 0.1, "equip": "neck", "stats": { "gatherSpeed": 6 } },
 
     { "id": "coin",         "name": "Crocus Akcesi",   "icon": 51, "tier": 1, "stack": 999999, "category": "currency", "value": 1, "weight": 0.0 },
-    { "id": "pouch_small",  "name": "Kucuk Kese",      "icon": 52, "tier": 1, "stack": 1,  "category": "container", "value": 120, "weight": 0.3, "stats": { "carrySlots": 6 } },
+    { "id": "pouch_small",  "name": "Kucuk Kese",      "icon": 52, "tier": 1, "stack": 1,  "category": "container", "value": 120, "weight": 0.3, "equip": "back", "paperdoll": null, "stats": { "carrySlots": 6 },
+      "_comment": "SIRT SLOTU (BLOK C): carrySlots kadar EK ENVANTER SLOTU acar, ayrica tasima kapasitesini artirir. Paperdoll PNG'si cizilince 'paperdoll' alanina adini yaz - kod degismez." },
+    { "id": "backpack_leather", "name": "Deri Sirt Cantasi", "icon": 52, "tier": 2, "stack": 1, "category": "container", "value": 320, "weight": 1.2, "equip": "back", "paperdoll": null, "stats": { "carrySlots": 12 } },
     { "id": "scroll_recall","name": "Donus Tomari",    "icon": 54, "tier": 1, "stack": 20, "category": "consumable", "value": 60, "weight": 0.1, "use": { "recall": true } },
     { "id": "flask_water",  "name": "Su Matarasi",     "icon": 30, "tier": 1, "stack": 10, "category": "consumable", "value": 12, "weight": 0.5, "use": { "thirst": 30 } }
   ]

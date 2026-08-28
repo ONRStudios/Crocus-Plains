@@ -400,6 +400,10 @@ export function handleEquip(scene, player, { slot }) {
 
 export function handleUnequip(scene, player, { equipSlot }) {
   if (!EQUIP_SLOTS.includes(equipSlot)) return fail(player, ERR.INVALID);
+  // Sirt cantasi cikarilinca acilmis slotlar kilitlenir - once bosaltilmali
+  if (equipSlot === 'back' && !player.inventory.canRemoveBack()) {
+    return fail(player, ERR.NO_SPACE, { message: 'Once cantanin actigi fazladan slotlari bosalt.' });
+  }
   if (!player.inventory.unequip(equipSlot)) return fail(player, ERR.NO_SPACE);
   player.dirtyInventory = true;
   player.refreshVitals();

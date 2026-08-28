@@ -235,6 +235,18 @@ canvas#game {
   font-size: 9px; color: var(--text-dim);
 }
 .slot.drag-over { outline: 2px solid var(--gold); }
+/* Dokunmatikte surukleme: parmak kaydirma sayfayi kaydirmasin (BLOK L #15) */
+.slot { touch-action: none; }
+/* Sirt cantasi olmadan acilmayan slotlar */
+.slot.locked { opacity: .3; filter: grayscale(1); cursor: not-allowed; }
+/* Imlecle birlikte giden esya - "tut-cek" hissi */
+.drag-ghost {
+  position: fixed; width: 40px; height: 40px; z-index: 999;
+  pointer-events: none; transform: translate(-50%, -50%);
+  image-rendering: pixelated; opacity: .92;
+  filter: drop-shadow(0 3px 3px #000a);
+}
+.weight-slots { color: var(--text-dim); font-size: 11px; }
 
 /* --- Sohbet -------------------------------------------------------------- */
 #chat { position: absolute; left: 10px; bottom: 10px; width: min(360px, 52vw); }

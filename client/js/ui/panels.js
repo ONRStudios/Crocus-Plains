@@ -7,7 +7,7 @@
  * (kusan, kullan, tasi, uret) ve sunucudan gelen durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
+import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
 import { Data, loadImage, PATHS } from '../assets.js';
@@ -29,7 +29,7 @@ function kalanSure(ms) {
 
 const EQUIP_LABEL = {
   head: 'Bas', chest: 'Govde', legs: 'Bacak', feet: 'Ayak', hands: 'El',
-  mainhand: 'Sag el', offhand: 'Sol el', ring: 'Yuzuk', neck: 'Boyun',
+  mainhand: 'Sag el', offhand: 'Sol el', back: 'Sirt', ring: 'Yuzuk', neck: 'Boyun',
 };
 
 export class Panels {
@@ -37,10 +37,10 @@ export class Panels {
     this.net = net;
     this.hud = hud;
 
-    this.inventory = { slots: [], equip: {}, weight: 0, maxWeight: 100 };
+    this.inventory = { slots: [], equip: {}, weight: 0, maxWeight: 100, usable: INVENTORY_SLOTS };
     this.skills = {};
     this.nearStation = null;      // { station, name } - yakindaki istasyon
-    this.dragFrom = null;
+    this.drag = null;             // suruklenen esya (bkz. _dragStart)
 
     /** Karakter penceresi: statlarin TAMAMI sunucudan gelir (BLOK C). */
     this.stats = null;
@@ -137,30 +137,16 @@ export class Panels {
 
   _buildInventory() {
     this.invSlots.innerHTML = '';
-    for (let i = 0; i < INVENTORY_SLOTS; i++) {
+    for (let i = 0; i < MAX_INVENTORY_SLOTS; i++) {
       const slot = el('div', 'slot');
       slot.dataset.slot = String(i);
-      slot.draggable = true;
       slot.append(el('div', 'icon'), el('span', 'qty'));
 
-      slot.addEventListener('click', () => {
-        if (this.inventory.slots[i]) this.net.send(C2S.USE_ITEM, { slot: i });
-      });
+      slot.addEventListener('pointerdown', (e) => this._dragStart(e, { kind: 'inv', index: i }));
       slot.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const s = this.inventory.slots[i];
         if (s) this.net.send(C2S.DROP_ITEM, { slot: i, qty: s.qty });
-      });
-      slot.addEventListener('dragstart', () => { this.dragFrom = i; });
-      slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('drag-over'); });
-      slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
-      slot.addEventListener('drop', (e) => {
-        e.preventDefault();
-        slot.classList.remove('drag-over');
-        if (this.dragFrom !== null && this.dragFrom !== i) {
-          this.net.send(C2S.MOVE_ITEM, { from: this.dragFrom, to: i });
-        }
-        this.dragFrom = null;
       });
       this.invSlots.appendChild(slot);
     }
@@ -171,8 +157,123 @@ export class Panels {
       slot.dataset.equip = es;
       slot.style.position = 'relative';
       slot.append(el('div', 'icon'), el('span', 'equip-slot-label', EQUIP_LABEL[es] || es));
-      slot.addEventListener('click', () => this.net.send(C2S.UNEQUIP, { equipSlot: es }));
+      slot.addEventListener('pointerdown', (e) => this._dragStart(e, { kind: 'equip', slot: es }));
       this.equipSlots.appendChild(slot);
+    }
+
+    this._bindDrag();
+  }
+
+  /* ----------------------------------------------------------------------
+   * SURUKLE-BIRAK  (BLOK C / BLOK L #15)
+   *
+   * Eski hâlde tarayicinin kendi HTML5 surukleme'si kullaniliyordu: imlecin
+   * altinda esya GORUNMUYORDU ve dokunmatikte hic calismiyordu. Artik pointer
+   * olaylari kullaniliyor - fare de dokunmatik de ayni yoldan gecer ve
+   * esyanin ikonu imlecle birlikte hareket eder.
+   *
+   * KURAL: burasi sadece NIYET yollar. "Su slottan su slota" der; tasimayi,
+   * birlestirmeyi, kusanmayi SUNUCU yapar ve sonucu INVENTORY ile geri yollar.
+   * -------------------------------------------------------------------- */
+
+  _bindDrag() {
+    if (this._dragBound) return;
+    this._dragBound = true;
+    addEventListener('pointermove', (e) => this._dragMove(e));
+    addEventListener('pointerup', (e) => this._dragEnd(e));
+    addEventListener('pointercancel', () => this._dragCancel());
+  }
+
+  _itemAt(kaynak) {
+    if (!kaynak) return null;
+    return kaynak.kind === 'inv'
+      ? (this.inventory.slots[kaynak.index] || null)
+      : (this.inventory.equip[kaynak.slot] || null);
+  }
+
+  _dragStart(e, kaynak) {
+    if (e.button) return;                       // sag tik yere birakma icin
+    if (!this._itemAt(kaynak)) return;
+    e.preventDefault();
+    this.drag = { kaynak, x: e.clientX, y: e.clientY, tasindi: false, hayalet: null };
+  }
+
+  _dragMove(e) {
+    const d = this.drag;
+    if (!d) return;
+    // Kucuk titremeler surukleme sayilmaz - yoksa her tiklama sürüklemeye doner
+    if (!d.tasindi) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
+      d.tasindi = true;
+      d.hayalet = this._hayaletYap(this._itemAt(d.kaynak));
+    }
+    if (!d.hayalet) return;
+    d.hayalet.style.left = `${e.clientX}px`;
+    d.hayalet.style.top = `${e.clientY}px`;
+    this._vurgula(this._hedefBul(e));
+  }
+
+  _dragEnd(e) {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    this._vurgula(null);
+    d.hayalet?.remove();
+
+    // Surukleme olmadiysa bu bir TIKLAMADIR: kullan / kusan / cikar
+    if (!d.tasindi) return this._slotTikla(d.kaynak);
+
+    const hedef = this._hedefBul(e);
+    if (!hedef) return;                          // bosluga birakildi: bir sey olmaz
+
+    const hedefIndex = hedef.dataset.slot !== undefined ? Number(hedef.dataset.slot) : null;
+    const hedefEquip = hedef.dataset.equip || null;
+
+    if (d.kaynak.kind === 'inv' && hedefIndex !== null) {
+      if (hedefIndex !== d.kaynak.index) this.net.send(C2S.MOVE_ITEM, { from: d.kaynak.index, to: hedefIndex });
+    } else if (d.kaynak.kind === 'inv' && hedefEquip) {
+      // Hangi slota gidecegine SUNUCU karar verir (esyanin kendi slotu)
+      this.net.send(C2S.EQUIP, { slot: d.kaynak.index });
+    } else if (d.kaynak.kind === 'equip' && hedefIndex !== null) {
+      this.net.send(C2S.UNEQUIP, { equipSlot: d.kaynak.slot });
+    }
+  }
+
+  _dragCancel() {
+    this.drag?.hayalet?.remove();
+    this.drag = null;
+    this._vurgula(null);
+  }
+
+  _hedefBul(e) {
+    const alt = document.elementFromPoint(e.clientX, e.clientY);
+    const slot = alt?.closest('[data-slot], [data-equip]');
+    if (!slot) return null;
+    if (slot.classList.contains('locked')) return null;    // kilitli slota birakilamaz
+    return slot;
+  }
+
+  _vurgula(node) {
+    if (this._vurgulu === node) return;
+    this._vurgulu?.classList.remove('drag-over');
+    this._vurgulu = node;
+    node?.classList.add('drag-over');
+  }
+
+  /** Imlecin altinda giden ikon - "tut-cek" hissi bundan geliyor. */
+  _hayaletYap(s) {
+    if (!s) return null;
+    const g = el('div', 'drag-ghost');
+    applyItemIcon(g, itemIcon(s.item), 40);
+    document.body.appendChild(g);
+    return g;
+  }
+
+  _slotTikla(kaynak) {
+    if (kaynak.kind === 'inv') {
+      if (this.inventory.slots[kaynak.index]) this.net.send(C2S.USE_ITEM, { slot: kaynak.index });
+    } else if (this.inventory.equip[kaynak.slot]) {
+      this.net.send(C2S.UNEQUIP, { equipSlot: kaynak.slot });
     }
   }
 
@@ -183,18 +284,33 @@ export class Panels {
   }
 
   renderInventory() {
+    /**
+     * Sirt cantasi olmadan acilmayan slotlar KILITLI cizilir; birkac tanesi
+     * gorunur kalir ki oyuncu "canta takarsam burasi acilir" desin.
+     */
+    const usable = this.inventory.usable ?? INVENTORY_SLOTS;
+    const gorunur = Math.min(MAX_INVENTORY_SLOTS, usable + 6);
+
     [...this.invSlots.children].forEach((slot, i) => {
+      slot.style.display = i < gorunur ? '' : 'none';
+      const kilitli = i >= usable;
+      slot.classList.toggle('locked', kilitli);
+
       const s = this.inventory.slots[i];
       const icon = slot.querySelector('.icon');
       const qty = slot.querySelector('.qty');
+      if (kilitli) {
+        icon.style.backgroundImage = 'none';
+        qty.textContent = '';
+        slot.title = 'Sirt cantasi kusanirsan bu slot acilir';
+        return;
+      }
       if (!s) {
         icon.style.backgroundImage = 'none';
         qty.textContent = '';
         slot.title = '';
-        slot.draggable = false;
         return;
       }
-      slot.draggable = true;
       applyItemIcon(icon, itemIcon(s.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
@@ -211,7 +327,12 @@ export class Panels {
     });
 
     const over = this.inventory.weight > this.inventory.maxWeight;
-    this.weightEl.textContent = `Agirlik: ${this.inventory.weight} / ${this.inventory.maxWeight}`;
+    const dolu = this.inventory.slots.filter(Boolean).length;
+    this.weightEl.innerHTML = '';
+    this.weightEl.append(
+      el('div', null, `Agirlik: ${this.inventory.weight} / ${this.inventory.maxWeight}`),
+      el('div', 'weight-slots', `Slot: ${dolu} / ${usable}`),
+    );
     this.weightEl.classList.toggle('over', over);
   }
 

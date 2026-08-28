@@ -1,0 +1,145 @@
+/**
+ * BLOK C4 - envanter, ekipman ve SIRT CANTASI (sunucu gerekmez).
+ *
+ * BLOK C - EKIPMAN & ENVANTER:
+ *   "Klasik equip slotlari (kafa, govde, bacak, ayak, el, silah, aksesuar, SIRT)"
+ *   "Sirt cantasi -> envanter kapasitesi artar"
+ *
+ * Slot dizisi her zaman ayni uzunlukta durur; sirt cantasi olmadan tabandan
+ * sonrasi KILITLIDIR. Bu test kilidin her yerde tuttugunu dogrular: ekleme,
+ * tasima ve cikarma yollarinin hepsinde.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { Inventory } from '../server/game/inventory.js';
+import {
+  INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, MAX_EXTRA_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT,
+} from '../shared/constants.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ITEMS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'items.json'), 'utf8')).items;
+const byId = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+
+/** Sunucunun Content nesnesinin envanterin ihtiyac duydugu kadari. */
+const content = {
+  item: (id) => byId[id] || null,
+  stackLimit: (id) => byId[id]?.stack ?? 1,
+  isCurrency: (id) => byId[id]?.category === 'currency',
+};
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, detay = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
+};
+
+/** Cantayi kusanmis bir envanter uret. */
+function cantali(itemId) {
+  const inv = new Inventory(content);
+  const slot = inv.add(itemId, 1) === 0 ? inv.slots.findIndex((s) => s?.item === itemId) : -1;
+  inv.equipFromSlot(slot);
+  return inv;
+}
+
+console.log('=== BLOK C4 - ENVANTER VE SIRT CANTASI ===\n');
+
+/* --- 1) Sirt slotu var mi? ----------------------------------------------- */
+ok('1. Ekipman slotlari arasinda SIRT var', EQUIP_SLOTS.includes('back'), EQUIP_SLOTS.join(', '));
+const sirtEsyalari = ITEMS.filter((i) => i.equip === 'back');
+ok('2. Sirta takilan en az bir esya tanimli', sirtEsyalari.length > 0,
+  sirtEsyalari.map((i) => `${i.name} (+${i.stats.carrySlots} slot)`).join(', '));
+
+/* --- 2) Cantasiz: taban slot -------------------------------------------- */
+const bos = new Inventory(content);
+ok('3. Cantasiz kullanilabilir slot = taban', bos.usableSlots() === INVENTORY_SLOTS, `${bos.usableSlots()} slot`);
+ok('4. Tabandan sonrasi KILITLI', !bos.isUsable(INVENTORY_SLOTS) && bos.isUsable(INVENTORY_SLOTS - 1));
+
+/* --- 3) Canta kusanmak slot aciyor -------------------------------------- */
+const kese = byId.pouch_small;
+const kesli = cantali('pouch_small');
+ok('5. Kese kusanildi', kesli.equip.back?.item === 'pouch_small');
+ok('6. Sirt cantasi envanteri BUYUTTU',
+  kesli.usableSlots() === INVENTORY_SLOTS + kese.stats.carrySlots,
+  `${INVENTORY_SLOTS} -> ${kesli.usableSlots()} slot`);
+ok('7. Tasima kapasitesi de artti', kesli.maxWeight() > BASE_CARRY_WEIGHT,
+  `${BASE_CARRY_WEIGHT} -> ${kesli.maxWeight()} kg`);
+
+const buyuk = cantali('backpack_leather');
+ok('8. Buyuk canta daha cok slot aciyor', buyuk.usableSlots() > kesli.usableSlots(),
+  `kese ${kesli.usableSlots()}, sirt cantasi ${buyuk.usableSlots()}`);
+ok('9. Acilan slot sayisi tavani asamiyor',
+  buyuk.usableSlots() <= MAX_INVENTORY_SLOTS && MAX_INVENTORY_SLOTS === INVENTORY_SLOTS + MAX_EXTRA_SLOTS);
+
+/* --- 4) Kilitli slot GERCEKTEN kilitli ----------------------------------- */
+const dolu = new Inventory(content);
+for (let i = 0; i < INVENTORY_SLOTS; i++) dolu.add('axe_copper', 1);      // stack 1 -> her biri ayri slot
+const artan = dolu.add('axe_copper', 1);
+ok('10. Taban dolunca esya EKLENEMIYOR (kilitli slota tasmiyor)',
+  artan === 1 && dolu.slots[INVENTORY_SLOTS] === null,
+  `${dolu.slots.filter(Boolean).length} slot dolu`);
+
+const tasima = new Inventory(content);
+tasima.add('plank', 5);
+const tasindi = tasima.move(0, INVENTORY_SLOTS + 2);
+ok('11. Kilitli slota TASINAMIYOR',
+  tasindi === false && tasima.slots[0]?.item === 'plank' && !tasima.slots[INVENTORY_SLOTS + 2]);
+
+/* --- 5) Canta takilinca oralar aciliyor ---------------------------------- */
+const acik = cantali('pouch_small');
+acik.add('plank', 5);
+const acikTasima = acik.move(acik.slots.findIndex((s) => s?.item === 'plank'), INVENTORY_SLOTS + 2);
+ok('12. Canta takiliyken acilan slota tasinabiliyor',
+  acikTasima === true && acik.slots[INVENTORY_SLOTS + 2]?.item === 'plank');
+
+/* --- 6) Dolu cantayi cikaramazsin ---------------------------------------- */
+ok('13. Acilan slotta esya varken canta CIKARILAMIYOR',
+  acik.canRemoveBack() === false && acik.unequip('back') === false);
+
+acik.removeFromSlot(INVENTORY_SLOTS + 2, 5);
+ok('14. Bosaltinca canta cikarilabiliyor',
+  acik.canRemoveBack() === true && acik.unequip('back') === true);
+ok('15. Canta cikinca slotlar tekrar kilitlendi',
+  acik.usableSlots() === INVENTORY_SLOTS, `${acik.usableSlots()} slot`);
+
+/* --- 7) Buyuk cantadan kucuge gecis -------------------------------------- */
+const kucultme = cantali('backpack_leather');
+kucultme.add('stone', 3);
+kucultme.slots[INVENTORY_SLOTS + 10] = { item: 'stone', qty: 1, durability: null, meta: null };
+const keseSlot = kucultme.add('pouch_small', 1) === 0
+  ? kucultme.slots.findIndex((s) => s?.item === 'pouch_small') : -1;
+const kuculdu = kucultme.equipFromSlot(keseSlot);
+ok('16. Kucuk cantaya gecis, sigmayan esya varken engelleniyor',
+  kuculdu === null && kucultme.equip.back?.item === 'backpack_leather');
+
+kucultme.slots[INVENTORY_SLOTS + 10] = null;
+ok('17. Bosaltinca kucuk cantaya gecilebiliyor',
+  kucultme.equipFromSlot(keseSlot) === 'back' && kucultme.equip.back.item === 'pouch_small');
+
+/* --- 8) Ag paketi istemciye kilidi soyluyor ------------------------------ */
+const net = kesli.toNet();
+ok('18. Envanter paketi kullanilabilir slot sayisini iceriyor',
+  net.usable === kesli.usableSlots() && net.base === INVENTORY_SLOTS,
+  `usable ${net.usable}, base ${net.base}`);
+ok('19. Sirt slotu ag paketinde gorunuyor', !!net.equip.back, JSON.stringify(net.equip.back));
+
+/* --- 9) Eski kurallar bozulmadi ------------------------------------------ */
+const para = new Inventory(content);
+ok('20. Akce hala cantaya girmiyor (cuzdanda durur)',
+  para.add('coin', 50) === 50 && para.slots.every((s) => s === null));
+
+const yigin = new Inventory(content);
+yigin.add('plank', 5);
+yigin.add('plank', 3);
+ok('21. Ayni esya yiginda birlesiyor',
+  yigin.slots.filter(Boolean).length === 1 && yigin.slots[0].qty === 8);
+
+const takas = new Inventory(content);
+takas.add('plank', 2); takas.add('stone', 2);
+takas.move(0, 1);
+ok('22. Farkli esyalar yer degistiriyor',
+  takas.slots[0].item === 'stone' && takas.slots[1].item === 'plank');
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

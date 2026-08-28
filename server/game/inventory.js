@@ -5,11 +5,13 @@
  * Istemci "su slotu su slota tasi" der; sonucu SUNUCU hesaplar ve geri yollar.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT } from '../../shared/constants.js';
+import {
+  INVENTORY_SLOTS, MAX_EXTRA_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT,
+} from '../../shared/constants.js';
 import { sumStats } from '../../shared/stats.js';
 
 export class Inventory {
-  constructor(content, size = INVENTORY_SLOTS) {
+  constructor(content, size = MAX_INVENTORY_SLOTS) {
     this.content = content;
     this.size = size;
     this.slots = new Array(size).fill(null);   // {item, qty, durability, meta}
@@ -17,6 +19,20 @@ export class Inventory {
   }
 
   /* --- Okuma ------------------------------------------------------------- */
+
+  /**
+   * KULLANILABILIR slot sayisi = taban + sirt cantasinin actigi kadar.
+   * Dizinin boyu sabit; bunun otesindeki slotlar KILITLIDIR (BLOK C).
+   */
+  extraSlots() {
+    const back = this.content.item(this.equip.back?.item);
+    return Math.min(MAX_EXTRA_SLOTS, Math.max(0, back?.stats?.carrySlots ?? 0));
+  }
+
+  usableSlots() { return Math.min(this.size, INVENTORY_SLOTS + this.extraSlots()); }
+
+  /** Slot kullanilabilir mi (kilitli degil mi)? */
+  isUsable(i) { return i >= 0 && i < this.usableSlots(); }
 
   countOf(itemId) {
     let n = 0;
@@ -28,7 +44,11 @@ export class Inventory {
 
   hasAll(list) { return list.every((i) => this.countOf(i.item) >= i.qty); }
 
-  firstEmpty() { return this.slots.findIndex((s) => s === null); }
+  firstEmpty() {
+    const limit = this.usableSlots();
+    for (let i = 0; i < limit; i++) if (this.slots[i] === null) return i;
+    return -1;
+  }
 
   weight() {
     let w = 0;
@@ -101,8 +121,10 @@ export class Inventory {
   /** Eklenebilecek adet (kismi ekleme oncesi kontrol icin). */
   spaceFor(itemId, qty) {
     const limit = this.content.stackLimit(itemId);
+    const usable = this.usableSlots();
     let space = 0;
-    for (const s of this.slots) {
+    for (let i = 0; i < usable; i++) {
+      const s = this.slots[i];
       if (s === null) space += limit;
       else if (s.item === itemId) space += Math.max(0, limit - s.qty);
       if (space >= qty) return qty;
@@ -123,8 +145,10 @@ export class Inventory {
     const limit = this.content.stackLimit(itemId);
     let left = qty;
 
+    const usable = this.usableSlots();
     if (limit > 1) {
-      for (const s of this.slots) {
+      for (let i = 0; i < usable; i++) {
+        const s = this.slots[i];
         if (left <= 0) break;
         if (s && s.item === itemId && s.qty < limit) {
           const take = Math.min(limit - s.qty, left);
@@ -132,7 +156,7 @@ export class Inventory {
         }
       }
     }
-    for (let i = 0; i < this.slots.length && left > 0; i++) {
+    for (let i = 0; i < usable && left > 0; i++) {
       if (this.slots[i] !== null) continue;
       const take = Math.min(limit, left);
       const def = this.content.item(itemId);
@@ -179,7 +203,8 @@ export class Inventory {
   /** Slot tasima / birlestirme / takas. */
   move(from, to) {
     if (from === to) return false;
-    if (from < 0 || to < 0 || from >= this.size || to >= this.size) return false;
+    // Kilitli (sirt cantasi olmadan acilmayan) slota tasinamaz
+    if (!this.isUsable(from) || !this.isUsable(to)) return false;
     const a = this.slots[from], b = this.slots[to];
     if (!a) return false;
     if (b && b.item === a.item) {
@@ -205,6 +230,16 @@ export class Inventory {
     if (!def?.equip || !EQUIP_SLOTS.includes(def.equip)) return null;
 
     const prev = this.equip[def.equip] || null;
+    /**
+     * Kucuk cantayi cikarip buyugunu takmak: once kucugu cikarmak gerekmesin
+     * diye takas serbest, AMA kucultme yapiyorsa acilmis slotlar bos olmali.
+     */
+    if (def.equip === 'back' && prev) {
+      const yeniSlot = INVENTORY_SLOTS + Math.min(MAX_EXTRA_SLOTS, def.stats?.carrySlots ?? 0);
+      for (let i = yeniSlot; i < this.slots.length; i++) {
+        if (i !== slot && this.slots[i]) return null;      // kucuk cantaya sigmaz
+      }
+    }
     this.equip[def.equip] = { item: s.item, durability: s.durability, meta: s.meta };
     this.slots[slot] = null;
     if (prev) {
@@ -214,9 +249,21 @@ export class Inventory {
     return def.equip;
   }
 
+  /**
+   * Sirt cantasi cikarilirsa acilmis slotlar KILITLENIR. Icinde esya varken
+   * cikarilmasina izin verirsek esyalar erisilemez hale gelir - o yuzden once
+   * bosaltilmasi istenir. ("Cantayi bosaltmadan cikaramazsin.")
+   */
+  canRemoveBack() {
+    const kalan = INVENTORY_SLOTS;          // canta cikinca kullanilabilir olacak sayi
+    for (let i = kalan; i < this.slots.length; i++) if (this.slots[i]) return false;
+    return true;
+  }
+
   unequip(equipSlot) {
     const e = this.equip[equipSlot];
     if (!e) return false;
+    if (equipSlot === 'back' && !this.canRemoveBack()) return false;
     const idx = this.firstEmpty();
     if (idx < 0) return false;
     this.slots[idx] = { item: e.item, qty: 1, durability: e.durability, meta: e.meta };
@@ -241,6 +288,9 @@ export class Inventory {
       equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: v.durability ?? null }])),
       weight: this.weight(),
       maxWeight: this.maxWeight(),
+      /** Sirt cantasi ile acilan slotlar: bunun otesi istemcide KILITLI cizilir. */
+      usable: this.usableSlots(),
+      base: INVENTORY_SLOTS,
     };
   }
 

@@ -35,6 +35,7 @@ const CEVRIMDISI = [
   ['appearance', 'karakter olusturma - ten renkleri kozmetik mi, isim kutusu calisiyor mu'],
   ['stats', 'karakter statlari - hasar/direnc/kapasite dogru mu turetiliyor'],
   ['effects', 'ihtiyac sistemi - aclik statlari dusuruyor mu, buff/alkol calisiyor mu'],
+  ['inventory', 'envanter - sirt cantasi slot aciyor mu, kilitli slot tutuyor mu'],
 ];
 
 const CEVRIMICI = [

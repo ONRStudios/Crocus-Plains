@@ -530,3 +530,26 @@ icine Turkce adini ekle. Bundan sonra hem `items.json` → `stats`, hem
 gosterim kendiliginden calisir.
 
 ---
+
+## 16. Sirt cantasi: envanteri buyutmek (BLOK C)
+
+Envanterin tabani `INVENTORY_SLOTS` (30). Sirt slotuna (`equip: "back"`) bir
+esya kusanildiginda `stats.carrySlots` kadar EK SLOT acilir:
+
+```json
+{ "id": "backpack_leather", "name": "Deri Sirt Cantasi", "icon": 52,
+  "equip": "back", "stats": { "carrySlots": 12 } }
+```
+
+- Slot dizisi her zaman `MAX_INVENTORY_SLOTS` uzunlugundadir; canta yoksa
+  fazlasi **kilitlidir** (istemcide soluk cizilir, sunucu oraya esya koymaz).
+- Canta cikarilirken acilan slotlarda esya varsa **cikarilamaz** — "once
+  bosalt" denir. Boylece esya erisilemez bir yerde kalmaz.
+- Kucuk cantaya gecerken de ayni kural: sigmayacaksa takas engellenir.
+- Tavan `MAX_EXTRA_SLOTS` (24). Daha buyugunu isteyen once bu sabiti buyutur.
+
+Cizim: `paperdoll` alanina bir PNG adi yazarsan canta karakterin sirtinda
+gorunur (katman sirasi `shared/paperdoll.js` → `LAYER_ORDER`, "back" tenin
+hemen ustunde). Su an PNG yok, alan `null` — kod bunu sorunsuz gecer.
+
+---

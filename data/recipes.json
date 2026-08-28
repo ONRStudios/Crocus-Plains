@@ -60,6 +60,8 @@
       "inputs": [{ "item": "wool", "qty": 3 }, { "item": "thread", "qty": 2 }], "outputs": [{ "item": "pants_wool", "qty": 1 }] },
     { "id": "boots_leather","name": "Deri Cizme",  "station": "loom", "skill": "tailoring", "reqLevel": 6, "timeMs": 3400, "xp": 30,
       "inputs": [{ "item": "leather", "qty": 3 }, { "item": "thread", "qty": 2 }], "outputs": [{ "item": "boots_leather", "qty": 1 }] },
+    { "id": "backpack_leather", "name": "Deri Sirt Cantasi", "station": "loom", "skill": "tailoring", "reqLevel": 8, "timeMs": 4200, "xp": 44,
+      "inputs": [{ "item": "leather", "qty": 5 }, { "item": "thread", "qty": 4 }, { "item": "rope", "qty": 1 }], "outputs": [{ "item": "backpack_leather", "qty": 1 }] },
 
     { "id": "meat_cooked", "name": "Et Pisir",     "station": "campfire", "skill": "cooking", "reqLevel": 1, "timeMs": 2000, "xp": 9,
       "inputs": [{ "item": "meat_raw", "qty": 1 }], "outputs": [{ "item": "meat_cooked", "qty": 1 }] },

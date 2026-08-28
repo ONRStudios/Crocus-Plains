@@ -199,7 +199,10 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - Toplama: alet kontrolu (cantadaysa otomatik ele alinir), ugras seviyesi,
   sure, urun sansi, XP, node tukenme + yeniden dogma, otomatik tekrar
 - Uretim: istasyon yakinligi, malzeme, seviye; iptal edilirse malzeme iadesi
-- Envanter + ekipman + hotbar, agirlik, dayaniklilik
+- **Envanter**: 10 ekipman slotu (sirt dahil), surukle-birak - esyanin
+  ikonu imlecle birlikte gider, dokunmatikte de calisir. Sirt cantasi
+  envanteri BUYUTUR; cantayi cikarmadan once acilan slotlari bosaltman gerekir.
+  Agirlik, dayaniklilik, hotbar ve anlik senkron.
 - 21 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci

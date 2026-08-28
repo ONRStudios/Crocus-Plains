@@ -29,7 +29,7 @@ const send = (t, p = {}) => ws.send(JSON.stringify({ ...p, t }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let self = null, sceneId = null, seq = 0;
-let inv = [], equip = {}, stats = null, statsSayaci = 0;
+let inv = [], equip = {}, stats = null, statsSayaci = 0, invNet = {};
 const entities = new Map();
 const errors = [];
 const toasts = [];
@@ -45,7 +45,7 @@ ws.onmessage = (ev) => {
     case 'welcome': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; break;
     case 'sceneChange': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; entities.clear(); break;
     case 'self': self = { x: m.x, y: m.y, hp: m.hp, mhp: m.mhp, st: m.st, hu: m.hu, coins: m.coins }; break;
-    case 'inventory': inv = m.slots || []; equip = m.equip || {}; break;
+    case 'inventory': inv = m.slots || []; equip = m.equip || {}; invNet = m; break;
     case 'stats': stats = m; statsSayaci++; break;
     case 'toast': toasts.push(m.text); break;
     case 'error': errors.push(m.code); break;
@@ -241,6 +241,25 @@ ws.onopen = async () => {
   ok('18. Aclik esikleri ve cezalari data/effects.json icinde (kodda degil)',
     Object.keys(EFFECTS).includes('hungry') && Object.keys(EFFECTS).includes('starving'),
     Object.keys(EFFECTS).join(', '));
+
+  /* --- 7) Envanter: sirt cantasi kilidi (BLOK C4) -------------------- */
+  ok('19. Envanter paketi kilit bilgisini tasiyor (istemci ne cizecegini bilsin)',
+    typeof invNet.usable === 'number' && invNet.usable === invNet.base,
+    `usable ${invNet.usable}, base ${invNet.base} (sirt cantasi yok)`);
+
+  const doluSlot = inv.findIndex((x) => x);
+  const kilitliSlot = invNet.usable + 2;
+  send('moveItem', { from: doluSlot, to: kilitliSlot });
+  await sleep(400);
+  ok('20. ANTI-CHEAT: kilitli slota tasima sunucuda reddedildi',
+    !!inv[doluSlot] && !inv[kilitliSlot],
+    `slot ${doluSlot} yerinde, slot ${kilitliSlot} bos`);
+
+  const bosSlot = inv.findIndex((x, i) => i > doluSlot && i < invNet.usable && !x);
+  send('moveItem', { from: doluSlot, to: bosSlot });
+  await sleep(400);
+  ok('21. Acik slota tasima calisiyor (surukle-birak bunu kullanir)',
+    !!inv[bosSlot] && !inv[doluSlot], `slot ${doluSlot} -> ${bosSlot}`);
 
   console.log(`\n${pass}/${pass + fail} gecti`);
   ws.close();

@@ -12,8 +12,12 @@
  * ---------------------------------------------------------------------------
  */
 
-/** Alttan uste cizim sirasi. */
-export const LAYER_ORDER = ['base', 'legs', 'feet', 'chest', 'hands', 'head', 'mainhand'];
+/**
+ * Alttan uste cizim sirasi.
+ * "back" (sirt cantasi) tenin hemen ustunde: kayislari giysinin altinda kalmaz,
+ * ama silah ve baslik onun da ustune biner.
+ */
+export const LAYER_ORDER = ['base', 'back', 'legs', 'feet', 'chest', 'hands', 'head', 'mainhand'];
 
 /* ==========================================================================
  * TEN RENGI - 9 secenek, aciktan koyuya  (BLOK C)
@@ -78,6 +82,7 @@ export function resolveLayers(appearance, equipped = {}) {
     if (def && def.paperdoll) layers.push(def.paperdoll);
   };
 
+  push('back');          // sirt cantasi (PNG'si cizilene kadar katman bos gecer)
   push('legs');
   push('feet');
   push('chest');

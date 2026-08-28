@@ -53,9 +53,17 @@ export const PORTAL_COOLDOWN_MS = 800;       // ard arda gecis spam'ini engeller
 export const TRAVEL_INPUT_GRACE_MS = 250;
 
 /* --- Envanter / ekipman -------------------------------------------------- */
-export const INVENTORY_SLOTS = 30;
+export const INVENTORY_SLOTS = 30;            // sirt cantasi olmadan
 export const HOTBAR_SLOTS = 8;
-export const EQUIP_SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'mainhand', 'offhand', 'ring', 'neck'];
+/**
+ * SIRT CANTASI ENVANTERI BUYUTUR (BLOK C).
+ * Kusanilan "back" esyasinin stats.carrySlots degeri kadar EK SLOT acilir.
+ * Slot dizisi her zaman MAX_INVENTORY_SLOTS uzunlugundadir; fazlasi KILITLI
+ * durur. Boylece canta cikarilinca dizinin boyu degismez, sadece kilitlenir.
+ */
+export const MAX_EXTRA_SLOTS = 24;
+export const MAX_INVENTORY_SLOTS = INVENTORY_SLOTS + MAX_EXTRA_SLOTS;
+export const EQUIP_SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'mainhand', 'offhand', 'back', 'ring', 'neck'];
 export const BASE_CARRY_WEIGHT = 120;        // kg - asilirsa yavaslarsin
 
 /* --- Ilerleme ------------------------------------------------------------ */
