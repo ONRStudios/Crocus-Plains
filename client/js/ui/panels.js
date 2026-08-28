@@ -10,9 +10,23 @@
 import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
+import { qualityChances, masteryScore, hasQuality, valueMultiplier } from '/shared/quality.js';
 import { Data, loadImage, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
-import { $, el, applyItemIcon, itemName, itemIcon, itemTooltip, SKILL_CATEGORY_NAMES, $$ } from './common.js';
+import {
+  $, el, applyItemIcon, itemName, itemIcon, itemTooltip, qualityColor, qualityName,
+  SKILL_CATEGORY_NAMES, $$,
+} from './common.js';
+
+/**
+ * Slotun kalite rengi (BLOK D). Varsayilan kalitede cerceve yok - envanter
+ * her seyi renklendirirse hicbir sey goze carpmaz; sadece siradan olmayanlar
+ * isaretlenir.
+ */
+function boyaKalite(slot, q) {
+  const renk = qualityColor(q);
+  slot.style.boxShadow = renk ? `inset 0 0 0 2px ${renk}` : '';
+}
 
 /** "3 sa 12 dk" - oynama suresi gibi uzun sureler icin. */
 function sureMetni(ms) {
@@ -309,21 +323,24 @@ export class Panels {
         icon.style.backgroundImage = 'none';
         qty.textContent = '';
         slot.title = '';
+        boyaKalite(slot, null);
         return;
       }
       applyItemIcon(icon, itemIcon(s.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
-      slot.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '');
+      slot.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '', s.q);
+      boyaKalite(slot, s.q);
     });
 
     [...this.equipSlots.children].forEach((slot) => {
       const e = this.inventory.equip[slot.dataset.equip];
       const icon = slot.querySelector('.icon');
-      if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Bos'; return; }
+      if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Bos'; boyaKalite(slot, null); return; }
       applyItemIcon(icon, itemIcon(e.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
-      slot.title = itemTooltip(e.item, e.dur != null ? `Dayaniklilik: ${e.dur}` : '');
+      slot.title = itemTooltip(e.item, e.dur != null ? `Dayaniklilik: ${e.dur}` : '', e.q);
+      boyaKalite(slot, e.q);
     });
 
     const over = this.inventory.weight > this.inventory.maxWeight;
@@ -567,9 +584,35 @@ export class Panels {
       const body = el('div', 'body');
       body.appendChild(el('div', 'title', `${r.name}${out && out.qty > 1 ? ` x${out.qty}` : ''}`));
       const skillName = Data.skills[r.skill]?.name ?? r.skill;
+      // Istasyon ucreti (BLOK D): sehirdeki ortak tezgah bedava degil
+      const istasyonDef = r.station
+        ? Object.values(Data.stations).find((s) => s.station === r.station) : null;
+      const ucret = istasyonDef?.fee ?? 0;
       body.appendChild(el('div', 'meta',
         `${skillName} sv.${r.reqLevel ?? 1}${levelOk ? '' : ` (senin: ${lvl})`}` +
-        `${r.station ? ` · ${r.station}` : ' · elde'} · ${(r.timeMs / 1000).toFixed(1)} sn`));
+        `${r.station ? ` · ${r.station}` : ' · elde'} · ${(r.timeMs / 1000).toFixed(1)} sn` +
+        `${ucret > 0 ? ` · ${ucret} akce` : ''}`));
+
+      /* KALITE ONIZLEMESI (BLOK D)
+       * Zari sunucu atar; burasi sadece "bu seviyede ne cikar" diye gosterir.
+       * Ayni formul iki tarafta da calisir (shared/quality.js). */
+      const cikti = out && Data.items[out.item];
+      if (cikti && hasQuality(cikti)) {
+        const ustalik = masteryScore(lvl, r.reqLevel ?? 1, this.stats?.stats?.craftQuality ?? 0);
+        const sans = qualityChances(Data.qualityTiers, ustalik)
+          .filter((t) => t.pct >= 0.5 && t.id !== Data.qualityDefault);
+        if (sans.length) {
+          const kutu = el('div', 'quality-line');
+          kutu.appendChild(el('span', 'quality-label', 'Iscilik:'));
+          for (const t of sans) {
+            const s = el('span', 'quality-chance', `%${Math.round(t.pct)} ${t.name}`);
+            const renk = qualityColor(t.id);
+            if (renk) s.style.color = renk;
+            kutu.appendChild(s);
+          }
+          body.appendChild(kutu);
+        }
+      }
 
       const ing = el('div', 'ing');
       if (!r.inputs?.length) ing.appendChild(el('span', 'ok', 'malzeme gerekmez'));
@@ -635,13 +678,16 @@ export class Panels {
       b.onclick = () => { this.shopTab = b.dataset.tab; this.renderShop(); };
     }
 
-    const satir = (itemId, fiyat, sagYazi, onClick, alinabilir) => {
+    const satir = (itemId, fiyat, sagYazi, onClick, alinabilir, q = null) => {
       const row = el('div', 'shop-row');
       const ic = el('div', 'shop-icon');
       applyItemIcon(ic, itemIcon(itemId), 32);
+      if (qualityColor(q)) ic.style.boxShadow = `inset 0 0 0 2px ${qualityColor(q)}`;
       row.appendChild(ic);
       const ad = el('div', 'shop-text');
-      ad.appendChild(el('div', 'shop-item', itemName(itemId)));
+      const baslik = el('div', 'shop-item', qualityName(itemId, q));
+      if (qualityColor(q)) baslik.style.color = qualityColor(q);
+      ad.appendChild(baslik);
       ad.appendChild(el('div', 'shop-price', `${fiyat} akce`));
       row.appendChild(ad);
       const btn = el('button', 'shop-btn', sagYazi);
@@ -663,10 +709,13 @@ export class Panels {
       for (const b of this.shop.buys || []) {
         const slot = this.inventory.slots.findIndex((sl) => sl && sl.item === b.item);
         const adet = slot >= 0 ? this.inventory.slots[slot].qty : 0;
-        satir(b.item, b.price, adet ? `Sat (${adet})` : 'Yok', () => {
+        // Kaliteli mal daha cok eder - onizleme; kesin fiyati sunucu hesaplar
+        const q = slot >= 0 ? this.inventory.slots[slot].q : null;
+        const fiyat = Math.max(1, Math.floor(b.price * valueMultiplier(Data.qualityTiers, q)));
+        satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', () => {
           if (slot < 0) return;
           this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: adet });
-        }, adet > 0);
+        }, adet > 0, q);
       }
       if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir sey alinmiyor.'));
     }

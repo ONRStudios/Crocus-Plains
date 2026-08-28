@@ -38,10 +38,35 @@ export function applyItemIcon(node, iconIndex, sizePx) {
 export function itemName(id) { return Data.items[id]?.name ?? id; }
 export function itemIcon(id) { return Data.items[id]?.icon ?? 0; }
 
-export function itemTooltip(id, extra = '') {
+/* --- KALITE (BLOK D) -----------------------------------------------------
+ * Kalite item TANIMINDA degil, cantadaki ORNEKTE durur; sunucu her slotla
+ * birlikte "q" alanini yollar. Buradaki hesap sadece GOSTERIM icindir. */
+
+export function qualityTier(q) {
+  return Data.qualityTiers.find((t) => t.id === q) || null;
+}
+
+/** "Usta isi Bakir Balta" - varsayilan kalitede sadece "Bakir Balta". */
+export function qualityName(id, q) {
+  const ad = itemName(id);
+  if (!q || q === Data.qualityDefault) return ad;
+  const t = qualityTier(q);
+  return t ? `${t.name} ${ad}` : ad;
+}
+
+export function qualityColor(q) {
+  if (!q || q === Data.qualityDefault) return null;
+  return qualityTier(q)?.color ?? null;
+}
+
+export function itemTooltip(id, extra = '', q = null) {
   const d = Data.items[id];
   if (!d) return id;
-  const bits = [d.name];
+  const t = q && q !== Data.qualityDefault ? qualityTier(q) : null;
+  const bits = [t ? `${t.name} ${d.name}` : d.name];
+  if (t) {
+    bits.push(`Iscilik: statlar x${t.stat}, deger x${t.value}`);
+  }
   if (d.tier) bits.push(`Kademe ${d.tier}`);
   if (d.equip) bits.push(`Kusanilir: ${d.equip}`);
   if (d.tool) bits.push(`Alet: ${d.tool.type} (guc ${d.tool.power})`);

@@ -81,6 +81,8 @@ Crocus Plains/
 ├─ shared/                 IKI TARAFIN DA KULLANDIGI KOD
 │  ├─ constants.js         tile boyutu, tick hizi, hitbox, menzil...
 │  ├─ formulas.js          xp egrisi, toplama suresi, hasar, gun-gece
+│  ├─ stats.js             karakter statlari (tek hesap yeri)
+│  ├─ quality.js           kalite: zar, yigin kurali, carpanlar
 │  ├─ movement.js          hareket + carpisma (tahmin icin ayni kod)
 │  ├─ tiledMap.js          .tmj okuyucu
 │  ├─ protocol.js          mesaj tipleri
@@ -92,6 +94,8 @@ Crocus Plains/
 │  ├─ recipes.json         tarifler
 │  ├─ skills.json          ugras (skill line) tanimlari
 │  ├─ effects.json         buff / debuff ve aclik esikleri
+│  ├─ quality.json         kalite kademeleri (kaba .. saheser)
+│  ├─ economy.json         onarim, istasyon ucreti, bayilma cezasi
 │  ├─ resource_nodes.json  agac / maden / cali tanimlari
 │  ├─ mobs.json            canlilar
 │  ├─ stations.json        uretim istasyonlari
@@ -113,6 +117,7 @@ Crocus Plains/
 │  ├─ run.mjs             kosucu - cevrimdisi + cevrimici ayrimi
 │  ├─ collision / smoothness / sprite-format   sunucusuz
 │  ├─ appearance / stats / effects             sunucusuz
+│  ├─ inventory / shops / quality / sinks      sunucusuz
 │  └─ indoor / biome / economy / character     sunucu ayakta olmali
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
@@ -203,6 +208,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   ikonu imlecle birlikte gider, dokunmatikte de calisir. Sirt cantasi
   envanteri BUYUTUR; cantayi cikarmadan once acilan slotlari bosaltman gerekir.
   Agirlik, dayaniklilik, hotbar ve anlik senkron.
+- **Kalite**: ayni tarif, crafter'in ustaligina gore kabadan sahesere degisen
+  isçilikte cikar. Kalite item ORNEGINDE durur: usta isi balta ile kaba balta
+  ayni yiginda birlesmez; statlari, dayanikliligi ve fiyati farklidir. Yemekte
+  ve ickide de isler - usta isi guvec daha cok doyurur.
+- **Para cikislari**: sehirdeki ortak istasyonu kullanmak ucretli (iptal
+  edersen geri alirsin), yipranan aleti demirci para karsiligi onarir,
+  bayilinca cuzdandan ve aletin dayanikliligindan ceza yersin. Esya dusmez.
 - **Idarenin T1 dukkanlari**: Demirci alet, Tohumcu tohum, Kasap et/deri,
   Bakkal genel mal satar; hammaddeyi dordu de alir. Ust tier tamamen oyuncu
   ekonomisine birakildi - idare tavan degil TABAN kurar.

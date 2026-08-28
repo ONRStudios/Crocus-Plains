@@ -1,0 +1,32 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - KALITE KADEMELERI  (BLOK D)",
+    "",
+    "'Kalite varyasyonu: ayni tarif, crafter seviyesine gore farkli kalitede cikar.'",
+    "",
+    "KALITE ITEM TANIMINDA DEGIL, ITEM ORNEGINDE durur (meta.q). Yani ayni",
+    "'Bakir Balta'nin kaba olani da saheseri de olabilir; ikisi ayni yiginda",
+    "BIRLESMEZ. Hangi itemlerin kalitesi olur: KUSANILABILIR ve TUKETILEBILIR",
+    "olanlar (equip / food / use / buff). Hammadde ve tohum kalitesizdir -",
+    "yoksa envanter yuzlerce ayri yigina bolunurdu.",
+    "",
+    "stat  : kusanilan esyanin statlarini ve aletin dayanikliligini carpar",
+    "value : fiyati carpar (hem NPC alisi hem oyuncu pazarinin referansi)",
+    "weight: taban dusme agirligi (sansi)",
+    "gain  : USTALIK PUANI basina agirlik degisimi.",
+    "        ustalik = (ugras seviyesi - tarifin gerektirdigi seviye) + %kalite bonusu/10",
+    "min/max: agirligin alt/ust siniri",
+    "",
+    "Denge ayari icin KOD DEGIL bu dosya duzenlenir. Sunucu acilista dogrular."
+  ],
+
+  "default": "common",
+
+  "tiers": [
+    { "id": "crude",     "name": "Kaba",     "stat": 0.85, "value": 0.70, "color": "#9a9186", "weight": 30, "gain": -4.0, "min": 0 },
+    { "id": "common",    "name": "Siradan",  "stat": 1.00, "value": 1.00, "color": "#d8d2c4", "weight": 55, "gain": -1.0, "min": 12 },
+    { "id": "fine",      "name": "Iyi",      "stat": 1.15, "value": 1.45, "color": "#6fd36f", "weight": 12, "gain":  3.0, "max": 45 },
+    { "id": "master",    "name": "Usta isi", "stat": 1.35, "value": 2.10, "color": "#5aa9ff", "weight": 2,  "gain":  1.6, "max": 25 },
+    { "id": "exquisite", "name": "Saheser",  "stat": 1.60, "value": 3.20, "color": "#e2ba4c", "weight": 0,  "gain":  0.6, "max": 12 }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - EKONOMI AYARLARI (BLOK D)",
+    "",
+    "'Para girisi: gorev odulleri + idarenin satin alimlari.",
+    "  Para cikisi: arazi bedeli, bina kirasi, pazar standi kirasi, yolculuk",
+    "  ucreti, ONARIM, CRAFT ISTASYONU UCRETLERI, olum cezasi.'",
+    "",
+    "Bu dosya CIKIS tarafinin ayarlari. Giris tarafi (NPC alis fiyati) shop.js",
+    "icindeki NPC_BUY_RATE, yolculuk ise data/travel.json.",
+    "Arazi/kira BLOK E ile gelecek; yerleri hazir.",
+    "",
+    "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
+  ],
+
+  "repair": {
+    "rate": 0.35,
+    "minFee": 1,
+    "_comment": [
+      "Onarim ucreti = (eksik dayaniklilik / azami) * item degeri * rate.",
+      "Kalite fiyati carptigi icin usta isi bir aletin onarimi da pahalidir.",
+      "Onarim demircide yapilir (data/npcs.json -> action: repair_quote)."
+    ]
+  },
+
+  "stationFee": {
+    "_comment": [
+      "SEHIRDEKI ORTAK istasyonlari kullanmak ucretlidir - idarenin tezgahi",
+      "bedava degil. Ucret tarif BASLARKEN alinir, iptal edersen GERI VERILIR",
+      "(malzemeyle ayni kural). Elde yapilan tarifler her zaman bedavadir.",
+      "Istasyon basina ucret data/stations.json -> 'fee' alanindadir;",
+      "burasi sadece varsayilan. Arazine kurdugun istasyonlar bedava olacak",
+      "(BLOK E) - o zaman istasyon objesine 'fee': 0 yazmak yetecek."
+    ],
+    "default": 0
+  },
+
+  "faint": {
+    "coinPct": 0.05,
+    "coinMax": 40,
+    "durabilityLoss": 0.10,
+    "_comment": [
+      "BLOK F: 'Olunce: dayaniklilik kaybi + bir miktar esya/para kaybi.'",
+      "Crocus'ta olum yok, BAYILMA var: cuzdanin bir kismi (dusen akce yerde",
+      "kalmaz, ceza olarak yanar), takili aletin dayanikliliginin bir kismi.",
+      "Esya dusurme YOK - sandbox oyununda envanter kaybi cok sert."
+    ]
+  }
+}

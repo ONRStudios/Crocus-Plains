@@ -422,3 +422,8 @@ canvas#game {
   background: #1a1512; border: 1px solid #33291f;
 }
 #travel-note { flex: 1; color: #b39b74; font-size: 12px; margin: 0; }
+
+/* --- Kalite (BLOK D) ----------------------------------------------------- */
+.quality-line { font-size: 11px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+.quality-label { color: var(--text-dim); }
+.quality-chance { font-weight: bold; }

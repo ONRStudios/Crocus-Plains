@@ -45,6 +45,9 @@ export class Content {
     const npcsFile = readJson(R, 'data/npcs.json');
     const scenesFile = readJson(R, 'data/scenes.json');
     const effectsFile = readJson(R, 'data/effects.json');
+    const qualityFile = readJson(R, 'data/quality.json');
+    /** Ekonominin CIKIS ayarlari: onarim, istasyon ucreti, bayilma cezasi. */
+    this.economy = readJson(R, 'data/economy.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -55,6 +58,9 @@ export class Content {
     this.npcList = npcsFile.npcs;
     this.sceneList = scenesFile.scenes;
     this.effectList = effectsFile.effects || [];
+    /** Kalite kademeleri (BLOK D) - kalite item ORNEGINDE durur, bkz shared/quality.js */
+    this.qualityTiers = qualityFile.tiers || [];
+    this.defaultQuality = qualityFile.default || 'common';
     /** Aclik esikleri: en dusuk "below" kazanir (bkz. game/effects.js). */
     this.hungerTiers = [...(effectsFile.hungerTiers || [])].sort((a, b) => a.below - b.below);
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
@@ -126,6 +132,17 @@ export class Content {
         }
       }
     }
+    /* --- Kalite kademeleri --------------------------------------------- */
+    if (!this.qualityTiers.length) err.push('data/quality.json: hic kalite kademesi yok');
+    if (!this.qualityTiers.some((t) => t.id === this.defaultQuality)) {
+      err.push(`data/quality.json: varsayilan kalite "${this.defaultQuality}" kademeler arasinda yok`);
+    }
+    for (const t of this.qualityTiers) {
+      if (typeof t.stat !== 'number' || typeof t.value !== 'number') {
+        err.push(`quality/${t.id}: "stat" ve "value" sayi olmali`);
+      }
+    }
+
     for (const t of this.hungerTiers) {
       if (!this.effects[t.effect]) err.push(`effects.json/hungerTiers: bilinmeyen etki "${t.effect}"`);
       if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayi olmali`);
@@ -177,6 +194,9 @@ export class Content {
 
   item(id) { return this.items[id] || null; }
   effect(id) { return this.effects[id] || null; }
+
+  /** Kalite kademesinin stat/fiyat carpanlari (yoksa 1). */
+  qualityTier(id) { return this.qualityTiers.find((t) => t.id === id) || null; }
   recipe(id) { return this.recipes[id] || null; }
   node(id) { return this.nodes[id] || null; }
   mob(id) { return this.mobs[id] || null; }
@@ -209,6 +229,7 @@ export class Content {
       stations: this.stationList.length,
       npcs: this.npcList.length,
       effects: this.effectList.length,
+      quality: this.qualityTiers.length,
       scenes: this.sceneList.length,
     };
   }

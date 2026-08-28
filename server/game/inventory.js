@@ -9,6 +9,7 @@ import {
   INVENTORY_SLOTS, MAX_EXTRA_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, BASE_CARRY_WEIGHT,
 } from '../../shared/constants.js';
 import { sumStats } from '../../shared/stats.js';
+import { sameStack, statMultiplier, qualityOf } from '../../shared/quality.js';
 
 export class Inventory {
   constructor(content, size = MAX_INVENTORY_SLOTS) {
@@ -113,20 +114,29 @@ export class Inventory {
    * yeni bir stat eklemek icin oraya bir anahtar + items.json'a bir satir.
    */
   totalStats() {
-    return sumStats(Object.values(this.equip).map((e) => this.content.item(e?.item)?.stats));
+    /* Kalite (BLOK D): usta isi bir zirh, kaba olanindan daha cok korur.
+     * Carpan item TANIMINA degil, kusanilan ORNEGE bakar. */
+    return sumStats(Object.values(this.equip).map((e) => {
+      const st = this.content.item(e?.item)?.stats;
+      if (!st) return null;
+      const k = this.qualityStat(e?.meta);
+      if (k === 1) return st;
+      return Object.fromEntries(Object.entries(st).map(([anahtar, v]) =>
+        [anahtar, typeof v === 'number' ? Math.round(v * k * 10) / 10 : v]));
+    }));
   }
 
   /* --- Yazma ------------------------------------------------------------- */
 
   /** Eklenebilecek adet (kismi ekleme oncesi kontrol icin). */
-  spaceFor(itemId, qty) {
+  spaceFor(itemId, qty, meta = null) {
     const limit = this.content.stackLimit(itemId);
     const usable = this.usableSlots();
     let space = 0;
     for (let i = 0; i < usable; i++) {
       const s = this.slots[i];
       if (s === null) space += limit;
-      else if (s.item === itemId) space += Math.max(0, limit - s.qty);
+      else if (sameStack(s.item, s.meta, itemId, meta)) space += Math.max(0, limit - s.qty);
       if (space >= qty) return qty;
     }
     return space;
@@ -135,6 +145,9 @@ export class Inventory {
   /**
    * Ekler. Sigmayan miktari dondurur (0 = hepsi sigdi).
    * Once var olan yiginlari doldurur, sonra bos slot acar.
+   *
+   * KALITE (BLOK D): kalitesi farkli iki ornek AYNI YIGINA GIRMEZ. "Usta isi
+   * balta" ile "kaba balta" ayni kutuda dursa hangisini sattigin belirsizlesir.
    */
   add(itemId, qty, meta = null) {
     // AKCE CANTAYA GIRMEZ - cuzdanda tutulur (bkz. Content.isCurrency).
@@ -150,7 +163,7 @@ export class Inventory {
       for (let i = 0; i < usable; i++) {
         const s = this.slots[i];
         if (left <= 0) break;
-        if (s && s.item === itemId && s.qty < limit) {
+        if (s && sameStack(s.item, s.meta, itemId, meta) && s.qty < limit) {
           const take = Math.min(limit - s.qty, left);
           s.qty += take; left -= take;
         }
@@ -162,7 +175,10 @@ export class Inventory {
       const def = this.content.item(itemId);
       this.slots[i] = {
         item: itemId, qty: take,
-        durability: def.tool?.durability ?? null,
+        // Iyi isçilik alet daha uzun dayanir: dayaniklilik da kaliteyle carpilir
+        durability: def.tool?.durability
+          ? Math.round(def.tool.durability * this.qualityStat(meta))
+          : null,
         meta,
       };
       left -= take;
@@ -170,13 +186,26 @@ export class Inventory {
     return left;
   }
 
-  /** Cikarir. Yeterli yoksa hicbir sey yapmaz ve false doner. */
+  /** Bir item orneginin kalite carpani (stat + dayaniklilik). */
+  qualityStat(meta) { return statMultiplier(this.content.qualityTiers || [], qualityOf(meta)); }
+
+  /**
+   * Cikarir. Yeterli yoksa hicbir sey yapmaz ve false doner.
+   *
+   * KALITE: malzeme olarak once EN KOTUSU harcanir. Saheser bir sisen varken
+   * onu iksir tarifine yakmak istemezsin.
+   */
   remove(itemId, qty) {
     if (this.countOf(itemId) < qty) return false;
+    const sira = (this.content.qualityTiers || []).map((t) => t.id);
+    const adaylar = this.slots
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => s && s.item === itemId)
+      .sort((a, b) => sira.indexOf(qualityOf(a.s.meta)) - sira.indexOf(qualityOf(b.s.meta)));
+
     let left = qty;
-    for (let i = 0; i < this.slots.length && left > 0; i++) {
-      const s = this.slots[i];
-      if (!s || s.item !== itemId) continue;
+    for (const { s, i } of adaylar) {
+      if (left <= 0) break;
       const take = Math.min(s.qty, left);
       s.qty -= take; left -= take;
       if (s.qty <= 0) this.slots[i] = null;
@@ -207,7 +236,7 @@ export class Inventory {
     if (!this.isUsable(from) || !this.isUsable(to)) return false;
     const a = this.slots[from], b = this.slots[to];
     if (!a) return false;
-    if (b && b.item === a.item) {
+    if (b && sameStack(a.item, a.meta, b.item, b.meta)) {
       const limit = this.content.stackLimit(a.item);
       const take = Math.min(limit - b.qty, a.qty);
       if (take > 0) {
@@ -284,8 +313,8 @@ export class Inventory {
 
   toNet() {
     return {
-      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: s.durability ?? null } : null)),
-      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: v.durability ?? null }])),
+      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: s.durability ?? null, q: qualityOf(s.meta) } : null)),
+      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: v.durability ?? null, q: qualityOf(v.meta) }])),
       weight: this.weight(),
       maxWeight: this.maxWeight(),
       /** Sirt cantasi ile acilan slotlar: bunun otesi istemcide KILITLI cizilir. */

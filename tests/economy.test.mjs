@@ -32,7 +32,7 @@ const send = (t, p = {}) => ws.send(JSON.stringify({ ...p, t }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let self = null, sceneId = null, seq = 0, coins = null;
-let inv = [], shopMenu = null, travelMenu = null;
+let inv = [], equip = {}, shopMenu = null, travelMenu = null, dialogNode = null;
 const entities = new Map();
 const errors = [];
 let pass = 0, fail = 0;
@@ -47,7 +47,8 @@ ws.onmessage = (ev) => {
     case 'welcome': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; break;
     case 'sceneChange': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; entities.clear(); break;
     case 'self': self = { x: m.x, y: m.y }; if (m.coins !== undefined) coins = m.coins; break;
-    case 'inventory': inv = m.slots || []; break;
+    case 'inventory': inv = m.slots || []; equip = m.equip || {}; break;
+    case 'dialog': dialogNode = m.node; break;
     case 'shop': shopMenu = m; break;
     case 'travel': travelMenu = m; break;
     case 'error': errors.push(m.code); break;
@@ -212,35 +213,77 @@ ws.onopen = async () => {
   await sleep(800);
   ok('9. Disari cikildi', sceneId === 'meadowbrook', `sahne=${sceneId}`);
 
+  /* --- 4b) PARA CIKISI: ONARIM (BLOK D4) ------------------------------
+   * Agac keserken balta yiprandi. Demirci onu para karsiligi yeniler. */
+  const demirciKapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
+    .objects.find((o) => props(o).building === 'smithy');
+  await walkTo(demirciKapi.x, demirciKapi.y + 32);
+  await walkTo(demirciKapi.x, demirciKapi.y + 10);
+  send('usePortal', { id: demirciKapi.id });
+  await sleep(900);
+  ok('9b. Demirciye girildi', sceneId === 'indoor_smithy', `sahne=${sceneId}`);
+
+  await sleep(400);
+  const yipranmis = equip.mainhand?.dur;
+  const demirci = [...entities.values()].filter((e) => e.t === 'npc' && e.n?.includes('Demirci'))[0];
+  let onarimUcreti = 0;
+  if (demirci) {
+    await walkTo(demirci.x, demirci.y + 20);
+    send('interact', { targetId: demirci.id });
+    await sleep(400);
+    // Diyalogdaki "Aletimi onar" secenegi
+    const onarIdx = (dialogNode?.options || []).findIndex((o) => /onar/i.test(o.text));
+    send('dialog', { npcId: demirci.id, option: onarIdx });
+    await sleep(500);
+  }
+  const teklifMetni = dialogNode?.text || '';
+  const teklifSecenek = (dialogNode?.options || [])[0]?.text || '';
+  onarimUcreti = Number((teklifSecenek.match(/(\d+)/) || [])[1] || 0);
+  ok('10. Onarim teklifi geldi (fiyati SUNUCU hesapladi)',
+    onarimUcreti > 0, `${teklifSecenek} | ${teklifMetni.slice(0, 40)}`);
+
+  const akceOnarimOnce = coins;
+  send('dialog', { npcId: demirci.id, option: 0 });
+  await sleep(600);
+  ok('11. PARA CIKISI: onarim ucreti dusuldu',
+    coins === akceOnarimOnce - onarimUcreti, `${akceOnarimOnce} -> ${coins}`);
+  ok('12. Alet yenilendi',
+    equip.mainhand?.dur > yipranmis, `${yipranmis} -> ${equip.mainhand?.dur}`);
+
+  const cikisDemirci = readMap('assets/maps/indoor_smithy.tmj').layers.find((l) => l.name === 'zones')
+    .objects.find((o) => o.name === 'exit_door');
+  await walkTo(cikisDemirci.x + cikisDemirci.width / 2, cikisDemirci.y + cikisDemirci.height / 2);
+  await sleep(800);
+
   await sleep(500);
   const durakEnt = [...entities.values()].filter((e) => e.k === 'station_coach')
     .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
-  ok('10. Ulasim duragi dunyada var', !!durakEnt);
+  ok('13. Ulasim duragi dunyada var', !!durakEnt);
 
   /* --- 5) ANTI-CHEAT: uzaktan yolculuk ------------------------------- */
   errors.length = 0;
   send('travel', { stationId: durakEnt.id, stopId: durakEnt.id + 1 });
   await sleep(400);
-  ok('11. ANTI-CHEAT: uzaktan yolculuk reddedildi', errors.includes('too_far'), errors.join(', '));
+  ok('14. ANTI-CHEAT: uzaktan yolculuk reddedildi', errors.includes('too_far'), errors.join(', '));
 
   /* --- 6) Menu ------------------------------------------------------- */
   await walkTo(durakEnt.x, durakEnt.y + 18);
   send('interact', { targetId: durakEnt.id });
   await sleep(600);
-  ok('12. Ulasim menusu acildi', !!travelMenu, travelMenu?.name);
-  ok('13. Iki hat var (sehir ici / sehir disi)',
+  ok('15. Ulasim menusu acildi', !!travelMenu, travelMenu?.name);
+  ok('16. Iki hat var (sehir ici / sehir disi)',
     travelMenu?.lines?.length === 2, travelMenu?.lines?.map((l) => l.name).join(' + '));
-  ok('14. Hatlarin AYRI resmi var (istasyon ayni, menu farkli)',
+  ok('17. Hatlarin AYRI resmi var (istasyon ayni, menu farkli)',
     travelMenu?.lines?.[0]?.image !== travelMenu?.lines?.[1]?.image,
     travelMenu?.lines?.map((l) => l.image).join(' / '));
   const cityLine = travelMenu?.lines?.find((l) => l.id === 'city');
   const roadLine = travelMenu?.lines?.find((l) => l.id === 'road');
-  ok('15. Sehir ici UCUZ, sehir disi ORTA',
+  ok('18. Sehir ici UCUZ, sehir disi ORTA',
     cityLine?.stops[0]?.price === TRAVEL.prices.city && roadLine?.stops[0]?.price === TRAVEL.prices.road,
     `sehir ici ${TRAVEL.prices.city}, sehir disi ${TRAVEL.prices.road} akce`);
-  ok('16. Ayni sahnedeki duraklar sehir ici hattinda',
+  ok('19. Ayni sahnedeki duraklar sehir ici hattinda',
     cityLine?.stops.every((s) => s.sceneId === 'meadowbrook'), `${cityLine?.stops.length} durak`);
-  ok('17. Baska sahnedeki duraklar karavan hattinda',
+  ok('20. Baska sahnedeki duraklar karavan hattinda',
     roadLine?.stops.every((s) => s.sceneId !== 'meadowbrook'),
     roadLine?.stops.map((s) => s.name).join(', '));
 
@@ -249,10 +292,10 @@ ws.onopen = async () => {
   const hedef = cityLine.stops[0];
   send('travel', { stationId: durakEnt.id, stopId: hedef.stopId });
   await sleep(900);
-  ok('18. PARA CIKISI: sehir ici yolculuk yapildi, ucret dusuldu',
+  ok('21. PARA CIKISI: sehir ici yolculuk yapildi, ucret dusuldu',
     coins === akceOnce - TRAVEL.prices.city,
     `${akceOnce} -> ${coins} (${hedef.name})`);
-  ok('19. Ayni sahne icinde tasindi (at arabasi)',
+  ok('22. Ayni sahne icinde tasindi (at arabasi)',
     sceneId === 'meadowbrook' && Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y) > 100,
     `${Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y).toFixed(0)} px`);
 
@@ -269,9 +312,9 @@ ws.onopen = async () => {
     send('travel', { stationId: durak2.id, stopId: karavan.stops[0].stopId });
     await sleep(1000);
   }
-  ok('20. Karavan: baska sahneye gecildi',
+  ok('23. Karavan: baska sahneye gecildi',
     sceneId !== 'meadowbrook', `sahne=${sceneId}`);
-  ok('21. Karavan ucreti dusuldu',
+  ok('24. Karavan ucreti dusuldu',
     coins === akceOnce2 - TRAVEL.prices.road, `${akceOnce2} -> ${coins}`);
 
   /* --- 9) Parasiz yolculuk -------------------------------------------- */
@@ -287,9 +330,9 @@ ws.onopen = async () => {
     if (coins < TRAVEL.prices.road && road?.stops.length) {
       send('travel', { stationId: durak3.id, stopId: road.stops[0].stopId });
       await sleep(400);
-      ok('22. Parasiz yolculuk reddedildi', errors.includes('no_coins'), errors.join(', '));
+      ok('25. Parasiz yolculuk reddedildi', errors.includes('no_coins'), errors.join(', '));
     } else {
-      ok('22. Parasiz yolculuk kontrolu (akce yeterli, atlandi)', true, `${coins} akce`);
+      ok('25. Parasiz yolculuk kontrolu (akce yeterli, atlandi)', true, `${coins} akce`);
     }
   }
 

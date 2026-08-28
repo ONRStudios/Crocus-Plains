@@ -169,17 +169,25 @@ function buildInterior(b) {
   let objId = 1;
   const add = (o) => { objects.push({ id: objId++, rotation: 0, visible: true, ...o }); };
 
-  // GIRISTE duseceğin nokta - paspasin bir ustu.
-  // Paspasin USTUNDE degil: yuruyus gecidinin icine dusmek gereksiz risk.
+  /**
+   * GIRISTE duseceğin nokta - paspasin IKI tile ustu.
+   *
+   * Bir tile yeterli degil: paspas bolgesi tile'in 8 px icinden basliyor,
+   * yani bir tile yukarida duran oyuncunun ayagi bolgeye 8 px mesafede
+   * kaliyordu. Odanin alt sirasinda YANA dogru yurumek bile oyuncuyu
+   * disari atiyordu (test bunu yakaladi: demirciye girip ustaya dogru
+   * yururken sokakta buluyordun kendini). Iki tile ile arada 24 px var.
+   */
+  const entryY = (matY - 2) * TS + TS;
   add({
     name: inEntryName(), type: 'zone', point: true,
-    x: cx * TS, y: (matY - 1) * TS + TS, width: 0, height: 0,
+    x: cx * TS, y: entryY, width: 0, height: 0,
     properties: [prop('kind', 'entry'), prop('facing', 'up')],
   });
   // Yedek: entry bulunamazsa sunucu buraya duser
   add({
     name: 'player_start', type: 'zone', point: true,
-    x: cx * TS, y: (matY - 1) * TS + TS, width: 0, height: 0,
+    x: cx * TS, y: entryY, width: 0, height: 0,
     properties: [prop('kind', 'player_start')],
   });
   // CIKIS: paspasa basinca disari

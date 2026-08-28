@@ -18,6 +18,7 @@ export const Data = {
   recipes: {}, recipeList: [],
   skills: {}, skillList: [], maxSkillLevel: 50,
   nodes: {}, mobs: {}, stations: {}, npcs: {},
+  qualityTiers: [], qualityDefault: 'common',
 };
 
 async function getJson(url) {
@@ -30,7 +31,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -38,6 +39,7 @@ export async function loadContentData() {
     getJson('/data/mobs.json'),
     getJson('/data/stations.json'),
     getJson('/data/npcs.json'),
+    getJson('/data/quality.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -48,6 +50,9 @@ export async function loadContentData() {
   Data.mobs = byId(mobs.mobs);
   Data.stations = byId(stations.stations);
   Data.npcs = byId(npcs.npcs);
+  // Kalite kademeleri: istemci sadece GOSTERIM ve onizleme icin kullanir
+  Data.qualityTiers = quality.tiers || [];
+  Data.qualityDefault = quality.default || 'common';
   return Data;
 }
 

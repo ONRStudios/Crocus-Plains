@@ -9,7 +9,7 @@
  */
 import { HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
-import { $, el, applyItemIcon, itemIcon, itemTooltip } from './common.js';
+import { $, el, applyItemIcon, itemIcon, itemTooltip, qualityColor } from './common.js';
 
 const PHASE_LABEL = { dawn: 'Safak', day: 'Gunduz', dusk: 'Aksam', night: 'GECE' };
 
@@ -180,6 +180,7 @@ export class Hud {
         icon.style.backgroundImage = 'none';
         qty.textContent = '';
         slot.title = '';
+        slot.style.boxShadow = '';
         return;
       }
       applyItemIcon(icon, itemIcon(s.item), 32);
@@ -187,7 +188,9 @@ export class Hud {
       icon.style.left = '6px';
       icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
-      slot.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '');
+      slot.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '', s.q);
+      // Kalite cercevesi (BLOK D) - hotbarda da gorunsun
+      slot.style.boxShadow = qualityColor(s.q) ? `inset 0 0 0 2px ${qualityColor(s.q)}` : '';
     });
     this.selectHotbar(this.selectedHotbar);
   }

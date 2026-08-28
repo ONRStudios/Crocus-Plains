@@ -78,6 +78,7 @@
           "text": "Bakir alet satarim, o kadar. Demir istiyorsan bir oyuncu demircisi bulacaksin - benim ocagim o isi kaldirmaz.",
           "options": [
             { "text": "Aletlere bakayim.", "action": "open_shop" },
+            { "text": "Aletimi onar.", "action": "repair_quote" },
             { "text": "Kolay gelsin.", "goto": null }
           ]
         }

@@ -4,7 +4,10 @@
     "sprite : tek parca PNG yolu. Olcu PNG den okunur, burada yazmaz.",
     "Anchor ALT-ORTA: buyuk istasyon yukari dogru buyur.",
     "travel:true  -> uretim istasyonu degil ULASIM duragi. Menusu tarif degil,",
-    "                gidilecek duraklari gosterir (bkz. server/game/travel.js)."
+    "                gidilecek duraklari gosterir (bkz. server/game/travel.js).",
+    "fee : BLOK D - sehirdeki ORTAK istasyonu kullanma ucreti (akce). Tarif",
+    "      baslarken alinir, iptal edilirse geri verilir. Elde yapilan tarifler",
+    "      bedava. Arazine kurdugun istasyona 'fee': 0 yazarsan bedava olur."
   ],
   "stations": [
     {
@@ -16,7 +19,8 @@
         "w": 26,
         "h": 10
       },
-      "interactRange": 28
+      "interactRange": 28,
+      "fee": 1
     },
     {
       "id": "station_forge",
@@ -27,7 +31,8 @@
         "w": 26,
         "h": 12
       },
-      "interactRange": 28
+      "interactRange": 28,
+      "fee": 2
     },
     {
       "id": "station_campfire",
@@ -42,7 +47,8 @@
       "light": {
         "radius": 96,
         "color": "#ffb45a"
-      }
+      },
+      "fee": 1
     },
     {
       "id": "station_loom",
@@ -53,7 +59,8 @@
         "w": 24,
         "h": 10
       },
-      "interactRange": 28
+      "interactRange": 28,
+      "fee": 1
     },
     {
       "id": "station_anvil",
@@ -64,7 +71,8 @@
         "w": 22,
         "h": 10
       },
-      "interactRange": 28
+      "interactRange": 28,
+      "fee": 2
     },
     {
       "id": "station_cauldron",
@@ -75,7 +83,8 @@
         "w": 22,
         "h": 10
       },
-      "interactRange": 28
+      "interactRange": 28,
+      "fee": 2
     },
     {
       "id": "station_well",

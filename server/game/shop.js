@@ -22,6 +22,7 @@ import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Npc } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
+import { valueMultiplier, qualityOf, qualifiedName } from '../../shared/quality.js';
 
 /** NPC alis carpani: value'nun bu kadarini oder. Oyuncu pazarinin tabani. */
 export const NPC_BUY_RATE = 0.6;
@@ -34,11 +35,17 @@ function fail(player, code) {
   return false;
 }
 
-/** Bir NPC'nin oyuncudan alacagi birim fiyat. */
-export function sellPriceOf(content, itemId) {
+/**
+ * Bir NPC'nin oyuncudan alacagi birim fiyat.
+ *
+ * KALITE FIYATA YANSIR (BLOK D): usta isi mal daha cok eder. Carpan item
+ * ORNEGININ kalitesinden gelir; idare yine de tavan degil TABAN kurar.
+ */
+export function sellPriceOf(content, itemId, meta = null) {
   const def = content.item(itemId);
   if (!def) return 0;
-  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE));
+  const k = valueMultiplier(content.qualityTiers || [], qualityOf(meta));
+  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * k));
 }
 
 /** Etkilesim menzilinde, dukkani olan NPC'yi bul. */
@@ -96,10 +103,11 @@ export function sellToNpc(scene, player, { npcId, slot, qty }) {
   if (!(npc.def.shop.buys || []).includes(s.item)) return fail(player, ERR.NOT_SOLD);
 
   const n = Math.min(s.qty, Math.max(1, qty | 0));
-  const birim = sellPriceOf(scene.content, s.item);
+  const birim = sellPriceOf(scene.content, s.item, s.meta);
   const toplam = birim * n;
 
   const itemId = s.item;
+  const kalite = s.meta;
   const cikan = player.inventory.removeFromSlot(slot | 0, n);
   if (!cikan) return fail(player, ERR.INVALID);
 
@@ -110,8 +118,7 @@ export function sellToNpc(scene, player, { npcId, slot, qty }) {
     kind: 'npc_sell', characterId: player.characterId,
     itemId, qty: n, coins: toplam, detail: { npc: npc.def.id },
   });
-  player.session.send(S2C.TOAST, {
-    text: `${n} x ${scene.content.item(itemId)?.name ?? itemId}  +${toplam} akce`, kind: 'loot',
-  });
+  const ad = qualifiedName(scene.content.qualityTiers || [], scene.content.item(itemId)?.name ?? itemId, kalite);
+  player.session.send(S2C.TOAST, { text: `${n} x ${ad}  +${toplam} akce`, kind: 'loot' });
   return true;
 }

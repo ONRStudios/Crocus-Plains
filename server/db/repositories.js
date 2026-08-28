@@ -147,8 +147,21 @@ export function saveEquipment(characterId, equip) {
  * ========================================================================== */
 const txStmtSql = `INSERT INTO transactions (at, kind, character_id, counterparty_id, item_id, qty, coins, detail)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+let _txUyarildi = false;
 export function logTransaction({ kind, characterId = null, counterpartyId = null, itemId = null, qty = null, coins = null, detail = null }) {
-  prep(txStmtSql).run(now(), kind, characterId, counterpartyId, itemId, qty, coins, detail ? JSON.stringify(detail) : null);
+  /**
+   * Log yazamamak OYUNU DURDURMAZ. Bu bir muhasebe kaydidir; veritabani
+   * acilmadiysa (ornegin cevrimdisi bir test) ya da yazma hata verirse
+   * oyuncunun eylemi yarida kalmamali - bir kere uyarip devam ediyoruz.
+   */
+  try {
+    prep(txStmtSql).run(now(), kind, characterId, counterpartyId, itemId, qty, coins, detail ? JSON.stringify(detail) : null);
+  } catch (e) {
+    if (!_txUyarildi) {
+      _txUyarildi = true;
+      console.warn(`[db] ekonomi logu yazilamiyor (${e.message}) - oyun devam ediyor, bu uyari bir kere gosterilir`);
+    }
+  }
 }
 
 /* ==========================================================================

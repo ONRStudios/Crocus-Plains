@@ -23,6 +23,7 @@ import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
 import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
 import { tickEffects } from './effects.js';
+import { faintPenalty } from './economy.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -295,6 +296,8 @@ export class Scene {
     if (a.kind === 'craft' && Array.isArray(a.refund)) {
       for (const i of a.refund) p.inventory.add(i.item, i.qty);
       p.dirtyInventory = true;
+      // Istasyon ucreti de geri (BLOK D) - iptal ceza degil
+      if (a.refundCoins > 0) p.coins += a.refundCoins;
     }
 
     p.action = null;
@@ -458,6 +461,9 @@ export class Scene {
     this.cancelAction(p, 'down');
     this._indexChunk(p);
     p.session.send(S2C.TOAST, { text: `Bayildin. ${this.def.name} baslangicinda kendine geldin.`, kind: 'down' });
+    // BLOK D/F - bayilmanin bedeli: cuzdandan bir miktar + aletin yipranmasi.
+    // Esya DUSMEZ; oran data/economy.json icinde.
+    faintPenalty(this.content, p);
   }
 
   /* --- Yere dusen esya ----------------------------------------------- */

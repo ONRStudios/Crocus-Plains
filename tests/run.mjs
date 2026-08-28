@@ -37,6 +37,8 @@ const CEVRIMDISI = [
   ['effects', 'ihtiyac sistemi - aclik statlari dusuruyor mu, buff/alkol calisiyor mu'],
   ['inventory', 'envanter - sirt cantasi slot aciyor mu, kilitli slot tutuyor mu'],
   ['shops', 'idarenin dukkanlari - T1 kurali, zincir ve arbitraj kontrolu'],
+  ['quality', 'kalite varyasyonu - ayni tarif farkli iscilik'],
+  ['sinks', 'para cikislari - istasyon ucreti, onarim, bayilma cezasi'],
 ];
 
 const CEVRIMICI = [

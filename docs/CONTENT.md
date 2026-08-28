@@ -600,3 +600,63 @@ dukkanin birden satmadigini ve **idareden alip idareye satarak para
 basilamadigini**.
 
 ---
+
+## 18. Kalite: ayni tarif, farkli isçilik (BLOK D)
+
+Kalite item **tanimininin** degil, item **orneginin** ozelligidir: cantadaki
+her yigin kendi kalitesini tasir (`meta.q`). Bu yuzden "Usta isi Bakir Balta"
+ile "Kaba Bakir Balta" ayni yiginda BIRLESMEZ.
+
+Kademeler `data/quality.json` icinde:
+
+```json
+{ "id": "fine", "name": "Iyi", "stat": 1.15, "value": 1.45,
+  "color": "#6fd36f", "weight": 12, "gain": 3.0, "max": 45 }
+```
+
+| Alan | Etkisi |
+|---|---|
+| `stat` | kusanilan esyanin statlarini ve aletin dayanikliligini carpar |
+| `value` | fiyati carpar (NPC alisi, onarim ucreti) |
+| `weight` / `gain` / `min` / `max` | dusme sansi: `weight + gain * ustalik`, sinirlarla kirpilir |
+
+**Ustalik** = (ugras seviyesi − tarifin gerektirdigi seviye) + kalite bonusu/10.
+Yani ayni tarifi seviyen yukseldikce daha iyi cikarirsin; `craftQuality`
+statini veren esya/buff da bunu iter.
+
+**Kimin kalitesi olur:** kusanilabilir (`equip`) ve tuketilebilir
+(`food` / `use` / `buff`) itemler. Hammadde, tohum ve akce kalitesizdir -
+yoksa envanter yuzlerce ayri yigina bolunurdu. Kural
+`shared/quality.js` → `hasQuality()`.
+
+Tuketilebilirde kalite ETKIYI buyutur: usta isi guvec daha cok doyurur,
+buff'i daha uzun surer. Malzeme olarak harcanirken **once en kotusu** gider.
+
+---
+
+## 19. Para cikislari (BLOK D)
+
+Girisi olup cikisi olmayan ekonomi siser. Cikislar ve ayar yerleri:
+
+| Cikis | Nerede ayarlanir |
+|---|---|
+| Yolculuk ucreti | `data/travel.json` |
+| NPC'den alisveris | `data/npcs.json` → `shop.sells[].price` |
+| **Craft istasyonu ucreti** | `data/stations.json` → `fee` |
+| **Onarim** | `data/economy.json` → `repair.rate` |
+| **Bayilma cezasi** | `data/economy.json` → `faint` |
+| Arazi bedeli / kira | BLOK E ile gelecek |
+
+- **Istasyon ucreti** tarif *baslarken* alinir, iptal edersen geri verilir
+  (malzemeyle ayni kural). Elde yapilan tarifler her zaman bedavadir - parasi
+  olmayan oyuncu kilitlenmesin diye.
+- **Onarim** demircide yapilir: `data/npcs.json` icinde bir diyalog secenegine
+  `"action": "repair_quote"` yaz, gerisi otomatik. Once fiyat teklifi cikar,
+  oyuncu onaylarsa ucret alinir. Kaliteli aletin onarimi daha pahalidir.
+- **Bayilma** cuzdandan yuzde alir (tavanla sinirli) ve elindeki aleti yipratir.
+  Esya DUSMEZ - sandbox oyununda envanter kaybi cok sert.
+
+Her hareket `transactions` tablosuna yazilir (`station_fee`, `repair`,
+`faint`, `npc_buy`, `npc_sell`, `travel`): enflasyon takibi buradan yapilir.
+
+---

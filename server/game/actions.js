@@ -17,6 +17,10 @@ import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
 import { sellPriceOf } from './shop.js';
 import { applyEffect, tickEffects } from './effects.js';
+import { stationFee, repairQuote, repairMainhand } from './economy.js';
+import {
+  rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
+} from '../../shared/quality.js';
 
 function fail(player, code, extra = {}) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code, ...extra });
@@ -216,15 +220,27 @@ export function attackMob(scene, player, mob) {
 /* ==========================================================================
  * NPC / ISTASYON
  * ========================================================================== */
+/**
+ * Diyalog dugumunu yollar ve OYUNCUNUN NEREDE OLDUGUNU sunucuda tutar.
+ *
+ * Eskiden secim her zaman KOK dugume gore yorumlaniyordu: "goto" ile alt
+ * dugume inince oyuncunun tikladigi 2. secenek, kokun 2. secenegi sanilirdi.
+ * Cok adimli diyaloglar (ve onarim gibi sunucunun URETTIGI dugumler) bu
+ * yuzden yanlis calisiyordu. Artik acik dugumun secenekleri burada duruyor.
+ */
+function sendDialog(player, npc, node, extra = {}) {
+  player.dialog = node ? { npcId: npc.id, options: node.options || [] } : null;
+  player.session.send(S2C.DIALOG, {
+    npcId: npc.id, npcKind: npc.def.id, name: npc.def.name, node, ...extra,
+  });
+  return true;
+}
+
 export function talkToNpc(scene, player, npc) {
   if (!inRange(player, npc, 4)) return fail(player, ERR.TOO_FAR);
   const dialog = npc.def.dialog;
   if (!dialog) return fail(player, ERR.INVALID);
-  player.session.send(S2C.DIALOG, {
-    npcId: npc.id, npcKind: npc.def.id, name: npc.def.name,
-    node: dialog.root, hasShop: !!npc.def.shop,
-  });
-  return true;
+  return sendDialog(player, npc, dialog.root, { hasShop: !!npc.def.shop });
 }
 
 export function handleDialog(scene, player, { npcId, option }) {
@@ -233,9 +249,11 @@ export function handleDialog(scene, player, { npcId, option }) {
   if (!inRange(player, npc, 8)) return fail(player, ERR.TOO_FAR);
 
   const dialog = npc.def.dialog || {};
-  const current = dialog.root;
-  const opt = current?.options?.[option | 0];
-  if (!opt) { player.session.send(S2C.DIALOG, { npcId, node: null }); return true; }
+  // ANTI-CHEAT: secenek listesi SUNUCUDA acik olan dugumden gelir; istemci
+  // "su dugumdeyim" diyemez, sadece kacinci secenege bastigini soyler.
+  const acik = player.dialog?.npcId === npc.id ? player.dialog.options : dialog.root?.options;
+  const opt = acik?.[option | 0];
+  if (!opt) { player.dialog = null; player.session.send(S2C.DIALOG, { npcId, node: null }); return true; }
 
   if (opt.action === 'open_shop' && npc.def.shop) {
     // Fiyatlari SUNUCU hesaplar - istemci tahmin etmesin diye alis fiyati da gonderilir
@@ -244,15 +262,46 @@ export function handleDialog(scene, player, { npcId, option }) {
       sells: npc.def.shop.sells || [],
       buys: (npc.def.shop.buys || []).map((id) => ({ item: id, price: sellPriceOf(scene.content, id) })),
     });
+    player.dialog = null;
     return true;
   }
   if (opt.action === 'open_skills') {
     player.session.send(S2C.SKILLS, { lines: player.skills.toNet(), open: true });
     return true;
   }
+
+  /* ONARIM (BLOK D - para cikisi)
+   * Once TEKLIF verilir (ne kadar yipranmis, kaca onarilir), oyuncu onaylarsa
+   * ucret alinir. Fiyati sunucu hesaplar; istemci sadece gosterir. */
+  if (opt.action === 'repair_quote') {
+    const teklif = repairQuote(scene.content, player.inventory.equip.mainhand);
+    const node = teklif
+      ? {
+        text: `${teklif.name} epey yipranmis. ${teklif.cost} akceye yenisi gibi yaparim.`,
+        options: [
+          { text: `Onar (${teklif.cost} akce)`, action: 'repair' },
+          { text: 'Sonra ugrarim.', goto: null },
+        ],
+      }
+      : {
+        text: 'Elindekine bakayim... Bunda onaracak bir sey yok. Yipraninca gel.',
+        options: [{ text: 'Peki.', goto: null }],
+      };
+    return sendDialog(player, npc, node);
+  }
+
+  if (opt.action === 'repair') {
+    const sonuc = repairMainhand(scene.content, player);
+    if (!sonuc.ok && sonuc.reason === 'akce') return fail(player, ERR.NO_COINS);
+    const node = sonuc.ok
+      ? { text: `${sonuc.name} tamam. ${sonuc.cost} akce.`, options: [{ text: 'Saol usta.', goto: null }] }
+      : { text: 'Onaracak bir sey yok.', options: [{ text: 'Peki.', goto: null }] };
+    return sendDialog(player, npc, node);
+  }
+
+  // Duz gecis: "goto" ile bir alt dugume in (yoksa konusma biter)
   const next = opt.goto ? dialog[opt.goto] : null;
-  player.session.send(S2C.DIALOG, { npcId, npcKind: npc.def.id, name: npc.def.name, node: next });
-  return true;
+  return sendDialog(player, npc, next);
 }
 
 export function openStation(scene, player, station) {
@@ -319,9 +368,23 @@ export function handleCraft(scene, player, { recipeId }) {
     if (player.inventory.spaceFor(o.item, o.qty) < o.qty) return fail(player, ERR.NO_SPACE);
   }
 
+  /* ISTASYON UCRETI (BLOK D - para cikisi)
+   * Sehirdeki ORTAK tezgah bedava degil. Elde yapilan tarifler her zaman
+   * bedavadir; ucret data/stations.json -> "fee". Malzemeyle ayni kural:
+   * baslarken alinir, iptal edersen geri verilir. */
+  const ucret = stationFee(scene.content, recipe);
+  if (ucret > 0 && player.coins < ucret) return fail(player, ERR.NO_COINS);
+
   // ANTI-DUPE: malzemeler BASLARKEN alinir, iptal edilirse geri verilir.
   player.inventory.removeAll(recipe.inputs || []);
   player.dirtyInventory = true;
+  if (ucret > 0) {
+    player.coins -= ucret;
+    logTransaction({
+      kind: 'station_fee', characterId: player.characterId,
+      coins: -ucret, detail: { recipe: recipe.id, station: recipe.station },
+    });
+  }
 
   // URETIM hizi uretim bonusundan gelir (eskiden yanlislikla toplama bonusu okunuyordu)
   const ms = craftDuration(recipe.timeMs, level, player.cachedStats.craftSpeed);
@@ -331,6 +394,7 @@ export function handleCraft(scene, player, { recipeId }) {
     kind: 'craft',
     recipeId: recipe.id,
     refund: recipe.inputs || [],
+    refundCoins: ucret,                    // iptal edilirse istasyon ucreti de geri
     startedAt: now,
     endsAt: now + ms,
     onComplete: completeCraft,
@@ -347,10 +411,31 @@ function completeCraft(scene, player, action) {
   player.action = null;
   if (!recipe) return;
 
+  /* KALITE ZARI (BLOK D)
+   * "Ayni tarif, crafter seviyesine gore farkli kalitede cikar."
+   * Ustalik = seviye farki + ekipman/buff kalite bonusu. Zari SUNUCU atar;
+   * istemci tarif satirinda sadece IHTIMALI onizler.
+   * Hammadde ve tohum kalitesizdir (bkz. shared/quality.js -> hasQuality). */
+  const tiers = scene.content.qualityTiers;
+  const ustalik = masteryScore(
+    player.skills.level(recipe.skill), recipe.reqLevel ?? 1, player.cachedStats.craftQuality,
+  );
+  const kaliteler = [];
+
   for (const o of recipe.outputs || []) {
-    const left = player.inventory.add(o.item, o.qty);
+    const def = scene.content.item(o.item);
+    let meta = null;
+    if (hasQuality(def)) {
+      const q = rollQuality(tiers, ustalik);
+      if (q !== DEFAULT_QUALITY) meta = { q };
+      kaliteler.push(q);
+    }
+    const left = player.inventory.add(o.item, o.qty, meta);
     if (left > 0) scene.spawnDrop(o.item, left, player.x, player.y, player.characterId);
-    logTransaction({ kind: 'craft', characterId: player.characterId, itemId: o.item, qty: o.qty, detail: { recipe: recipe.id } });
+    logTransaction({
+      kind: 'craft', characterId: player.characterId, itemId: o.item, qty: o.qty,
+      detail: { recipe: recipe.id, quality: kaliteler[kaliteler.length - 1] ?? null },
+    });
   }
 
   const xp = player.skills.grantScaled(recipe.skill, recipe.xp, recipe.reqLevel ?? 1);
@@ -364,10 +449,15 @@ function completeCraft(scene, player, action) {
 
   player.dirtyInventory = true;
   player.session.send(S2C.PROGRESS, { active: false });
-  player.session.send(S2C.TOAST, {
-    text: recipe.outputs.map((o) => `+${o.qty} ${scene.content.item(o.item)?.name ?? o.item}`).join(', '),
-    kind: 'craft',
-  });
+
+  // Kalite bildirimde de gorunsun: "+1 Usta isi Bakir Balta"
+  const metin = recipe.outputs.map((o, i) => {
+    const ad = scene.content.item(o.item)?.name ?? o.item;
+    const q = kaliteler[i];
+    return `+${o.qty} ${q ? qualifiedName(tiers, ad, { q }) : ad}`;
+  }).join(', ');
+  const enIyi = kaliteler.find((q) => q === 'master' || q === 'exquisite');
+  player.session.send(S2C.TOAST, { text: metin, kind: enIyi ? 'levelup' : 'craft' });
 }
 
 /* ==========================================================================
@@ -422,20 +512,33 @@ export function handleUseItem(scene, player, { slot }) {
   const eff = def.food || def.use;
   if (!eff && !def.buff) return fail(player, ERR.INVALID);
 
-  if (eff?.hp) player.hp = Math.min(player.maxHp, player.hp + eff.hp);
-  if (eff?.stamina) player.stamina = Math.min(player.maxStamina, player.stamina + eff.stamina);
-  if (eff?.hunger) player.hunger = Math.min(player.maxHunger, player.hunger + eff.hunger);
+  /* KALITE TUKETILEBILIRDE DE ISLER (BLOK D):
+   * usta isi bir guvec daha cok doyurur, saheser bir iksir daha cok can verir,
+   * buff'i da daha uzun surer. Carpan itemin KENDI ornegininkidir. */
+  const tiers = scene.content.qualityTiers;
+  const q = qualityOf(s.meta);
+  const k = statMultiplier(tiers, q);
+  const olcek = (v) => Math.round((v || 0) * k);
+
+  if (eff?.hp) player.hp = Math.min(player.maxHp, player.hp + olcek(eff.hp));
+  if (eff?.stamina) player.stamina = Math.min(player.maxStamina, player.stamina + olcek(eff.stamina));
+  if (eff?.hunger) player.hunger = Math.min(player.maxHunger, player.hunger + olcek(eff.hunger));
   if (eff?.recall) { player.x = scene.startPoint.x; player.y = scene.startPoint.y; }
 
   player.inventory.removeFromSlot(slot | 0, 1);
   player.dirtyInventory = true;
-  player.session.send(S2C.TOAST, { text: `${def.name} kullanildi`, kind: 'use' });
+  player.session.send(S2C.TOAST, {
+    text: `${qualifiedName(tiers, def.name, s.meta)} kullanildi`, kind: 'use',
+  });
 
   /* BLOK C - IHTIYAC SISTEMI
    * "Yemek bunlari doldurur, BAZILARI GECICI BUFF verir."
    * Hangi yemegin ne verdigi data/items.json -> "buff" alanindadir; icki de
    * ayni yoldan gecer (bir tane cakirkeyif, ikincisi sarhos eder). */
-  if (def.buff?.id) applyEffect(player, scene.content, def.buff.id, def.buff.durationMs);
+  if (def.buff?.id) {
+    const sure = def.buff.durationMs ? Math.round(def.buff.durationMs * k) : null;
+    applyEffect(player, scene.content, def.buff.id, sure);
+  }
 
   // Karnin doymasi aclik cezasini ANINDA kaldirsin - bir sonraki tick'i bekleme
   tickEffects(player, scene.content);
