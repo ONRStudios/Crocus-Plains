@@ -12,7 +12,7 @@ import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
 import { gatherDuration, craftDuration, bonusYieldChance, mitigate } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
-import { ResourceNode, Mob, Npc, Station, PlotObject, stationKeyOf } from './entities.js';
+import { ResourceNode, Mob, Npc, Station, PlotObject, MarketStall, stationKeyOf } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
 import { sellPriceOf } from './shop.js';
@@ -20,6 +20,7 @@ import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
 import { interactBuild } from './build.js';
+import { interactStall } from './market.js';
 import {
   rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
 } from '../../shared/quality.js';
@@ -51,6 +52,8 @@ export function handleInteract(scene, player, { targetId }) {
     if (target.def.kind === 'station') return openStation(scene, player, target);
     return interactBuild(scene.world, scene, player, target);
   }
+  // PAZAR STANDI (BLOK E3): bos ise kiralik, doluysa satis ya da yagma
+  if (target instanceof MarketStall) return interactStall(scene.world, scene, player, target);
   if (target.type === ENTITY.DROP) return pickupDrop(scene, player, target);
   return fail(player, ERR.INVALID);
 }

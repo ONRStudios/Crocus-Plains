@@ -101,6 +101,8 @@ export const ENTITY = {
   DROP: 'drop',
   /** BLOK E2: oyuncunun arazisine kurdugu yapi (cit, kapi, sandik, tezgah). */
   BUILD: 'build',
+  /** BLOK E3: pazar standi - dunyada hazir ve bos durur, oyuncu kiralar. */
+  STALL: 'stall',
 };
 
 /* --- Ag ------------------------------------------------------------------ */

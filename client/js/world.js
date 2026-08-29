@@ -84,6 +84,7 @@ export class ClientWorld {
     if (e.t === ENTITY.STATION) return Data.stations[e.k];
     if (e.t === ENTITY.MOB) return Data.mobs[e.k];
     if (e.t === ENTITY.BUILD) return Data.buildables[e.k];
+    if (e.t === ENTITY.STALL) return Data.stallDef;
     return null;
   }
 
@@ -199,6 +200,8 @@ export class ClientWorld {
       case ENTITY.NODE: return Data.nodes[e.k]?.name ?? e.k;
       case ENTITY.MOB: return Data.mobs[e.k]?.name ?? e.k;
       case ENTITY.STATION: return Data.stations[e.k]?.name ?? e.k;
+      case ENTITY.BUILD: return Data.buildables[e.k]?.name ?? e.k;
+      case ENTITY.STALL: return Data.stallDef?.name ?? 'Pazar Standi';
       case ENTITY.DROP: return `${Data.items[e.it]?.name ?? e.it} x${e.q}`;
       default: return '';
     }

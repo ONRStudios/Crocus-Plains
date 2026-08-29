@@ -20,6 +20,8 @@ export const Data = {
   nodes: {}, mobs: {}, stations: {}, npcs: {},
   /** Araziye kurulabilen yapilar (BLOK E2) */
   buildables: {}, buildableList: [], buildSettings: { maxPerPlot: 60, refundRatio: 1 },
+  /** Pazar standlari (BLOK E3) */
+  market: { rent: 8, leaseMin: 30, maxListings: 10, maxUnitPrice: 100000 }, stallDef: null,
   qualityTiers: [], qualityDefault: 'common',
 };
 
@@ -33,7 +35,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -43,6 +45,7 @@ export async function loadContentData() {
     getJson('/data/npcs.json'),
     getJson('/data/quality.json'),
     getJson('/data/buildables.json'),
+    getJson('/data/market.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -69,6 +72,12 @@ export async function loadContentData() {
     if (st?.collision) b.collision = st.collision;
   }
   Data.buildSettings = { maxPerPlot: builds.maxPerPlot ?? 60, refundRatio: builds.refundRatio ?? 1 };
+  // Pazar: kira ve sinirlar SUNUCUDA da var - istemci sadece gosterim icin okur
+  Data.market = {
+    rent: market.rent ?? 8, leaseMin: market.leaseMin ?? 30,
+    maxListings: market.maxListings ?? 10, maxUnitPrice: market.maxUnitPrice ?? 100000,
+  };
+  Data.stallDef = market.stall || null;
   return Data;
 }
 
@@ -131,6 +140,8 @@ export function buildImageManifest(appearanceOptions) {
     if (b.sprite) urls.push(PATHS.sprite(b.sprite));
     if (b.spriteOpen) urls.push(PATHS.sprite(b.spriteOpen));
   }
+  // Pazar standi: DORT YON ayri PNG
+  for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   for (const m of Object.values(Data.mobs)) if (m.sheet) urls.push(PATHS.sprite(m.sheet));
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
 

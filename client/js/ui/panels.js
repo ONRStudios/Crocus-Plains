@@ -70,6 +70,7 @@ export class Panels {
     this.elLand = $('#panel-land');
     this.elBuild = $('#panel-build');
     this.elStorage = $('#panel-storage');
+    this.elStall = $('#panel-stall');
 
     /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
     this.shop = null;
@@ -85,6 +86,8 @@ export class Panels {
     this.buildMode = null;
     this.onBuildMode = null;        // main.js baglar - mod degisimini o yonetir
     this.storage = null;
+    /** Pazar standi (BLOK E3) - sunucudan gelen son durum. */
+    this.stall = null;
 
     this.invSlots = $('#inv-slots');
     this.equipSlots = $('#equip-slots');
@@ -120,7 +123,7 @@ export class Panels {
       character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
-      land: this.elLand, build: this.elBuild, storage: this.elStorage,
+      land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall,
     }[name];
   }
 
@@ -135,6 +138,7 @@ export class Panels {
     else if (name === 'land') this.renderLandOffice();
     else if (name === 'build') this.renderBuild();
     else if (name === 'storage') this.renderStorage();
+    else if (name === 'stall') this.renderStall();
   }
 
   toggle(name) {
@@ -154,12 +158,12 @@ export class Panels {
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
   anyOpen() {
-    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage]
+    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall]
       .some((p) => !p.classList.contains('hidden'));
   }
 
   closeAll() {
-    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage]) p.classList.add('hidden');
+    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall]) p.classList.add('hidden');
   }
 
   /* ======================================================================
@@ -311,6 +315,7 @@ export class Panels {
   setInventory(inv) {
     // Sandik acikken cantadan esya tasidiysan alt izgara da guncellenmeli
     if (this.storage && !this.elStorage.classList.contains('hidden')) queueMicrotask(() => this.renderStorage());
+    if (this.stall && !this.elStall.classList.contains('hidden')) queueMicrotask(() => this.renderStall());
     this.inventory = inv;
     if (!this.elInv.classList.contains('hidden')) this.renderInventory();
     if (!this.elCraft.classList.contains('hidden')) this.renderRecipes();
@@ -1046,6 +1051,140 @@ export class Panels {
     $('#storage-hint').textContent = m.mine
       ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir - ya da icine bir seyler birakabilir.'
       : 'Kapi acik kalmis. Istedigini al, istedigini birak.';
+  }
+
+  /* ======================================================================
+   * PAZAR STANDI  (BLOK E3)
+   *
+   * Tek panel, dort hal - hangisi oldugunu SUNUCU soyler (m.mode):
+   *   free : bos, kiralik
+   *   own  : kiracisi benim - mal koy, geri al, standi birak
+   *   buy  : baskasinin, satici basinda -> satin al
+   *   loot : baskasinin, satici YOK -> tezgahtaki mal sahipsiz
+   *
+   * Fiyati oyuncu yazar ama SUNUCU kirpar. Panel hicbir kurali uygulamaz,
+   * sadece niyet gonderir.
+   * ====================================================================== */
+
+  showStall(m) {
+    this.stall = m;
+    $('#stall-name').textContent = m.owner ? `${m.name} — ${m.owner}` : m.name;
+    this.open('stall');
+  }
+
+  renderStall() {
+    const m = this.stall;
+    if (!m) return;
+    const durum = $('#stall-status');
+    const list = $('#stall-list');
+    const bag = $('#stall-bag');
+    durum.innerHTML = '';
+    list.innerHTML = '';
+    bag.innerHTML = '';
+    $('#stall-bag-title').classList.toggle('hidden', m.mode !== 'own');
+
+    /* --- Ust satir: bu stant ne halde? --------------------------------- */
+    if (m.mode === 'free') {
+      durum.appendChild(el('div', 'stall-note', 'Bu stant bos. Kiralarsan tezgahina mal dizebilirsin.'));
+      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akce · ${m.leaseMin} dk`);
+      b.disabled = m.coins < m.rent;
+      b.onclick = () => this.net.send(C2S.STALL_RENT, { stallId: m.stallId });
+      durum.appendChild(b);
+    } else if (m.mode === 'own') {
+      const dk = Math.max(0, Math.round((m.expiresIn ?? 0) / 60000));
+      durum.appendChild(el('div', 'stall-ok', `Senin standin · kira bitimine ~${dk} dk`));
+      durum.appendChild(el('div', 'panel-hint',
+        'Satis icin tezgahin basinda durman gerekir. Ayrilirsan tezgahta kalan mal sahipsiz kalir.'));
+      const b = el('button', 'build-mode', 'Standi birak');
+      b.onclick = () => this.net.send(C2S.STALL_RELEASE, { stallId: m.stallId });
+      durum.appendChild(b);
+    } else if (m.mode === 'buy') {
+      durum.appendChild(el('div', 'stall-ok', `${m.owner} tezgahin basinda — alisverise acik.`));
+    } else {
+      durum.appendChild(el('div', 'stall-warn',
+        `${m.owner || 'Kiraci'} tezgahin basinda degil. Buradaki mal korumasiz.`));
+    }
+
+    /* --- Tezgah --------------------------------------------------------- */
+    for (const l of m.listings || []) {
+      const row = el('div', 'shop-row');
+      const ic = el('div', 'shop-icon');
+      applyItemIcon(ic, itemIcon(l.item), 32);
+      if (qualityColor(l.q)) ic.style.boxShadow = `inset 0 0 0 2px ${qualityColor(l.q)}`;
+      row.appendChild(ic);
+
+      const ad = el('div', 'shop-text');
+      const baslik = el('div', 'shop-item', `${qualityName(l.item, l.q)} x${l.qty}`);
+      if (qualityColor(l.q)) baslik.style.color = qualityColor(l.q);
+      ad.appendChild(baslik);
+      ad.appendChild(el('div', 'shop-price',
+        m.mode === 'loot' ? 'sahipsiz' : `${l.price} akce / adet`));
+      row.appendChild(ad);
+
+      let btn;
+      if (m.mode === 'own') {
+        btn = el('button', 'shop-btn', 'Geri al');
+        btn.onclick = () => this.net.send(C2S.STALL_TAKE, { stallId: m.stallId, listingId: l.id, qty: l.qty });
+      } else if (m.mode === 'buy') {
+        const tutar = l.price * l.qty;
+        btn = el('button', 'shop-btn', `Al (${tutar})`);
+        btn.disabled = m.coins < tutar;
+        btn.onclick = () => this.net.send(C2S.STALL_BUY, { stallId: m.stallId, listingId: l.id, qty: l.qty });
+      } else {
+        btn = el('button', 'shop-btn', 'Al');
+        btn.onclick = () => this.net.send(C2S.STALL_TAKE, { stallId: m.stallId, listingId: l.id, qty: l.qty });
+      }
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+    if (!(m.listings || []).length) {
+      list.appendChild(el('p', 'panel-hint', 'Tezgah bos.'));
+    }
+
+    /* --- Kendi cantan: mal koy ------------------------------------------ */
+    if (m.mode !== 'own') return;
+
+    const doluCesit = (m.listings || []).length;
+    if (doluCesit >= m.maxListings) {
+      bag.appendChild(el('p', 'panel-hint',
+        `Tezgah doldu (${doluCesit}/${m.maxListings} cesit). Bir seyi geri al, yenisini koy.`));
+      return;
+    }
+
+    const usable = this.inventory.usable ?? INVENTORY_SLOTS;
+    let konabilir = 0;
+    for (let i = 0; i < usable; i++) {
+      const s = this.inventory.slots[i];
+      if (!s) continue;
+      konabilir++;
+      const row = el('div', 'shop-row');
+      const ic = el('div', 'shop-icon');
+      applyItemIcon(ic, itemIcon(s.item), 32);
+      row.appendChild(ic);
+
+      const ad = el('div', 'shop-text');
+      ad.appendChild(el('div', 'shop-item', `${itemName(s.item)} x${s.qty}`));
+      row.appendChild(ad);
+
+      const fiyat = el('input', 'stall-price');
+      fiyat.type = 'number';
+      fiyat.min = '1';
+      fiyat.max = String(m.maxUnitPrice);
+      fiyat.value = String(Math.max(1, Data.items[s.item]?.value ?? 1));
+      fiyat.title = 'Birim fiyat (akce)';
+      fiyat.addEventListener('focus', () => this.hud.input.setTextFocus(true));
+      fiyat.addEventListener('blur', () => this.hud.input.setTextFocus(false));
+      fiyat.addEventListener('keydown', (e) => e.stopPropagation());
+      row.appendChild(fiyat);
+
+      const btn = el('button', 'shop-btn', 'Koy');
+      btn.onclick = () => this.net.send(C2S.STALL_LIST, {
+        stallId: m.stallId, slot: i, qty: s.qty, price: Number(fiyat.value) | 0,
+      });
+      row.appendChild(btn);
+      bag.appendChild(row);
+    }
+    if (!konabilir) bag.appendChild(el('p', 'panel-hint', 'Cantanda satilacak bir sey yok.'));
   }
 
 }

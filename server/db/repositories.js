@@ -257,6 +257,114 @@ export function deletePlotObject(id) {
 }
 
 /* ==========================================================================
+ * PAZAR STANDLARI  (BLOK E3)
+ *
+ * Standin YERI haritada, KIRACISI burada. Parsellerle ayni mantik:
+ * (scene_id, stall_key) -> owner_id. Standi Tiled'da tasimak kiraciyi
+ * degistirmez; tile_x/tile_y/facing sadece haritadan okunan onbellektir.
+ * ========================================================================== */
+
+/** Haritadan okunan standlari veritabaniyla esitler. */
+export function syncStallDefs(sceneId, defs) {
+  return tx(() => {
+    const mevcut = new Map(
+      prep('SELECT id, stall_key, tile_x, tile_y, facing, owner_id FROM market_stalls WHERE scene_id = ?')
+        .all(sceneId).map((r) => [r.stall_key, r]),
+    );
+    const ekle = prep(`INSERT INTO market_stalls (scene_id, stall_key, tile_x, tile_y, facing, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?)`);
+    const tasi = prep('UPDATE market_stalls SET tile_x=?, tile_y=?, facing=? WHERE id=?');
+
+    let eklenen = 0, tasinan = 0;
+    for (const d of defs) {
+      const r = mevcut.get(d.key);
+      if (!r) { ekle.run(sceneId, d.key, d.tileX, d.tileY, d.facing, now()); eklenen++; continue; }
+      mevcut.delete(d.key);
+      if (r.tile_x !== d.tileX || r.tile_y !== d.tileY || r.facing !== d.facing) {
+        tasi.run(d.tileX, d.tileY, d.facing, r.id);
+        tasinan++;
+      }
+    }
+    const kiracisiVar = [...mevcut.values()].filter((r) => r.owner_id != null).map((r) => r.stall_key);
+    return { eklenen, tasinan, kiracisiVar };
+  });
+}
+
+export function stallsOfScene(sceneId) {
+  return prep(`SELECT s.id, s.stall_key, s.tile_x, s.tile_y, s.facing,
+                      s.owner_id, s.expires_at, c.name AS owner_name
+               FROM market_stalls s LEFT JOIN characters c ON c.id = s.owner_id
+               WHERE s.scene_id = ? ORDER BY s.stall_key`).all(sceneId);
+}
+
+/** Bu karakterin kiraladigi standlar (sinir koymak istersen buradan bakilir). */
+export function stallsOwnedBy(characterId) {
+  return prep('SELECT id, scene_id, stall_key FROM market_stalls WHERE owner_id = ?').all(characterId);
+}
+
+/**
+ * Standi kiraya verir.
+ * YARIS KOSULU: guncelleme sadece stant HALA BOSSA gecerli - ayni anda iki
+ * kisi kiralarsa ikincisi 0 satir gunceller ve reddedilir.
+ */
+export function rentStall(stallId, characterId, expiresAt) {
+  const r = prep(`UPDATE market_stalls SET owner_id = ?, rented_at = ?, expires_at = ?
+                  WHERE id = ? AND owner_id IS NULL`)
+    .run(characterId, now(), expiresAt, stallId);
+  return (r.changes | 0) > 0;
+}
+
+/** Kiraciligi bitirir. MALLAR STANTTA KALIR - toplamayan kaybeder (BLOK E). */
+export function releaseStall(stallId) {
+  prep('UPDATE market_stalls SET owner_id = NULL, rented_at = NULL, expires_at = NULL WHERE id = ?')
+    .run(stallId);
+}
+
+/* --- Tezgahtaki mallar --------------------------------------------------- */
+export function listingsOfStall(stallId) {
+  return prep(`SELECT id, item_id, qty, unit_price, meta, listed_at
+               FROM market_listings WHERE stall_id = ? ORDER BY id`).all(stallId);
+}
+
+export function allListings(stallIds) {
+  if (!stallIds.length) return [];
+  const yer = stallIds.map(() => '?').join(',');
+  return prep(`SELECT id, stall_id, item_id, qty, unit_price, meta, listed_at
+               FROM market_listings WHERE stall_id IN (${yer}) ORDER BY id`).all(...stallIds);
+}
+
+export function insertListing({ stallId, itemId, qty, unitPrice, meta = null }) {
+  const r = prep(`INSERT INTO market_listings (stall_id, item_id, qty, unit_price, meta, listed_at)
+                  VALUES (?, ?, ?, ?, ?, ?)`)
+    .run(stallId, itemId, qty, unitPrice, meta ? JSON.stringify(meta) : null, now());
+  return Number(r.lastInsertRowid);
+}
+
+/**
+ * Maldan belirli bir adet dusurur; bitince satiri siler.
+ * ANTI-DUPE: dusme SADECE yeterli adet varsa gecerli - iki alici ayni anda
+ * son parcayi isterse ikincisi bos doner.
+ */
+export function takeFromListing(listingId, qty) {
+  return tx(() => {
+    const row = prep('SELECT id, stall_id, item_id, qty, unit_price, meta FROM market_listings WHERE id = ?').get(listingId);
+    if (!row || row.qty < qty) return null;
+    if (row.qty === qty) prep('DELETE FROM market_listings WHERE id = ?').run(listingId);
+    else prep('UPDATE market_listings SET qty = qty - ? WHERE id = ?').run(qty, listingId);
+    return { ...row, meta: row.meta ? JSON.parse(row.meta) : null, taken: qty };
+  });
+}
+
+export function countListings(stallId) {
+  return prep('SELECT COUNT(*) c FROM market_listings WHERE stall_id = ?').get(stallId).c | 0;
+}
+
+/** Karakterin cuzdani - satici cevrimdisiyken kullanilmaz ama dursun. */
+export function addCoins(characterId, amount) {
+  prep('UPDATE characters SET coins = coins + ? WHERE id = ?').run(amount, characterId);
+}
+
+/* ==========================================================================
  * EKONOMI LOGU  (her uretim/tuketim buraya duser -> enflasyon takibi)
  * ========================================================================== */
 const txStmtSql = `INSERT INTO transactions (at, kind, character_id, counterparty_id, item_id, qty, coins, detail)

@@ -16,7 +16,8 @@
 import { ENTITY, DIRECTIONS, TILE_SIZE } from '/shared/constants.js';
 import { Data } from '../assets.js';
 import {
-  drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile, drawItemIcon,
+  drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile,
+  drawStall, stallSpriteFile, drawItemIcon,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
 } from './sprites.js';
@@ -188,6 +189,8 @@ export class Renderer {
         return worldSpriteSize(Data.stations[e.k]?.sprite)?.h ?? 32;
       case ENTITY.BUILD:
         return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s))?.h ?? 24;
+      case ENTITY.STALL:
+        return worldSpriteSize(stallSpriteFile(Data.stallDef, e.f ?? 0))?.h ?? 34;
       case ENTITY.MOB:
         return mobFrameSize(Data.mobs[e.k])?.h ?? 16;
       case ENTITY.PLAYER:
@@ -207,6 +210,7 @@ export class Renderer {
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;
     else if (e.t === ENTITY.STATION) rx = (Data.stations[e.k]?.collision?.w ?? 16) / 2.2;
     else if (e.t === ENTITY.BUILD) rx = (Data.buildables[e.k]?.collision?.w ?? 12) / 2.2;
+    else if (e.t === ENTITY.STALL) rx = (Data.stallDef?.collision?.w ?? 28) / 2.2;
 
     ctx.save();
     ctx.globalAlpha = 0.22;
@@ -257,6 +261,11 @@ export class Renderer {
         // Arazi yapisi (BLOK E2). Kapinin acik hali AYRI PNG - durumu e.s tasir.
         const def = Data.buildables[e.k];
         if (def) drawBuild(ctx, def, e.s, x, y);
+        break;
+      }
+      case ENTITY.STALL: {
+        // Pazar standi (BLOK E3). Yonu e.f tasir; dort yon ayri PNG.
+        if (Data.stallDef) drawStall(ctx, Data.stallDef, e.f ?? 0, x, y);
         break;
       }
       case ENTITY.DROP: {
@@ -472,6 +481,12 @@ export class Renderer {
       let label = null, color = '#f0e6d2';
       if (e.t === ENTITY.PLAYER) { label = e.n; color = it.isSelf ? '#e2ba4c' : '#cfe6ff'; }
       else if (e.t === ENTITY.NPC) { label = e.n; color = '#a8e6a0'; }
+      else if (e.t === ENTITY.STALL) {
+        // Pazar standi: bos mu, satici basinda mi, mal sahipsiz mi?
+        if (e.s === 'free') { label = 'KIRALIK'; color = '#e2ba4c'; }
+        else if (e.s === 'open') { label = e.n || 'Satici'; color = '#8ce89a'; }
+        else { label = `${e.n || 'Sahipsiz'} · sahipsiz`; color = '#e89a8c'; }
+      }
       if (!label) continue;
 
       const cell = 16;

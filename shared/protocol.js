@@ -33,6 +33,11 @@ export const C2S = {
   PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
   PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok
   STORAGE_MOVE: 'storageMove',  // { targetId, dir, slot, qty } -> sandik <-> canta
+  STALL_RENT:   'stallRent',    // { stallId }                  -> pazar standi kirala
+  STALL_RELEASE:'stallRelease', // { stallId }                  -> standi birak
+  STALL_LIST:   'stallList',    // { stallId, slot, qty, price } -> tezgaha mal koy
+  STALL_TAKE:   'stallTake',    // { stallId, listingId, qty }   -> geri al / CAL
+  STALL_BUY:    'stallBuy',     // { stallId, listingId, qty }   -> satin al
   USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
@@ -59,6 +64,7 @@ export const S2C = {
   LAND_OFFICE:  'landOffice',   // { price, requires, eligible, mine, free[] } -> tapu masasi
   BUILD_MENU:   'buildMenu',    // { onPlot, plotKey, used, max, objects[] } -> insa paneli
   STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
+  STALL:        'stall',        // { stallId, mode, listings[], ... } -> pazar standi
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
@@ -93,6 +99,10 @@ export const ERR = {
   BLOCKED:        'blocked',
   LOCKED:         'locked',
   NOT_EMPTY:      'not_empty',
+  STALL_TAKEN:    'stall_taken',
+  STALL_FULL:     'stall_full',
+  SELLER_AWAY:    'seller_away',
+  BAD_PRICE:      'bad_price',
 };
 
 export const ERR_TEXT = {
@@ -120,6 +130,10 @@ export const ERR_TEXT = {
   [ERR.BLOCKED]:      'Burasi dolu.',
   [ERR.LOCKED]:       'Kapi kilitli.',
   [ERR.NOT_EMPTY]:    'Once icini bosalt.',
+  [ERR.STALL_TAKEN]:  'Bu standin kiracisi var.',
+  [ERR.STALL_FULL]:   'Tezgahta yer kalmadi.',
+  [ERR.SELLER_AWAY]:  'Satici tezgahin basinda degil.',
+  [ERR.BAD_PRICE]:    'Gecersiz fiyat.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

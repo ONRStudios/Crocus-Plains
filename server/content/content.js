@@ -53,6 +53,8 @@ export class Content {
     this.plots = readJson(R, 'data/plots.json');
     /** Araziye kurulabilen yapilar (BLOK E2): cit, kapi, sandik, tezgah, dekor. */
     const buildFile = readJson(R, 'data/buildables.json');
+    /** Pazar standlari (BLOK E3): kira, sure, tezgah siniri, stant tanimi. */
+    const marketFile = readJson(R, 'data/market.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -103,6 +105,14 @@ export class Content {
        * kazanir; yoksa istasyonunki kullanilir. */
       if (!b.collision && st?.collision) b.collision = st.collision;
     }
+
+    this.market = {
+      rent: marketFile.rent ?? 8,
+      leaseMin: marketFile.leaseMin ?? 30,
+      maxListings: marketFile.maxListings ?? 10,
+      maxUnitPrice: marketFile.maxUnitPrice ?? 100000,
+    };
+    this.stallDef = marketFile.stall || null;
 
     this.spawnKinds = new Map();
     for (const n of this.nodeList) this.spawnKinds.set(n.id, { type: 'node', def: n });
@@ -270,6 +280,28 @@ export class Content {
       err.push('buildables.json: "refundRatio" 0 ile 1 arasinda olmali');
     }
 
+    /* --- Pazar standi (BLOK E3) ------------------------------------------
+     * Eksik bir yon PNG'si standi gorunmez yapar; bozuk bir sinir da pazari
+     * ya kilitler ya da sonsuz yapar. Ikisi de acilista yakalanmali. */
+    {
+      const m = this.market;
+      if (!(m.rent >= 0)) err.push('market.json: "rent" sifir ya da pozitif olmali');
+      if (!(m.leaseMin > 0)) err.push('market.json: "leaseMin" pozitif olmali');
+      if (!(m.maxListings >= 1)) err.push('market.json: "maxListings" en az 1 olmali');
+      if (!(m.maxUnitPrice > 0)) err.push('market.json: "maxUnitPrice" pozitif olmali');
+
+      const sd = this.stallDef;
+      if (!sd) err.push('market.json: "stall" tanimi yok');
+      else {
+        for (const yon of ['down', 'up', 'left', 'right']) {
+          const rel = sd.sprite?.[yon];
+          if (!rel) err.push(`market.json/stall.sprite: "${yon}" yonu icin PNG yok`);
+          else needSprite(rel, `market.json/stall.sprite.${yon}`);
+        }
+        if (!sd.id) err.push('market.json/stall: "id" alani zorunlu');
+      }
+    }
+
     if (err.length) {
       throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
     }
@@ -317,6 +349,7 @@ export class Content {
       effects: this.effectList.length,
       quality: this.qualityTiers.length,
       buildables: this.buildableList.length,
+      stalls: this.stallDef ? 1 : 0,
       scenes: this.sceneList.length,
     };
   }

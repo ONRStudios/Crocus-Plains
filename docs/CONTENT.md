@@ -833,3 +833,68 @@ kilidi ve sandigin icerigi de o satirin `state` alanindadir. Bir yapiyi
 (sunucu kac tane atladigini soyler) — tanimi geri koyarsan yerine oturur.
 
 ---
+
+## 22. Pazar standi eklemek (BLOK E3)
+
+Standlar dunyada **hazir ve bos** durur; oyuncu kiralar, tezgahina mal dizer.
+Standin **yeri haritada**, kiracisi veritabaninda.
+
+### Stant eklemek = Tiled'da bir obje
+
+```
+assets/maps/meadowbrook.tmj
+└─ stalls (obje katmani)
+   ├─ pazar_01   nokta, facing = "down"
+   ├─ pazar_02   nokta, facing = "down"
+   └─ ...
+```
+
+Tiled'i ac, `stalls` katmanini sec, **nokta obje** koy:
+
+| Alan | Deger |
+|---|---|
+| `name` | benzersiz stant adi (`pazar_07`) — **kiracilik buna bagli** |
+| `facing` | `down` / `up` / `left` / `right` — tezgahin onu nereye baksin |
+
+Kac tane istersen, nereye istersen, hangi yone istersen. Kod degismez.
+Standi tasimak kiraciyi degistirmez; **adini degistirmek** kiraciligi koparir.
+
+Ilk standlari tohumlamak icin: `npm run gen:market`
+(`tools/gen-market.js` → `=== MARKET_STALLS ===` blogu).
+
+### Dort hal, tek mekanik
+
+Sunucu her tick "kiraci tezgahin basinda mi?" diye bakar. Cevap her seyi belirler:
+
+| Hal | Ne zaman | Ne olur |
+|---|---|---|
+| `free` | kiraci yok | herkes kiralayabilir |
+| `own` | kiraci sensin | mal koy, geri al, standi birak |
+| `buy` | baskasinin, **satici basinda** | satin alinabilir |
+| `loot` | baskasinin, **satici yok** | tezgahtaki mal **calinabilir** |
+
+Yani BLOK E'nin "satis icin basinda durmak zorunludur" kurali ile
+"esyani toplamadan cikarsan calinabilir" kurali **ayni gercegin iki yuzu**.
+Ayri bir hirsizlik sistemi yok.
+
+Kira suresi dolunca stant bosalir — **mallar tezgahta kalir** ve korumasiz
+hale gelir. Toplamayan kaybeder.
+
+### Ayarlar
+
+| Alan | Ne yapar |
+|---|---|
+| `rent` | kiralamanin tek seferlik bedeli (para cikisi) |
+| `leaseMin` | kira suresi (dakika) |
+| `maxListings` | stant basina kac farkli mal (BLOK E: ~10) |
+| `maxUnitPrice` | birim fiyat tavani |
+
+### Para nereye akiyor
+
+Satis **oyuncudan oyuncuya**: alicinin cuzdanindan cikar, saticinin
+cuzdanina girer. Idare (NPC) araya girmez — NPC dukkanlari hala sadece
+T1 alip satar, ustu oyuncu pazarindadir (BLOK D). Kira ise bir **para
+cikisidir**: `transactions` tablosunda `stall_rent`, satis `market`,
+hirsizlik `stall_theft` olarak gorunur.
+
+---

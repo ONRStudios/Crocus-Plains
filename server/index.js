@@ -28,6 +28,7 @@ import { World } from './game/world.js';
 import { validateStops } from './game/travel.js';
 import { validatePlots, loadPlots } from './game/plots.js';
 import { loadBuilds } from './game/build.js';
+import { validateStalls, loadStalls } from './game/market.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
@@ -162,6 +163,8 @@ try {
   validatePlots(world);
   loadPlots(world);
   loadBuilds(world);          // BLOK E2: kayitli cit/kapi/sandik/tezgah geri dogar
+  validateStalls(world);      // BLOK E3: pazar standlari haritadan okunur
+  loadStalls(world);
 } catch (e) {
   console.error('\nARAZI HATASI:\n' + e.message + '\n');
   process.exit(1);

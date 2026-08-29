@@ -368,6 +368,9 @@ function wireNet() {
   net.on(S2C.BUILD_MENU, (m) => panels.showBuildMenu(m));
   net.on(S2C.STORAGE, (m) => panels.showStorage(m));
 
+  // Pazar standi (BLOK E3) - bos/kiralik, benim, satista ya da sahipsiz
+  net.on(S2C.STALL, (m) => panels.showStall(m));
+
 
 
   // Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde.
@@ -555,6 +558,7 @@ function pickEntityAt(wx, wy) {
     else if (e.t === ENTITY.STATION) cell = Data.stations[e.k]?.cell ?? 32;
     else if (e.t === ENTITY.MOB) cell = Data.mobs[e.k]?.cell ?? 16;
     else if (e.t === ENTITY.BUILD) cell = (Data.buildables[e.k]?.tiles?.w ?? 1) * 16;
+    else if (e.t === ENTITY.STALL) cell = 32;
     const left = e.rx - cell / 2, right = e.rx + cell / 2;
     const top = e.ry - cell, bottom = e.ry;
     if (wx < left || wx > right || wy < top || wy > bottom) continue;
@@ -615,6 +619,13 @@ function updateTarget() {
         hint = ' — <b>E</b> ile ac';
       }
       if (!benim && target.n) hint += ' · ' + target.n;
+    }
+    else if (target.t === ENTITY.STALL) {
+      // Pazar standi (BLOK E3): bos mu, satista mi, sahipsiz mi?
+      if (target.s === 'free') hint = ' — <b>E</b> ile kirala';
+      else if (target.o === world.selfCharacterId) hint = ' — <b>E</b> ile tezgahini ac';
+      else if (target.s === 'open') hint = ' — <b>E</b> ile alisveris';
+      else hint = ' — sahipsiz, <b>E</b> ile bak';
     }
 
     hud.setTarget(`<b>${name}</b>${hint}`, warn);

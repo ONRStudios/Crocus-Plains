@@ -651,6 +651,11 @@ const STATION_ART = [
   { file: 'gate_wood',      w: 16, h: 22 },
   { file: 'gate_wood_open', w: 16, h: 22 },
   { file: 'chest_wood',     w: 16, h: 18 },
+  // BLOK E3 - pazar standi. Dort yon AYRI PNG; yonu haritadan secilir.
+  { file: 'stall_down',  w: 32, h: 34 },
+  { file: 'stall_up',    w: 32, h: 34 },
+  { file: 'stall_left',  w: 32, h: 34 },
+  { file: 'stall_right', w: 32, h: 34 },
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -776,6 +781,50 @@ function drawStation(cv, ox, oy, name) {
       cv.outline(ox + 1, B(16), 14, 5, C.woodD);
       cv.rect(ox + 1, B(12), 14, 1, C.ironD);          // demir bant
       cv.rect(ox + 7, B(13), 2, 3, C.iron);            // kilit dili
+      break;
+    }
+    case 'stall_down': case 'stall_up': case 'stall_left': case 'stall_right': {
+      /* PAZAR STANDI (BLOK E3)
+       * "Standlar HAZIR ve BOS olarak dunyada durmali."
+       * Dort yon AYRI PNG: tezgahin onu hangi tarafa bakiyorsa musteri oradan
+       * gelir. Yonu Tiled'daki "facing" ozelligi secer - kod degismez. */
+      const yon = name.slice(6);                        // down | up | left | right
+      const bez = [186, 74, 66], bezB = [232, 226, 214];
+      const B = (n) => cv.h - n;
+
+      // Direkler
+      cv.rect(ox + 2, B(24), 2, 22, C.woodD);
+      cv.rect(ox + 28, B(24), 2, 22, C.woodD);
+
+      // Tente - serit serit
+      for (let i = 0; i < 28; i += 4) {
+        cv.rect(ox + 2 + i, B(30), 4, 6, (i / 4) % 2 === 0 ? bez : bezB);
+      }
+      cv.rect(ox + 1, B(31), 30, 2, [140, 52, 48]);
+
+      // Tezgah - onu hangi tarafa bakiyorsa o kenarda
+      if (yon === 'down') {
+        cv.rect(ox + 2, B(14), 28, 6, C.wood);
+        cv.rect(ox + 2, B(14), 28, 1, C.woodL);
+        cv.rect(ox + 4, B(8), 24, 6, C.woodD);
+      } else if (yon === 'up') {
+        cv.rect(ox + 2, B(22), 28, 6, C.wood);
+        cv.rect(ox + 2, B(22), 28, 1, C.woodL);
+        cv.rect(ox + 4, B(10), 24, 8, C.woodD);
+      } else if (yon === 'left') {
+        cv.rect(ox + 2, B(20), 10, 14, C.wood);
+        cv.rect(ox + 2, B(20), 10, 1, C.woodL);
+        cv.rect(ox + 13, B(16), 17, 8, C.woodD);
+      } else {
+        cv.rect(ox + 20, B(20), 10, 14, C.wood);
+        cv.rect(ox + 20, B(20), 10, 1, C.woodL);
+        cv.rect(ox + 2, B(16), 17, 8, C.woodD);
+      }
+
+      // Tezgahtaki mallar - stant bos da olsa "burada alisveris olur" desin
+      cv.rect(ox + 7, B(17), 4, 3, [196, 148, 74]);
+      cv.rect(ox + 13, B(18), 5, 4, [120, 158, 92]);
+      cv.rect(ox + 20, B(17), 4, 3, [176, 96, 88]);
       break;
     }
     default: R(8, 8, 16, 16, [255, 0, 255]); break;

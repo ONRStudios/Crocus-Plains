@@ -142,16 +142,27 @@ CREATE TABLE IF NOT EXISTS buildings (
 );
 
 -- --- Ekonomi -------------------------------------------------------------
+-- PAZAR STANDI (BLOK E3)
+--
+-- Arazi parselleriyle AYNI mantik: standin YERI haritada, KIRACISI burada.
+--   stall_key = Tiled 'stalls' katmanindaki objenin ADI
+--   tile_x / tile_y / facing sadece haritadan okunan ONBELLEK
+-- Standi Tiled'da tasimak kiraciyi degistirmez. Kiraci yoksa owner_id NULL:
+-- stant BOS ve hazir durur (BLOK E: "standlar HAZIR ve BOS olarak dunyada").
 CREATE TABLE IF NOT EXISTS market_stalls (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   scene_id    TEXT    NOT NULL,
-  owner_id    INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
-  x           REAL    NOT NULL,
-  y           REAL    NOT NULL,
-  name        TEXT,
+  stall_key   TEXT    NOT NULL,
+  tile_x      INTEGER NOT NULL,
+  tile_y      INTEGER NOT NULL,
+  facing      TEXT    NOT NULL DEFAULT 'down',
+  owner_id    INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  rented_at   INTEGER,
+  expires_at  INTEGER,
   created_at  INTEGER NOT NULL,
-  expires_at  INTEGER
+  UNIQUE (scene_id, stall_key)
 );
+CREATE INDEX IF NOT EXISTS idx_stalls_owner ON market_stalls(owner_id);
 
 CREATE TABLE IF NOT EXISTS market_listings (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -41,6 +41,7 @@ const CEVRIMDISI = [
   ['sinks', 'para cikislari - istasyon ucreti, onarim, bayilma cezasi'],
   ['plots', 'arazi sistemi - esit parseller, sartlar, harita uzerinden yerlesim'],
   ['build', 'arazi ici sandbox - yapi tanimlari ve kilit kurali'],
+  ['market', 'pazar standlari - dunyada hazir mi, kurallari tutarli mi'],
 ];
 
 const CEVRIMICI = [
@@ -50,6 +51,7 @@ const CEVRIMICI = [
   ['character', 'karakter sistemi - stat penceresi, kusanma, yemek ve icki etkileri'],
   ['homestead', 'arazi bolgesi - karavan, sinirlar, tapu masasi ve anti-cheat'],
   ['sandbox', 'arazi ici sandbox - iki oyuncu: kur, kilitle, yagmala'],
+  ['bazaar', 'pazar - iki oyuncu: kirala, sat, satici yokken cal'],
 ];
 
 function kosuVer(ad) {

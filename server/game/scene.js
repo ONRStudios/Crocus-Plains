@@ -24,6 +24,7 @@ import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
 import { tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
+import { tickStalls } from './market.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -194,6 +195,8 @@ export class Scene {
     this._tickNodes(now);
     this._tickMobs(dtMs, now);
     this._tickDrops(now);
+    // Pazar: kiraci tezgahin basinda mi, kira doldu mu? (BLOK E3)
+    tickStalls(this, now);
   }
 
   _tickTime(dtMs, now) {

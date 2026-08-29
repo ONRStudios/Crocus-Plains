@@ -13,6 +13,7 @@
  *   Boylece y'ye gore siralama dogru derinlik verir.
  * ---------------------------------------------------------------------------
  */
+import { DIRECTIONS } from '/shared/constants.js';
 import { img, PATHS } from '../assets.js';
 
 /* ==========================================================================
@@ -130,6 +131,17 @@ export function drawBuild(ctx, def, state, x, y) {
 /** Kapinin acik hali AYRI PNG. Digerlerinin tek hali var. */
 export function buildSpriteFile(def, state) {
   return state === 'open' && def.spriteOpen ? def.spriteOpen : def.sprite;
+}
+
+/* ==========================================================================
+ * PAZAR STANDI  (BLOK E3) - dort yon AYRI PNG
+ * ========================================================================== */
+export function drawStall(ctx, def, dirIndex, x, y) {
+  drawWorldSprite(ctx, stallSpriteFile(def, dirIndex), x, y);
+}
+
+export function stallSpriteFile(def, dirIndex) {
+  return def?.sprite?.[DIRECTIONS[dirIndex] ?? 'down'] || def?.sprite?.down || null;
 }
 
 /* ==========================================================================

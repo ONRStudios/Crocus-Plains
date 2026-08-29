@@ -494,3 +494,26 @@ canvas#game {
   font-size: 12px; color: var(--text-dim); text-transform: uppercase;
   letter-spacing: 1px; margin: 2px 0 6px;
 }
+
+/* --- Pazar standi (BLOK E3) ----------------------------------------------
+   Tek panel dort hali gosterir; ust satirin rengi hangi halde oldugunu
+   bir bakista soyler. */
+.stall-status { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+.stall-note { font-size: 12px; color: var(--text-dim); }
+.stall-ok { font-size: 12px; color: #8ce89a; }
+.stall-warn {
+  font-size: 12px; color: #e89a8c;
+  padding: 6px 8px; border-radius: 4px;
+  background: rgba(200, 90, 80, .12);
+  border: 1px solid rgba(200, 90, 80, .35);
+}
+.shop-btn.wide { width: 100%; }
+.stall-price {
+  width: 66px; flex: none; text-align: right;
+  background: #1b1714; color: var(--text);
+  border: 1px solid #3c3026; border-radius: 3px;
+  padding: 3px 6px; font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.stall-price:focus { outline: none; border-color: var(--gold); }
+#stall-bag .shop-row { gap: 6px; }

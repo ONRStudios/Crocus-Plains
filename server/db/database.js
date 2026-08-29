@@ -62,6 +62,23 @@ function migrate(db, schema) {
     db.exec('PRAGMA foreign_keys = ON;');
     console.log('[db] goc: plots tablosu plot_key ile yeniden kuruldu (tablo bostu)');
   }
+
+  /* --- BLOK E3: market_stalls.stall_key ------------------------------------
+   * Standin kiraciligi da koordinata degil ANAHTARA bagli oldu. Pazar bu
+   * blokla geldigi icin tablo her zaman bostur; yine de kontrol ediyoruz. */
+  if (!kolonlar('market_stalls').includes('stall_key')) {
+    if (sayi('market_stalls') > 0) {
+      throw new Error(
+        'Veritabani gocu gerekiyor: market_stalls tablosunda "stall_key" kolonu yok ama icinde kayit var.' + String.fromCharCode(10) +
+        '  Yedek al, sonra:  npm run db:reset -- --yes'
+      );
+    }
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('DROP TABLE IF EXISTS market_listings; DROP TABLE IF EXISTS market_stalls;');
+    db.exec(schema);
+    db.exec('PRAGMA foreign_keys = ON;');
+    console.log('[db] goc: market_stalls tablosu stall_key ile yeniden kuruldu (tablo bostu)');
+  }
 }
 
 export function getDb() {

@@ -26,6 +26,7 @@ import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
 import * as build from '../game/build.js';
+import * as market from '../game/market.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -163,6 +164,20 @@ export class Session {
       case C2S.STORAGE_MOVE: return build.requestStorageMove(this.ctx.world, scene, p, {
         targetId: m.targetId | 0, dir: m.dir === 'in' ? 'in' : 'out',
         slot: m.slot | 0, qty: m.qty | 0,
+      });
+
+      /* PAZAR STANDI (BLOK E3). Fiyat da adet de istemciden gelir ama
+       * SUNUCU kirpar; "satici basinda mi" kontrolu de burada. */
+      case C2S.STALL_RENT:    return market.requestRent(this.ctx.world, scene, p, { stallId: m.stallId | 0 });
+      case C2S.STALL_RELEASE: return market.requestRelease(this.ctx.world, scene, p, { stallId: m.stallId | 0 });
+      case C2S.STALL_LIST:    return market.requestList(this.ctx.world, scene, p, {
+        stallId: m.stallId | 0, slot: m.slot | 0, qty: m.qty | 0, price: m.price | 0,
+      });
+      case C2S.STALL_TAKE:    return market.requestTake(this.ctx.world, scene, p, {
+        stallId: m.stallId | 0, listingId: m.listingId | 0, qty: m.qty | 0,
+      });
+      case C2S.STALL_BUY:     return market.requestBuy(this.ctx.world, scene, p, {
+        stallId: m.stallId | 0, listingId: m.listingId | 0, qty: m.qty | 0,
       });
 
       case C2S.CHAT: {

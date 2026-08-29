@@ -191,6 +191,53 @@ export class PlotObject extends Entity {
   }
 }
 
+
+/* ==========================================================================
+ * PAZAR STANDI  (BLOK E3)
+ *
+ * Dunyada HAZIR ve BOS durur; oyuncu kiralar, tezgahina mal koyar.
+ * Standin yeri haritadan, kiracisi veritabanindan gelir.
+ * ========================================================================== */
+export class MarketStall extends Entity {
+  constructor(def, x, y, { rowId, key, facing, ownerId, ownerName, expiresAt }) {
+    super(ENTITY.STALL, x, y);
+    this.def = def;
+    this.rowId = rowId;                 // market_stalls.id
+    this.key = key;                     // Tiled objesinin adi - kiracilik buna bagli
+    this.facing = facing || 'down';
+    this.ownerId = ownerId ?? null;
+    this.ownerName = ownerName ?? null;
+    this.expiresAt = expiresAt ?? null;
+    /**
+     * Kiraci SU AN tezgahin basinda mi? (her tick tazelenir)
+     * BLOK E: "Satis icin standin BASINDA DURMAK zorunludur." Bu bayrak hem
+     * satisin acik olup olmadigini hem de mallarin CALINABILIR olup
+     * olmadigini belirler - ikisi ayni gercegin iki yuzu.
+     */
+    this.tenantPresent = false;
+    /** Tezgahtaki farkli mal sayisi (bellekte; ayrinti sadece standi acana gider). */
+    this.listingCount = 0;
+  }
+
+  /** free = bos ve kiralik | open = satici basinda | away = mal var, satici yok */
+  status() {
+    if (!this.ownerId) return 'free';
+    return this.tenantPresent ? 'open' : 'away';
+  }
+
+  netState() {
+    return {
+      ...super.netState(),
+      k: this.def.id,
+      f: DIR_INDEX[this.facing] ?? 0,
+      o: this.ownerId,
+      n: this.ownerName || '',
+      s: this.status(),
+      c: this.listingCount,
+    };
+  }
+}
+
 /**
  * Bir entity hangi uretim istasyonu sayilir? (yoksa null)
  *

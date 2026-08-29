@@ -103,7 +103,8 @@ Crocus Plains/
 │  ├─ scenes.json          sahne listesi
 │  ├─ travel.json          ulasim hatlari ve ucretleri
 │  ├─ plots.json           arazi bedeli, sartlar, tapu masasi
-│  └─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
+│  ├─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
+│  └─ market.json          pazar standi: kira, sure, tezgah siniri
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -120,9 +121,9 @@ Crocus Plains/
 │  ├─ collision / smoothness / sprite-format   sunucusuz
 │  ├─ appearance / stats / effects             sunucusuz
 │  ├─ inventory / shops / quality / sinks      sunucusuz
-│  ├─ plots / build                             sunucusuz
+│  ├─ plots / build / market                    sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
-│     homestead / sandbox
+│     homestead / sandbox / bazaar
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
@@ -237,8 +238,16 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   — sahibini de**; sahibi E ile acar (kural kisiye gore degisseydi istemciyle
   sunucu ayrisir, oyuncu gorunmez duvara carpardi). Baskasinin arazisine
   **girilebilir ama YIKILAMAZ**; kapiyi acik birakirsan iceri giren sandigini
-  bosaltabilir. Arazine kurdugun uretim istasyonu **bedavadir** - sehirdeki
+  bosaltabilir - ya da icine bir seyler birakabilir. Arazine kurdugun uretim istasyonu **bedavadir** - sehirdeki
   ortak tezgah paralidir.
+- **Pazar standlari** (BLOK E3): Meadowbrook meydaninda standlar **hazir ve
+  bos** durur; kucuk bir kirayla tutarsin, tezgahina mal dizip fiyatini
+  kendin koyarsin. Akce **oyuncudan oyuncuya** akar - idare araya girmez.
+  Tek kural her seyi belirler: **satici tezgahin basinda mi?** Basindaysa
+  stant satisa aciktir; degilse tezgahta kalan mal **sahipsizdir ve
+  calinabilir**. Standin yeri haritada: Tiled'da `stalls` katmanina bir obje
+  koyarsin, `facing` ile yonunu secersin - kac tane, nereye, hangi yone
+  istersen.
 - 22 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci
@@ -249,7 +258,7 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` on sekiz paketi kosar (448 kontrol). Cevrimici olanlar gercek bir
+`npm test` yirmi paketi kosar (503 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
@@ -257,7 +266,6 @@ yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Kiralik binalar (`buildings` tablosu hazir)
-- Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
 - Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
@@ -276,6 +284,7 @@ npm run gen:map            # eksik haritayi uret
 npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
 npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
 npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
+npm run gen:market         # pazar meydanina stant tohumla
 npm test                   # butun testler (sunucu ayakta olmali)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret

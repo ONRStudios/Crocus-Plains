@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - PAZAR STANDLARI  (BLOK E3)",
+    "",
+    "BLOK E: 'PAZAR MEYDANI:",
+    "  - Standlar HAZIR ve BOS olarak dunyada durmali",
+    "  - Stand basina ~10 farkli item cesidi",
+    "  - Cok dusuk kira, biraktigin an biter",
+    "  - KURAL: satis icin standin BASINDA DURMAK zorunludur",
+    "  - Esyani toplamadan cikarsan -> stantta kalir -> CALINABILIR'",
+    "",
+    "STANDLARIN YERI BURADA YAZMAZ. Her stant, Tiled haritasindaki 'stalls'",
+    "obje katmaninda bir noktadir; yonunu objenin 'facing' ozelligi belirler.",
+    "Yeni stant eklemek = Tiled'da bir obje koymak. Kiraci stanttin ADINA",
+    "baglidir, koordinatina degil - tasiyinca kiraci degismez.",
+    "Ayrinti: docs/CONTENT.md bolum 22.",
+    "",
+    "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
+  ],
+
+  "rent": 8,
+  "leaseMin": 30,
+  "maxListings": 10,
+  "maxUnitPrice": 100000,
+  "_ayarComment": [
+    "rent         : standi kiralamanin tek seferlik bedeli (BLOK E: 'cok dusuk')",
+    "leaseMin     : kira suresi (dakika). Dolunca stant bosalir; icindeki mal",
+    "               STANTTA KALIR ve calinabilir hale gelir.",
+    "maxListings  : stant basina kac FARKLI mal (BLOK E: '~10 item cesidi')",
+    "maxUnitPrice : bir malin azami birim fiyati - yanlislikla 9 sifir yazma"
+  ],
+
+  "stall": {
+    "id": "market_stall",
+    "name": "Pazar Standi",
+    "sprite": {
+      "down": "resources/stall_down.png",
+      "up": "resources/stall_up.png",
+      "left": "resources/stall_left.png",
+      "right": "resources/stall_right.png"
+    },
+    "collision": { "w": 28, "h": 12 },
+    "interactRange": 12,
+    "_comment": [
+      "Dort yon AYRI PNG. Tezgahin onu hangi tarafa bakiyorsa musteri oradan",
+      "gelir; yonu haritadaki objenin 'facing' ozelligi secer.",
+      "Olcu PNG'den okunur, burada yazmaz."
+    ]
+  }
+}
