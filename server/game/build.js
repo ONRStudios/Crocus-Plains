@@ -348,8 +348,12 @@ export function openStorage(scene, player, e) {
 
 /**
  * Sandik <-> canta esya tasima.
- * dir = 'in'  : cantadan sandiga  (SADECE SAHIBI - yoksa sandigina cop atarlar)
+ * dir = 'in'  : cantadan sandiga
  * dir = 'out' : sandiktan cantaya (sahibi her zaman, yabanci ise YAGMA)
+ *
+ * YABANCI DA KOYABILIR - bilerek. Acik biraktigin sandiga birinin cop
+ * doldurmasi da, hediye birakmasi da mumkun; ikisi de oyuncunun secimi.
+ * Sinir sandigin slot sayisi: doldurabilir ama sonsuza kadar degil.
  */
 export function requestStorageMove(world, scene, player, { targetId, dir, slot, qty }) {
   const e = scene.entities.get(targetId | 0);
@@ -363,7 +367,6 @@ export function requestStorageMove(world, scene, player, { targetId, dir, slot, 
   slot |= 0;
 
   if (dir === 'in') {
-    if (!mine) return fail(player, ERR.NOT_OWNER);
     const kaynak = player.inventory.slots[slot];
     if (!kaynak) return fail(player, ERR.INVALID);
     if (items.filter(Boolean).length >= (e.def.slots ?? 12)) return fail(player, ERR.NO_SPACE);
@@ -372,6 +375,12 @@ export function requestStorageMove(world, scene, player, { targetId, dir, slot, 
     if (!alinan) return fail(player, ERR.INVALID);
     items.push({ item: alinan.item, qty: alinan.qty, durability: alinan.durability ?? null, meta: alinan.meta ?? null });
     player.dirtyInventory = true;
+    if (!mine) {
+      logTransaction({
+        kind: 'chest_drop', characterId: player.characterId, counterpartyId: e.ownerId,
+        itemId: alinan.item, qty: alinan.qty, detail: { plot: e.plotKey },
+      });
+    }
   } else {
     const kaynak = items[slot];
     if (!kaynak) return fail(player, ERR.INVALID);

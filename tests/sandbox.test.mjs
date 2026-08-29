@@ -506,13 +506,16 @@ ok('29. "KILIT ACIKSA ICERI GIRILIR" - yabanci iceride sandigi aciyor',
   B.storage?.targetId === SANDIK.id ? `${B.storage.name} acildi` : (B.errors.join(', ') || 'acilmadi'));
 ok('30. Sandik yabancinin degil diye isaretli', B.storage?.mine === false);
 
+/* Yabanci sandiga esya KOYABILIR - bilerek. Acik biraktigin sandiga birinin
+ * cop doldurmasi da, hediye birakmasi da mumkun; ikisi de oyuncunun secimi. */
 B.errors.length = 0;
 const bTahtaOnce = B.countOf('plank');
 B.send('storageMove', { targetId: SANDIK.id, dir: 'in', slot: B.slotOf('plank'), qty: 1 });
-await sleep(400);
-ok('31. Yabanci sandiga esya KOYAMIYOR (cop atma yok)',
-  B.errors.includes('not_owner') && B.countOf('plank') === bTahtaOnce,
-  B.errors.join(', ') || 'koyabildi');
+await sleep(500);
+ok('31. Yabanci sandiga esya BIRAKABILIYOR (hediye de cop de)',
+  B.countOf('plank') === bTahtaOnce - 1
+  && (B.storage?.slots || []).some((x) => x && x.item === 'plank'),
+  `${bTahtaOnce} -> ${B.countOf('plank')} tahta, sandikta ${(B.storage?.slots || []).filter(Boolean).length} yigin`);
 
 B.errors.length = 0;
 const baltaIdx = (B.storage?.slots || []).findIndex((s) => s && s.item === 'axe_copper');
@@ -523,7 +526,10 @@ ok('32. "YAGMALANABILIR" - yabanci sandigi bosaltabiliyor',
 ok('33. Yagmalanan alet yipranmis haliyle gecti',
   B.inv.find((s) => s && s.item === 'axe_copper')?.dur === 9,
   `dayaniklilik ${B.inv.find((s) => s && s.item === 'axe_copper')?.dur}`);
-ok('34. Sandik bosaldi', (B.storage?.slots || []).filter(Boolean).length === 0);
+ok('34. Alinan yigin sandiktan dustu (birakilan tahta duruyor)',
+  !(B.storage?.slots || []).some((x) => x && x.item === 'axe_copper')
+  && (B.storage?.slots || []).some((x) => x && x.item === 'plank'),
+  `sandikta: ${(B.storage?.slots || []).filter(Boolean).map((x) => x.item).join(', ') || 'bos'}`);
 
 /* --- 9) Sokum ve iade --------------------------------------------------- */
 await A.walkTo(bGorduguCit.x, bGorduguCit.y + 18);

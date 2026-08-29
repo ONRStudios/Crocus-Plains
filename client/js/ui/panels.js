@@ -1038,14 +1038,14 @@ export class Panels {
     for (let i = 0; i < usable; i++) {
       const s = this.inventory.slots[i] || null;
       alt.appendChild(slotYap(s, () => {
-        if (!m.mine) { this.hud.toast('Yabancinin sandigina esya koyamazsin.', 'err'); return; }
+        // Yabancinin sandigina da koyabilirsin - hediye de birakabilirsin, cop de
         this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: s.qty });
       }, 'bos'));
     }
 
     $('#storage-hint').textContent = m.mine
-      ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir.'
-      : 'Kapi acik kalmis. Aldigin her sey sahibinin kaybi.';
+      ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir - ya da icine bir seyler birakabilir.'
+      : 'Kapi acik kalmis. Istedigini al, istedigini birak.';
   }
 
 }

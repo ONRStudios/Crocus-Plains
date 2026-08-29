@@ -801,12 +801,16 @@ var: **kapi acik mi?** Kural `shared/collision.js` icinde, tek yerde.
 | Yapi sokmek | ✓ kendi yapisini | ✗ **"girilebilir ama YIKILAMAZ"** |
 | Kapiyi ac/kilitle | ✓ | ✗ `locked` |
 | Sandigi acmak | ✓ menzilden | sadece **parselin ICINDE dururken** |
-| Sandiga esya koymak | ✓ | ✗ (cop atma yok) |
+| Sandiga esya koymak | ✓ | ✓ (hediye de birakir, cop de) |
 | Sandiktan esya almak | ✓ | ✓ **yagma** |
 
 Yabancinin sandiga uzanmak icin parselin icinde durmasi sart: yoksa citin
 disindan uzanip komsunun sandigini bosaltmak mumkun olurdu ve kapi hicbir
 sey ifade etmezdi.
+
+Yabanci sandiga esya **koyabilir** de. Acik biraktigin sandiga birinin cop
+doldurmasi da, hediye birakmasi da mumkun - ikisi de oyuncunun secimi. Sinir
+sandigin slot sayisi: doldurabilir ama sonsuza kadar degil.
 
 ### Arazine kurdugun istasyon bedava
 
