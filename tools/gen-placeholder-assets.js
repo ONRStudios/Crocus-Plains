@@ -656,6 +656,8 @@ const STATION_ART = [
   { file: 'stall_up',    w: 32, h: 34 },
   { file: 'stall_left',  w: 32, h: 34 },
   { file: 'stall_right', w: 32, h: 34 },
+  // BLOK E4 - kiralik bina tabelasi
+  { file: 'rent_sign',   w: 16, h: 30 },
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -825,6 +827,20 @@ function drawStation(cv, ox, oy, name) {
       cv.rect(ox + 7, B(17), 4, 3, [196, 148, 74]);
       cv.rect(ox + 13, B(18), 5, 4, [120, 158, 92]);
       cv.rect(ox + 20, B(17), 4, 3, [176, 96, 88]);
+      break;
+    }
+    case 'rent_sign': {
+      /* KIRALIK TABELASI (BLOK E4)
+       * Binanin kapisinin yaninda durur. Kiralama buradan yapilir; kapi
+       * herkese acik kalir cunku kiralik bina bir DUKKANDIR. */
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 7, B(20), 2, 19, C.woodD);          // direk
+      cv.rect(ox + 5, B(2), 6, 2, C.stoneD);           // taban
+      cv.rect(ox + 1, B(28), 14, 9, C.wood);           // levha
+      cv.outline(ox + 1, B(28), 14, 9, C.woodD);
+      cv.rect(ox + 3, B(25), 10, 1, C.linenD);         // yazi izi
+      cv.rect(ox + 3, B(23), 7, 1, C.linenD);
+      cv.rect(ox + 10, B(22), 4, 3, [186, 74, 66]);    // muhur
       break;
     }
     default: R(8, 8, 16, 16, [255, 0, 255]); break;

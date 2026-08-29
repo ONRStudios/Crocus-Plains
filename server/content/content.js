@@ -55,6 +55,8 @@ export class Content {
     const buildFile = readJson(R, 'data/buildables.json');
     /** Pazar standlari (BLOK E3): kira, sure, tezgah siniri, stant tanimi. */
     const marketFile = readJson(R, 'data/market.json');
+    /** Kiralik binalar (BLOK E4): kira kademeleri, donem, tabela. */
+    const buildingFile = readJson(R, 'data/buildings.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -113,6 +115,14 @@ export class Content {
       maxUnitPrice: marketFile.maxUnitPrice ?? 100000,
     };
     this.stallDef = marketFile.stall || null;
+
+    this.buildings = {
+      periodMin: buildingFile.periodMin ?? 336,
+      graceMin: buildingFile.graceMin ?? 60,
+      maxPerCharacter: buildingFile.maxPerCharacter ?? 1,
+      tiers: buildingFile.tiers || {},
+    };
+    this.rentSign = buildingFile.sign || null;
 
     this.spawnKinds = new Map();
     for (const n of this.nodeList) this.spawnKinds.set(n.id, { type: 'node', def: n });
@@ -302,6 +312,31 @@ export class Content {
       }
     }
 
+    /* --- Kiralik bina (BLOK E4) ------------------------------------------
+     * Kademe tablosu bozuksa bina ya bedavaya gider ya hic kiralanmaz. */
+    {
+      const bcfg = this.buildings;
+      if (!(bcfg.periodMin > 0)) err.push('buildings.json: "periodMin" pozitif olmali');
+      if (!(bcfg.graceMin >= 0)) err.push('buildings.json: "graceMin" sifir ya da pozitif olmali');
+      if (!(bcfg.maxPerCharacter >= 1)) err.push('buildings.json: "maxPerCharacter" en az 1 olmali');
+      const kademeler = Object.entries(bcfg.tiers);
+      if (!kademeler.length) err.push('buildings.json: hic kira kademesi yok');
+      for (const [id, t] of kademeler) {
+        if (!(t.rent >= 0)) err.push(`buildings.json/tiers.${id}: "rent" sifir ya da pozitif olmali`);
+        if (!t.name) err.push(`buildings.json/tiers.${id}: "name" alani zorunlu`);
+      }
+      /* BLOK E: "Merkeze yakin = YUKSEK kira, cevre = UCUZ." Iki kademe ayni
+       * fiyattaysa kural yazilmis ama uygulanmamis demektir. */
+      if (kademeler.length >= 2 && new Set(kademeler.map(([, t]) => t.rent)).size === 1) {
+        warn('buildings.json: butun kademeler ayni fiyatta - "merkez pahali, cevre ucuz" kurali islemiyor');
+      }
+      if (!this.rentSign) err.push('buildings.json: "sign" tanimi yok');
+      else {
+        if (!this.rentSign.id) err.push('buildings.json/sign: "id" alani zorunlu');
+        needSprite(this.rentSign.sprite, 'buildings.json/sign.sprite');
+      }
+    }
+
     if (err.length) {
       throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
     }
@@ -350,6 +385,7 @@ export class Content {
       quality: this.qualityTiers.length,
       buildables: this.buildableList.length,
       stalls: this.stallDef ? 1 : 0,
+      rentTiers: Object.keys(this.buildings.tiers).length,
       scenes: this.sceneList.length,
     };
   }

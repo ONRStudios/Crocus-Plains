@@ -210,8 +210,13 @@ ws.onopen = async () => {
     n++;
     console.log(`\n--- ${n}. ${b.ad} (${b.sahne}) ---`);
 
-    // Kapinin onune yuru (kapinin 2 tile guneyi = disari varis noktasi)
-    await walkTo(b.varisDisari.x, b.varisDisari.y);
+    /* Kapinin onune yuru (kapinin 2 tile guneyi = disari varis noktasi).
+     * Binalar haritaya yayildikca aralarindaki mesafe buyudu; tek yuruyus
+     * adim butcesini doldurabiliyor, o yuzden yaklasana kadar tekrar dene. */
+    for (let deneme = 0; deneme < 4; deneme++) {
+      await walkTo(b.varisDisari.x, b.varisDisari.y);
+      if (Math.hypot(self.x - b.varisDisari.x, self.y - b.varisDisari.y) < 8) break;
+    }
     ok(`${n}.1 kapinin onune varildi`,
       sceneId === 'meadowbrook' && Math.hypot(self.x - b.kapi.x, self.y - b.kapi.y) < 40,
       `kapiya uzaklik ${Math.hypot(self.x - b.kapi.x, self.y - b.kapi.y).toFixed(1)} px`);
@@ -246,7 +251,12 @@ ws.onopen = async () => {
     const icM = readMap(`assets/maps/${b.sahne}.tmj`);
     const eninde = (e) => e.x >= 0 && e.y >= 0 &&
       e.x <= icM.width * TS && e.y <= icM.height * TS;
-    const gorunen = [...entities.values()].filter((e) => e.k && eninde(e)).map((e) => e.k).sort();
+    /* Oyuncunun kurdugu yapilar (BLOK E2/E4) ICERIK DEGILDIR: kiralik binanin
+     * icine kiracisi sandik koyabilir. Bu kontrol odanin ICERIK yerlesimini
+     * dogruluyor - oyuncu esyasini disarida birak. */
+    const gorunen = [...entities.values()]
+      .filter((e) => e.k && eninde(e) && e.t !== 'build' && e.t !== 'stall' && e.t !== 'rental')
+      .map((e) => e.k).sort();
     const eksik = b.beklenenEntity.filter((k) => !gorunen.includes(k));
     const fazla = gorunen.filter((k) => !b.beklenenEntity.includes(k));
     ok(`${n}.6 odada TAM OLARAK beklenen NPC/istasyonlar var`,
@@ -290,4 +300,8 @@ ws.onopen = async () => {
   process.exit(fail ? 1 : 0);
 };
 
-setTimeout(() => { console.log('\nZAMAN ASIMI'); process.exit(1); }, 120000);
+setTimeout(() => { console.log('\nZAMAN ASIMI'); process.exit(1); }, 60000 + BINALAR.length * 45000);
+/* Sure siniri BINA SAYISINA gore olceklenir. Test binadan binaya YURUYOR;
+ * BLOK E4'un kiralik binalari eklenince 7 bina 10 oldu ve son bina haritanin
+ * obur ucunda kaldi. Bu bir TAVAN, bekleme degil - test isi bitince hemen
+ * kapanir, suiti yavaslatmaz. */

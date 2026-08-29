@@ -42,6 +42,7 @@ const CEVRIMDISI = [
   ['plots', 'arazi sistemi - esit parseller, sartlar, harita uzerinden yerlesim'],
   ['build', 'arazi ici sandbox - yapi tanimlari ve kilit kurali'],
   ['market', 'pazar standlari - dunyada hazir mi, kurallari tutarli mi'],
+  ['rentals', 'kiralik binalar - kira kademeleri ve ic mekan sandbox'],
 ];
 
 const CEVRIMICI = [
@@ -52,13 +53,31 @@ const CEVRIMICI = [
   ['homestead', 'arazi bolgesi - karavan, sinirlar, tapu masasi ve anti-cheat'],
   ['sandbox', 'arazi ici sandbox - iki oyuncu: kur, kilitle, yagmala'],
   ['bazaar', 'pazar - iki oyuncu: kirala, sat, satici yokken cal'],
+  ['landlord', 'kiralik bina - iki oyuncu: kirala, icini kur, devret'],
 ];
+
+/**
+ * Her kosuda BENZERSIZ test karakteri adi.
+ *
+ * Eskiden `Date.now() % 100000` kullaniliyordu: 100 saniyede bir tekrar eden
+ * bir sayac. Ayni paket iki farkli kosuda ayni ada denk gelince sunucu ESKI
+ * karakteri yukluyordu - baska bir sahnede, baska bir envanterle. Testler
+ * "kutuk yok", "sahne=meadowbrook", "menu acilmadi" gibi anlamsiz sebeplerle
+ * kaliyordu ve tek baslarina kosunca geciyorlardi.
+ *
+ * Rastgele son ek bunu bitirir. Sadece harf/rakam - isim dogrulamasi (auth.js)
+ * baska karakter kabul etmiyor, tavan 16.
+ */
+function testAdi(ad) {
+  const ek = Math.random().toString(36).slice(2, 9);
+  return `T${ad.slice(0, 3)}${ek}`;
+}
 
 function kosuVer(ad) {
   return new Promise((resolve) => {
     const p = spawn(process.execPath, [path.join(HERE, `${ad}.test.mjs`)], {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: String(PORT), NAME: `T${ad.slice(0, 3)}${Date.now() % 100000}` },
+      env: { ...process.env, PORT: String(PORT), NAME: testAdi(ad) },
     });
     let cikti = '';
     p.stdout.on('data', (d) => { cikti += d; });

@@ -104,7 +104,8 @@ Crocus Plains/
 │  ├─ travel.json          ulasim hatlari ve ucretleri
 │  ├─ plots.json           arazi bedeli, sartlar, tapu masasi
 │  ├─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
-│  └─ market.json          pazar standi: kira, sure, tezgah siniri
+│  ├─ market.json          pazar standi: kira, sure, tezgah siniri
+│  └─ buildings.json       kiralik bina: kira kademeleri, donem
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -121,9 +122,9 @@ Crocus Plains/
 │  ├─ collision / smoothness / sprite-format   sunucusuz
 │  ├─ appearance / stats / effects             sunucusuz
 │  ├─ inventory / shops / quality / sinks      sunucusuz
-│  ├─ plots / build / market                    sunucusuz
+│  ├─ plots / build / market / rentals          sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
-│     homestead / sandbox / bazaar
+│     homestead / sandbox / bazaar / landlord
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
@@ -248,6 +249,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   calinabilir**. Standin yeri haritada: Tiled'da `stalls` katmanina bir obje
   koyarsin, `facing` ile yonunu secersin - kac tane, nereye, hangi yone
   istersen.
+- **Kiralik binalar** (BLOK E4): sehirde dis cephesi ve ic mekani hazir binalar
+  duruyor; kapisinin yanindaki tabeladan kiralanir. **Merkeze yakin pahali,
+  cevre ucuz** - kademe haritadaki objenin ozelligi, fiyat `data/buildings.json`.
+  Ici tamamen senin: E2'nin insa sistemi bina icinde de calisir, cunku her ic
+  mekanda bir "parsel" var ve sahibi binanin kiracisidir. Kapi HERKESE acik
+  kalir - kiralik bina bir dukkandir, musteri girecek. Kira odenmezse bina
+  yeniden kiraya cikar ve **icerideki yapilar yeni kiraciya gecer**.
 - 22 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci
@@ -258,14 +266,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` yirmi paketi kosar (503 kontrol). Cevrimici olanlar gercek bir
+`npm test` yirmi iki paketi kosar (587 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 
 ## 6. Yol haritasi (sonraki adimlar)
 
-- Kiralik binalar (`buildings` tablosu hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
 - Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
@@ -285,6 +292,7 @@ npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
 npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
 npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
 npm run gen:market         # pazar meydanina stant tohumla
+npm run gen:rentals        # kiralik binalari tabelalariyla kur
 npm test                   # butun testler (sunucu ayakta olmali)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret

@@ -112,6 +112,33 @@
       "pvp": false,
       "dayLengthMin": 48,
       "ambient": "homestead"
+    },
+    {
+      "id": "indoor_rent_west",
+      "name": "Bati Dukkani",
+      "map": "assets/maps/indoor_rent_west.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_rent_east",
+      "name": "Dogu Dukkani",
+      "map": "assets/maps/indoor_rent_east.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
+    },
+    {
+      "id": "indoor_rent_south",
+      "name": "Guney Atolyesi",
+      "map": "assets/maps/indoor_rent_south.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.82
     }
   ]
 }

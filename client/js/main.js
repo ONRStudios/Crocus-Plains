@@ -371,6 +371,9 @@ function wireNet() {
   // Pazar standi (BLOK E3) - bos/kiralik, benim, satista ya da sahipsiz
   net.on(S2C.STALL, (m) => panels.showStall(m));
 
+  // Kiralik bina tabelasi (BLOK E4)
+  net.on(S2C.RENTAL, (m) => panels.showRental(m));
+
 
 
   // Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde.
@@ -559,6 +562,7 @@ function pickEntityAt(wx, wy) {
     else if (e.t === ENTITY.MOB) cell = Data.mobs[e.k]?.cell ?? 16;
     else if (e.t === ENTITY.BUILD) cell = (Data.buildables[e.k]?.tiles?.w ?? 1) * 16;
     else if (e.t === ENTITY.STALL) cell = 32;
+    else if (e.t === ENTITY.RENTAL) cell = 16;
     const left = e.rx - cell / 2, right = e.rx + cell / 2;
     const top = e.ry - cell, bottom = e.ry;
     if (wx < left || wx > right || wy < top || wy > bottom) continue;
@@ -619,6 +623,9 @@ function updateTarget() {
         hint = ' — <b>E</b> ile ac';
       }
       if (!benim && target.n) hint += ' · ' + target.n;
+    }
+    else if (target.t === ENTITY.RENTAL) {
+      hint = target.s === 'free' ? ' — <b>E</b> ile kirala' : ' — <b>E</b> ile bak';
     }
     else if (target.t === ENTITY.STALL) {
       // Pazar standi (BLOK E3): bos mu, satista mi, sahipsiz mi?

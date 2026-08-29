@@ -58,6 +58,10 @@ export function readMapPlots(map) {
     out.push({
       key,
       objectId: o.id,
+      /* 'land'     : tapu masasindan satin alinan arazi (BLOK E1)
+       * 'building' : kiralik binanin ic mekani (BLOK E4) - satilik degil,
+       *              sahipligi binanin kiraciligindan gelir */
+      type: o.props.kind === 'building' ? 'building' : 'land',
       px: o.x, py: o.y, pw: o.width, ph: o.height,
       tileX: Math.round(o.x / TILE_SIZE),
       tileY: Math.round(o.y / TILE_SIZE),
@@ -83,19 +87,24 @@ export function validatePlots(world) {
   const beklenen = world.content.plots?.layout?.expectedTiles || null;
 
   for (const scene of world.scenes.values()) {
-    const list = readMapPlots(scene.map);
-    if (!list.length) continue;
+    const hepsi = readMapPlots(scene.map);
+    if (!hepsi.length) continue;
+    /* ESITLIK KURALI SADECE ARAZILER ICIN. Kiralik binalarin ic mekani da
+     * parsel olarak tutuluyor ama onlar bina bina farkli buyuklukte - bir
+     * lokanta ile bir atolye ayni olcuda olmak zorunda degil. */
+    const list = hepsi.filter((p) => p.type === 'land');
 
     const yer = (k) => `${scene.id}/${k}`;
 
     // a) Anahtarlar benzersiz mi? (sahiplik buna bagli - cakisma felakettir)
     const gorulen = new Set();
-    for (const p of list) {
+    for (const p of hepsi) {
       if (gorulen.has(p.key)) err.push(`${yer(p.key)}: ayni adli iki parsel var - parsel adlari BENZERSIZ olmali`);
       gorulen.add(p.key);
     }
 
-    // b) Hepsi esit olcude mi?
+    // b) Araziler esit olcude mi?
+    if (!list.length) { toplam += hepsi.length; continue; }
     const ilk = list[0];
     const farkli = list.filter((p) => p.w !== ilk.w || p.h !== ilk.h);
     if (farkli.length) {
@@ -108,23 +117,23 @@ export function validatePlots(world) {
     }
 
     // c) Harita disina tasan var mi?
-    for (const p of list) {
+    for (const p of hepsi) {
       if (p.tileX < 0 || p.tileY < 0 || p.tileX + p.w > scene.map.width || p.tileY + p.h > scene.map.height) {
         err.push(`${yer(p.key)}: parsel harita disina tasiyor`);
       }
     }
 
     // d) Ust uste binen var mi? (izgara duzeninde olmayabilir - kaba tarama yeter)
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const a = list[i], b = list[j];
+    for (let i = 0; i < hepsi.length; i++) {
+      for (let j = i + 1; j < hepsi.length; j++) {
+        const a = hepsi[i], b = hepsi[j];
         if (a.px < b.px + b.pw && b.px < a.px + a.pw && a.py < b.py + b.ph && b.py < a.py + a.ph) {
           err.push(`${yer(a.key)} ile ${yer(b.key)} ust uste biniyor`);
         }
       }
     }
 
-    toplam += list.length;
+    toplam += hepsi.length;
   }
 
   for (const w of warn) console.warn(`[arazi] ${w}`);
@@ -170,11 +179,13 @@ export function loadPlots(world) {
         claimedAt: r?.claimed_at ?? null,
       });
     }
-    scene.plotSize = { w: harita[0].w, h: harita[0].h };
+    const araziler = scene.plots.filter((p) => p.type === 'land');
+    scene.plotSize = araziler.length ? { w: araziler[0].w, h: araziler[0].h } : null;
 
     const dolu = scene.plots.filter((p) => p.ownerId).length;
     console.log(
-      `[arazi] ${scene.id}: ${scene.plots.length} parsel (${scene.plotSize.w}x${scene.plotSize.h} tile), ` +
+      `[arazi] ${scene.id}: ${scene.plots.length} parsel` +
+      (scene.plotSize ? ` (${scene.plotSize.w}x${scene.plotSize.h} tile)` : ' (bina ici)') + ', ' +
       `${dolu} sahipli, ${scene.plots.length - dolu} bos` +
       (sonuc.eklenen ? ` | ${sonuc.eklenen} yeni kayit` : '') +
       (sonuc.tasinan ? ` | ${sonuc.tasinan} parsel tasinmis` : ''),
@@ -285,11 +296,15 @@ function officePayload(world, player, npc = null) {
 
   const bolgeler = [];
   for (const { scene, plots } of plotRegions(world)) {
-    const bos = plots.filter((p) => !p.ownerId);
+    // Tapu masasi SADECE arazi satar. Kiralik binalarin ic mekani da parsel
+    // olarak tutuluyor ama onlar kiralanir, satilmaz (BLOK E4).
+    const satilik = plots.filter((p) => p.type === 'land');
+    if (!satilik.length) continue;
+    const bos = satilik.filter((p) => !p.ownerId);
     bolgeler.push({
       sceneId: scene.id,
       name: scene.def.name,
-      total: plots.length,
+      total: satilik.length,
       free: bos.length,
       plots: bos.slice(0, limit).map((p) => ({ key: p.key, tileX: p.tileX, tileY: p.tileY })),
     });
@@ -334,6 +349,8 @@ export function requestClaim(world, scene, player, { sceneId, plotKey }) {
   const key = String(plotKey || '');
   const parsel = hedefSahne?.plots?.find((p) => p.key === key);
   if (!parsel || !parsel.id) return fail(player, ERR.NOT_FOUND);
+  // Kiralik binanin ic mekani satin ALINAMAZ - kiralanir (BLOK E4)
+  if (parsel.type !== 'land') return fail(player, ERR.INVALID);
   if (parsel.ownerId) return fail(player, ERR.PLOT_TAKEN);
 
   // 3) Sartlar - FIYAT VE SART ISTEMCIDEN GELMEZ

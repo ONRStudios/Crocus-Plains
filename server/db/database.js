@@ -79,6 +79,33 @@ function migrate(db, schema) {
     db.exec('PRAGMA foreign_keys = ON;');
     console.log('[db] goc: market_stalls tablosu stall_key ile yeniden kuruldu (tablo bostu)');
   }
+
+  /* --- BLOK E4: plots.plot_type --------------------------------------------
+   * Kiralik binalarin IC MEKANI da bir "parsel" olarak tutuluyor (E2'nin insa
+   * sistemi oldugu gibi calissin diye) ama SATILIK DEGIL. Ayirt etmek icin tur
+   * kolonu geldi. Bu goc veri kaybettirmez: var olan her satir 'land' olur. */
+  if (!kolonlar('plots').includes('plot_type')) {
+    db.exec("ALTER TABLE plots ADD COLUMN plot_type TEXT NOT NULL DEFAULT 'land'");
+    console.log('[db] goc: plots.plot_type eklendi (var olan parseller "land" sayildi)');
+  }
+
+  /* --- BLOK E4: buildings tablosu ------------------------------------------
+   * Eski sema binayi bir parsele bagliyordu (Ba Sing Se modeli). O model
+   * iptal edildi; bina artik sehir haritasindaki bir obje. Kiralik bina
+   * sistemi bu blokla geldigi icin tablo bostur. */
+  if (!kolonlar('buildings').includes('building_key')) {
+    if (sayi('buildings') > 0) {
+      throw new Error(
+        'Veritabani gocu gerekiyor: buildings tablosunda "building_key" kolonu yok ama icinde kayit var.' + String.fromCharCode(10) +
+        '  Yedek al, sonra:  npm run db:reset -- --yes'
+      );
+    }
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('DROP TABLE IF EXISTS buildings;');
+    db.exec(schema);
+    db.exec('PRAGMA foreign_keys = ON;');
+    console.log('[db] goc: buildings tablosu building_key ile yeniden kuruldu (tablo bostu)');
+  }
 }
 
 export function getDb() {

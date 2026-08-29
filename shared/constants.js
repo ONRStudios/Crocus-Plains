@@ -103,6 +103,8 @@ export const ENTITY = {
   BUILD: 'build',
   /** BLOK E3: pazar standi - dunyada hazir ve bos durur, oyuncu kiralar. */
   STALL: 'stall',
+  /** BLOK E4: kiralik binanin kapisindaki tabela. */
+  RENTAL: 'rental',
 };
 
 /* --- Ag ------------------------------------------------------------------ */

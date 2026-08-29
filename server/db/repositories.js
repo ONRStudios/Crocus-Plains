@@ -161,20 +161,21 @@ export function saveEquipment(characterId, equip) {
 export function syncPlotDefs(sceneId, defs) {
   return tx(() => {
     const mevcut = new Map(
-      prep('SELECT id, plot_key, tile_x, tile_y, width, height, owner_id FROM plots WHERE scene_id = ?')
+      prep('SELECT id, plot_key, plot_type, tile_x, tile_y, width, height, owner_id FROM plots WHERE scene_id = ?')
         .all(sceneId).map((r) => [r.plot_key, r]),
     );
-    const ekle = prep(`INSERT INTO plots (scene_id, plot_key, tile_x, tile_y, width, height, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)`);
-    const tasi = prep('UPDATE plots SET tile_x=?, tile_y=?, width=?, height=? WHERE id=?');
+    const ekle = prep(`INSERT INTO plots (scene_id, plot_key, plot_type, tile_x, tile_y, width, height, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    const tasi = prep('UPDATE plots SET plot_type=?, tile_x=?, tile_y=?, width=?, height=? WHERE id=?');
 
     let eklenen = 0, tasinan = 0;
     for (const d of defs) {
       const r = mevcut.get(d.key);
-      if (!r) { ekle.run(sceneId, d.key, d.tileX, d.tileY, d.w, d.h, now()); eklenen++; continue; }
+      const tur = d.type || 'land';
+      if (!r) { ekle.run(sceneId, d.key, tur, d.tileX, d.tileY, d.w, d.h, now()); eklenen++; continue; }
       mevcut.delete(d.key);
-      if (r.tile_x !== d.tileX || r.tile_y !== d.tileY || r.width !== d.w || r.height !== d.h) {
-        tasi.run(d.tileX, d.tileY, d.w, d.h, r.id);
+      if (r.plot_type !== tur || r.tile_x !== d.tileX || r.tile_y !== d.tileY || r.width !== d.w || r.height !== d.h) {
+        tasi.run(tur, d.tileX, d.tileY, d.w, d.h, r.id);
         tasinan++;
       }
     }
@@ -187,17 +188,23 @@ export function syncPlotDefs(sceneId, defs) {
 
 /** Bir sahnedeki butun parseller + sahip adi. */
 export function plotsOfScene(sceneId) {
-  return prep(`SELECT p.id, p.plot_key, p.tile_x, p.tile_y, p.width, p.height,
+  return prep(`SELECT p.id, p.plot_key, p.plot_type, p.tile_x, p.tile_y, p.width, p.height,
                       p.owner_id, p.claimed_at, c.name AS owner_name
                FROM plots p LEFT JOIN characters c ON c.id = p.owner_id
                WHERE p.scene_id = ?
                ORDER BY p.plot_key`).all(sceneId);
 }
 
-/** Bu karakterin arazisi (yoksa null). Oyuncu basina en fazla 1 - BLOK E. */
+/**
+ * Bu karakterin ARAZISI (yoksa null). Oyuncu basina en fazla 1 - BLOK E.
+ *
+ * Kiralik binalarin ic mekani da parsel olarak tutuluyor (E2'nin insa sistemi
+ * oldugu gibi calissin diye) ama o bir arazi DEGILDIR: bina kiralamak
+ * "arazin var" saydirmamali.
+ */
 export function plotOwnedBy(characterId) {
   return prep(`SELECT id, scene_id, plot_key, tile_x, tile_y, width, height, claimed_at
-               FROM plots WHERE owner_id = ? LIMIT 1`).get(characterId) || null;
+               FROM plots WHERE owner_id = ? AND plot_type = 'land' LIMIT 1`).get(characterId) || null;
 }
 
 export function plotByKey(sceneId, plotKey) {
@@ -362,6 +369,80 @@ export function countListings(stallId) {
 /** Karakterin cuzdani - satici cevrimdisiyken kullanilmaz ama dursun. */
 export function addCoins(characterId, amount) {
   prep('UPDATE characters SET coins = coins + ? WHERE id = ?').run(amount, characterId);
+}
+
+/* ==========================================================================
+ * KIRALIK BINALAR  (BLOK E4)
+ *
+ * Binanin YERI haritada, KIRACISI burada. Arazi ve standlarla ayni mantik:
+ * (scene_id, building_key) -> owner_id. Binayi Tiled'da tasimak kiraciyi
+ * degistirmez.
+ * ========================================================================== */
+
+/** Haritadan okunan binalari veritabaniyla esitler. */
+export function syncBuildingDefs(sceneId, defs) {
+  return tx(() => {
+    const mevcut = new Map(
+      prep('SELECT id, building_key, indoor_scene, tier, tile_x, tile_y, owner_id FROM buildings WHERE scene_id = ?')
+        .all(sceneId).map((r) => [r.building_key, r]),
+    );
+    const ekle = prep(`INSERT INTO buildings (scene_id, building_key, indoor_scene, tier, tile_x, tile_y, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    const tazele = prep('UPDATE buildings SET indoor_scene=?, tier=?, tile_x=?, tile_y=? WHERE id=?');
+
+    let eklenen = 0, degisen = 0;
+    for (const d of defs) {
+      const r = mevcut.get(d.key);
+      if (!r) { ekle.run(sceneId, d.key, d.indoor, d.tier, d.tileX, d.tileY, now()); eklenen++; continue; }
+      mevcut.delete(d.key);
+      if (r.indoor_scene !== d.indoor || r.tier !== d.tier || r.tile_x !== d.tileX || r.tile_y !== d.tileY) {
+        tazele.run(d.indoor, d.tier, d.tileX, d.tileY, r.id);
+        degisen++;
+      }
+    }
+    const kiracisiVar = [...mevcut.values()].filter((r) => r.owner_id != null).map((r) => r.building_key);
+    return { eklenen, degisen, kiracisiVar };
+  });
+}
+
+export function buildingsOfScene(sceneId) {
+  return prep(`SELECT b.id, b.building_key, b.indoor_scene, b.tier, b.tile_x, b.tile_y,
+                      b.owner_id, b.rented_at, b.paid_until, c.name AS owner_name
+               FROM buildings b LEFT JOIN characters c ON c.id = b.owner_id
+               WHERE b.scene_id = ? ORDER BY b.building_key`).all(sceneId);
+}
+
+/** Bu karakterin kiraladigi binalar (oyuncu basina sinir icin). */
+export function buildingsOwnedBy(characterId) {
+  return prep('SELECT id, scene_id, building_key, indoor_scene, paid_until FROM buildings WHERE owner_id = ?')
+    .all(characterId);
+}
+
+/**
+ * Binayi kiraya verir.
+ * YARIS KOSULU: guncelleme sadece bina HALA BOSSA gecerli.
+ */
+export function rentBuilding(buildingId, characterId, paidUntil) {
+  const r = prep(`UPDATE buildings SET owner_id = ?, rented_at = ?, paid_until = ?
+                  WHERE id = ? AND owner_id IS NULL`)
+    .run(characterId, now(), paidUntil, buildingId);
+  return (r.changes | 0) > 0;
+}
+
+export function extendBuilding(buildingId, paidUntil) {
+  prep('UPDATE buildings SET paid_until = ? WHERE id = ?').run(paidUntil, buildingId);
+}
+
+/** Kiraciligi bitirir. IC MEKANDAKI YAPILAR YERINDE KALIR (bkz. data/buildings.json). */
+export function releaseBuilding(buildingId) {
+  prep('UPDATE buildings SET owner_id = NULL, rented_at = NULL, paid_until = NULL WHERE id = ?')
+    .run(buildingId);
+}
+
+/** Bir ic mekan parselinin sahibini dogrudan yazar (kiracilik degisince). */
+export function setPlotOwner(sceneId, plotKey, characterId) {
+  prep('UPDATE plots SET owner_id = ?, claimed_at = ? WHERE scene_id = ? AND plot_key = ?')
+    .run(characterId, characterId ? now() : null, sceneId, plotKey);
 }
 
 /* ==========================================================================

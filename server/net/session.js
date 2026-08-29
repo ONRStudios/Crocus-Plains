@@ -27,6 +27,7 @@ import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
 import * as build from '../game/build.js';
 import * as market from '../game/market.js';
+import * as rentals from '../game/rentals.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -176,6 +177,12 @@ export class Session {
       case C2S.STALL_TAKE:    return market.requestTake(this.ctx.world, scene, p, {
         stallId: m.stallId | 0, listingId: m.listingId | 0, qty: m.qty | 0,
       });
+      /* KIRALIK BINA (BLOK E4). Kira kademesi ve sure sunucuda; istemci
+       * sadece hangi tabelaya bastigini soyler. */
+      case C2S.RENT_BUILDING:  return rentals.requestRent(this.ctx.world, scene, p, { signId: m.signId | 0 });
+      case C2S.PAY_RENT:       return rentals.requestPayRent(this.ctx.world, scene, p, { signId: m.signId | 0 });
+      case C2S.LEAVE_BUILDING: return rentals.requestLeave(this.ctx.world, scene, p, { signId: m.signId | 0 });
+
       case C2S.STALL_BUY:     return market.requestBuy(this.ctx.world, scene, p, {
         stallId: m.stallId | 0, listingId: m.listingId | 0, qty: m.qty | 0,
       });

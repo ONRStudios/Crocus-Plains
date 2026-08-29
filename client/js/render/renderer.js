@@ -191,6 +191,8 @@ export class Renderer {
         return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s))?.h ?? 24;
       case ENTITY.STALL:
         return worldSpriteSize(stallSpriteFile(Data.stallDef, e.f ?? 0))?.h ?? 34;
+      case ENTITY.RENTAL:
+        return worldSpriteSize(Data.rentSign?.sprite)?.h ?? 30;
       case ENTITY.MOB:
         return mobFrameSize(Data.mobs[e.k])?.h ?? 16;
       case ENTITY.PLAYER:
@@ -211,6 +213,7 @@ export class Renderer {
     else if (e.t === ENTITY.STATION) rx = (Data.stations[e.k]?.collision?.w ?? 16) / 2.2;
     else if (e.t === ENTITY.BUILD) rx = (Data.buildables[e.k]?.collision?.w ?? 12) / 2.2;
     else if (e.t === ENTITY.STALL) rx = (Data.stallDef?.collision?.w ?? 28) / 2.2;
+    else if (e.t === ENTITY.RENTAL) rx = 4;
 
     ctx.save();
     ctx.globalAlpha = 0.22;
@@ -266,6 +269,11 @@ export class Renderer {
       case ENTITY.STALL: {
         // Pazar standi (BLOK E3). Yonu e.f tasir; dort yon ayri PNG.
         if (Data.stallDef) drawStall(ctx, Data.stallDef, e.f ?? 0, x, y);
+        break;
+      }
+      case ENTITY.RENTAL: {
+        // Kiralik bina tabelasi (BLOK E4)
+        if (Data.rentSign) drawStation(ctx, Data.rentSign, x, y);
         break;
       }
       case ENTITY.DROP: {
@@ -481,6 +489,11 @@ export class Renderer {
       let label = null, color = '#f0e6d2';
       if (e.t === ENTITY.PLAYER) { label = e.n; color = it.isSelf ? '#e2ba4c' : '#cfe6ff'; }
       else if (e.t === ENTITY.NPC) { label = e.n; color = '#a8e6a0'; }
+      else if (e.t === ENTITY.RENTAL) {
+        // Kiralik bina: bos ise dikkat cekmeli, kiraliysa kimin oldugu yazsin
+        if (e.s === 'free') { label = 'KIRALIK'; color = '#e2ba4c'; }
+        else { label = e.n || 'Kirali'; color = '#9dc0ff'; }
+      }
       else if (e.t === ENTITY.STALL) {
         // Pazar standi: bos mu, satici basinda mi, mal sahipsiz mi?
         if (e.s === 'free') { label = 'KIRALIK'; color = '#e2ba4c'; }

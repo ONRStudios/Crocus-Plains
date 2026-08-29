@@ -71,6 +71,7 @@ export class Panels {
     this.elBuild = $('#panel-build');
     this.elStorage = $('#panel-storage');
     this.elStall = $('#panel-stall');
+    this.elRental = $('#panel-rental');
 
     /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
     this.shop = null;
@@ -88,6 +89,8 @@ export class Panels {
     this.storage = null;
     /** Pazar standi (BLOK E3) - sunucudan gelen son durum. */
     this.stall = null;
+    /** Kiralik bina (BLOK E4) - sunucudan gelen son durum. */
+    this.rental = null;
 
     this.invSlots = $('#inv-slots');
     this.equipSlots = $('#equip-slots');
@@ -123,7 +126,7 @@ export class Panels {
       character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
-      land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall,
+      land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall, rental: this.elRental,
     }[name];
   }
 
@@ -139,6 +142,7 @@ export class Panels {
     else if (name === 'build') this.renderBuild();
     else if (name === 'storage') this.renderStorage();
     else if (name === 'stall') this.renderStall();
+    else if (name === 'rental') this.renderRental();
   }
 
   toggle(name) {
@@ -158,12 +162,12 @@ export class Panels {
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
   anyOpen() {
-    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall]
+    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental]
       .some((p) => !p.classList.contains('hidden'));
   }
 
   closeAll() {
-    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall]) p.classList.add('hidden');
+    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental]) p.classList.add('hidden');
   }
 
   /* ======================================================================
@@ -1185,6 +1189,67 @@ export class Panels {
       bag.appendChild(row);
     }
     if (!konabilir) bag.appendChild(el('p', 'panel-hint', 'Cantanda satilacak bir sey yok.'));
+  }
+
+  /* ======================================================================
+   * KIRALIK BINA  (BLOK E4)
+   *
+   * Kapinin yanindaki tabeladan acilir. Uc hal:
+   *   free  : bos, kiralik
+   *   own   : kiracisi benim - kirayi ode, binayi birak
+   *   taken : baskasinin - sadece bilgi
+   *
+   * Ic mekan E2'nin insa sistemiyle doldurulur; bu panel sadece KIRA isidir.
+   * ====================================================================== */
+
+  showRental(m) {
+    this.rental = m;
+    $('#rental-name').textContent = m.name;
+    this.open('rental');
+  }
+
+  renderRental() {
+    const m = this.rental;
+    if (!m) return;
+    const durum = $('#rental-status');
+    const eylem = $('#rental-actions');
+    durum.innerHTML = '';
+    eylem.innerHTML = '';
+
+    /* Kademe: "merkeze yakin pahali, cevre ucuz" (BLOK E) */
+    const kademe = el('div', 'rental-tier', `${m.tierName} · ${m.rent} akce / ${sureMetni(m.periodMin * 60000)}`);
+    durum.appendChild(kademe);
+    if (m.tierNote) durum.appendChild(el('div', 'panel-hint', m.tierNote));
+
+    if (m.mode === 'free') {
+      durum.appendChild(el('div', 'rental-note',
+        'Bina bos. Kiralarsan ici tamamen senin: tezgah kur, sandik koy, dukkanini ac.'));
+      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akce`);
+      b.disabled = m.coins < m.rent;
+      b.onclick = () => this.net.send(C2S.RENT_BUILDING, { signId: m.signId });
+      eylem.appendChild(b);
+    } else if (m.mode === 'own') {
+      const kalan = m.paidIn ?? 0;
+      const bitti = kalan <= 0;
+      durum.appendChild(el('div', bitti ? 'rental-warn' : 'rental-ok',
+        bitti
+          ? `Kira DOLDU. ${sureMetni(m.graceMin * 60000)} icinde odemezsen bina yeniden kiraya cikar.`
+          : `Senin binan · kira bitimine ${sureMetni(kalan)}`));
+      durum.appendChild(el('div', 'panel-hint',
+        'Icini kurmak icin kapidan gir ve B tusuna bas. Birakirsan iceridekiler orada kalir.'));
+
+      const ode = el('button', 'shop-btn wide', `Kirayi ode — ${m.rent} akce`);
+      ode.disabled = m.coins < m.rent;
+      ode.onclick = () => this.net.send(C2S.PAY_RENT, { signId: m.signId });
+      eylem.appendChild(ode);
+
+      const birak = el('button', 'build-mode', 'Binayi birak');
+      birak.onclick = () => this.net.send(C2S.LEAVE_BUILDING, { signId: m.signId });
+      eylem.appendChild(birak);
+    } else {
+      durum.appendChild(el('div', 'rental-note',
+        `${m.owner || 'Biri'} burayi kiralamis. Kapi acik - iceri girip bakabilirsin.`));
+    }
   }
 
 }

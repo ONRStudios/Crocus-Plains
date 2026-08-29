@@ -238,6 +238,41 @@ export class MarketStall extends Entity {
   }
 }
 
+
+/* ==========================================================================
+ * KIRALIK BINA TABELASI  (BLOK E4)
+ *
+ * Binanin kapisinin yanindaki tabela. Kiralama buradan yapilir; KAPI herkese
+ * acik kalir, cunku kiralik bina bir DUKKANDIR - musteri girecek.
+ * ========================================================================== */
+export class RentalSign extends Entity {
+  constructor(def, x, y, { rowId, key, label, tier, indoorScene, plotKey, ownerId, ownerName, paidUntil }) {
+    super(ENTITY.RENTAL, x, y);
+    this.def = def;
+    this.rowId = rowId;              // buildings.id
+    this.key = key;                  // Tiled objesinin adi - kiracilik buna bagli
+    this.label = label || key;
+    this.tier = tier || 'cevre';     // fiyat kademesi (data/buildings.json)
+    this.indoorScene = indoorScene;
+    /** Ic mekandaki parselin adi - kiracilik degisince sahibi de degisir. */
+    this.plotKey = plotKey;
+    this.ownerId = ownerId ?? null;
+    this.ownerName = ownerName ?? null;
+    this.paidUntil = paidUntil ?? null;
+  }
+
+  netState() {
+    return {
+      ...super.netState(),
+      k: this.def.id,
+      n: this.ownerId ? (this.ownerName || '') : this.label,
+      o: this.ownerId,
+      tr: this.tier,
+      s: this.ownerId ? 'rented' : 'free',
+    };
+  }
+}
+
 /**
  * Bir entity hangi uretim istasyonu sayilir? (yoksa null)
  *

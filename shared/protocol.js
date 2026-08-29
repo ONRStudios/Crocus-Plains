@@ -38,6 +38,9 @@ export const C2S = {
   STALL_LIST:   'stallList',    // { stallId, slot, qty, price } -> tezgaha mal koy
   STALL_TAKE:   'stallTake',    // { stallId, listingId, qty }   -> geri al / CAL
   STALL_BUY:    'stallBuy',     // { stallId, listingId, qty }   -> satin al
+  RENT_BUILDING:'rentBuilding',  // { signId }  -> kiralik binayi tut
+  PAY_RENT:     'payRent',       // { signId }  -> kirayi bir donem daha ode
+  LEAVE_BUILDING:'leaveBuilding',// { signId }  -> binayi birak
   USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
@@ -65,6 +68,7 @@ export const S2C = {
   BUILD_MENU:   'buildMenu',    // { onPlot, plotKey, used, max, objects[] } -> insa paneli
   STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
   STALL:        'stall',        // { stallId, mode, listings[], ... } -> pazar standi
+  RENTAL:       'rental',       // { signId, mode, tier, rent, paidUntil, ... } -> kiralik bina
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
@@ -103,6 +107,8 @@ export const ERR = {
   STALL_FULL:     'stall_full',
   SELLER_AWAY:    'seller_away',
   BAD_PRICE:      'bad_price',
+  BUILDING_TAKEN: 'building_taken',
+  BUILDING_LIMIT: 'building_limit',
 };
 
 export const ERR_TEXT = {
@@ -134,6 +140,8 @@ export const ERR_TEXT = {
   [ERR.STALL_FULL]:   'Tezgahta yer kalmadi.',
   [ERR.SELLER_AWAY]:  'Satici tezgahin basinda degil.',
   [ERR.BAD_PRICE]:    'Gecersiz fiyat.',
+  [ERR.BUILDING_TAKEN]: 'Bu binanin kiracisi var.',
+  [ERR.BUILDING_LIMIT]: 'Zaten bir binan var.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

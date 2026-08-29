@@ -107,6 +107,10 @@ CREATE TABLE IF NOT EXISTS plots (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   scene_id     TEXT    NOT NULL,
   plot_key     TEXT    NOT NULL,
+  -- 'land'     : tapu masasindan satin alinan arazi (BLOK E1)
+  -- 'building' : kiralik binanin IC MEKANI (BLOK E4) - satilik degildir,
+  --              sahipligi binanin kiraciligindan gelir
+  plot_type    TEXT    NOT NULL DEFAULT 'land',
   tile_x       INTEGER NOT NULL,
   tile_y       INTEGER NOT NULL,
   width        INTEGER NOT NULL,
@@ -130,16 +134,28 @@ CREATE TABLE IF NOT EXISTS plot_objects (
 );
 CREATE INDEX IF NOT EXISTS idx_plot_objects_plot ON plot_objects(plot_id);
 
+-- KIRALIK BINA (BLOK E4)
+--
+-- Arazi ve standlarla ayni mantik: binanin YERI haritada, KIRACISI burada.
+--   building_key = Tiled 'buildings' katmanindaki objenin ADI
+--   indoor_scene = kapinin actigi ic mekan sahnesi
+--   tier         = fiyat kademesi (data/buildings.json -> tiers)
+-- Kiraci NULL ise bina bostur ve kapisinda "KIRALIK" tabelasi durur.
 CREATE TABLE IF NOT EXISTS buildings (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  plot_id    INTEGER REFERENCES plots(id) ON DELETE CASCADE,
-  type       TEXT    NOT NULL,
-  level      INTEGER NOT NULL DEFAULT 1,
-  owner_id   INTEGER REFERENCES characters(id) ON DELETE SET NULL,
-  rent_per_day INTEGER NOT NULL DEFAULT 0,
-  paid_until INTEGER,
-  state      TEXT
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  scene_id     TEXT    NOT NULL,
+  building_key TEXT    NOT NULL,
+  indoor_scene TEXT    NOT NULL,
+  tier         TEXT    NOT NULL DEFAULT 'cevre',
+  tile_x       INTEGER NOT NULL,
+  tile_y       INTEGER NOT NULL,
+  owner_id     INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  rented_at    INTEGER,
+  paid_until   INTEGER,
+  created_at   INTEGER NOT NULL,
+  UNIQUE (scene_id, building_key)
 );
+CREATE INDEX IF NOT EXISTS idx_buildings_owner ON buildings(owner_id);
 
 -- --- Ekonomi -------------------------------------------------------------
 -- PAZAR STANDI (BLOK E3)

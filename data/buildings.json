@@ -1,0 +1,67 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - KIRALIK BINALAR  (BLOK E4)",
+    "",
+    "BLOK E: 'KIRALIK BINALAR:",
+    "  - Dis cepheleri hazir, ic mekan sandbox",
+    "  - Merkeze yakin = yuksek haftalik kira, cevre = ucuz",
+    "  - Kullanim: buyuk dukkan, lokanta, taverna, guild salonu, atolye...",
+    "  - Kira odenmezse: esyalar postaya/emanete gider, bina yeniden kiraya cikar'",
+    "",
+    "BINALARIN YERI BURADA YAZMAZ. Her bina, Tiled haritasindaki 'buildings'",
+    "obje katmaninda bir noktadir (kiralik tabelasinin durdugu yer); hangi ic",
+    "mekana actigini 'indoor', fiyat kademesini 'tier' ozelligi soyler.",
+    "Kiraci binanin ADINA baglidir, koordinatina degil.",
+    "Ayrinti: docs/CONTENT.md bolum 23.",
+    "",
+    "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
+  ],
+
+  "periodMin": 336,
+  "graceMin": 60,
+  "maxPerCharacter": 1,
+  "_sureComment": [
+    "periodMin : bir kira doneminin uzunlugu (dakika). 336 dk = oyun icinde",
+    "            yaklasik bir hafta (bir gun 48 dk).",
+    "graceMin  : kira bitince taniman ek sure. Bu sure de dolarsa bina",
+    "            YENIDEN KIRAYA CIKAR.",
+    "maxPerCharacter : oyuncu basina kac bina"
+  ],
+
+  "tiers": {
+    "merkez": {
+      "name": "Merkez",
+      "rent": 80,
+      "note": "Meydana yakin - musteri cok, kira yuksek."
+    },
+    "cevre": {
+      "name": "Cevre",
+      "rent": 30,
+      "note": "Meydandan uzak - kira ucuz, yolun disinda."
+    }
+  },
+  "_tierComment": [
+    "BLOK E: 'Merkeze yakin = yuksek haftalik kira, cevre = ucuz.'",
+    "Bir binanin kademesi haritadaki objenin 'tier' ozelligindedir; Tiled'da",
+    "degistirebilirsin. Yeni kademe eklemek icin buraya bir satir yeter."
+  ],
+
+  "sign": {
+    "id": "rent_sign",
+    "name": "Kiralik Tabelasi",
+    "sprite": "resources/rent_sign.png",
+    "collision": { "w": 8, "h": 4 },
+    "interactRange": 14,
+    "_comment": [
+      "Binanin kapisinin yanindaki tabela. Kiralama buradan yapilir - kapi",
+      "herkese acik kalir, cunku kiralik bina bir DUKKANDIR: musteri girecek."
+    ]
+  },
+
+  "_devredenEsya": [
+    "KIRA BITTIGINDE: bina yeniden kiraya cikar, IC MEKANDAKI YAPILAR YERINDE",
+    "KALIR ve yeni kiraciya gecer. BLOK E 'esyalar postaya/emanete gider' diyor",
+    "ama posta sistemi (BLOK I) henuz yok; o gelince burasi 'esyalari postala'",
+    "olarak degisecek. Simdilik kirasini odemeyen icerideki seyi kaybeder."
+  ]
+}

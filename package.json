@@ -22,6 +22,8 @@
     "gen:plots:force": "node tools/gen-plots.js --force",
     "gen:market": "node tools/gen-market.js",
     "gen:market:force": "node tools/gen-market.js --force",
+    "gen:rentals": "node tools/gen-rentals.js",
+    "gen:rentals:force": "node tools/gen-rentals.js --force",
     "test": "node tests/run.mjs",
     "test:offline": "node tests/run.mjs --offline",
     "map:preview": "node tools/map-preview.js",

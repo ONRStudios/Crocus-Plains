@@ -114,6 +114,28 @@ const BUILDINGS = [
       { kind: 'npc_butcher', tx: 9, ty: 5 },
     ],
   },
+  /* --- KIRALIK BINALAR (BLOK E4) --------------------------------------
+   * Bunlarin ICI BOS. Idarenin degil, oyuncunun: kapisindaki tabeladan
+   * kiralanir, ici E2'nin insa sistemiyle doldurulur.
+   * Kira kademesi ve tabela yeri tools/gen-rentals.js icinde. */
+  {
+    door: 'rent_west', id: 'indoor_rent_west', name: 'Bati Dukkani',
+    w: 18, h: 12, floor: 'wood_floor', wall: 'wall_wood', rug: 'path',
+    outside: { x: 36, y: 60, w: 7, h: 6 },
+    spawns: [],
+  },
+  {
+    door: 'rent_east', id: 'indoor_rent_east', name: 'Dogu Dukkani',
+    w: 18, h: 12, floor: 'wood_floor', wall: 'wall_wood', rug: 'path',
+    outside: { x: 90, y: 60, w: 7, h: 6 },
+    spawns: [],
+  },
+  {
+    door: 'rent_south', id: 'indoor_rent_south', name: 'Guney Atolyesi',
+    w: 20, h: 14, floor: 'stone_floor', wall: 'wall_stone', rug: 'cobble',
+    outside: { x: 36, y: 90, w: 7, h: 6 },
+    spawns: [],
+  },
 ];
 // === /INDOOR_TABLE ===
 

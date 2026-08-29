@@ -22,6 +22,8 @@ export const Data = {
   buildables: {}, buildableList: [], buildSettings: { maxPerPlot: 60, refundRatio: 1 },
   /** Pazar standlari (BLOK E3) */
   market: { rent: 8, leaseMin: 30, maxListings: 10, maxUnitPrice: 100000 }, stallDef: null,
+  /** Kiralik binalar (BLOK E4) */
+  buildings: { periodMin: 336, graceMin: 60, tiers: {} }, rentSign: null,
   qualityTiers: [], qualityDefault: 'common',
 };
 
@@ -35,7 +37,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -46,6 +48,7 @@ export async function loadContentData() {
     getJson('/data/quality.json'),
     getJson('/data/buildables.json'),
     getJson('/data/market.json'),
+    getJson('/data/buildings.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -78,6 +81,11 @@ export async function loadContentData() {
     maxListings: market.maxListings ?? 10, maxUnitPrice: market.maxUnitPrice ?? 100000,
   };
   Data.stallDef = market.stall || null;
+  Data.buildings = {
+    periodMin: rentals.periodMin ?? 336, graceMin: rentals.graceMin ?? 60,
+    tiers: rentals.tiers || {},
+  };
+  Data.rentSign = rentals.sign || null;
   return Data;
 }
 
@@ -142,6 +150,7 @@ export function buildImageManifest(appearanceOptions) {
   }
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
+  if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
   for (const m of Object.values(Data.mobs)) if (m.sheet) urls.push(PATHS.sprite(m.sheet));
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
 

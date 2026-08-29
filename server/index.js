@@ -29,6 +29,7 @@ import { validateStops } from './game/travel.js';
 import { validatePlots, loadPlots } from './game/plots.js';
 import { loadBuilds } from './game/build.js';
 import { validateStalls, loadStalls } from './game/market.js';
+import { validateBuildings, loadRentals } from './game/rentals.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
@@ -165,6 +166,8 @@ try {
   loadBuilds(world);          // BLOK E2: kayitli cit/kapi/sandik/tezgah geri dogar
   validateStalls(world);      // BLOK E3: pazar standlari haritadan okunur
   loadStalls(world);
+  validateBuildings(world);   // BLOK E4: kiralik binalar (ic mekan parseli sart)
+  loadRentals(world);
 } catch (e) {
   console.error('\nARAZI HATASI:\n' + e.message + '\n');
   process.exit(1);

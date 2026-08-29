@@ -898,3 +898,83 @@ cikisidir**: `transactions` tablosunda `stall_rent`, satis `market`,
 hirsizlik `stall_theft` olarak gorunur.
 
 ---
+
+## 23. Kiralik bina eklemek (BLOK E4)
+
+Kiralik binanin **dis cephesi ve ic mekani hazir** durur; oyuncu kapisinin
+yanindaki tabeladan kiralar, icini kendi kurar.
+
+### Uc parca
+
+```
+assets/maps/meadowbrook.tmj
+├─ zones     (obje katmani)  door_rent_west   -> ic mekana acilan KAPI
+└─ buildings (obje katmani)  kiralik_bati     -> KIRALIK TABELASI
+
+assets/maps/indoor_rent_west.tmj
+└─ plots     (obje katmani)  indoor_rent_west_floor  kind="building"
+                                                     -> IC MEKAN SANDBOXI
+```
+
+**Tabela objesi** (`buildings` katmani, nokta):
+
+| Alan | Deger |
+|---|---|
+| `name` | benzersiz bina adi (`kiralik_bati`) — **kiracilik buna bagli** |
+| `indoor` | kapinin actigi ic mekan sahnesinin id'si |
+| `tier` | `merkez` / `cevre` — fiyat kademesi (`data/buildings.json`) |
+| `plot` | ic mekandaki parselin adi |
+| `label` | tabelada gorunen ad |
+
+Ilk binalari tohumlamak icin:
+```bash
+npm run gen:indoor && npm run gen:rentals
+```
+
+### Ic mekan neden "parsel"?
+
+BLOK E2'de arazi ici sandbox'i yazdik: cit/sandik/tezgah kurma, sinir
+kontrolu, sahiplik, doluluk siniri — hepsi **parsel** uzerinden calisiyor.
+Kiralik binanin ici de bir sandbox. Ayni isi ikinci kez yazmak yerine her ic
+mekana bir parsel dikdortgeni koyduk. Tek fark: bu parsel **satilmaz**
+(`kind="building"`), sahibi **binanin kiracisidir**. Kira degisince parselin
+sahibi de degisir — E2'nin insa sistemi tek satir degismeden calisir.
+
+> Parselin `kind`'ini `building` yapmayi unutursan **tapu masasinda satilik
+> gorunur.** Sunucu bunu acilista yakalar ve acilmaz.
+
+Parsel **cikis paspasini kapatmamali** — yoksa kiraci kapinin onune cit dizip
+kendini disari kilitleyebilir.
+
+### Kim ne yapabilir
+
+| | Kiraci | Yabanci |
+|---|---|---|
+| Kapidan girmek | ✓ | ✓ **kiralik bina bir dukkandir, musteri girer** |
+| Icine yapi kurmak | ✓ | ✗ `not_owner` |
+| Icerideki yapiyi sokmek | ✓ | ✗ `not_owner` |
+| Kirayi odemek / binayi birakmak | ✓ | ✗ |
+
+### Kira
+
+| Alan | Ne yapar |
+|---|---|
+| `tiers.<ad>.rent` | bir donemin bedeli — **merkez pahali, cevre ucuz** (BLOK E) |
+| `periodMin` | bir donem kac dakika (336 dk ≈ oyun icinde bir hafta) |
+| `graceMin` | kira bitince taninan ek sure |
+| `maxPerCharacter` | oyuncu basina kac bina |
+
+Sunucu acilista kademelerin **hepsi ayni fiyattaysa uyarir**: "merkez pahali,
+cevre ucuz" kurali yazilmis ama uygulanmamis demektir.
+
+### Kira bitince
+
+Bina **yeniden kiraya cikar**; ic mekandaki yapilar **yerinde kalir ve yeni
+kiraciya gecer**.
+
+> BLOK E "esyalar postaya/emanete gider" diyor. Posta sistemi (BLOK I) henuz
+> yok; o gelince burasi "esyalari postala" olarak degisecek. Simdilik kirasini
+> odemeyen icerideki seyi kaybeder — `data/buildings.json` icindeki
+> `_devredenEsya` notu bunu hatirlatiyor.
+
+---
