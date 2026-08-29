@@ -14,7 +14,7 @@
  * ISTEMCI HICBIR SEYE KARAR VERMEZ. Sadece niyet gonderir, durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS } from '/shared/constants.js';
+import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS, TILE_SIZE } from '/shared/constants.js';
 import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
 
@@ -217,6 +217,7 @@ async function enterScene(m) {
   hud.setTarget(null);
   hud.setProgress({ active: false });
   panels.closeAll();
+  setBuildMode(null);
   showTransition(true, m.scene?.name || '');
 
   try {
@@ -265,7 +266,12 @@ async function startGame() {
 
     hud = new Hud(net, input);
     panels = new Panels(net, hud);
+    // Insa panelindeki dugmeler yerlestirme/sokme modunu buradan degistirir
+    panels.onBuildMode = setBuildMode;
     wireNet();
+    // Harita inerken gelen mesajlar (ilk snapshot dahil) simdi teslim edilsin
+    const bekleyen = net.ready();
+    if (bekleyen) console.info(`[ag] giris sirasinda bekleyen ${bekleyen} mesaj islendi`);
     input.attach(canvas);
 
     loginScreen.classList.add('hidden');
@@ -358,6 +364,10 @@ function wireNet() {
   // Tapu masasi: bos parseller, bedel ve sartlar - hepsi sunucudan
   net.on(S2C.LAND_OFFICE, (m) => panels.showLandOffice(m));
 
+  // Insa menusu ve sandik (BLOK E2)
+  net.on(S2C.BUILD_MENU, (m) => panels.showBuildMenu(m));
+  net.on(S2C.STORAGE, (m) => panels.showStorage(m));
+
 
 
   // Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde.
@@ -375,6 +385,96 @@ function wireNet() {
 }
 
 /* ==========================================================================
+ * INSAAT MODU  (BLOK E2)
+ *
+ * Panel NE kurulacagini secer, fare NEREYE kurulacagini gosterir. Buradaki
+ * gecerlilik kontrolu bir ONIZLEMEDIR - hayalet yesil yaniyor diye kurulur
+ * anlamina gelmez. Son sozu her zaman sunucu soyler.
+ * ========================================================================== */
+let buildMode = null;              // { kind:'place', def } | { kind:'remove' } | null
+
+function setBuildMode(mode) {
+  buildMode = mode;
+  renderer.ghost = null;
+  panels.setBuildMode(mode);
+  if (mode?.kind === 'place') hud.toast(`${mode.def.name} — yeri sec, Esc ile vazgec`, 'info');
+}
+
+/** Bir yapinin kapladigi tile'lar (sol-ust kosesinden). */
+function buildTiles(def, tx, ty) {
+  const w = def.tiles?.w ?? 1, h = def.tiles?.h ?? 1;
+  const out = [];
+  for (let y = ty; y < ty + h; y++) for (let x = tx; x < tx + w; x++) out.push(`${x},${y}`);
+  return out;
+}
+
+/** Dunyada duran yapilarin kapladigi tile'lar. */
+function occupiedTiles() {
+  const dolu = new Set();
+  for (const e of world.entities.values()) {
+    if (e.t !== ENTITY.BUILD) continue;
+    const def = Data.buildables[e.k];
+    if (!def) continue;
+    const w = def.tiles?.w ?? 1, h = def.tiles?.h ?? 1;
+    const tx = Math.round(e.x / TILE_SIZE - w / 2);
+    const ty = Math.round(e.y / TILE_SIZE - h);
+    for (const k of buildTiles(def, tx, ty)) dolu.add(k);
+  }
+  return dolu;
+}
+
+/** Fare nerede duruyorsa oraya hayalet koy ve kabaca gecerli mi diye bak. */
+function updateGhost() {
+  if (buildMode?.kind !== 'place') { renderer.ghost = null; return; }
+  const def = buildMode.def;
+  const fw = def.tiles?.w ?? 1, fh = def.tiles?.h ?? 1;
+  const w = renderer.toWorld(input.mouse.x, input.mouse.y);
+  const tx = Math.floor(w.x / TILE_SIZE - fw / 2 + 0.5);
+  const ty = Math.floor(w.y / TILE_SIZE - fh / 2 + 0.5);
+
+  const merkezX = (tx + fw / 2) * TILE_SIZE;
+  const merkezY = (ty + fh) * TILE_SIZE;
+  const parsel = world.plotAt(merkezX, merkezY - 1);
+
+  let ok = !!parsel && parsel.oid === world.selfCharacterId;
+  if (ok) {
+    // Parselin disina tasmasin
+    const p0x = Math.round(parsel.x / TILE_SIZE), p0y = Math.round(parsel.y / TILE_SIZE);
+    const p1x = p0x + Math.round(parsel.w / TILE_SIZE), p1y = p0y + Math.round(parsel.h / TILE_SIZE);
+    if (tx < p0x || ty < p0y || tx + fw > p1x || ty + fh > p1y) ok = false;
+  }
+  if (ok) {
+    const dolu = occupiedTiles();
+    for (const k of buildTiles(def, tx, ty)) {
+      const [kx, ky] = k.split(',').map(Number);
+      if (dolu.has(k) || world.map?.isSolidTile(kx, ky)) { ok = false; break; }
+    }
+  }
+  if (ok && Math.hypot(local.renderX() - merkezX, local.renderY() - merkezY) > INTERACT_RANGE + TILE_SIZE * 3) {
+    ok = false;
+  }
+
+  renderer.ghost = { def, tx, ty, ok };
+}
+
+/** Insaat modundayken fare tiklamasi: kur ya da sok. @returns islendi mi */
+function handleBuildClick() {
+  if (buildMode?.kind === 'place') {
+    const g = renderer.ghost;
+    if (g) net.send(C2S.PLOT_BUILD, { objectId: g.def.id, tx: g.tx, ty: g.ty });
+    return true;
+  }
+  if (buildMode?.kind === 'remove') {
+    const w = renderer.toWorld(input.mouse.x, input.mouse.y);
+    const hit = pickEntityAt(w.x, w.y);
+    if (hit && hit.t === ENTITY.BUILD) net.send(C2S.PLOT_REMOVE, { targetId: hit.id });
+    else hud.toast('Sokulecek bir yapiya tikla.', 'err');
+    return true;
+  }
+  return false;
+}
+
+/* ==========================================================================
  * GIRDI -> EYLEM
  * ========================================================================== */
 
@@ -386,6 +486,7 @@ function handleActions() {
 
   if (input.pressed('Escape')) {
     if (hud.chatOpen) hud.closeChat();
+    else if (buildMode) setBuildMode(null);        // once elindeki isi birak
     else if (panels.anyOpen()) panels.closeAll();
     else net.send(C2S.CANCEL, {});
   }
@@ -396,6 +497,7 @@ function handleActions() {
   if (input.pressed('KeyI')) panels.toggle('inventory');
   if (input.pressed('KeyK')) panels.toggle('skills');
   if (input.pressed('KeyC')) panels.toggle('craft');
+  if (input.pressed('KeyB')) { net.send(C2S.BUILD_OPEN, {}); panels.open('build'); }
   if (input.pressed('F3')) renderer.showCollision = !renderer.showCollision;
   if (input.pressed('Equal') || input.pressed('NumpadAdd')) renderer.setZoom(renderer.zoom + 1);
   if (input.pressed('Minus') || input.pressed('NumpadSubtract')) renderer.setZoom(renderer.zoom - 1);
@@ -418,6 +520,7 @@ function handleActions() {
 
   // Fare ile hedefe tikla
   if (input.mouse.clicked) {
+    if (handleBuildClick()) return;               // insaat modu her seyin onunde
     const w = renderer.toWorld(input.mouse.x, input.mouse.y);
     const hit = pickEntityAt(w.x, w.y);
     if (hit) net.send(C2S.INTERACT, { targetId: hit.id });
@@ -451,6 +554,7 @@ function pickEntityAt(wx, wy) {
     if (e.t === ENTITY.NODE) cell = Data.nodes[e.k]?.cell ?? 32;
     else if (e.t === ENTITY.STATION) cell = Data.stations[e.k]?.cell ?? 32;
     else if (e.t === ENTITY.MOB) cell = Data.mobs[e.k]?.cell ?? 16;
+    else if (e.t === ENTITY.BUILD) cell = (Data.buildables[e.k]?.tiles?.w ?? 1) * 16;
     const left = e.rx - cell / 2, right = e.rx + cell / 2;
     const top = e.ry - cell, bottom = e.ry;
     if (wx < left || wx > right || wy < top || wy > bottom) continue;
@@ -500,6 +604,18 @@ function updateTarget() {
     } else if (target.t === ENTITY.MOB) hint = ' — <b>Bosluk</b> ile saldir';
     else if (target.t === ENTITY.NPC) hint = ' — <b>E</b> ile konus';
     else if (target.t === ENTITY.STATION) hint = ' — <b>E</b> ile ac';
+    else if (target.t === ENTITY.BUILD) {
+      const def = Data.buildables[target.k];
+      const benim = target.o === world.selfCharacterId;
+      if (def?.kind === 'gate') {
+        hint = benim
+          ? (target.s === 'open' ? ' — <b>E</b> ile kilitle' : ' — <b>E</b> ile ac')
+          : (target.s === 'open' ? ' — kapi acik' : ' — kilitli');
+      } else if (def?.kind === 'storage' || def?.kind === 'station') {
+        hint = ' — <b>E</b> ile ac';
+      }
+      if (!benim && target.n) hint += ' · ' + target.n;
+    }
 
     hud.setTarget(`<b>${name}</b>${hint}`, warn);
   }
@@ -543,6 +659,7 @@ function loop(now) {
   local.update(dt, input.keys, locked);
   world.interpolate();
   updateTarget();
+  updateGhost();
 
   renderer.render(local, target, now);
 

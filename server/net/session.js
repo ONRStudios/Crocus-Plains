@@ -25,6 +25,7 @@ import * as portals from '../game/portals.js';
 import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
+import * as build from '../game/build.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -149,6 +150,19 @@ export class Session {
       // Fiyat, sart, parselin bos olusu ve tapu memuruna yakinlik sunucuda.
       case C2S.PLOT_CLAIM: return plots.requestClaim(this.ctx.world, scene, p, {
         sceneId: String(m.sceneId || ''), plotKey: String(m.plotKey || ''),
+      });
+
+      /* ARAZI ICI SANDBOX (BLOK E2). Istemci "su yapiyi su tile'a kurmak
+       * istiyorum" der; parselin sahibi, malzeme, seviye ve yerin bosluğu
+       * sunucuda dogrulanir. */
+      case C2S.BUILD_OPEN:   return build.openBuildMenu(this.ctx.world, scene, p);
+      case C2S.PLOT_BUILD:   return build.requestBuild(this.ctx.world, scene, p, {
+        objectId: String(m.objectId || ''), tx: m.tx | 0, ty: m.ty | 0,
+      });
+      case C2S.PLOT_REMOVE:  return build.requestRemove(this.ctx.world, scene, p, { targetId: m.targetId | 0 });
+      case C2S.STORAGE_MOVE: return build.requestStorageMove(this.ctx.world, scene, p, {
+        targetId: m.targetId | 0, dir: m.dir === 'in' ? 'in' : 'out',
+        slot: m.slot | 0, qty: m.qty | 0,
       });
 
       case C2S.CHAT: {

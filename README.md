@@ -40,7 +40,7 @@ Sunucu durumu / ping testi: `http://localhost:8080/status`
 | `E` veya fare tiklama | en yakin seyle etkilesim: kes, kaz, topla, konus, istasyon ac |
 | `Bosluk` | saldiri |
 | `1..8` | hotbar |
-| `P` | karakter &nbsp;·&nbsp; `I` canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim |
+| `P` | karakter &nbsp;·&nbsp; `I` canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim &nbsp;·&nbsp; `B` insa |
 | `Enter` | sohbet &nbsp;·&nbsp; `Esc` iptal / kapat |
 | `+` `-` | yakinlastir / uzaklastir |
 | `F3` | carpisma katmanini goster (hata ayiklama) |
@@ -102,7 +102,8 @@ Crocus Plains/
 │  ├─ npcs.json            NPC'ler ve diyaloglari
 │  ├─ scenes.json          sahne listesi
 │  ├─ travel.json          ulasim hatlari ve ucretleri
-│  └─ plots.json           arazi bedeli, sartlar, tapu masasi
+│  ├─ plots.json           arazi bedeli, sartlar, tapu masasi
+│  └─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -119,9 +120,9 @@ Crocus Plains/
 │  ├─ collision / smoothness / sprite-format   sunucusuz
 │  ├─ appearance / stats / effects             sunucusuz
 │  ├─ inventory / shops / quality / sinks      sunucusuz
-│  ├─ plots                                     sunucusuz
+│  ├─ plots / build                             sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
-│     homestead
+│     homestead / sandbox
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
@@ -230,6 +231,14 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   haritanin `plots` obje katmanindadir: Tiled'da dikdortgeni suruklemek
   sahipligi bozmaz, cunku sahiplik koordinata degil parselin ADINA baglidir.
   Sunucu acilirken butun parsellerin ESIT OLCUDE oldugunu dogrular.
+- **Arazi ici sandbox** (BLOK E2): kendi arazine **cit, kapi, sandik, uretim
+  istasyonu ve mesale** kurarsin (`B` tusu). Yapilar tile izgarasina oturur,
+  malzeme cantandan duser, sokunce geri gelir. **Kapali kapi herkesi durdurur
+  — sahibini de**; sahibi E ile acar (kural kisiye gore degisseydi istemciyle
+  sunucu ayrisir, oyuncu gorunmez duvara carpardi). Baskasinin arazisine
+  **girilebilir ama YIKILAMAZ**; kapiyi acik birakirsan iceri giren sandigini
+  bosaltabilir. Arazine kurdugun uretim istasyonu **bedavadir** - sehirdeki
+  ortak tezgah paralidir.
 - 22 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci
@@ -240,14 +249,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` on alti paketi kosar (379 kontrol). Cevrimici olanlar gercek bir
+`npm test` on sekiz paketi kosar (448 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 
 ## 6. Yol haritasi (sonraki adimlar)
 
-- Arazi ICI sandbox: insa, cit, kilit ve yagma (`plot_objects` tablosu hazir)
 - Kiralik binalar (`buildings` tablosu hazir)
 - Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)

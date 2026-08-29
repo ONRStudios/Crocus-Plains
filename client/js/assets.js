@@ -18,6 +18,8 @@ export const Data = {
   recipes: {}, recipeList: [],
   skills: {}, skillList: [], maxSkillLevel: 50,
   nodes: {}, mobs: {}, stations: {}, npcs: {},
+  /** Araziye kurulabilen yapilar (BLOK E2) */
+  buildables: {}, buildableList: [], buildSettings: { maxPerPlot: 60, refundRatio: 1 },
   qualityTiers: [], qualityDefault: 'common',
 };
 
@@ -31,7 +33,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -40,6 +42,7 @@ export async function loadContentData() {
     getJson('/data/stations.json'),
     getJson('/data/npcs.json'),
     getJson('/data/quality.json'),
+    getJson('/data/buildables.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -53,6 +56,19 @@ export async function loadContentData() {
   // Kalite kademeleri: istemci sadece GOSTERIM ve onizleme icin kullanir
   Data.qualityTiers = quality.tiers || [];
   Data.qualityDefault = quality.default || 'common';
+  // Yapi tanimlari: istemci sadece cizim ve onizleme icin okur - kurma
+  // izninin kendisi (sahiplik, malzeme, yer) SUNUCUDA dogrulanir.
+  Data.buildableList = builds.objects || [];
+  Data.buildables = byId(Data.buildableList);
+  /* Istasyon yapilari carpisma kutusunu ISTASYONDAN devralir - SUNUCU DA
+   * ayni devri yapiyor (server/content/content.js). Bu iki satir ayrisirsa
+   * istemci "gectim" der, sunucu "engellendin" der ve oyuncu lastik bantlanir. */
+  for (const b of Data.buildableList) {
+    if (b.kind !== 'station' || b.collision) continue;
+    const st = Data.stations[b.station];
+    if (st?.collision) b.collision = st.collision;
+  }
+  Data.buildSettings = { maxPerPlot: builds.maxPerPlot ?? 60, refundRatio: builds.refundRatio ?? 1 };
   return Data;
 }
 
@@ -110,6 +126,11 @@ export function buildImageManifest(appearanceOptions) {
     if (n.spriteEmpty) urls.push(PATHS.sprite(n.spriteEmpty));
   }
   for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
+  // Yapilar: kapinin acik ve kapali hali AYRI dosya (node'lardaki gibi)
+  for (const b of Data.buildableList) {
+    if (b.sprite) urls.push(PATHS.sprite(b.sprite));
+    if (b.spriteOpen) urls.push(PATHS.sprite(b.spriteOpen));
+  }
   for (const m of Object.values(Data.mobs)) if (m.sheet) urls.push(PATHS.sprite(m.sheet));
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
 

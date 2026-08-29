@@ -13,10 +13,10 @@
  * imageSmoothing kapalidir.
  * ---------------------------------------------------------------------------
  */
-import { ENTITY, DIRECTIONS } from '/shared/constants.js';
+import { ENTITY, DIRECTIONS, TILE_SIZE } from '/shared/constants.js';
 import { Data } from '../assets.js';
 import {
-  drawCharacter, drawNode, drawMob, drawStation, drawItemIcon,
+  drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile, drawItemIcon,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
 } from './sprites.js';
@@ -47,6 +47,9 @@ export class Renderer {
     /** Isik katmani icin ayri tuval (gece karanligi + ates isiklari). */
     this.lightCanvas = document.createElement('canvas');
     this.lightCtx = this.lightCanvas.getContext('2d');
+
+    /** Insaat onizlemesi: { def, tx, ty, ok } - main.js doldurur (BLOK E2). */
+    this.ghost = null;
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
@@ -142,7 +145,10 @@ export class Renderer {
     // 3) Ustte kalan katman (cati vb.)
     if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'above');
 
-    // 3b) Hata ayiklama: carpisma katmani
+    // 3b) Insaat onizlemesi (BLOK E2)
+    this._drawGhost(ctx);
+
+    // 3c) Hata ayiklama: carpisma katmani
     if (this.showCollision) this._drawCollisionDebug(ctx);
 
     // 4) Isik / karanlik
@@ -180,6 +186,8 @@ export class Renderer {
         return worldSpriteSize(nodeSpriteFile(Data.nodes[e.k] || {}, e.s))?.h ?? 32;
       case ENTITY.STATION:
         return worldSpriteSize(Data.stations[e.k]?.sprite)?.h ?? 32;
+      case ENTITY.BUILD:
+        return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s))?.h ?? 24;
       case ENTITY.MOB:
         return mobFrameSize(Data.mobs[e.k])?.h ?? 16;
       case ENTITY.PLAYER:
@@ -198,6 +206,7 @@ export class Renderer {
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;
     else if (e.t === ENTITY.STATION) rx = (Data.stations[e.k]?.collision?.w ?? 16) / 2.2;
+    else if (e.t === ENTITY.BUILD) rx = (Data.buildables[e.k]?.collision?.w ?? 12) / 2.2;
 
     ctx.save();
     ctx.globalAlpha = 0.22;
@@ -244,6 +253,12 @@ export class Renderer {
         if (def) drawStation(ctx, def, x, y);
         break;
       }
+      case ENTITY.BUILD: {
+        // Arazi yapisi (BLOK E2). Kapinin acik hali AYRI PNG - durumu e.s tasir.
+        const def = Data.buildables[e.k];
+        if (def) drawBuild(ctx, def, e.s, x, y);
+        break;
+      }
       case ENTITY.DROP: {
         const bob = Math.sin((timeMs + e.animOffset) / 320) * 1.5;
         drawItemIcon(ctx, Data.items[e.it]?.icon ?? 0, x, y - 2 + bob, 0.75);
@@ -276,6 +291,7 @@ export class Renderer {
     for (const it of list) {
       let radius = 0;
       if (it.e.t === ENTITY.STATION) radius = Data.stations[it.e.k]?.light?.radius ?? 0;
+      else if (it.e.t === ENTITY.BUILD) radius = Data.buildables[it.e.k]?.light?.radius ?? 0;
       else if (it.isSelf) radius = 56;                       // oyuncunun kendi kucuk halesi
       if (!radius) continue;
 
@@ -368,6 +384,38 @@ export class Renderer {
       ctx.fillStyle = seninki ? '#8ce89a' : '#9dc0ff';
       ctx.fillText(yazi, sx, sy);
     }
+  }
+
+  /**
+   * INSAAT HAYALETI  (BLOK E2)
+   *
+   * Yerlestirme modunda imlecin altindaki tile'a yari saydam bir onizleme
+   * cizer. Yesil = buraya sigar gibi gorunuyor, kirmizi = sigmaz.
+   *
+   * DIKKAT: buradaki renk bir TAHMINDIR, izin degil. Kurulup kurulamayacagina
+   * SUNUCU karar verir; hayalet sadece nisan almani kolaylastirir.
+   */
+  _drawGhost(ctx) {
+    const g = this.ghost;
+    if (!g?.def) return;
+    const t = TILE_SIZE;
+    const fw = g.def.tiles?.w ?? 1, fh = g.def.tiles?.h ?? 1;
+    const px = g.tx * t - this.cam.x;
+    const py = g.ty * t - this.cam.y;
+
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    // Sprite'in kendisi - ayak noktasi alanin ALT-ORTASI
+    drawBuild(ctx, g.def, g.def.kind === 'gate' ? 'open' : 'set',
+      px + (fw * t) / 2, py + fh * t);
+    ctx.globalAlpha = 1;
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = g.ok ? 'rgba(140, 240, 160, .95)' : 'rgba(240, 120, 110, .95)';
+    ctx.fillStyle = g.ok ? 'rgba(140, 240, 160, .16)' : 'rgba(240, 120, 110, .18)';
+    ctx.fillRect(px, py, fw * t, fh * t);
+    ctx.strokeRect(Math.round(px) + 0.5, Math.round(py) + 0.5, fw * t - 1, fh * t - 1);
+    ctx.restore();
   }
 
   _drawCollisionDebug(ctx) {

@@ -40,6 +40,7 @@ const CEVRIMDISI = [
   ['quality', 'kalite varyasyonu - ayni tarif farkli iscilik'],
   ['sinks', 'para cikislari - istasyon ucreti, onarim, bayilma cezasi'],
   ['plots', 'arazi sistemi - esit parseller, sartlar, harita uzerinden yerlesim'],
+  ['build', 'arazi ici sandbox - yapi tanimlari ve kilit kurali'],
 ];
 
 const CEVRIMICI = [
@@ -48,6 +49,7 @@ const CEVRIMICI = [
   ['economy', 'para dongusu ve ulasim - kes, sat, yolculuk yap'],
   ['character', 'karakter sistemi - stat penceresi, kusanma, yemek ve icki etkileri'],
   ['homestead', 'arazi bolgesi - karavan, sinirlar, tapu masasi ve anti-cheat'],
+  ['sandbox', 'arazi ici sandbox - iki oyuncu: kur, kilitle, yagmala'],
 ];
 
 function kosuVer(ad) {

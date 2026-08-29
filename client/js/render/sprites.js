@@ -121,6 +121,18 @@ export function drawStation(ctx, def, x, y) {
 }
 
 /* ==========================================================================
+ * ARAZI YAPISI  (BLOK E2) - istasyonla ayni kural: tek parca PNG
+ * ========================================================================== */
+export function drawBuild(ctx, def, state, x, y) {
+  drawWorldSprite(ctx, buildSpriteFile(def, state), x, y);
+}
+
+/** Kapinin acik hali AYRI PNG. Digerlerinin tek hali var. */
+export function buildSpriteFile(def, state) {
+  return state === 'open' && def.spriteOpen ? def.spriteOpen : def.sprite;
+}
+
+/* ==========================================================================
  * MOB  - animasyonlu sheet, kare olcusu PNG'den
  * ========================================================================== */
 export function drawMob(ctx, def, dirIndex, frame, x, y) {

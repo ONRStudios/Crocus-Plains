@@ -93,7 +93,10 @@ export class Scene {
    * KURAL shared/collision.js'te - istemci de ayni yeri okur, ikisi sapamaz.
    */
   refreshBlocker(e) {
-    const box = collisionBoxFor(e.type, e.def, { dead: e.isAlive ? !e.isAlive() : false });
+    const box = collisionBoxFor(e.type, e.def, {
+      dead: e.isAlive ? !e.isAlive() : false,
+      open: e.open === true,          // kapi acikssa kati degil (BLOK E2)
+    });
     if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
     else this.collider.removeBlocker(e.id);
   }

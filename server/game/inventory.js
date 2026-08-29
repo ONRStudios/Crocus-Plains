@@ -213,6 +213,27 @@ export class Inventory {
     return true;
   }
 
+  /**
+   * TAM BIR YIGINI cantaya koyar - dayaniklilik ve kalite dahil.
+   *
+   * add() dayaniklilik tasimaz; sandiktan yipranmis bir balta alirken onu
+   * kullansaydik balta sifirdan saglam cikardi (bedava onarim). Dayanikligi
+   * olan esya yiginlanmaz zaten, dogrudan bos slota konur.
+   * @returns cantaya SIGMAYAN miktar
+   */
+  placeEntry(entry) {
+    if (entry.durability != null) {
+      const i = this.firstEmpty();
+      if (i < 0) return entry.qty;
+      this.slots[i] = {
+        item: entry.item, qty: entry.qty,
+        durability: entry.durability, meta: entry.meta ?? null,
+      };
+      return 0;
+    }
+    return this.add(entry.item, entry.qty, entry.meta ?? null);
+  }
+
   removeAll(list) {
     if (!this.hasAll(list)) return false;
     for (const i of list) this.remove(i.item, i.qty);

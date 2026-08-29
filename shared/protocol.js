@@ -29,6 +29,10 @@ export const C2S = {
   SELL:         'sell',         // { npcId, slot, qty }   -> NPC'ye sat
   TRAVEL:       'travel',       // { stationId, stopId }  -> at arabasi / karavan
   PLOT_CLAIM:   'plotClaim',    // { plotKey }         -> tapu memurundan arazi al
+  BUILD_OPEN:   'buildOpen',    // {}                   -> insa menusunu ac
+  PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
+  PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok
+  STORAGE_MOVE: 'storageMove',  // { targetId, dir, slot, qty } -> sandik <-> canta
   USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
@@ -53,6 +57,8 @@ export const S2C = {
   PLOTS:        'plots',        // { sceneId, patch[] } -> bir parselin sahibi degisti
                                 //   (TAM liste ayri mesaj degil, sahne bilgisinin icinde gelir)
   LAND_OFFICE:  'landOffice',   // { price, requires, eligible, mine, free[] } -> tapu masasi
+  BUILD_MENU:   'buildMenu',    // { onPlot, plotKey, used, max, objects[] } -> insa paneli
+  STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
@@ -81,6 +87,12 @@ export const ERR = {
   PLOT_TAKEN:     'plot_taken',
   PLOT_LIMIT:     'plot_limit',
   NOT_ELIGIBLE:   'not_eligible',
+  NOT_OWNER:      'not_owner',
+  NOT_ON_PLOT:    'not_on_plot',
+  PLOT_FULL:      'plot_full',
+  BLOCKED:        'blocked',
+  LOCKED:         'locked',
+  NOT_EMPTY:      'not_empty',
 };
 
 export const ERR_TEXT = {
@@ -102,6 +114,12 @@ export const ERR_TEXT = {
   [ERR.PLOT_TAKEN]:   'O arazinin sahibi cikti.',
   [ERR.PLOT_LIMIT]:   'Zaten bir arazin var.',
   [ERR.NOT_ELIGIBLE]: 'Arazi almak icin sartlari henuz doldurmadin.',
+  [ERR.NOT_OWNER]:    'Burasi senin arazin degil.',
+  [ERR.NOT_ON_PLOT]:  'Yapi ancak kendi arazinin icine kurulur.',
+  [ERR.PLOT_FULL]:    'Arazine daha fazla yapi sigmiyor.',
+  [ERR.BLOCKED]:      'Burasi dolu.',
+  [ERR.LOCKED]:       'Kapi kilitli.',
+  [ERR.NOT_EMPTY]:    'Once icini bosalt.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

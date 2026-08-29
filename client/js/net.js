@@ -19,6 +19,22 @@ export class Net {
     this.serverTimeOffset = 0;
     this._pingTimer = null;
     this._outCount = 0;
+
+    /**
+     * GIRIS YARISI (kritik)
+     *
+     * Akis su: WELCOME gelir -> istemci HARITAYI INDIRIR -> sonra ag
+     * dinleyicilerini baglar. Harita 1 MB ise bu arada saniyeler gecer.
+     * Sunucu ise WELCOME'dan hemen sonra ilk SNAPSHOT'i yollar ve o snapshot
+     * TEK SEFERLIKTIR: icindeki "add" listesi bir daha gelmez, cunku sunucu
+     * artik "bu oyuncu onlari biliyor" sayar. Dinleyici hazir degilse
+     * agaclar, NPC'ler, yapilar - hepsi ISTEMCIDE HIC OLUSMAZ.
+     *
+     * Cozum: dinleyici baglanana kadar gelen her sey burada SIRAYLA bekler,
+     * ready() cagrilinca ayni sirayla teslim edilir. Sonrasinda beklet yok.
+     */
+    this._buffering = true;
+    this._pending = [];
   }
 
   url() {
@@ -28,9 +44,28 @@ export class Net {
 
   on(type, fn) { this.handlers.set(type, fn); return this; }
 
+  /**
+   * Dinleyiciler baglandi: biriken mesajlari GELDIKLERI SIRAYLA ver ve
+   * bekletmeyi kapat. Sira onemli - snapshot'lar delta, karistirilamaz.
+   */
+  ready() {
+    this._buffering = false;
+    const bekleyen = this._pending;
+    this._pending = [];
+    for (const m of bekleyen) {
+      this.handlers.get(m.t)?.(m);
+      this.handlers.get('*')?.(m);
+    }
+    return bekleyen.length;
+  }
+
   connect(hello) {
     return new Promise((resolve, reject) => {
       let settled = false;
+      // Her baglantida bekletme yeniden acilir: giris bir kere basarisiz
+      // olup tekrar denenirse ilk snapshot yine kaybolmasin.
+      this._buffering = true;
+      this._pending = [];
       const ws = new WebSocket(this.url());
       this.ws = ws;
 
@@ -53,6 +88,11 @@ export class Net {
         if (m.t === S2C.WELCOME && !settled) { settled = true; this._startPing(); resolve(m); }
         if (m.t === S2C.ERROR && !settled) { settled = true; reject(new Error(m.message || m.code)); }
 
+        if (this._buffering && !this.handlers.has(m.t)) {
+          // Dinleyici henuz yok - dusurme, sirada beklet (bkz. ready())
+          if (this._pending.length < 500) this._pending.push(m);
+          return;
+        }
         this.handlers.get(m.t)?.(m);
         this.handlers.get('*')?.(m);
       };

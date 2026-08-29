@@ -282,7 +282,7 @@ ok('14. Sartlar sunucudan geliyor',
 
 const bolge = office?.regions?.find((r) => r.sceneId === 'homestead');
 ok('15. Bos araziler bolgesiyle listeleniyor',
-  !!bolge && bolge.free >= 200 && bolge.plots.length > 0,
+  !!bolge && bolge.free > 0 && bolge.free <= bolge.total && bolge.plots.length > 0,
   bolge ? `${bolge.free}/${bolge.total} bos, ${bolge.plots.length} listelendi` : 'bolge yok');
 ok('16. Liste kisaltilmis - 200 satir tek seferde gonderilmiyor',
   !!bolge && bolge.plots.length <= (PLOTS_CFG.office?.listLimit ?? 24));
@@ -396,10 +396,12 @@ const benimParsel = (plotsMsg?.plots || []).find((p) => p.k === hedef?.key);
 ok('30. Bolgede parselin uzerinde SAHIP ADI gorunuyor',
   sceneId === 'homestead' && benimParsel?.o === NAME,
   benimParsel ? `${benimParsel.k} -> ${benimParsel.o}` : `sahne=${sceneId}`);
-ok('31. Diger parseller hala bos',
-  (plotsMsg?.plots || []).filter((p) => p.oid).length >= 1
-  && (plotsMsg?.plots || []).filter((p) => !p.oid).length >= 200,
-  `${(plotsMsg?.plots || []).filter((p) => p.oid).length} sahipli`);
+/* Aldigim parsel BENIM, digerlerine dokunulmadi. Mutlak sayiya bakmiyoruz:
+   * ayni bolgede daha once kosmus testlerin parselleri de duruyor. */
+const benimSayim = (plotsMsg?.plots || []).filter((p) => p.oid === characterId).length;
+ok('31. Sadece aldigim parsel bana yazildi, digerlerine dokunulmadi',
+  benimSayim === 1 && (plotsMsg?.plots || []).some((p) => !p.oid),
+  `benim: ${benimSayim}, toplam sahipli: ${(plotsMsg?.plots || []).filter((p) => p.oid).length}`);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 ws.close();

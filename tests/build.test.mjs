@@ -1,0 +1,210 @@
+/**
+ * BLOK E2 - ARAZI ICI SANDBOX, KURALLAR (sunucu gerekmez).
+ *
+ * BLOK E: "Ici tamamen SANDBOX: ev, tarla, agil, craft istasyonu, stand, dekor.
+ *          ARAZI GUVENLIGI: oyuncu kendi citini/kapisini/kilidini kurar.
+ *          Baskasinin arazisine girilebilir ama YIKILAMAZ.
+ *          Kilit acikssa -> iceri girilir ve YAGMALANABILIR."
+ *
+ * Burada iki sey sinaniyor:
+ *   1. Yapi tanimlari TUTARLI mi - sprite'i var mi, malzemesi gercekten
+ *      uretilebiliyor mu, arazine kurdugun istasyon gercekten bedava mi?
+ *   2. KILIT KURALI dogru mu - kapali kapi kati, acik kapi degil. Bu kural
+ *      hem istemcide hem sunucuda AYNI dosyadan okunur; ayrisirsa oyuncu
+ *      gorunmez duvara carpar.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { ENTITY } from '../shared/constants.js';
+import { collisionBoxFor } from '../shared/collision.js';
+import { Inventory } from '../server/game/inventory.js';
+import { footprintOf, anchorOf, tileOf } from '../server/game/build.js';
+import { stationFee } from '../server/game/economy.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const readData = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
+
+const BUILD = readData('buildables.json');
+const OBJ = BUILD.objects;
+const ITEMS = readData('items.json').items;
+const byId = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+const RECIPES = readData('recipes.json').recipes;
+const NODES = readData('resource_nodes.json').nodes;
+const STATIONS = readData('stations.json').stations;
+const SKILLS = readData('skills.json').lines;
+const MAX_LEVEL = readData('skills.json').maxLevel ?? 50;
+const ECONOMY = readData('economy.json');
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, detay = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
+};
+
+console.log('=== BLOK E2 - ARAZI ICI SANDBOX ===\n');
+
+/* ==========================================================================
+ * 1) TANIMLAR TUTARLI MI?
+ * ========================================================================== */
+const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor'];
+
+ok('1. Yapilar veride tanimli, kodda degil',
+  OBJ.length >= 6, `${OBJ.length} yapi`);
+
+ok('2. Her yapinin gecerli bir turu var',
+  OBJ.every((o) => KINDS.includes(o.kind)),
+  [...new Set(OBJ.map((o) => o.kind))].join(', '));
+
+ok('3. BLOK E\'nin saydigi tur basliklari karsilaniyor',
+  ['barrier', 'gate', 'storage', 'station', 'decor'].every((k) => OBJ.some((o) => o.kind === k)),
+  'cit / kapi / depo / uretim / dekor');
+
+const spriteVar = (rel) => rel && fs.existsSync(path.join(ROOT, 'assets', 'sprites', rel));
+ok('4. Her yapinin PNG dosyasi diskte var',
+  OBJ.every((o) => spriteVar(o.sprite)),
+  OBJ.filter((o) => !spriteVar(o.sprite)).map((o) => o.id).join(', ') || 'hepsi tamam');
+
+ok('5. Sprite olcusu tanimda YAZMIYOR (PNG\'den okunur)',
+  OBJ.every((o) => o.width === undefined && o.height === undefined));
+
+ok('6. Her yapinin malzemesi tanimli item',
+  OBJ.every((o) => (o.cost || []).every((c) => byId[c.item])));
+
+ok('7. Her yapinin ugrasi tanimli',
+  OBJ.every((o) => SKILLS.some((s) => s.id === o.skill)),
+  [...new Set(OBJ.map((o) => o.skill))].join(', '));
+
+ok('8. Gereken seviyeler ugras tavaninin altinda',
+  OBJ.every((o) => (o.reqLevel ?? 1) <= MAX_LEVEL));
+
+/* --- Malzeme gercekten elde edilebiliyor mu? ------------------------------
+ * Bulunamayan bir malzeme yapiyi sessizce kurulamaz yapar. */
+const uretilen = new Set();
+for (const r of RECIPES) for (const o of r.outputs || []) uretilen.add(o.item);
+for (const n of NODES) for (const y of n.yields || []) uretilen.add(y.item);
+const eksikMalzeme = [];
+for (const o of OBJ) {
+  for (const c of o.cost || []) if (!uretilen.has(c.item)) eksikMalzeme.push(`${o.id}:${c.item}`);
+}
+ok('9. Butun malzemeler oyunda uretilebiliyor/toplanabiliyor',
+  eksikMalzeme.length === 0, eksikMalzeme.join(', ') || 'zincir kapali');
+
+/* ==========================================================================
+ * 2) "ARAZINE KURDUGUN ISTASYON BEDAVA" (BLOK E)
+ * ========================================================================== */
+const istasyonYapilari = OBJ.filter((o) => o.kind === 'station');
+ok('10. Uretim istasyonlari araziye kurulabiliyor',
+  istasyonYapilari.length >= 3, istasyonYapilari.map((o) => o.name).join(', '));
+
+ok('11. Her istasyon yapisi gercek bir istasyona baglaniyor',
+  istasyonYapilari.every((o) => STATIONS.some((s) => s.id === o.station && s.station)));
+
+/** stationFee icin sahte icerik - sadece bu testin ihtiyaci kadar. */
+const content = { economy: ECONOMY, stationList: STATIONS };
+const orsTarifi = RECIPES.find((r) => r.station === 'anvil');
+const sehirOrs = { def: STATIONS.find((s) => s.id === 'station_anvil') };
+const arazidekiOrs = { def: OBJ.find((o) => o.id === 'build_anvil') };
+
+ok('12. Sehirdeki ORTAK istasyon ucretli',
+  stationFee(content, orsTarifi, sehirOrs) > 0,
+  `${stationFee(content, orsTarifi, sehirOrs)} akce`);
+ok('13. ARAZINE KURDUGUN istasyon BEDAVA (BLOK E)',
+  stationFee(content, orsTarifi, arazidekiOrs) === 0);
+ok('14. Bedava olmasi tesaduf degil - "fee": 0 veride yaziyor',
+  istasyonYapilari.every((o) => o.fee === 0));
+
+/* ==========================================================================
+ * 3) KILIT KURALI  -  guvenligin tamami buna dayaniyor
+ * ========================================================================== */
+const kapi = OBJ.find((o) => o.kind === 'gate');
+const cit = OBJ.find((o) => o.kind === 'barrier');
+const sandik = OBJ.find((o) => o.kind === 'storage');
+
+ok('15. KAPALI kapi kati - kimse gecemez',
+  !!collisionBoxFor(ENTITY.BUILD, kapi, { open: false }),
+  JSON.stringify(collisionBoxFor(ENTITY.BUILD, kapi, { open: false })));
+
+ok('16. ACIK kapidan gecilir',
+  collisionBoxFor(ENTITY.BUILD, kapi, { open: true }) === null);
+
+ok('17. Kapinin acik hali AYRI PNG - kilit gozle gorunur',
+  !!kapi.spriteOpen && spriteVar(kapi.spriteOpen));
+
+ok('18. Cit her zaman kati (kilidi yok, duvar gibi)',
+  !!collisionBoxFor(ENTITY.BUILD, cit, { open: true })
+  && !!collisionBoxFor(ENTITY.BUILD, cit, { open: false }));
+
+ok('19. Sandik kati - uzerinden gecilip icine basilamaz',
+  !!collisionBoxFor(ENTITY.BUILD, sandik, {}));
+
+const tabela = OBJ.find((o) => o.id === 'build_signpost');
+ok('20. Carpisma kutusu olmayan dekorun icinden gecilir',
+  collisionBoxFor(ENTITY.BUILD, tabela, {}) === null);
+
+ok('21. Sandik esya aliyor', (sandik.slots ?? 0) > 0, `${sandik.slots} yigin`);
+
+/* ==========================================================================
+ * 4) YERLESIM GEOMETRISI
+ *
+ * Yapilar tile izgarasina oturur. Ayak noktasi <-> tile cevrimi kaybolursa
+ * kayitli yapilar geri yuklenirken kayar.
+ * ========================================================================== */
+let geriDonusOk = true;
+const kaymalar = [];
+for (const o of OBJ) {
+  for (const [tx, ty] of [[10, 10], [0, 0], [137, 291]]) {
+    const a = anchorOf(o, tx, ty);
+    const t = tileOf(o, a.x, a.y);
+    if (t.tx !== tx || t.ty !== ty) { geriDonusOk = false; kaymalar.push(`${o.id}@${tx},${ty}`); }
+  }
+}
+ok('22. tile -> ayak noktasi -> tile cevrimi kayipsiz',
+  geriDonusOk, kaymalar.join(', ') || 'hepsi yerinde');
+
+ok('23. Cok tile\'li yapi tanimlanabiliyor (ocak 2x2)',
+  OBJ.some((o) => footprintOf(o).w > 1 || footprintOf(o).h > 1),
+  OBJ.filter((o) => footprintOf(o).w > 1 || footprintOf(o).h > 1).map((o) => `${o.id} ${footprintOf(o).w}x${footprintOf(o).h}`).join(', '));
+
+const ocak = OBJ.find((o) => o.id === 'build_forge');
+const oa = anchorOf(ocak, 20, 30);
+ok('24. Ayak noktasi alanin ALT-ORTASI',
+  oa.x === (20 + 1) * 16 && oa.y === (30 + 2) * 16, `(${oa.x}, ${oa.y})`);
+
+/* ==========================================================================
+ * 5) AYARLAR VERIDE
+ * ========================================================================== */
+ok('25. Parsel basina yapi siniri var',
+  BUILD.maxPerPlot >= 1, `${BUILD.maxPerPlot} yapi`);
+ok('26. Sokum iadesi 0 ile 1 arasinda',
+  BUILD.refundRatio >= 0 && BUILD.refundRatio <= 1, `${BUILD.refundRatio}`);
+
+/* ==========================================================================
+ * 6) SANDIKTAN ALIRKEN ESYA BOZULMUYOR
+ *
+ * Sandiktan yipranmis bir alet alirken normal add() kullanilsaydi alet
+ * sifirdan saglam cikardi - bedava onarim. placeEntry bunu engeller.
+ * ========================================================================== */
+const envIcerik = {
+  item: (id) => byId[id] || null,
+  stackLimit: (id) => byId[id]?.stack ?? 1,
+  isCurrency: (id) => byId[id]?.category === 'currency',
+};
+const env = new Inventory(envIcerik);
+env.placeEntry({ item: 'axe_copper', qty: 1, durability: 7, meta: { q: 'fine' } });
+const konan = env.slots.find((s) => s && s.item === 'axe_copper');
+ok('27. Sandiktan alinan alet YIPRANMIS haliyle geliyor',
+  konan?.durability === 7, `dayaniklilik ${konan?.durability}`);
+ok('28. Kalitesi de korunuyor', konan?.meta?.q === 'fine');
+
+const env2 = new Inventory(envIcerik);
+env2.placeEntry({ item: 'plank', qty: 5, durability: null, meta: null });
+env2.placeEntry({ item: 'plank', qty: 3, durability: null, meta: null });
+const tahta = env2.slots.filter((s) => s && s.item === 'plank');
+ok('29. Dayanikligi olmayan esya normalde yiginlaniyor',
+  tahta.length === 1 && tahta[0].qty === 8, `${tahta.length} yigin, ${tahta[0]?.qty} adet`);
+
+/* --- Ozet ---------------------------------------------------------------- */
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

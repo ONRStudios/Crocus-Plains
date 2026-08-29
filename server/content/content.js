@@ -51,6 +51,8 @@ export class Content {
     /** Arazi ayarlari (BLOK E1): bedel, sartlar, tapu masasi. Parsellerin
      *  YERI burada degil, Tiled haritasindaki "plots" katmanindadir. */
     this.plots = readJson(R, 'data/plots.json');
+    /** Araziye kurulabilen yapilar (BLOK E2): cit, kapi, sandik, tezgah, dekor. */
+    const buildFile = readJson(R, 'data/buildables.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -79,6 +81,29 @@ export class Content {
     this.effects = byId(this.effectList);
 
     /** Tiled 'spawns' katmanindaki kind -> ne tur entity oldugu */
+    this.buildableList = buildFile.objects || [];
+    this.buildables = byId(this.buildableList);
+    this.buildSettings = {
+      maxPerPlot: buildFile.maxPerPlot ?? 60,
+      refundRatio: buildFile.refundRatio ?? 1,
+    };
+    /**
+     * Yapi tanimindaki "station" bir data/stations.json KIMLIGIDIR
+     * (station_workbench). Uretim kodu ise ISTASYON ANAHTARINI arar
+     * (workbench). Cevirmeyi burada bir kere yapiyoruz ki her uretimde
+     * tekrar aranmasin ve iki isim karismasin.
+     */
+    for (const b of this.buildableList) {
+      if (b.kind !== 'station') continue;
+      const st = this.stations[b.station];
+      b.stationKey = st?.station ?? null;
+      /* Carpisma kutusunu ISTASYONDAN devral. Sehirdeki ors kati ama
+       * arazine kurdugun icinden gecilir olsaydi tutarsiz gorunurdu -
+       * ayni sprite, ayni nesne. Yapinin kendi "collision" alani varsa o
+       * kazanir; yoksa istasyonunki kullanilir. */
+      if (!b.collision && st?.collision) b.collision = st.collision;
+    }
+
     this.spawnKinds = new Map();
     for (const n of this.nodeList) this.spawnKinds.set(n.id, { type: 'node', def: n });
     for (const m of this.mobList) this.spawnKinds.set(m.id, { type: 'mob', def: m });
@@ -210,6 +235,41 @@ export class Content {
       if (!m.sheet) err.push(`mobs/${m.id}: "sheet" alani zorunlu`);
     }
 
+    /* --- Ariziye kurulabilen yapilar (BLOK E2) --------------------------
+     * Yanlis yazilmis bir sprite ya da malzeme, yapiyi oyunun icinde
+     * gorunmez/kurulamaz yapar - sebebini bulmak zordur. Acilista yakala. */
+    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor'];
+    for (const b of this.buildableList) {
+      const yer = `buildables/${b.id}`;
+      if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" su olmali: ${KINDS.join(' | ')}`);
+      needSkill(b.skill, yer);
+      if (!b.sprite) err.push(`${yer}: "sprite" alani zorunlu`);
+      needSprite(b.sprite, `${yer}.sprite`);
+      for (const c of b.cost || []) needItem(c.item, `${yer}.cost`);
+      if (!(b.cost || []).length) warn(`${yer}: malzemesi yok - bedavaya kurulur`);
+
+      if (b.kind === 'gate') {
+        if (!b.spriteOpen) err.push(`${yer}: kapinin "spriteOpen" (acik hali) PNG'si zorunlu`);
+        needSprite(b.spriteOpen, `${yer}.spriteOpen`);
+        if (!b.collision) err.push(`${yer}: kapinin kapaliyken carpisma kutusu olmali, yoksa kilit ise yaramaz`);
+      }
+      if (b.kind === 'storage' && !(b.slots > 0)) err.push(`${yer}: sandigin "slots" degeri pozitif olmali`);
+      if (b.kind === 'station') {
+        const st = this.stations[b.station];
+        if (!st) err.push(`${yer}: bilinmeyen istasyon "${b.station}" (data/stations.json)`);
+        else if (!st.station) err.push(`${yer}: "${b.station}" bir uretim istasyonu degil`);
+        else if (b.fee !== 0) {
+          err.push(`${yer}: arazine kurdugun istasyon UCRETSIZ olmali - "fee": 0 yaz (BLOK E)`);
+        }
+      }
+    }
+    if (typeof this.buildSettings.maxPerPlot !== 'number' || this.buildSettings.maxPerPlot < 1) {
+      err.push('buildables.json: "maxPerPlot" en az 1 olmali');
+    }
+    if (this.buildSettings.refundRatio < 0 || this.buildSettings.refundRatio > 1) {
+      err.push('buildables.json: "refundRatio" 0 ile 1 arasinda olmali');
+    }
+
     if (err.length) {
       throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
     }
@@ -218,6 +278,7 @@ export class Content {
   /* --- Sorgu yardimcilari ------------------------------------------------ */
 
   item(id) { return this.items[id] || null; }
+  buildable(id) { return this.buildables[id] || null; }
   effect(id) { return this.effects[id] || null; }
 
   /** Kalite kademesinin stat/fiyat carpanlari (yoksa 1). */
@@ -255,6 +316,7 @@ export class Content {
       npcs: this.npcList.length,
       effects: this.effectList.length,
       quality: this.qualityTiers.length,
+      buildables: this.buildableList.length,
       scenes: this.sceneList.length,
     };
   }

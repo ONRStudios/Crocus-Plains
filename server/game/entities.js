@@ -147,6 +147,63 @@ export class Station extends Entity {
   netState() { return { ...super.netState(), k: this.def.id }; }
 }
 
+
+/* ==========================================================================
+ * ARAZI YAPISI  (BLOK E2 - cit, kapi, sandik, tezgah, dekor)
+ *
+ * Oyuncunun kendi arazisine kurdugu sey. Haritanin degil OYUNCUNUN esyasi;
+ * plot_objects tablosunda durur, sunucu acilinca geri dogar.
+ * ========================================================================== */
+export class PlotObject extends Entity {
+  constructor(def, x, y, { rowId, plotId, plotKey, ownerId, ownerName, state }) {
+    super(ENTITY.BUILD, x, y);
+    this.def = def;
+    this.rowId = rowId;              // plot_objects.id - kalicilik anahtari
+    this.plotId = plotId;
+    this.plotKey = plotKey;
+    this.ownerId = ownerId;          // characters.id
+    this.ownerName = ownerName || null;
+    /**
+     * Duruma gore degisen icerik:
+     *   kapi   -> { open: bool }
+     *   sandik -> { items: [{item, qty, durability, meta}] }
+     * Sandigin ICERIGI netState'e GIRMEZ: hem gereksiz bant genisligi hem de
+     * "uzaktan sandiga bakma" olurdu. Icerik sadece sandigi acana gider.
+     */
+    this.state = state || {};
+  }
+
+  /** Kapi acik mi? Kapi olmayan her sey "acik" sayilir (gecis kurali yok). */
+  get open() { return this.def.kind === 'gate' ? this.state.open === true : true; }
+
+  /** Sandiktaki dolu yigin sayisi. */
+  itemCount() { return (this.state.items || []).filter(Boolean).length; }
+
+  netState() {
+    return {
+      ...super.netState(),
+      k: this.def.id,
+      o: this.ownerId,
+      n: this.ownerName || '',
+      // Kapinin kilidi hem cizimi hem CARPISMAYI belirler (shared/collision.js)
+      s: this.def.kind === 'gate' ? (this.open ? 'open' : 'locked') : 'set',
+    };
+  }
+}
+
+/**
+ * Bir entity hangi uretim istasyonu sayilir? (yoksa null)
+ *
+ * Iki kaynak var: haritadaki Station'lar ve oyuncunun arazisine kurdugu
+ * PlotObject'ler. Uretim kodu ikisini de ayni sekilde gormeli - yoksa
+ * "arazimdeki tezgah calismiyor" olur.
+ */
+export function stationKeyOf(e) {
+  if (e instanceof Station) return e.def.station || null;
+  if (e instanceof PlotObject && e.def.kind === 'station') return e.def.stationKey || null;
+  return null;
+}
+
 /* ==========================================================================
  * YERE DUSEN ESYA
  * ========================================================================== */

@@ -83,12 +83,14 @@ export class ClientWorld {
     if (e.t === ENTITY.NODE) return Data.nodes[e.k];
     if (e.t === ENTITY.STATION) return Data.stations[e.k];
     if (e.t === ENTITY.MOB) return Data.mobs[e.k];
+    if (e.t === ENTITY.BUILD) return Data.buildables[e.k];
     return null;
   }
 
   /** Carpisma kutusu. KURAL shared/collision.js'te - sunucu da ayni yeri okur. */
   _collisionBoxOf(e) {
-    return collisionBoxFor(e.t, this._defOf(e), { dead: e.s === 'dead' });
+    // Kapinin acikligi carpismayi belirler - sunucu da AYNI yeri okur
+    return collisionBoxFor(e.t, this._defOf(e), { dead: e.s === 'dead', open: e.s === 'open' });
   }
 
   /** Engeli guncel konuma tasir; artik engel degilse tamamen kaldirir. */

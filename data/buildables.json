@@ -1,0 +1,198 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - ARAZIYE KURULABILEN YAPILAR  (BLOK E2)",
+    "",
+    "BLOK E: 'Ici tamamen SANDBOX: ev, tarla, agil, craft istasyonu, stand, dekor.",
+    "  ARAZI GUVENLIGI: oyuncu kendi citini/kapisini/kilidini kurar. Baskasinin",
+    "  arazisine girilebilir ama YIKILAMAZ. Kilit acikssa -> iceri girilir ve",
+    "  YAGMALANABILIR.'",
+    "",
+    "Yeni bir yapi eklemek KOD ISI DEGIL: buraya bir satir ekle, sprite'i",
+    "assets/sprites/resources/ altina koy. Ayrinti: docs/CONTENT.md bolum 21.",
+    "",
+    "ALANLAR",
+    "  kind    : barrier | gate | storage | station | decor",
+    "  sprite  : tek parca PNG. Olcu PNG'den okunur, burada yazmaz.",
+    "  tiles   : kapladigi ALAN (tile). Yerlesim tile izgarasina oturur.",
+    "  collision: kati kutu (px). Yoksa icinden gecilir.",
+    "  cost    : kurulum malzemesi. Sokunce refundRatio kadari geri gelir.",
+    "  skill/reqLevel : hangi ugras, kacinci seviye (Insaat)",
+    "  xp      : kurunca verilen ugras puani",
+    "  station : data/stations.json'daki bir istasyona baglar. Arazine kurdugun",
+    "            istasyon UCRETSIZDIR - sehirdeki ortak tezgah paralidir.",
+    "  spriteOpen : SADECE kapida. Kilit acikken cizilen PNG.",
+    "  slots   : SADECE sandikta. Kac esya yigini alir."
+  ],
+
+  "maxPerPlot": 60,
+  "refundRatio": 1.0,
+  "_refundComment": [
+    "Soktugunde malzemenin ne kadari geri gelir (1.0 = hepsi). Kendi arazin,",
+    "kendi esyan - yikim cezasi koymuyoruz. Denemek serbest olsun."
+  ],
+
+  "objects": [
+    {
+      "id": "fence_wood",
+      "name": "Ahsap Cit",
+      "kind": "barrier",
+      "category": "sinir",
+      "sprite": "resources/fence_wood.png",
+      "tiles": { "w": 1, "h": 1 },
+      "collision": { "w": 16, "h": 10 },
+      "cost": [{ "item": "stick", "qty": 2 }, { "item": "plank", "qty": 1 }],
+      "skill": "construction",
+      "reqLevel": 1,
+      "xp": 3
+    },
+    {
+      "id": "gate_wood",
+      "name": "Ahsap Kapi",
+      "kind": "gate",
+      "category": "sinir",
+      "sprite": "resources/gate_wood.png",
+      "spriteOpen": "resources/gate_wood_open.png",
+      "tiles": { "w": 1, "h": 1 },
+      "collision": { "w": 16, "h": 10 },
+      "cost": [{ "item": "plank", "qty": 3 }, { "item": "rope", "qty": 1 }],
+      "skill": "construction",
+      "reqLevel": 2,
+      "xp": 8,
+      "_comment": [
+        "KILIT KURALI: kapali kapi HERKESI durdurur - sahibini de. Sahibi E ile",
+        "acar, isi bitince kilitler. Boylece 'kimin gectigi' istemciyle sunucu",
+        "arasinda ayrisamaz; iki taraf da ayni tek seye bakar: kapi acik mi?"
+      ]
+    },
+    {
+      "id": "chest_wood",
+      "name": "Sandik",
+      "kind": "storage",
+      "category": "depo",
+      "sprite": "resources/chest_wood.png",
+      "tiles": { "w": 1, "h": 1 },
+      "collision": { "w": 14, "h": 8 },
+      "slots": 12,
+      "cost": [{ "item": "plank", "qty": 4 }, { "item": "stick", "qty": 2 }],
+      "skill": "construction",
+      "reqLevel": 2,
+      "xp": 10,
+      "_comment": [
+        "YAGMANIN HEDEFI BUDUR. Sandigin kendi kilidi yok; onu arazinin kapisi",
+        "korur. Kapiyi acik birakirsan iceri giren sandigi bosaltabilir."
+      ]
+    },
+
+    {
+      "id": "build_workbench",
+      "name": "Tezgah",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_workbench",
+      "fee": 0,
+      "sprite": "resources/workbench.png",
+      "tiles": { "w": 2, "h": 1 },
+      "cost": [{ "item": "plank", "qty": 6 }, { "item": "stick", "qty": 2 }],
+      "skill": "construction",
+      "reqLevel": 1,
+      "xp": 12
+    },
+    {
+      "id": "build_campfire",
+      "name": "Kamp Atesi",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_campfire",
+      "fee": 0,
+      "sprite": "resources/campfire.png",
+      "tiles": { "w": 2, "h": 1 },
+      "cost": [{ "item": "stone", "qty": 6 }, { "item": "stick", "qty": 3 }],
+      "skill": "construction",
+      "reqLevel": 1,
+      "xp": 8
+    },
+    {
+      "id": "build_cauldron",
+      "name": "Kazan",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_cauldron",
+      "fee": 0,
+      "sprite": "resources/cauldron.png",
+      "tiles": { "w": 2, "h": 1 },
+      "cost": [{ "item": "copper_ingot", "qty": 6 }, { "item": "stick", "qty": 2 }],
+      "skill": "construction",
+      "reqLevel": 3,
+      "xp": 20
+    },
+    {
+      "id": "build_loom",
+      "name": "Dokuma Tezgahi",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_loom",
+      "fee": 0,
+      "sprite": "resources/loom.png",
+      "tiles": { "w": 2, "h": 1 },
+      "cost": [{ "item": "plank", "qty": 6 }, { "item": "thread", "qty": 4 }],
+      "skill": "construction",
+      "reqLevel": 3,
+      "xp": 20
+    },
+    {
+      "id": "build_anvil",
+      "name": "Ors",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_anvil",
+      "fee": 0,
+      "sprite": "resources/anvil.png",
+      "tiles": { "w": 2, "h": 1 },
+      "cost": [{ "item": "stone", "qty": 4 }, { "item": "copper_ingot", "qty": 3 }],
+      "skill": "construction",
+      "reqLevel": 4,
+      "xp": 26
+    },
+    {
+      "id": "build_forge",
+      "name": "Ocak",
+      "kind": "station",
+      "category": "uretim",
+      "station": "station_forge",
+      "fee": 0,
+      "sprite": "resources/forge.png",
+      "tiles": { "w": 2, "h": 2 },
+      "cost": [{ "item": "stone", "qty": 12 }, { "item": "brick", "qty": 6 }],
+      "skill": "construction",
+      "reqLevel": 4,
+      "xp": 30
+    },
+
+    {
+      "id": "build_torch",
+      "name": "Mesale Diregi",
+      "kind": "decor",
+      "category": "susleme",
+      "sprite": "resources/torch_post.png",
+      "tiles": { "w": 1, "h": 1 },
+      "collision": { "w": 6, "h": 4 },
+      "light": { "radius": 84, "color": "#ffb45a" },
+      "cost": [{ "item": "stick", "qty": 2 }, { "item": "fiber", "qty": 1 }],
+      "skill": "construction",
+      "reqLevel": 1,
+      "xp": 4
+    },
+    {
+      "id": "build_signpost",
+      "name": "Tabela",
+      "kind": "decor",
+      "category": "susleme",
+      "sprite": "resources/signpost.png",
+      "tiles": { "w": 1, "h": 1 },
+      "cost": [{ "item": "plank", "qty": 2 }],
+      "skill": "construction",
+      "reqLevel": 1,
+      "xp": 4
+    }
+  ]
+}

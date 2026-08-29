@@ -751,3 +751,81 @@ Tapu masasi butun sahnelerdeki parselleri kendiliginden listeler; kod
 degistirmen gerekmez.
 
 ---
+
+## 21. Arazi ici sandbox: yapi eklemek (BLOK E2)
+
+Oyuncu kendi arazisine **cit, kapi, sandik, uretim istasyonu ve dekor** kurar.
+Yeni bir yapi eklemek kod isi degil: `data/buildables.json` icine bir satir.
+
+```json
+{
+  "id": "fence_stone",
+  "name": "Tas Duvar",
+  "kind": "barrier",
+  "category": "sinir",
+  "sprite": "resources/fence_stone.png",
+  "tiles": { "w": 1, "h": 1 },
+  "collision": { "w": 16, "h": 10 },
+  "cost": [{ "item": "stone", "qty": 4 }],
+  "skill": "construction",
+  "reqLevel": 3,
+  "xp": 6
+}
+```
+
+| `kind` | Ne yapar |
+|---|---|
+| `barrier` | Her zaman kati. Cit, duvar. |
+| `gate` | Kilitlenebilir. `spriteOpen` ve `collision` ZORUNLU. |
+| `storage` | Sandik. `slots` kadar esya yigini alir. |
+| `station` | `station` alaniyla `data/stations.json`'a baglanir. `"fee": 0` ZORUNLU. |
+| `decor` | Sus. `light` verirsen geceyi aydinlatir. |
+
+Sprite olcusu **PNG'den okunur**, tanimda yazmaz. `tiles` ise yapinin
+**tile izgarasinda** kapladigi alandir; yerlestirme buna gore hizalanir.
+
+### Kilit kurali (guvenligin tamami buna dayanir)
+
+> **Kapali kapi HERKESI durdurur — sahibini de.** Sahibi `E` ile acar.
+
+Bu bilerek boyle. Carpisma hem istemcide (tahmin) hem sunucuda hesaplaniyor;
+"sahibi gecebilir" deseydik kural kisiye gore degisirdi ve iki taraf bir yerde
+ayrisirsa oyuncu gorunmez bir duvara carpip lastik bantlanirdi. Tek gercek
+var: **kapi acik mi?** Kural `shared/collision.js` icinde, tek yerde.
+
+### Kim ne yapabilir
+
+| | Sahibi | Yabanci |
+|---|---|---|
+| Yapi kurmak | ✓ kendi parseline | ✗ `not_owner` |
+| Yapi sokmek | ✓ kendi yapisini | ✗ **"girilebilir ama YIKILAMAZ"** |
+| Kapiyi ac/kilitle | ✓ | ✗ `locked` |
+| Sandigi acmak | ✓ menzilden | sadece **parselin ICINDE dururken** |
+| Sandiga esya koymak | ✓ | ✗ (cop atma yok) |
+| Sandiktan esya almak | ✓ | ✓ **yagma** |
+
+Yabancinin sandiga uzanmak icin parselin icinde durmasi sart: yoksa citin
+disindan uzanip komsunun sandigini bosaltmak mumkun olurdu ve kapi hicbir
+sey ifade etmezdi.
+
+### Arazine kurdugun istasyon bedava
+
+Sehirdeki ORTAK tezgahi kullanmak ucretlidir (`data/stations.json` → `fee`).
+Arazine kurdugun ayni tezgah bedavadir — yapinin tanimindaki `"fee": 0`
+bunu saglar; sunucu acilista bunu **zorunlu tutar**, unutamazsin.
+
+### Ayarlar
+
+| Alan | Ne yapar |
+|---|---|
+| `maxPerPlot` | bir parsele kac yapi sigar |
+| `refundRatio` | sokunce malzemenin ne kadari geri gelir (1.0 = hepsi) |
+
+### Kalicilik
+
+Yapilar `plot_objects` tablosunda durur, sunucu acilinca geri dogar. Kapinin
+kilidi ve sandigin icerigi de o satirin `state` alanindadir. Bir yapiyi
+`data/buildables.json`'dan silersen kayitli ornekleri sessizce atlanir
+(sunucu kac tane atladigini soyler) — tanimi geri koyarsan yerine oturur.
+
+---

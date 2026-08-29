@@ -68,6 +68,8 @@ export class Panels {
     this.elShop = $('#panel-shop');
     this.elTravel = $('#panel-travel');
     this.elLand = $('#panel-land');
+    this.elBuild = $('#panel-build');
+    this.elStorage = $('#panel-storage');
 
     /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
     this.shop = null;
@@ -77,6 +79,12 @@ export class Panels {
     /** Tapu masasi (BLOK E1) - sunucudan gelen son teklif. */
     this.land = null;
     this.landTab = null;
+    /** Insa (BLOK E2): menu, secili kategori, yerlestirme/sokme modu. */
+    this.build = null;
+    this.buildTab = null;
+    this.buildMode = null;
+    this.onBuildMode = null;        // main.js baglar - mod degisimini o yonetir
+    this.storage = null;
 
     this.invSlots = $('#inv-slots');
     this.equipSlots = $('#equip-slots');
@@ -112,7 +120,7 @@ export class Panels {
       character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
-      land: this.elLand,
+      land: this.elLand, build: this.elBuild, storage: this.elStorage,
     }[name];
   }
 
@@ -125,6 +133,8 @@ export class Panels {
     else if (name === 'shop') this.renderShop();
     else if (name === 'travel') this.renderTravel();
     else if (name === 'land') this.renderLandOffice();
+    else if (name === 'build') this.renderBuild();
+    else if (name === 'storage') this.renderStorage();
   }
 
   toggle(name) {
@@ -144,11 +154,12 @@ export class Panels {
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
   anyOpen() {
-    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog].some((p) => !p.classList.contains('hidden'));
+    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage]
+      .some((p) => !p.classList.contains('hidden'));
   }
 
   closeAll() {
-    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog]) p.classList.add('hidden');
+    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage]) p.classList.add('hidden');
   }
 
   /* ======================================================================
@@ -298,6 +309,8 @@ export class Panels {
   }
 
   setInventory(inv) {
+    // Sandik acikken cantadan esya tasidiysan alt izgara da guncellenmeli
+    if (this.storage && !this.elStorage.classList.contains('hidden')) queueMicrotask(() => this.renderStorage());
     this.inventory = inv;
     if (!this.elInv.classList.contains('hidden')) this.renderInventory();
     if (!this.elCraft.classList.contains('hidden')) this.renderRecipes();
@@ -870,6 +883,169 @@ export class Panels {
       list.appendChild(el('p', 'panel-hint',
         `${bolge.free} bos araziden ilk ${bolge.plots.length} tanesi listelendi.`));
     }
+  }
+
+  /* ======================================================================
+   * INSA  (BLOK E2 - arazi ici sandbox)
+   *
+   * "Ici tamamen SANDBOX: ev, tarla, agil, craft istasyonu, stand, dekor."
+   *
+   * Panel sadece SECER. Nereye kurulacagini fare belirler (main.js
+   * yerlestirme modu), kurulup kurulamayacagina SUNUCU karar verir.
+   * ====================================================================== */
+
+  showBuildMenu(m) {
+    this.build = m;
+    if (!this.buildTab || !(m.objects || []).some((o) => o.category === this.buildTab)) {
+      this.buildTab = m.objects?.[0]?.category ?? null;
+    }
+    this.open('build');
+  }
+
+  /** Yerlestirme/sokme modunu main.js kurar; panel sadece gosterir. */
+  setBuildMode(mode) {
+    this.buildMode = mode;                 // { kind:'place', def } | { kind:'remove' } | null
+    if (!this.elBuild.classList.contains('hidden')) this.renderBuild();
+  }
+
+  renderBuild() {
+    const m = this.build;
+    if (!m) return;
+    const durum = $('#build-status');
+    const tabs = $('#build-tabs');
+    const list = $('#build-list');
+    durum.innerHTML = '';
+    tabs.innerHTML = '';
+    list.innerHTML = '';
+
+    /* --- Nerede duruyorum? --------------------------------------------- */
+    if (!m.onPlot) {
+      durum.appendChild(el('div', 'build-warn',
+        'Kendi arazinin uzerinde degilsin. Yapi ancak kendi arazine kurulur.'));
+    } else {
+      durum.appendChild(el('div', 'build-ok',
+        `${m.plotKey} · ${m.used}/${m.max} yapi`));
+    }
+
+    /* --- Sokme modu ----------------------------------------------------- */
+    const sok = el('button', this.buildMode?.kind === 'remove' ? 'build-mode on' : 'build-mode',
+      this.buildMode?.kind === 'remove' ? 'Sokme modu ACIK — cik' : 'Sok');
+    sok.disabled = !m.onPlot;
+    sok.onclick = () => this.onBuildMode?.(this.buildMode?.kind === 'remove' ? null : { kind: 'remove' });
+    durum.appendChild(sok);
+
+    if (this.buildMode?.kind === 'place') {
+      durum.appendChild(el('div', 'panel-hint',
+        `${this.buildMode.def.name} yerlestiriliyor — tikla, Esc ile vazgec.`));
+    } else if (this.buildMode?.kind === 'remove') {
+      durum.appendChild(el('div', 'panel-hint',
+        'Sokmek istedigin yapiya tikla. Sadece kendi yapilarini sokebilirsin.'));
+    }
+
+    /* --- Kategoriler ---------------------------------------------------- */
+    const KAT = { sinir: 'Sinir', uretim: 'Uretim', depo: 'Depo', susleme: 'Susleme' };
+    const kategoriler = [...new Set((m.objects || []).map((o) => o.category))];
+    for (const k of kategoriler) {
+      const b = el('button', k === this.buildTab ? 'on' : null, KAT[k] || k);
+      b.onclick = () => { this.buildTab = k; this.renderBuild(); };
+      tabs.appendChild(b);
+    }
+
+    /* --- Yapilar -------------------------------------------------------- */
+    for (const o of (m.objects || []).filter((x) => x.category === this.buildTab)) {
+      const row = el('div', 'shop-row');
+
+      const ic = el('div', 'build-icon');
+      ic.style.backgroundImage = `url('${PATHS.sprite(o.sprite)}')`;
+      row.appendChild(ic);
+
+      const ad = el('div', 'shop-text');
+      ad.appendChild(el('div', 'shop-item', o.name));
+      const malzeme = (o.cost || [])
+        .map((c) => `${c.qty} ${itemName(c.item)}`).join(', ') || 'bedava';
+      ad.appendChild(el('div', 'shop-price', malzeme));
+      row.appendChild(ad);
+
+      const seviyeYetersiz = o.level < o.reqLevel;
+      const btn = el('button', 'shop-btn', seviyeYetersiz ? `sv.${o.reqLevel}` : 'Kur');
+      btn.disabled = !m.onPlot || seviyeYetersiz || !o.afford;
+      btn.title = seviyeYetersiz
+        ? `${Data.skills[o.skill]?.name ?? o.skill} seviye ${o.reqLevel} gerekli`
+        : (!o.afford ? 'Malzemen eksik' : `${o.tiles.w}x${o.tiles.h} tile yer kaplar`);
+      btn.onclick = () => this.onBuildMode?.({ kind: 'place', def: Data.buildables[o.id] });
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+
+    if (!list.children.length) list.appendChild(el('p', 'panel-hint', 'Bu baslikta yapi yok.'));
+  }
+
+  /* ======================================================================
+   * SANDIK  (yagmanin hedefi - BLOK E2)
+   *
+   * Iki izgara: ustte sandik, altta cantan. Tikladigin esya karsi tarafa
+   * gecer. Hangi tarafa gecebilecegine SUNUCU karar verir; yabanci birinin
+   * sandigina esya KOYULAMAZ, sadece alinabilir.
+   * ====================================================================== */
+
+  showStorage(m) {
+    this.storage = m;
+    $('#storage-name').textContent = m.mine ? m.name : `${m.name} — ${m.owner || 'yabanci'}`;
+    this.open('storage');
+  }
+
+  renderStorage() {
+    const m = this.storage;
+    if (!m) return;
+
+    const ust = $('#storage-slots');
+    const alt = $('#storage-bag');
+    ust.innerHTML = '';
+    alt.innerHTML = '';
+
+    const slotYap = (s, onClick, baslik) => {
+      const d = el('div', 'slot');
+      if (s) {
+        const ic = el('div', 'icon');
+        applyItemIcon(ic, itemIcon(s.item), 32);
+        ic.style.position = 'absolute';
+        ic.style.left = '6px';
+        ic.style.top = '6px';
+        d.appendChild(ic);
+        const q = el('span', 'qty', s.qty > 1 ? String(s.qty) : '');
+        d.appendChild(q);
+        d.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '', s.q);
+        boyaKalite(d, s.q);
+        d.onclick = onClick;
+        d.classList.add('clickable');
+      } else {
+        d.title = baslik || '';
+      }
+      return d;
+    };
+
+    // Sandik
+    const dolu = m.slots || [];
+    for (let i = 0; i < m.size; i++) {
+      const s = dolu[i] || null;
+      ust.appendChild(slotYap(s, () => {
+        this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'out', slot: i, qty: s.qty });
+      }, 'bos'));
+    }
+
+    // Cantan
+    const usable = this.inventory.usable ?? INVENTORY_SLOTS;
+    for (let i = 0; i < usable; i++) {
+      const s = this.inventory.slots[i] || null;
+      alt.appendChild(slotYap(s, () => {
+        if (!m.mine) { this.hud.toast('Yabancinin sandigina esya koyamazsin.', 'err'); return; }
+        this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: s.qty });
+      }, 'bos'));
+    }
+
+    $('#storage-hint').textContent = m.mine
+      ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir.'
+      : 'Kapi acik kalmis. Aldigin her sey sahibinin kaybi.';
   }
 
 }

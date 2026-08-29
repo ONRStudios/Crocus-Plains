@@ -646,6 +646,11 @@ const STATION_ART = [
   { file: 'signpost',  w: 32, h: 32 },
   { file: 'coach_station', w: 32, h: 40 },   // at arabasi duragi - tek tip
   { file: 'torch_post',    w: 16, h: 40 },   // BLOK E: arazi yolu kenari - aralikli, LOS isik
+  // BLOK E2 - oyuncunun arazisine kurdugu yapilar
+  { file: 'fence_wood',     w: 16, h: 20 },
+  { file: 'gate_wood',      w: 16, h: 22 },
+  { file: 'gate_wood_open', w: 16, h: 22 },
+  { file: 'chest_wood',     w: 16, h: 18 },
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -723,6 +728,54 @@ function drawStation(cv, ox, oy, name) {
       cv.outline(ox + 5, B(36), 6, 6, C.ironD);
       cv.rect(ox + 6, B(38), 4, 3, [214, 108, 40]);     // alev
       cv.rect(ox + 7, B(40), 2, 3, [246, 196, 86]);
+      break;
+    }
+    case 'fence_wood': {
+      /* BLOK E2: "Oyuncu kendi citini/kapisini/kilidini kurar."
+       * Cit KATIDIR - arazinin sinirini fiziksel olarak kapatir. */
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 1, B(16), 3, 15, C.woodD);          // sol direk
+      cv.rect(ox + 12, B(16), 3, 15, C.woodD);         // sag direk
+      cv.rect(ox + 1, B(16), 1, 15, C.wood);
+      cv.rect(ox + 12, B(16), 1, 15, C.wood);
+      cv.rect(ox, B(14), 16, 2, C.wood);               // ust ray
+      cv.rect(ox, B(9), 16, 2, C.wood);                // alt ray
+      cv.rect(ox, B(14), 16, 1, C.woodL);
+      break;
+    }
+    case 'gate_wood': {
+      // KAPALI kapi: citle ayni yukseklik + capraz payanda + kilit dili
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 1, B(17), 3, 16, C.woodD);
+      cv.rect(ox + 12, B(17), 3, 16, C.woodD);
+      cv.rect(ox + 4, B(15), 8, 2, C.wood);
+      cv.rect(ox + 4, B(10), 8, 2, C.wood);
+      for (let i = 0; i < 6; i++) cv.rect(ox + 5 + i, B(15 - i), 1, 2, C.woodL);   // payanda
+      cv.rect(ox + 11, B(13), 3, 2, C.iron);           // kilit
+      cv.rect(ox + 12, B(12), 1, 1, C.ironD);
+      break;
+    }
+    case 'gate_wood_open': {
+      // ACIK kapi: kanat yana yatmis, gecis serbest (carpisma kutusu yok)
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 1, B(17), 3, 16, C.woodD);          // menteseli direk
+      cv.rect(ox + 12, B(17), 3, 16, C.woodD);         // karsi direk
+      cv.rect(ox + 3, B(16), 2, 13, C.wood);           // kanat yana dayanmis
+      cv.rect(ox + 5, B(15), 2, 11, C.woodL);
+      cv.rect(ox + 11, B(13), 3, 2, C.ironD);          // bos kilit yuvasi
+      break;
+    }
+    case 'chest_wood': {
+      /* Sandik. BLOK E: "Kilit acikssa -> iceri girilir ve YAGMALANABILIR."
+       * Yagmalanacak sey budur; sandigin kendi kilidi yoktur, arazinin kapisi
+       * korur. Acik birakirsan icindekini kaybedersin. */
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 1, B(11), 14, 10, C.woodD);         // govde
+      cv.rect(ox + 1, B(11), 14, 1, C.wood);
+      cv.rect(ox + 1, B(16), 14, 5, C.wood);           // kapak
+      cv.outline(ox + 1, B(16), 14, 5, C.woodD);
+      cv.rect(ox + 1, B(12), 14, 1, C.ironD);          // demir bant
+      cv.rect(ox + 7, B(13), 2, 3, C.iron);            // kilit dili
       break;
     }
     default: R(8, 8, 16, 16, [255, 0, 255]); break;

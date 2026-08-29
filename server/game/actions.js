@@ -12,13 +12,14 @@ import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
 import { gatherDuration, craftDuration, bonusYieldChance, mitigate } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
-import { ResourceNode, Mob, Npc, Station } from './entities.js';
+import { ResourceNode, Mob, Npc, Station, PlotObject, stationKeyOf } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
 import { sellPriceOf } from './shop.js';
 import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
+import { interactBuild } from './build.js';
 import {
   rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
 } from '../../shared/quality.js';
@@ -43,6 +44,13 @@ export function handleInteract(scene, player, { targetId }) {
   if (target instanceof Mob) return attackMob(scene, player, target);
   if (target instanceof Npc) return talkToNpc(scene, player, target);
   if (target instanceof Station) return openStation(scene, player, target);
+  /* ARAZI YAPISI (BLOK E2). Uretim istasyonu ise sehirdeki tezgahla AYNI
+   * menuyu acar - "arazimdeki ors calismiyor" olmasin. Gerisi (kapi, sandik,
+   * dekor) build.js'in isi. */
+  if (target instanceof PlotObject) {
+    if (target.def.kind === 'station') return openStation(scene, player, target);
+    return interactBuild(scene.world, scene, player, target);
+  }
   if (target.type === ENTITY.DROP) return pickupDrop(scene, player, target);
   return fail(player, ERR.INVALID);
 }
@@ -318,7 +326,8 @@ export function openStation(scene, player, station) {
   // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
   if (station.def.travel) return openTravel(scene.world, scene, player, station);
 
-  const stationKey = station.def.station;
+  // Anahtar haritadaki Station'dan da, arazine kurdugun yapidan da gelebilir
+  const stationKey = stationKeyOf(station);
   if (!stationKey) {
     player.session.send(S2C.TOAST, { text: station.def.name, kind: 'info' });
     return true;
@@ -363,11 +372,14 @@ export function handleCraft(scene, player, { recipeId }) {
   const level = player.skills.level(recipe.skill);
   if (level < (recipe.reqLevel ?? 1)) return fail(player, ERR.LOW_LEVEL, { need: recipe.reqLevel, skill: recipe.skill });
 
-  // Istasyon yakinliği - SUNUCU kontrol eder
+  /* Istasyon yakinliği - SUNUCU kontrol eder.
+   * Istasyonun KENDISINI buluyoruz cunku ucret ona bagli: sehirdeki ortak
+   * tezgah paralidir, ARAZINE KURDUGUN bedavadir (BLOK E). */
+  let istasyon = null;
   if (recipe.station) {
-    const near = scene.entitiesNear(player.x, player.y, INTERACT_RANGE + 12)
-      .some((e) => e instanceof Station && e.def.station === recipe.station);
-    if (!near) return fail(player, ERR.NO_STATION, { station: recipe.station });
+    istasyon = scene.entitiesNear(player.x, player.y, INTERACT_RANGE + 12)
+      .find((e) => stationKeyOf(e) === recipe.station) || null;
+    if (!istasyon) return fail(player, ERR.NO_STATION, { station: recipe.station });
   }
 
   if (!player.inventory.hasAll(recipe.inputs || [])) return fail(player, ERR.MISSING_ITEMS);
@@ -380,7 +392,7 @@ export function handleCraft(scene, player, { recipeId }) {
    * Sehirdeki ORTAK tezgah bedava degil. Elde yapilan tarifler her zaman
    * bedavadir; ucret data/stations.json -> "fee". Malzemeyle ayni kural:
    * baslarken alinir, iptal edersen geri verilir. */
-  const ucret = stationFee(scene.content, recipe);
+  const ucret = stationFee(scene.content, recipe, istasyon);
   if (ucret > 0 && player.coins < ucret) return fail(player, ERR.NO_COINS);
 
   // ANTI-DUPE: malzemeler BASLARKEN alinir, iptal edilirse geri verilir.

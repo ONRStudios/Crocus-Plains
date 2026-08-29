@@ -112,6 +112,7 @@
     <button data-panel="inventory" title="Canta (I)">Canta</button>
     <button data-panel="skills" title="Ugraslar (K)">Ugraslar</button>
     <button data-panel="craft" title="Uretim (C)">Uretim</button>
+    <button data-panel="build" title="Insa (B)">Insa</button>
   </div>
 </div>
 
@@ -195,6 +196,24 @@
   <div id="land-tabs" class="shop-tabs"></div>
   <div id="land-list" class="shop-list"></div>
   <p class="panel-hint">Arazi bir kere alinir, kirasi yoktur. Icini istedigin gibi kurarsin.</p>
+</div>
+
+<!-- Insa: arazi ici sandbox (BLOK E2). Panel secer, yeri fare belirler,
+     kurulup kurulamayacagina SUNUCU karar verir. -->
+<div id="panel-build" class="panel window hidden build">
+  <header><h2>Insa</h2><button class="close">×</button></header>
+  <div id="build-status" class="build-status"></div>
+  <div id="build-tabs" class="shop-tabs"></div>
+  <div id="build-list" class="shop-list"></div>
+</div>
+
+<!-- Sandik: yagmanin hedefi. Ustte sandik, altta cantan. -->
+<div id="panel-storage" class="panel window hidden storage">
+  <header><h2 id="storage-name">Sandik</h2><button class="close">×</button></header>
+  <div class="storage-grid" id="storage-slots"></div>
+  <h3 class="storage-sub">Cantan</h3>
+  <div class="storage-grid" id="storage-bag"></div>
+  <p class="panel-hint" id="storage-hint"></p>
 </div>
 
 <script type="module" src="/js/main.js"></script>

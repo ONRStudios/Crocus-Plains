@@ -219,6 +219,44 @@ export function claimPlot(plotId, characterId) {
 }
 
 /* ==========================================================================
+ * ARAZI YAPILARI  (BLOK E2)
+ *
+ * Oyuncunun kendi arazisine kurdugu cit/kapi/sandik/tezgah. Haritanin degil
+ * OYUNCUNUN esyasi - o yuzden veritabaninda durur, .tmj dosyasinda degil.
+ * ========================================================================== */
+
+/** Bir sahnedeki butun yapilar (parsel ve sahip bilgisiyle birlikte). */
+export function plotObjectsOfScene(sceneId) {
+  return prep(`SELECT o.id, o.plot_id, o.object_id, o.x, o.y, o.state,
+                      p.plot_key, p.owner_id, c.name AS owner_name
+               FROM plot_objects o
+               JOIN plots p ON p.id = o.plot_id
+               LEFT JOIN characters c ON c.id = p.owner_id
+               WHERE p.scene_id = ?
+               ORDER BY o.id`).all(sceneId);
+}
+
+export function countPlotObjects(plotId) {
+  return prep('SELECT COUNT(*) c FROM plot_objects WHERE plot_id = ?').get(plotId).c | 0;
+}
+
+export function insertPlotObject({ plotId, objectId, x, y, state = null }) {
+  const r = prep(`INSERT INTO plot_objects (plot_id, object_id, x, y, rotation, state)
+                  VALUES (?, ?, ?, ?, 0, ?)`)
+    .run(plotId, objectId, x, y, state ? JSON.stringify(state) : null);
+  return Number(r.lastInsertRowid);
+}
+
+export function updatePlotObjectState(id, state) {
+  prep('UPDATE plot_objects SET state = ? WHERE id = ?')
+    .run(state ? JSON.stringify(state) : null, id);
+}
+
+export function deletePlotObject(id) {
+  return (prep('DELETE FROM plot_objects WHERE id = ?').run(id).changes | 0) > 0;
+}
+
+/* ==========================================================================
  * EKONOMI LOGU  (her uretim/tuketim buraya duser -> enflasyon takibi)
  * ========================================================================== */
 const txStmtSql = `INSERT INTO transactions (at, kind, character_id, counterparty_id, item_id, qty, coins, detail)

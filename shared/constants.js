@@ -99,6 +99,8 @@ export const ENTITY = {
   NPC: 'npc',
   STATION: 'station',
   DROP: 'drop',
+  /** BLOK E2: oyuncunun arazisine kurdugu yapi (cit, kapi, sandik, tezgah). */
+  BUILD: 'build',
 };
 
 /* --- Ag ------------------------------------------------------------------ */
