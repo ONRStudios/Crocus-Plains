@@ -140,6 +140,33 @@
           ]
         }
       }
+    },
+    {
+      "id": "npc_land_clerk", "name": "Tapu Memuru Rifat",
+      "layers": ["base_olive", "pants_wool", "boots_leather", "shirt_linen", "hair_short_brown"],
+      "facing": "down", "interactRange": 26,
+      "_comment": [
+        "BLOK E1: arazi SEHIR MERKEZINDEN alinir - masa Kale'nin icinde.",
+        "Bedel ve sartlar data/plots.json icindedir; buraya sayi yazilmaz.",
+        "'land_office' eylemi bos parselleri sunucudan listeler."
+      ],
+      "dialog": {
+        "root": {
+          "text": "Kasabanin dogusundaki cayirlik parsellere ayrildi. Bir tanesini adina yazdirabilirsin - ama once bir isin ehli oldugunu gorecegim.",
+          "options": [
+            { "text": "Bos arazilere bakayim.", "action": "land_office" },
+            { "text": "Sartlar neymis?", "goto": "terms" },
+            { "text": "Simdilik gecerim.", "goto": null }
+          ]
+        },
+        "terms": {
+          "text": "Herhangi bir ugrasta elin isi ogrenmis olacak, biraz da bu topraklarda vakit gecirmis olacaksin. Kim oldugun degil, ne yapabildigin onemli. Bedeli tek seferlik - kira degil, tapu.",
+          "options": [
+            { "text": "Anladim, bos arazilere bakayim.", "action": "land_office" },
+            { "text": "Dusunecegim.", "goto": null }
+          ]
+        }
+      }
     }
   ]
 }

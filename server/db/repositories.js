@@ -143,6 +143,82 @@ export function saveEquipment(characterId, equip) {
 }
 
 /* ==========================================================================
+ * ARAZI  (BLOK E1)
+ *
+ * PARSELIN YERI VERITABANINDA DEGIL HARITADADIR. Burada tutulan tile_x/tile_y/
+ * width/height sadece haritadan okunan bir ONBELLEKTIR; her acilista tazelenir.
+ * Kalici olan tek sey (scene_id, plot_key) -> owner_id baglantisidir. Parseli
+ * Tiled'da tasiyinca sahibi degismez, sadece onbellek guncellenir.
+ * ========================================================================== */
+
+/**
+ * Haritadan okunan parselleri veritabaniyla esitler.
+ * @param sceneId sahne kimligi
+ * @param defs [{ key, tileX, tileY, w, h }]
+ * @returns { eklenen, tasinan, sahipsizKalan } - sahipsizKalan: veritabaninda
+ *          olup haritada ARTIK OLMAYAN parseller (silinmez, bildirilir)
+ */
+export function syncPlotDefs(sceneId, defs) {
+  return tx(() => {
+    const mevcut = new Map(
+      prep('SELECT id, plot_key, tile_x, tile_y, width, height, owner_id FROM plots WHERE scene_id = ?')
+        .all(sceneId).map((r) => [r.plot_key, r]),
+    );
+    const ekle = prep(`INSERT INTO plots (scene_id, plot_key, tile_x, tile_y, width, height, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    const tasi = prep('UPDATE plots SET tile_x=?, tile_y=?, width=?, height=? WHERE id=?');
+
+    let eklenen = 0, tasinan = 0;
+    for (const d of defs) {
+      const r = mevcut.get(d.key);
+      if (!r) { ekle.run(sceneId, d.key, d.tileX, d.tileY, d.w, d.h, now()); eklenen++; continue; }
+      mevcut.delete(d.key);
+      if (r.tile_x !== d.tileX || r.tile_y !== d.tileY || r.width !== d.w || r.height !== d.h) {
+        tasi.run(d.tileX, d.tileY, d.w, d.h, r.id);
+        tasinan++;
+      }
+    }
+    // Haritadan kalkmis parseller: SILMIYORUZ. Sahibi varsa esyasi/sahipligi
+    // durur; Tiled'da objeyi geri koyunca yerine oturur.
+    const sahipsizKalan = [...mevcut.values()].filter((r) => r.owner_id != null).map((r) => r.plot_key);
+    return { eklenen, tasinan, sahipsizKalan };
+  });
+}
+
+/** Bir sahnedeki butun parseller + sahip adi. */
+export function plotsOfScene(sceneId) {
+  return prep(`SELECT p.id, p.plot_key, p.tile_x, p.tile_y, p.width, p.height,
+                      p.owner_id, p.claimed_at, c.name AS owner_name
+               FROM plots p LEFT JOIN characters c ON c.id = p.owner_id
+               WHERE p.scene_id = ?
+               ORDER BY p.plot_key`).all(sceneId);
+}
+
+/** Bu karakterin arazisi (yoksa null). Oyuncu basina en fazla 1 - BLOK E. */
+export function plotOwnedBy(characterId) {
+  return prep(`SELECT id, scene_id, plot_key, tile_x, tile_y, width, height, claimed_at
+               FROM plots WHERE owner_id = ? LIMIT 1`).get(characterId) || null;
+}
+
+export function plotByKey(sceneId, plotKey) {
+  return prep('SELECT * FROM plots WHERE scene_id = ? AND plot_key = ?').get(sceneId, plotKey) || null;
+}
+
+/**
+ * Parseli bu karaktere yazar.
+ *
+ * YARIS KOSULU (race) KORUMASI: guncelleme SADECE parsel hala bostayken
+ * gecerlidir. Ayni anda iki oyuncu ayni parseli isterse ikincisi 0 satir
+ * gunceller ve reddedilir - kontrolu okuyup sonra yazmak yetmezdi.
+ * @returns true = parsel alindi
+ */
+export function claimPlot(plotId, characterId) {
+  const r = prep('UPDATE plots SET owner_id = ?, claimed_at = ? WHERE id = ? AND owner_id IS NULL')
+    .run(characterId, now(), plotId);
+  return (r.changes | 0) > 0;
+}
+
+/* ==========================================================================
  * EKONOMI LOGU  (her uretim/tuketim buraya duser -> enflasyon takibi)
  * ========================================================================== */
 const txStmtSql = `INSERT INTO transactions (at, kind, character_id, counterparty_id, item_id, qty, coins, detail)

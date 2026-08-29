@@ -42,10 +42,20 @@ export const EXTRA_SPAWNS = {
     { kind: 'station_coach', tx: 10, ty: 69, label: 'Bati Kapisi' },
     { kind: 'station_coach', tx: 69, ty: 10, label: 'Kuzey Kapisi' },
     { kind: 'station_coach', tx: 69, ty: 118, label: 'Guney Kapisi' },
+    // BLOK E1: dogu kapisi arazi bolgesine acilir - sehir <-> arazi gidis
+    // gelisi UCUZ olmali, yoksa kimse arazisinde oturmaz.
+    { kind: 'station_coach', tx: 118, ty: 69, label: 'Dogu Kapisi' },
     // Ors ve kazan BLOK B2'de IC MEKANA tasindi:
     //   station_anvil    -> indoor_smithy
     //   station_cauldron -> indoor_kitchen
     // Buraya geri eklersen ayni istasyon hem iceride hem disarida olur.
+  ],
+
+  /* KALE'NIN ICI (BLOK E1)
+   * Arazi "sehir merkezinden" alinir - tapu masasi Kale'de. Ihtiyar Vesile
+   * sagda duruyor (harita spawns katmani), memur solda. */
+  indoor_town_hall: [
+    { kind: 'npc_land_clerk', tx: 6, ty: 6 },
   ],
 };
 /* === /EXTRA_SPAWNS === */

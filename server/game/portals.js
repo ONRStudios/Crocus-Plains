@@ -25,6 +25,7 @@ import {
 } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
+import { plotsInfo } from './plots.js';
 
 function fail(player, code) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code });
@@ -163,7 +164,8 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
   world.savePlayer(player, toScene.id);
 
   player.session.send(S2C.SCENE_CHANGE, {
-    scene: toScene.netInfo(),
+    // Yeni sahnenin arazi sinirlari da sahne bilgisiyle gelir (BLOK E1)
+    scene: { ...toScene.netInfo(), ...plotsInfo(toScene) },
     you: { x: player.x, y: player.y, f: DIR_INDEX[player.facing] ?? 0 },
     via,
   });

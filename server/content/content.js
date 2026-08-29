@@ -48,6 +48,9 @@ export class Content {
     const qualityFile = readJson(R, 'data/quality.json');
     /** Ekonominin CIKIS ayarlari: onarim, istasyon ucreti, bayilma cezasi. */
     this.economy = readJson(R, 'data/economy.json');
+    /** Arazi ayarlari (BLOK E1): bedel, sartlar, tapu masasi. Parsellerin
+     *  YERI burada degil, Tiled haritasindaki "plots" katmanindadir. */
+    this.plots = readJson(R, 'data/plots.json');
 
     this.itemList = itemsFile.items;
     this.recipeList = recipesFile.recipes;
@@ -141,6 +144,28 @@ export class Content {
       if (typeof t.stat !== 'number' || typeof t.value !== 'number') {
         err.push(`quality/${t.id}: "stat" ve "value" sayi olmali`);
       }
+    }
+
+    /* --- Arazi (BLOK E1) ------------------------------------------------
+     * Sart yanlis yazilirsa arazi ya herkese bedava acilir ya da hic acilmaz;
+     * ikisi de calisma zamaninda fark edilmesi zor hatalar. */
+    {
+      const pl = this.plots || {};
+      if (typeof pl.price !== 'number' || pl.price < 0) err.push('plots.json: "price" sifir ya da pozitif bir sayi olmali');
+      if (typeof pl.maxPerCharacter !== 'number' || pl.maxPerCharacter < 1) err.push('plots.json: "maxPerCharacter" en az 1 olmali');
+      const req = pl.requires || {};
+      if (req.anySkillLevel != null && (typeof req.anySkillLevel !== 'number' || req.anySkillLevel < 1)) {
+        err.push('plots.json/requires: "anySkillLevel" en az 1 olmali');
+      }
+      if (req.anySkillLevel > this.maxSkillLevel) {
+        err.push(`plots.json/requires: "anySkillLevel" (${req.anySkillLevel}) ugras tavaninin (${this.maxSkillLevel}) ustunde - arazi hic acilmaz`);
+      }
+      if (req.playtimeMin != null && (typeof req.playtimeMin !== 'number' || req.playtimeMin < 0)) {
+        err.push('plots.json/requires: "playtimeMin" sifir ya da pozitif olmali');
+      }
+      const memur = pl.office?.npc;
+      if (!memur) err.push('plots.json/office: "npc" alani yok - arazi alinacak bir masa olmaz');
+      else if (!this.npcs[memur]) err.push(`plots.json/office: bilinmeyen NPC "${memur}" (data/npcs.json)`);
     }
 
     for (const t of this.hungerTiers) {

@@ -67,12 +67,16 @@ export class Panels {
     this.elDialog = $('#panel-dialog');
     this.elShop = $('#panel-shop');
     this.elTravel = $('#panel-travel');
+    this.elLand = $('#panel-land');
 
     /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
     this.shop = null;
     this.shopTab = 'sells';
     this.travel = null;
     this.travelTab = null;
+    /** Tapu masasi (BLOK E1) - sunucudan gelen son teklif. */
+    this.land = null;
+    this.landTab = null;
 
     this.invSlots = $('#inv-slots');
     this.equipSlots = $('#equip-slots');
@@ -108,6 +112,7 @@ export class Panels {
       character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
+      land: this.elLand,
     }[name];
   }
 
@@ -119,6 +124,7 @@ export class Panels {
     else if (name === 'character') this.renderCharacter();
     else if (name === 'shop') this.renderShop();
     else if (name === 'travel') this.renderTravel();
+    else if (name === 'land') this.renderLandOffice();
   }
 
   toggle(name) {
@@ -775,4 +781,95 @@ export class Panels {
       list.appendChild(row);
     }
   }
+  /* ======================================================================
+   * TAPU MASASI  (BLOK E1)
+   *
+   * "Bedel: sehir merkezinden tek seferlik, dusuk ucret. Sart: en az bir
+   *  skill line'da belirli seviye + belirli oynama suresi."
+   *
+   * Buradaki hicbir sayi ISTEMCIDE hesaplanmaz: fiyat da, sartlar da, hangi
+   * parselin bos oldugu da sunucudan gelir. Panel sadece gosterir ve
+   * "su parseli istiyorum" der.
+   * ====================================================================== */
+
+  showLandOffice(m) {
+    this.land = m;
+    // Once bos parseli olan bolgeyi sec
+    const dolu = (m.regions || []).find((r) => r.free > 0);
+    this.landTab = (dolu || m.regions?.[0])?.sceneId ?? null;
+    $('#land-name').textContent = m.name || 'Tapu Masasi';
+    this.open('land');
+  }
+
+  renderLandOffice() {
+    if (!this.land) return;
+    const m = this.land;
+    const durum = $('#land-status');
+    const tabs = $('#land-tabs');
+    const list = $('#land-list');
+    durum.innerHTML = '';
+    tabs.innerHTML = '';
+    list.innerHTML = '';
+
+    /* --- Zaten arazin varsa: liste degil, arazinin adresi ---------------- */
+    if (m.mine) {
+      durum.appendChild(el('div', 'land-mine',
+        `Arazin: ${m.mine.sceneName} — ${m.mine.key} (${m.mine.w}x${m.mine.h} tile)`));
+      list.appendChild(el('p', 'panel-hint',
+        'Her oyuncuya bir arazi. Yenisini almak icin once bundan vazgecmen gerekir.'));
+      return;
+    }
+
+    /* --- Sartlar: neyi tuttun, neyi tutmadin ---------------------------- */
+    const satir = (etiket, deger, tamam) => {
+      const row = el('div', tamam ? 'land-req ok' : 'land-req');
+      row.appendChild(el('span', 'land-req-mark', tamam ? '✓' : '·'));
+      row.appendChild(el('span', 'land-req-text', etiket));
+      row.appendChild(el('span', 'land-req-val', deger));
+      durum.appendChild(row);
+    };
+
+    const pr = m.progress || {};
+    const rq = m.requires || {};
+    satir(
+      `Bir ugrasta seviye ${rq.anySkillLevel}`,
+      pr.bestSkillName ? `${pr.bestSkillName} sv.${pr.bestLevel}` : `sv.${pr.bestLevel ?? 1}`,
+      !m.missing.includes('level'),
+    );
+    satir(`${rq.playtimeMin} dakika oynama`, `${pr.playtimeMin ?? 0} dk`, !m.missing.includes('playtime'));
+    satir(`Bedel ${m.price} akce`, `${m.coins} akce`, !m.missing.includes('coins'));
+
+    /* --- Bolge sekmeleri ------------------------------------------------ */
+    for (const r of m.regions || []) {
+      const b = el('button', r.sceneId === this.landTab ? 'on' : null, `${r.name} (${r.free})`);
+      b.onclick = () => { this.landTab = r.sceneId; this.renderLandOffice(); };
+      tabs.appendChild(b);
+    }
+
+    const bolge = (m.regions || []).find((r) => r.sceneId === this.landTab);
+    if (!bolge) { list.appendChild(el('p', 'panel-hint', 'Su an satilik arazi yok.')); return; }
+    if (!bolge.plots.length) {
+      list.appendChild(el('p', 'panel-hint', `${bolge.name} bolgesinde bos arazi kalmamis.`));
+      return;
+    }
+
+    for (const p of bolge.plots) {
+      const row = el('div', 'shop-row');
+      const ad = el('div', 'shop-text');
+      ad.appendChild(el('div', 'shop-item', p.key));
+      ad.appendChild(el('div', 'shop-price', `${bolge.name} · ${p.tileX}, ${p.tileY}`));
+      row.appendChild(ad);
+      const btn = el('button', 'shop-btn', `Al (${m.price})`);
+      btn.disabled = !m.ok;
+      btn.onclick = () => this.net.send(C2S.PLOT_CLAIM, { sceneId: bolge.sceneId, plotKey: p.key });
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+
+    if (bolge.free > bolge.plots.length) {
+      list.appendChild(el('p', 'panel-hint',
+        `${bolge.free} bos araziden ilk ${bolge.plots.length} tanesi listelendi.`));
+    }
+  }
+
 }

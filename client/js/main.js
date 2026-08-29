@@ -171,6 +171,8 @@ async function loadScene(info) {
   world.light = info.light ?? 1;
   world.phase = info.phase ?? 'day';
   world.timeOfDay = info.timeOfDay ?? 0.2;
+  // Arazi sinirlari sahne bilgisiyle beraber geldi (BLOK E1)
+  world.applyPlots({ sceneId: info.id, size: info.plotSize, plots: info.plots || [] });
 }
 
 function showTransition(on, name = '') {
@@ -230,6 +232,8 @@ async function startGame() {
     await loadScene(welcome.scene);
 
     world.selfId = welcome.you.id;
+    // Arazi sahipligi karakter kimligiyle esleşir (BLOK E1)
+    world.selfCharacterId = welcome.you.characterId;
     local.reset(welcome.you.x, welcome.you.y);
 
     localStorage.setItem('crocus.name', name);
@@ -320,6 +324,17 @@ function wireNet() {
   });
 
   net.on(S2C.SHOP, (m) => panels.showShop(m));
+
+  /**
+   * ARAZI SINIRLARI (BLOK E1) - sahneye girerken tam liste, sahiplik
+   * degisince tek satirlik yama gelir. Cizimi renderer yapar.
+   */
+  net.on(S2C.PLOTS, (m) => world.applyPlots(m));
+
+  // Tapu masasi: bos parseller, bedel ve sartlar - hepsi sunucudan
+  net.on(S2C.LAND_OFFICE, (m) => panels.showLandOffice(m));
+
+
 
   // Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde.
   // (BLOK B - tramvay iptal, yerine at arabasi / karavan)
@@ -436,7 +451,15 @@ function updateTarget() {
 
   if (portalTarget) {
     hud.setTarget(`<b>${portalTarget.label || 'Gecit'}</b> — <b>E</b> ile gir`);
-  } else if (!target) { hud.setTarget(null); }
+  } else if (!target) {
+    // Hedef yoksa: uzerinde durdugun arazi (BLOK E1). Sinirlar zaten cizili;
+    // burasi kimin oldugunu yaziyla soyler.
+    const parsel = world.plotAt(px, py);
+    if (!parsel) hud.setTarget(null);
+    else if (parsel.oid === world.selfCharacterId) hud.setTarget(`<b>${parsel.k}</b> — senin arazin`);
+    else if (parsel.o) hud.setTarget(`<b>${parsel.k}</b> — ${parsel.o} adina kayitli`);
+    else hud.setTarget(`<b>${parsel.k}</b> — bos arazi, Kale'deki tapu masasindan alinir`);
+  }
   else {
     const name = world.displayName(target);
     let hint = '', warn = false;

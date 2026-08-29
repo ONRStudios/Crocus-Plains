@@ -43,7 +43,13 @@ const BINALAR = zonesOf(base)
       varisIceri: { x: entryIceri.x, y: entryIceri.y },
       varisDisari: { x: entryDisari.x, y: entryDisari.y },
       cikis: zonesOf(ic).find((o) => o.name === 'exit_door'),
-      beklenenEntity: spawnsOf(ic).map((s) => props(s).kind).sort(),
+      // Bir odadaki icerik IKI kaynaktan gelir: haritanin spawns katmani ve
+      // server/game/spawns.js -> EXTRA_SPAWNS. Ikisini de saymazsak kodla
+      // eklenen her NPC (ornegin BLOK E1'in tapu memuru) "fazla" gorunur.
+      beklenenEntity: [
+        ...spawnsOf(ic).map((s) => props(s).kind),
+        ...(EXTRA_SPAWNS[p.to] || []).map((e) => e.kind),
+      ].sort(),
       indoorLight: scenes.find((s) => s.id === p.to)?.indoorLight,
     };
   });

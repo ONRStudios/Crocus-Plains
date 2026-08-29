@@ -39,6 +39,7 @@ const CEVRIMDISI = [
   ['shops', 'idarenin dukkanlari - T1 kurali, zincir ve arbitraj kontrolu'],
   ['quality', 'kalite varyasyonu - ayni tarif farkli iscilik'],
   ['sinks', 'para cikislari - istasyon ucreti, onarim, bayilma cezasi'],
+  ['plots', 'arazi sistemi - esit parseller, sartlar, harita uzerinden yerlesim'],
 ];
 
 const CEVRIMICI = [
@@ -46,6 +47,7 @@ const CEVRIMICI = [
   ['biome', 'biyom gecitleri - harita kenarindan komsu biyoma'],
   ['economy', 'para dongusu ve ulasim - kes, sat, yolculuk yap'],
   ['character', 'karakter sistemi - stat penceresi, kusanma, yemek ve icki etkileri'],
+  ['homestead', 'arazi bolgesi - karavan, sinirlar, tapu masasi ve anti-cheat'],
 ];
 
 function kosuVer(ad) {

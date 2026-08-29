@@ -27,6 +27,37 @@ export class ClientWorld {
     this.light = 1;
     this.phase = 'day';
     this.serverTimeOffset = 0;      // sunucu saati - yerel saat
+
+    /**
+     * ARAZI SINIRLARI (BLOK E1)
+     * Parseller entity DEGILDIR - haritanin parcasidir. Snapshot'a girmezler;
+     * sahneye girerken bir kere gelir, sahiplik degisince tek satirlik yama
+     * ile tazelenir. { k, x, y, w, h, o(sahip adi), oid(sahip id) }
+     */
+    this.plots = [];
+    this.plotSize = null;
+  }
+
+  /** Sunucudan gelen arazi listesi ya da tek parsellik yama. */
+  applyPlots(m) {
+    if (m.sceneId && m.sceneId !== this.sceneId) return;    // eski sahnenin paketi
+    if (m.size) this.plotSize = m.size;
+    if (Array.isArray(m.patch)) {
+      for (const p of m.patch) {
+        const i = this.plots.findIndex((q) => q.k === p.k);
+        if (i >= 0) this.plots[i] = p; else this.plots.push(p);
+      }
+      return;
+    }
+    this.plots = m.plots || [];
+  }
+
+  /** Bir dunya noktasi hangi parselin icinde? (yoksa null) */
+  plotAt(x, y) {
+    for (const p of this.plots) {
+      if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) return p;
+    }
+    return null;
   }
 
   setMap(map) {
@@ -43,6 +74,8 @@ export class ClientWorld {
   clearEntities() {
     this.entities.clear();
     this.collider?.clearBlockers();
+    this.plots = [];
+    this.plotSize = null;
   }
 
   /** Snapshot entity'sinin data/*.json tanimi. */

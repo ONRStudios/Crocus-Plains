@@ -660,3 +660,94 @@ Her hareket `transactions` tablosuna yazilir (`station_fee`, `repair`,
 `faint`, `npc_buy`, `npc_sell`, `travel`): enflasyon takibi buradan yapilir.
 
 ---
+
+## 20. Arazi: parsel ekleme ve tasima (BLOK E1)
+
+Araziler ayri bir "sur arasi bolge" degil, sehre komsu **Wild haritasinin**
+icindedir. Ilk bolge: **Cayir Arazileri** (`homestead`), Meadowbrook'un dogu
+kenarindan yuruyerek ya da karavanla gidilir.
+
+### Parselin yeri kodda degil haritada
+
+Her arazi, Tiled haritasindaki **`plots` obje katmaninda bir dikdortgendir**.
+Sunucu onlari acilista okur; kodda tek bir arazi koordinati yoktur.
+
+```
+assets/maps/homestead.tmj
+└─ plots (obje katmani)
+   ├─ homestead_A01   dikdortgen, 320x320 px (20x20 tile)
+   ├─ homestead_A02
+   └─ ...
+```
+
+**Yeni parsel:** Tiled'da `plots` katmanina bir dikdortgen ciz, adini ver.
+**Parseli tasimak:** dikdortgeni surukle. Sunucu bir sonraki acilista yeni
+yeri okur.
+**Parseli silmek:** objeyi sil. Sahibi varsa kaydi durur, sunucu uyarir; objeyi
+geri koyunca yerine oturur.
+
+### Sahiplik ADA baglidir, koordinata degil
+
+Veritabani `(scene_id, plot_key) → owner_id` tutar; `plot_key` objenin adidir.
+`tile_x/tile_y/width/height` sadece haritadan okunan onbellektir.
+
+> Gercek haritayi cizerken parselleri istedigin gibi tasi, buyut, bastan diz —
+> **obje adini degistirme.** Adi degisen parsel sahibini kaybeder.
+
+### Acilista dogrulanan kurallar
+
+Sunucu acilirken parselleri denetler; bozuksa **acilmaz**:
+
+| Kural | Neden |
+|---|---|
+| Hepsi esit olcude | BLOK E: "tum araziler esit buyuklukte olmali" |
+| Adlar benzersiz | sahiplik ada bagli, cakisma felaket |
+| Ust uste binmiyor | iki kisi ayni topragi alamaz |
+| Harita disina tasmiyor | erisilemeyen arazi satilmasin |
+
+Beklenen olcu `data/plots.json` → `layout.expectedTiles` icinde; tutmuyorsa
+hata degil **uyari** verir (bilerek buyutmus olabilirsin).
+
+### Bedel ve sartlar
+
+Hepsi `data/plots.json` icindedir, kodda sayi yoktur:
+
+| Alan | Ne yapar |
+|---|---|
+| `price` | tek seferlik bedel (kira degil) |
+| `maxPerCharacter` | oyuncu basina arazi siniri |
+| `requires.anySkillLevel` | **herhangi bir** ugrasin ulasmasi gereken seviye |
+| `requires.playtimeMin` | gercek oynama suresi (dakika) |
+| `office.npc` | tapu masasini acan NPC |
+| `office.listLimit` | menude bir seferde gosterilen bos parsel sayisi |
+
+`anySkillLevel` bilerek "karakter seviyesi" degil: global level yok, o yuzden
+**en yuksek ugras** seviyesine bakilir. Oduncu de asci da savasci da ayni
+kapidan gecer.
+
+### Tapu masasi
+
+Arazi **sehir merkezinden** alinir. Masayi acan NPC'nin diyaloguna bir secenek
+ekle, gerisi otomatik:
+
+```json
+{ "text": "Bos arazilere bakayim.", "action": "land_office" }
+```
+
+Sunucu bos parselleri, bedeli ve sartlari kendisi listeler. Istemci hicbir
+sey hesaplamaz; "su parseli istiyorum" der, kalanini sunucu dogrular
+(memura yakinlik, sart, bedel, parselin hala bos olmasi).
+
+### Yeni bir arazi bolgesi acmak
+
+1. Bolge haritasini ciz (ya da `tools/gen-plots.js` icindeki `PLOT_LAYOUT`
+   blogunu duzenleyip yenisini uret).
+2. `data/scenes.json`'a sahne satirini ekle.
+3. Sehir haritasiyla karsilikli birer gecit objesi koy (bkz. bolum 10).
+4. Haritaya `plots` obje katmani ve dikdortgenleri koy.
+5. Bolgeye bir `station_coach` spawn'i koy — sehre ucuz gidis-gelis olsun.
+
+Tapu masasi butun sahnelerdeki parselleri kendiliginden listeler; kod
+degistirmen gerekmez.
+
+---

@@ -28,6 +28,7 @@ export const C2S = {
   BUY:          'buy',          // { npcId, item, qty }   -> NPC'den satin al
   SELL:         'sell',         // { npcId, slot, qty }   -> NPC'ye sat
   TRAVEL:       'travel',       // { stationId, stopId }  -> at arabasi / karavan
+  PLOT_CLAIM:   'plotClaim',    // { plotKey }         -> tapu memurundan arazi al
   USE_PORTAL:   'usePortal',    // { id }              -> haritadaki gecit objesinin id'si
   CHAT:         'chat',         // { text }
   PING:         'ping',         // { t }
@@ -49,6 +50,9 @@ export const S2C = {
   DIALOG:       'dialog',       // { npcId, node }
   SHOP:         'shop',         // { npcId, buys, sells }
   TRAVEL:       'travel',       // { stationId, lines[], coins } -> ulasim menusu
+  PLOTS:        'plots',        // { sceneId, patch[] } -> bir parselin sahibi degisti
+                                //   (TAM liste ayri mesaj degil, sahne bilgisinin icinde gelir)
+  LAND_OFFICE:  'landOffice',   // { price, requires, eligible, mine, free[] } -> tapu masasi
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
@@ -74,6 +78,9 @@ export const ERR = {
   NO_COINS:       'no_coins',
   NO_ROUTE:       'no_route',
   NOT_SOLD:       'not_sold',
+  PLOT_TAKEN:     'plot_taken',
+  PLOT_LIMIT:     'plot_limit',
+  NOT_ELIGIBLE:   'not_eligible',
 };
 
 export const ERR_TEXT = {
@@ -92,6 +99,9 @@ export const ERR_TEXT = {
   [ERR.NO_COINS]:     'Akcen yetmiyor.',
   [ERR.NO_ROUTE]:     'Buradan oraya sefer yok.',
   [ERR.NOT_SOLD]:     'Burada bu alinip satilmiyor.',
+  [ERR.PLOT_TAKEN]:   'O arazinin sahibi cikti.',
+  [ERR.PLOT_LIMIT]:   'Zaten bir arazin var.',
+  [ERR.NOT_ELIGIBLE]: 'Arazi almak icin sartlari henuz doldurmadin.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

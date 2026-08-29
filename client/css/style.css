@@ -427,3 +427,22 @@ canvas#game {
 .quality-line { font-size: 11px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
 .quality-label { color: var(--text-dim); }
 .quality-chance { font-weight: bold; }
+
+/* --- Tapu masasi (BLOK E1) ------------------------------------------------
+   Arazi sehir merkezinden, tek seferlik bedelle alinir. Sartlar listenin
+   ustunde durur: neyi tuttugun, neyi tutmadigin bir bakista gorunsun. */
+.land-status { display: flex; flex-direction: column; gap: 3px; margin: 0 0 10px; }
+.land-req {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--text-dim);
+}
+.land-req.ok { color: #8ce89a; }
+.land-req-mark { width: 12px; text-align: center; opacity: .8; }
+.land-req-text { flex: 1; }
+.land-req-val { font-variant-numeric: tabular-nums; opacity: .85; }
+.land-mine {
+  padding: 8px 10px; border-radius: 4px;
+  background: rgba(120, 230, 140, .10);
+  border: 1px solid rgba(140, 240, 160, .35);
+  color: #8ce89a; font-size: 13px;
+}

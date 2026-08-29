@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - ARAZI SISTEMI AYARLARI  (BLOK E1)",
+    "",
+    "BLOK E: 'ARAZI SISTEMI (oyunun kalbi):",
+    "  - Her oyuncuya en fazla 1 arazi",
+    "  - Sart: en az bir skill line'da belirli seviye + belirli oynama suresi",
+    "  - Bedel: sehir merkezinden TEK SEFERLIK, dusuk ucret",
+    "  - TUM ARAZILER ESIT BUYUKLUKTE olmali - bu dogrulanmali'",
+    "",
+    "ARAZILERIN YERI BURADA YAZMAZ. Her parsel Tiled haritasindaki 'plots'",
+    "obje katmaninda bir DIKDORTGENDIR. Sahiplik parselin KOORDINATINA degil",
+    "ADINA (plot_key) baglidir; boylece gercek harita cizildiginde parselleri",
+    "Tiled'da suruklemek sahipligi bozmaz. Ayrinti: docs/CONTENT.md bolum 20.",
+    "",
+    "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
+  ],
+
+  "price": 300,
+  "maxPerCharacter": 1,
+
+  "requires": {
+    "anySkillLevel": 5,
+    "playtimeMin": 30,
+    "_comment": [
+      "anySkillLevel : HERHANGI BIR ugras bu seviyeye ulasmis olmali.",
+      "                'Class yok, level yok' - o yuzden 'karakter seviyesi'",
+      "                degil, en yuksek ugras seviyesi bakilir. Oduncu da,",
+      "                asci da, savasci da ayni kapidan gecer (BLOK A).",
+      "playtimeMin   : gercek oynama suresi (dakika). Arazi kapatip satan",
+      "                bot hesaplarini yavaslatir."
+    ]
+  },
+
+  "office": {
+    "npc": "npc_land_clerk",
+    "listLimit": 24,
+    "_comment": [
+      "Arazi SEHIR MERKEZINDEN alinir (BLOK E). Tapu memuru Kale'nin icinde;",
+      "listLimit menude bir seferde gosterilecek bos parsel sayisi."
+    ]
+  },
+
+  "layout": {
+    "expectedTiles": { "w": 20, "h": 20 },
+    "_comment": [
+      "Haritadan okunan parsellerin BEKLENEN olcusu (tile). Sunucu acilirken",
+      "butun parsellerin BIRBIRIYLE esit oldugunu dogrular - bu sayi ise sadece",
+      "'beklenen olcu bu muydu?' uyarisi icindir. Tiled'da bilerek buyutursen",
+      "burayi da guncelle. Master prompt'un onerisi 24x24 idi; ilk bolge",
+      "20x20 + 3 tile yol ile uretildi (bkz. tools/gen-plots.js PLOT_LAYOUT)."
+    ]
+  }
+}

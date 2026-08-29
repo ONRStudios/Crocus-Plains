@@ -25,9 +25,43 @@ export function openDatabase(fileRelPath, rootDir) {
 
   const schema = fs.readFileSync(path.join(rootDir, 'server/db/schema.sql'), 'utf8');
   db.exec(schema);
+  migrate(db, schema);
 
   console.log(`[db] acildi: ${abs}`);
   return db;
+}
+
+/**
+ * GOCLER (migration)
+ * ---------------------------------------------------------------------------
+ * schema.sql "CREATE TABLE IF NOT EXISTS" kullanir: VAR OLAN bir tablonun
+ * yapisi degistiginde hicbir sey olmaz. Bu yuzden sema degisimleri buraya
+ * ayrica yazilir.
+ *
+ * KURAL: veri kaybettiren bir goc SESSIZCE yapilmaz. Tablo bossa yeniden
+ * kurulur, doluysa surec net bir mesajla durur - kullanici ne yapacagini bilsin.
+ */
+function migrate(db, schema) {
+  const kolonlar = (tablo) => db.prepare(`PRAGMA table_info(${tablo})`).all().map((r) => r.name);
+  const sayi = (tablo) => db.prepare(`SELECT COUNT(*) c FROM ${tablo}`).get().c;
+
+  /* --- BLOK E1: plots.plot_key ---------------------------------------------
+   * Arazi sahipligi artik koordinata degil ANAHTARA bagli (bkz. schema.sql).
+   * Eski sema plot_key kolonunu bilmiyordu. Arazi sistemi bu blokla geldigi
+   * icin tablo her zaman bostur; yine de kontrol edip oyle davraniyoruz. */
+  if (!kolonlar('plots').includes('plot_key')) {
+    if (sayi('plots') > 0) {
+      throw new Error(
+        'Veritabani gocu gerekiyor: plots tablosunda "plot_key" kolonu yok ama icinde kayit var.\n' +
+        '  Yedek al, sonra:  npm run db:reset -- --yes'
+      );
+    }
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('DROP TABLE IF EXISTS plot_objects; DROP TABLE IF EXISTS plots;');
+    db.exec(schema);
+    db.exec('PRAGMA foreign_keys = ON;');
+    console.log('[db] goc: plots tablosu plot_key ile yeniden kuruldu (tablo bostu)');
+  }
 }
 
 export function getDb() {

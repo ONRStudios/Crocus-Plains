@@ -7,7 +7,9 @@
     "                gidilecek duraklari gosterir (bkz. server/game/travel.js).",
     "fee : BLOK D - sehirdeki ORTAK istasyonu kullanma ucreti (akce). Tarif",
     "      baslarken alinir, iptal edilirse geri verilir. Elde yapilan tarifler",
-    "      bedava. Arazine kurdugun istasyona 'fee': 0 yazarsan bedava olur."
+    "      bedava. Arazine kurdugun istasyona 'fee': 0 yazarsan bedava olur.",
+    "light : gece karanligini delen isik. BLOK E arazi bolgesi icin mesale diregi;",
+    "        yaricap KUCUK tutulur - orasi aydinlik degil LOS olmali."
   ],
   "stations": [
     {
@@ -114,6 +116,21 @@
       "collision": {
         "w": 26,
         "h": 12
+      }
+    },
+    {
+      "id": "station_torch",
+      "station": null,
+      "name": "Mesale Diregi",
+      "sprite": "resources/torch_post.png",
+      "collision": {
+        "w": 6,
+        "h": 4
+      },
+      "interactRange": 20,
+      "light": {
+        "radius": 72,
+        "color": "#ffb45a"
       }
     }
   ]

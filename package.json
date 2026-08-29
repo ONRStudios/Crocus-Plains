@@ -18,6 +18,8 @@
     "gen:indoor:force": "node tools/gen-indoor-scenes.js --force",
     "gen:biomes": "node tools/gen-biomes.js",
     "gen:biomes:force": "node tools/gen-biomes.js --force",
+    "gen:plots": "node tools/gen-plots.js",
+    "gen:plots:force": "node tools/gen-plots.js --force",
     "test": "node tests/run.mjs",
     "test:offline": "node tests/run.mjs --offline",
     "map:preview": "node tools/map-preview.js",

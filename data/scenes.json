@@ -104,6 +104,14 @@
       "dayLengthMin": 48,
       "ambient": "indoor",
       "indoorLight": 0.82
+    },
+    {
+      "id": "homestead",
+      "name": "Cayir Arazileri",
+      "map": "assets/maps/homestead.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "homestead"
     }
   ]
 }

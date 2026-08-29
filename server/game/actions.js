@@ -18,6 +18,7 @@ import { openTravel } from './travel.js';
 import { sellPriceOf } from './shop.js';
 import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
+import { openLandOffice } from './plots.js';
 import {
   rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
 } from '../../shared/quality.js';
@@ -265,6 +266,13 @@ export function handleDialog(scene, player, { npcId, option }) {
     player.dialog = null;
     return true;
   }
+  /* TAPU MASASI (BLOK E1 - para cikisi)
+   * "Bedel: sehir merkezinden tek seferlik, dusuk ucret." Masa Kale'nin
+   * icinde; bos parselleri ve sartlari sunucu listeler. */
+  if (opt.action === 'land_office') {
+    return openLandOffice(scene.world, scene, player, npc);
+  }
+
   if (opt.action === 'open_skills') {
     player.session.send(S2C.SKILLS, { lines: player.skills.toNet(), open: true });
     return true;

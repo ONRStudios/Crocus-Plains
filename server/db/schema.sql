@@ -95,18 +95,29 @@ CREATE TABLE IF NOT EXISTS recipes (
 );
 
 -- --- Arazi / bina --------------------------------------------------------
+-- ARAZI (BLOK E1)
+--
+-- SAHIPLIK KOORDINATA DEGIL ANAHTARA BAGLIDIR.
+--   plot_key = Tiled haritasindaki 'plots' obje katmanindaki objenin ADI.
+--   tile_x / tile_y / width / height sadece haritadan okunan ONBELLEKTIR;
+--   sunucu her acilista haritadan tazeler.
+-- Boylece gercek harita cizilirken parselleri Tiled'da suruklemek, buyutmek
+-- ya da bastan dizmek SAHIPLIGI BOZMAZ - obje adi ayni kaldigi surece.
 CREATE TABLE IF NOT EXISTS plots (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   scene_id     TEXT    NOT NULL,
+  plot_key     TEXT    NOT NULL,
   tile_x       INTEGER NOT NULL,
   tile_y       INTEGER NOT NULL,
   width        INTEGER NOT NULL,
   height       INTEGER NOT NULL,
   owner_id     INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  claimed_at   INTEGER,
   rent_paid_until INTEGER,
   created_at   INTEGER NOT NULL,
-  UNIQUE (scene_id, tile_x, tile_y)
+  UNIQUE (scene_id, plot_key)
 );
+CREATE INDEX IF NOT EXISTS idx_plots_owner ON plots(owner_id);
 
 CREATE TABLE IF NOT EXISTS plot_objects (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,

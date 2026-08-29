@@ -26,6 +26,7 @@ import { syncItemDefs, syncRecipeDefs, stats } from './db/repositories.js';
 import { Content } from './content/content.js';
 import { World } from './game/world.js';
 import { validateStops } from './game/travel.js';
+import { validatePlots, loadPlots } from './game/plots.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
@@ -152,6 +153,17 @@ try {
 }
 
 validateStops(world);
+
+/* ARAZI (BLOK E1): once haritadaki parselleri DOGRULA (hepsi esit olcude mi?),
+ * sonra veritabaniyla esitle. Bozuk bir parsel dizilimi oyunun icinde degil
+ * burada gorulsun. */
+try {
+  validatePlots(world);
+  loadPlots(world);
+} catch (e) {
+  console.error('\nARAZI HATASI:\n' + e.message + '\n');
+  process.exit(1);
+}
 
 const httpServer = http.createServer(serveStatic);
 

@@ -128,6 +128,10 @@ export class Renderer {
     // 1) Zemin
     if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'below');
 
+    // 1b) Arazi sinirlari (BLOK E1) - zeminin ustunde, entity'lerin altinda:
+    // uzerinde yuruyorsun, arkasindan gecmiyorsun.
+    this._drawPlots(ctx);
+
     // 2) Entity'ler - ayak y'sine gore sirala
     const list = this._collectVisible(local);
     list.sort((a, b) => a.sy - b.sy || a.sx - b.sx);
@@ -291,6 +295,81 @@ export class Renderer {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
   }
 
+  /**
+   * ARAZI SINIRLARI  (BLOK E1)
+   *
+   * Parseller entity degildir; sunucudan gelen dikdortgen listesidir
+   * (world.plots). Cit ve kilit BLOK E2'nin isi - burada sadece sinir ve
+   * sahiplik gorunur: bos parsel soluk altin, baskasininki mavi, seninki
+   * yesil ve hafif dolgulu.
+   */
+  _drawPlots(ctx) {
+    const list = this.world.plots;
+    if (!list?.length) return;
+    const benim = this.world.selfCharacterId;
+    const cam = this.cam;
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (const p of list) {
+      // Kamera disindakini cizme - 200+ parselde tek tek cizmek israf
+      if (p.x + p.w < cam.x || p.x > cam.x + cam.w || p.y + p.h < cam.y || p.y > cam.y + cam.h) continue;
+
+      const seninki = benim != null && p.oid === benim;
+      const dolu = !!p.oid;
+      const x = Math.round(p.x - cam.x) + 0.5;
+      const y = Math.round(p.y - cam.y) + 0.5;
+
+      if (seninki) {
+        ctx.fillStyle = 'rgba(120, 230, 140, 0.10)';
+        ctx.fillRect(x, y, p.w - 1, p.h - 1);
+      }
+      ctx.strokeStyle = seninki ? 'rgba(140, 240, 160, 0.85)'
+        : dolu ? 'rgba(130, 175, 255, 0.45)'
+          : 'rgba(226, 186, 76, 0.35)';
+      ctx.strokeRect(x, y, p.w - 1, p.h - 1);
+
+      // Kose isaretleri: sinir cizgisi soluk kaldiginda bile parsel okunsun
+      const k = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y + k); ctx.lineTo(x, y); ctx.lineTo(x + k, y);
+      ctx.moveTo(x + p.w - 1 - k, y); ctx.lineTo(x + p.w - 1, y); ctx.lineTo(x + p.w - 1, y + k);
+      ctx.moveTo(x, y + p.h - 1 - k); ctx.lineTo(x, y + p.h - 1); ctx.lineTo(x + k, y + p.h - 1);
+      ctx.moveTo(x + p.w - 1 - k, y + p.h - 1); ctx.lineTo(x + p.w - 1, y + p.h - 1); ctx.lineTo(x + p.w - 1, y + p.h - 1 - k);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Parselin ust kenarina sahip adi - ekran uzayinda, metin net kalsin. */
+  _drawPlotLabels(ctx) {
+    const list = this.world.plots;
+    if (!list?.length) return;
+    const benim = this.world.selfCharacterId;
+    const z = this.cssScale;
+    const cam = this.cam;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = 3;
+
+    for (const p of list) {
+      if (p.x + p.w < cam.x || p.x > cam.x + cam.w || p.y + p.h < cam.y || p.y > cam.y + cam.h) continue;
+      const seninki = benim != null && p.oid === benim;
+      // Bos parsellerin adini her karede yazmiyoruz - 200 parselde yazi cormesi olur.
+      if (!p.o && !seninki) continue;
+
+      const sx = (p.x + p.w / 2 - cam.x) * z;
+      const sy = (p.y - cam.y) * z - 3;
+      const yazi = seninki ? (p.o || 'Senin') + ' - arazin' : p.o;
+      ctx.strokeStyle = 'rgba(0,0,0,.85)';
+      ctx.strokeText(yazi, sx, sy);
+      ctx.fillStyle = seninki ? '#8ce89a' : '#9dc0ff';
+      ctx.fillText(yazi, sx, sy);
+    }
+  }
+
   _drawCollisionDebug(ctx) {
     const map = this.world.map;
     if (!map) return;
@@ -317,6 +396,8 @@ export class Renderer {
     const z = this.cssScale;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
+
+    this._drawPlotLabels(ctx);
 
     for (const it of list) {
       const e = it.e;

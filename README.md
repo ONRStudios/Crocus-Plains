@@ -101,11 +101,12 @@ Crocus Plains/
 │  ├─ stations.json        uretim istasyonlari
 │  ├─ npcs.json            NPC'ler ve diyaloglari
 │  ├─ scenes.json          sahne listesi
-│  └─ travel.json          ulasim hatlari ve ucretleri
+│  ├─ travel.json          ulasim hatlari ve ucretleri
+│  └─ plots.json           arazi bedeli, sartlar, tapu masasi
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
-│  ├─ maps/                meadowbrook + biyomlar + indoor_*  ← Tiled ile acilir
+│  ├─ maps/                meadowbrook + biyomlar + homestead + indoor_*  ← Tiled ile acilir
 │  └─ sprites/
 │     ├─ characters/       paperdoll katmanlari (32x32 hucre, 4 frame x 4 yon)
 │     ├─ resources/        agac/maden/istasyon - HER BIRI AYRI PNG, serbest boy
@@ -118,7 +119,9 @@ Crocus Plains/
 │  ├─ collision / smoothness / sprite-format   sunucusuz
 │  ├─ appearance / stats / effects             sunucusuz
 │  ├─ inventory / shops / quality / sinks      sunucusuz
-│  └─ indoor / biome / economy / character     sunucu ayakta olmali
+│  ├─ plots                                     sunucusuz
+│  └─ indoor / biome / economy / character /   sunucu ayakta olmali
+│     homestead
 │
 ├─ tools/                  TEK SEFERLIK URETIM ARACLARI
 │  ├─ png.js                     bagimsiz PNG kodlayici
@@ -218,6 +221,15 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - **Idarenin T1 dukkanlari**: Demirci alet, Tohumcu tohum, Kasap et/deri,
   Bakkal genel mal satar; hammaddeyi dordu de alir. Ust tier tamamen oyuncu
   ekonomisine birakildi - idare tavan degil TABAN kurar.
+- **Arazi** (BLOK E1): Meadowbrook'un dogusunda **Cayir Arazileri** - 210 esit
+  parsel, aralarinda dar yuruyus yollari, aralikli ortak kuyular ve los
+  aydinlatan mesale direkleri. Arazi Kale'deki **tapu memurundan** alinir:
+  tek seferlik bedel, oyuncu basina bir arazi, sart olarak **herhangi bir
+  ugrasta** belirli seviye + oynama suresi (global level yok, o yuzden
+  oduncu de savasci da ayni kapidan gecer). Parsellerin YERI KODDA DEGIL,
+  haritanin `plots` obje katmanindadir: Tiled'da dikdortgeni suruklemek
+  sahipligi bozmaz, cunku sahiplik koordinata degil parselin ADINA baglidir.
+  Sunucu acilirken butun parsellerin ESIT OLCUDE oldugunu dogrular.
 - 22 ayri ugras seviyesi (global level yok)
 - Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
 - NPC diyalog agaci
@@ -228,14 +240,15 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` alti paketi kosar (145 kontrol). Cevrimici olanlar gercek bir
+`npm test` on alti paketi kosar (379 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 
 ## 6. Yol haritasi (sonraki adimlar)
 
-- Arazi ve bina sistemi (`plots`, `plot_objects`, `buildings` tablolari hazir)
+- Arazi ICI sandbox: insa, cit, kilit ve yagma (`plot_objects` tablosu hazir)
+- Kiralik binalar (`buildings` tablosu hazir)
 - Oyuncu pazari / tezgah (`market_stalls`, `market_listings` hazir)
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
@@ -254,6 +267,7 @@ npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
 npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
 npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
+npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
 npm test                   # butun testler (sunucu ayakta olmali)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret

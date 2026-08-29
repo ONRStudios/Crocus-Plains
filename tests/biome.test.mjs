@@ -28,8 +28,15 @@ const spawnsOf = (m) => m.layers.find((l) => l.name === 'spawns').objects;
 const hub = readMap('assets/maps/meadowbrook.tmj');
 
 /** Meadowbrook'taki biyom gecitleri (bina kapilari haric: kind=portal) */
+/**
+ * Meadowbrook'un yuruyus gecitleri arasindan BIYOMLARI ayikla.
+ * Arazi bolgesi de kenardan yuruyerek gecilen bir sahnedir ama biyom degildir:
+ * icinde "plots" katmani vardir, hammadde kimligi yoktur (BLOK E1).
+ */
+const biyomMu = (id) => !readMap(`assets/maps/${id}.tmj`).layers.some((l) => l.name === 'plots');
+
 const BIYOMLAR = zonesOf(hub)
-  .filter((o) => props(o).kind === 'portal' && props(o).mode === 'walk')
+  .filter((o) => props(o).kind === 'portal' && props(o).mode === 'walk' && biyomMu(props(o).to))
   .map((gate) => {
     const p = props(gate);
     const bm = readMap(`assets/maps/${p.to}.tmj`);

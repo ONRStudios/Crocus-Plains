@@ -24,6 +24,7 @@ import * as actions from '../game/actions.js';
 import * as portals from '../game/portals.js';
 import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
+import * as plots from '../game/plots.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -144,6 +145,12 @@ export class Session {
       case C2S.SELL:       return shop.sellToNpc(scene, p, m);
       case C2S.TRAVEL:     return travel.requestTravel(this.ctx.world, scene, p, m);
 
+      // ARAZI (BLOK E1): istemci sadece HANGI PARSELI istedigini soyler.
+      // Fiyat, sart, parselin bos olusu ve tapu memuruna yakinlik sunucuda.
+      case C2S.PLOT_CLAIM: return plots.requestClaim(this.ctx.world, scene, p, {
+        sceneId: String(m.sceneId || ''), plotKey: String(m.plotKey || ''),
+      });
+
       case C2S.CHAT: {
         const text = String(m.text ?? '').slice(0, MAX_CHAT_LEN).trim();
         if (!text) return;
@@ -249,7 +256,8 @@ export class Session {
         x: player.x, y: player.y,
         isNew,
       },
-      scene: targetScene.netInfo(),
+      // Arazi sinirlari sahne bilgisiyle birlikte gider (bkz. plots.js/plotsInfo)
+      scene: { ...targetScene.netInfo(), ...plots.plotsInfo(targetScene) },
       tick: world.tickCount,
       serverTime: Date.now(),
     });

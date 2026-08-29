@@ -645,6 +645,7 @@ const STATION_ART = [
   { file: 'well',      w: 32, h: 32 },
   { file: 'signpost',  w: 32, h: 32 },
   { file: 'coach_station', w: 32, h: 40 },   // at arabasi duragi - tek tip
+  { file: 'torch_post',    w: 16, h: 40 },   // BLOK E: arazi yolu kenari - aralikli, LOS isik
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -707,6 +708,21 @@ function drawStation(cv, ox, oy, name) {
       cv.rect(ox + 10, B(31), 12, 1, C.linenD);        // yazi izi
       cv.rect(ox + 10, B(29), 8, 1, C.linenD);
       cv.rect(ox + 12, B(12), 8, 2, C.iron);           // tekerlek izi / demir bant
+      break;
+    }
+    case 'torch_post': {
+      /* BLOK E: "Yol kenarlarinda mesale direkleri (LOS, ARALIKLI isik)."
+       * Ince direk: dar yuruyus yolunu tikamasin diye carpisma kutusu da dar
+       * (data/stations.json -> collision). Isik yaricapi kucuk - arazi bolgesi
+       * aydinlik degil LOS olmali (BLOK H: sehir bol isik, arazi arasi los). */
+      const B = (n) => cv.h - n;
+      cv.rect(ox + 5, B(3), 6, 3, C.stoneD);            // taban tasi
+      cv.rect(ox + 7, B(30), 2, 27, C.woodD);           // direk
+      cv.rect(ox + 7, B(30), 1, 27, C.wood);            // isik alan yuz
+      cv.rect(ox + 5, B(36), 6, 6, [58, 48, 44]);       // sepet
+      cv.outline(ox + 5, B(36), 6, 6, C.ironD);
+      cv.rect(ox + 6, B(38), 4, 3, [214, 108, 40]);     // alev
+      cv.rect(ox + 7, B(40), 2, 3, [246, 196, 86]);
       break;
     }
     default: R(8, 8, 16, 16, [255, 0, 255]); break;
