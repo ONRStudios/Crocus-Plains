@@ -25,6 +25,22 @@
     { "below": 10, "effect": "starving" }
   ],
 
+  "nightPenalty": {
+    "_not": [
+      "BLOK F - GECE ETKISI: 'Oyuncu gece disarida gorus ve stat cezasi alir",
+      "(isik kaynagi zorunlu).' Buradaki stat cezasi kismidir.",
+      "belowLight : sahnenin isigi bu degerin ALTINA inince ceza baslar.",
+      "             Ic mekanlar sabit isiklidir (scenes.json/indoorLight),",
+      "             o yuzden dukkanda otururken ceza yemezsin.",
+      "Isik kaynaginin MENZILI burada yazmaz: her mesalenin kendi yaricapi",
+      "vardir (stations/buildables -> light.radius). Onun icinde duruyorsan",
+      "ceza yoktur. Kimin yaktigi onemli degil - baskasinin mesalesi de",
+      "seni kurtarir; isiklar paylasilir."
+    ],
+    "belowLight": 0.4,
+    "effect": "in_the_dark"
+  },
+
   "effects": [
     {
       "id": "well_fed", "name": "Karni tok", "kind": "buff",
@@ -72,6 +88,12 @@
       "id": "starving", "name": "Aclıktan bitkin", "kind": "debuff",
       "stats": { "gatherSpeed": -35, "moveSpeed": -18, "staminaMax": -40 },
       "note": "Bu halde is yapilmaz - canin da eriyor"
+    },
+
+    {
+      "id": "in_the_dark", "name": "Karanlikta", "kind": "debuff",
+      "stats": { "gatherSpeed": -25, "moveSpeed": -8, "damage": -2, "armor": -2 },
+      "note": "Zifiri karanlikta el ayak tutmuyor - bir isik yak"
     }
   ]
 }

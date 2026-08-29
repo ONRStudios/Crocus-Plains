@@ -14,6 +14,8 @@ import {
   CHUNK_PX, AOI_CHUNK_RADIUS, TICK_MS, MAX_INPUTS_PER_TICK, MAX_INPUT_DT_MS,
   PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, RUN_STAMINA_PER_SEC, STAMINA_REGEN_PER_SEC,
   HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, DAY_PHASES, ENTITY,
+  MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
+  PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor } from '../../shared/collision.js';
@@ -48,8 +50,17 @@ export class Scene {
     this.dayLengthMs = (def.dayLengthMin ?? 48) * 60000;
     this.lastTimeBroadcast = 0;
 
+    /**
+     * GECE YARATIKLARI (BLOK F). data/mobs.json'da nightOnly:true olan canlilar
+     * dunyada surekli durmaz; spawn noktalari burada bekler, gece cikar,
+     * safakta dagilir. Liste _spawnFromMap'ten ONCE var olmali.
+     */
+    this.nightSpawns = [];
+    this._nightCreaturesOut = false;
+
     this.startPoint = this._resolveStartPoint();
     this._spawnFromMap();
+    this._syncNightCreatures(this.isNight());
 
     const gates = map.portals.length ? `, ${map.portals.length} gecit` : '';
     console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity${gates}, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
@@ -69,6 +80,8 @@ export class Scene {
     const list = collectSpawns(this.id, this.map, this.content);
     for (const s of list) {
       const { type, def } = s.entry;
+      // Gece yaratigi simdi dogmaz; noktasi kaydedilir, karanlikta cikar.
+      if (type === 'mob' && def.nightOnly) { this.nightSpawns.push({ def, x: s.x, y: s.y, id: null }); continue; }
       let e = null;
       if (type === 'node') e = new ResourceNode(def, s.x, s.y);
       else if (type === 'mob') e = new Mob(def, s.x, s.y);
@@ -220,6 +233,8 @@ export class Scene {
   /* --- Oyuncu -------------------------------------------------------- */
 
   _tickPlayer(p, dtMs, now) {
+    // Karanlikta mi? Etki sisteminden ONCE bilinmeli ki cezasi bu tick'e girsin.
+    this._refreshDarkness(p, now);
     // Once etkiler: suresi dolan buff'lar dusmeli, aclik esigi degistiyse
     // cezasi bu tick'in hareketine ve toplamasina yansimali.
     tickEffects(p, this.content, now);
@@ -274,6 +289,34 @@ export class Scene {
 
     // Hareket eden oyuncunun devam eden isi iptal olur (toplama/uretim)
     if (movedThisTick && p.action) this.cancelAction(p, 'moved');
+  }
+
+  /**
+   * KARANLIKTA MI? (BLOK F - gece etkisi)
+   *
+   * Iki sart: sahnenin isigi esigin altinda VE yakinda yanan bir isik yok.
+   * Ic mekanlar sabit isiklidir (scenes.json/indoorLight), sehir ve arazi
+   * bolgesi mesale doludur - ceza asil VAHSI DOGADA isler. Isik kaynagi
+   * kimin olursa olsun sayilir: baskasinin mesalesinin altinda da guvendesin.
+   *
+   * Yarim saniyede bir bakilir; her tick'te cevre taramak bosuna yuk olurdu
+   * ve karanlik saniyeler icinde degisen bir sey degil.
+   */
+  _refreshDarkness(p, now) {
+    const np = this.content.nightPenalty;
+    if (!np) { p.inDark = false; return; }
+    if (now < (p.darkCheckAt || 0)) return;
+    p.darkCheckAt = now + 500;
+
+    if (this.currentLight() >= np.belowLight) { p.inDark = false; return; }
+
+    // Isik kaynagi: haritadaki mesale direkleri ve oyuncunun kurdugu mesaleler.
+    // Her kaynagin KENDI yaricapi gecerlidir (data/*.json -> light.radius).
+    for (const e of this.entitiesNear(p.x, p.y, 160)) {
+      const r = e.def?.light?.radius;
+      if (r > 0 && dist(p.x, p.y, e.x, e.y) <= r) { p.inDark = false; return; }
+    }
+    p.inDark = true;
   }
 
   _tickSurvival(p, dtMs) {
@@ -337,100 +380,206 @@ export class Scene {
     }
   }
 
-  /* --- Mob AI -------------------------------------------------------- */
+  /* --- Mob AI (BLOK F) ------------------------------------------------
+   * Uc mizac (notr / korkak / agresif), TASMA (leash) ve iki menzil tipi.
+   * Butun kararlar sunucuda verilir; istemci sadece sonucu cizer.
+   * ------------------------------------------------------------------- */
 
   _tickMobs(dtMs, now) {
     const night = this.isNight();
     const dtSec = dtMs / 1000;
 
+    // Gece yaratiklari karanlikta cikar, safakta dagilir
+    if (night !== this._nightCreaturesOut) this._syncNightCreatures(night);
+
     for (const e of this.entities.values()) {
       if (!(e instanceof Mob)) continue;
 
-      // Olu -> yeniden dogma sayaci
-      if (!e.isAlive()) {
-        if (now >= e.deadUntil) {
-          e.hp = e.maxHp;
-          e.x = e.homeX; e.y = e.homeY;
-          e.ai = 'idle';
-          e.targetId = null;
-          this._indexChunk(e);
-          // Yeniden dogan mob tekrar KATI olur - ve engeli ANA KONUMUNA
-          // tasinir. Bu satir olmazsa engel oldugu yerde asili kalir:
-          // _moveEntityToward ancak mob YURUDUGUNDE engeli tazeliyor.
-          this.refreshBlocker(e);
-        }
-        continue;
-      }
+      if (!e.isAlive()) { this._tickDeadMob(e, now); continue; }
 
+      // Gece guclenmesi: can, hasar, aggro menzili ve MIZAC degisebilir
       const buff = night && e.def.nightBuff ? e.def.nightBuff : null;
-      const hostile = buff?.hostile ?? e.def.hostile;
+      const mizac = buff?.temperament ?? (buff?.hostile ? 'aggressive' : null) ?? e.temperament;
       const aggroRange = buff?.aggroRange ?? e.def.aggroRange ?? 0;
 
-      // Dusunme araligi
+      /* Can carpani gun ile birlikte gelir ve gider. ORANI koruruz: yarim
+       * canla aksama giren canli gece de yarim canla devam eder - yoksa
+       * karanlik basar basmaz herkes tam cana donerdi. */
+      const hedefMaxHp = Math.round(e.def.hp * (buff?.hp ?? 1));
+      if (e.maxHp !== hedefMaxHp) {
+        const oran = e.maxHp > 0 ? e.hp / e.maxHp : 1;
+        e.maxHp = hedefMaxHp;
+        e.hp = Math.max(1, Math.round(hedefMaxHp * oran));
+      }
+
+      /* TASMA. Bu kontrol dusunme araliginin DISINDA: yarim saniye daha
+       * kovalasa mob bagli oldugu alanin disina tasardi. */
+      if (e.ai !== 'return' && e.homeDist() > e.leashRange) this._mobGiveUp(e);
+
       if (now >= e.nextThinkAt) {
         e.nextThinkAt = now + 400 + Math.random() * 300;
-
-        let target = e.targetId ? this.entities.get(e.targetId) : null;
-        if (target && (target.removed || dist(e.x, e.y, target.x, target.y) > aggroRange * 2.2)) target = null;
-
-        if (!target && (hostile || e.lastHitBy)) {
-          // En yakin oyuncuyu ara
-          let best = null, bestD = aggroRange;
-          for (const p of this.players.values()) {
-            const d = dist(e.x, e.y, p.x, p.y);
-            if (d < bestD) { best = p; bestD = d; }
-          }
-          if (e.lastHitBy) {
-            const attacker = this.entities.get(e.lastHitBy);
-            if (attacker && dist(e.x, e.y, attacker.x, attacker.y) < 180) best = attacker;
-          }
-          target = best;
-        }
-
-        if (target) {
-          e.targetId = target.id;
-          e.ai = 'chase';
-        } else {
-          e.targetId = null;
-          if (Math.random() < 0.55) {
-            const r = e.def.wanderRadius ?? 48;
-            e.wanderTarget = {
-              x: e.homeX + (Math.random() * 2 - 1) * r,
-              y: e.homeY + (Math.random() * 2 - 1) * r,
-            };
-            e.ai = 'wander';
-          } else {
-            e.wanderTarget = null;
-            e.ai = 'idle';
-          }
-        }
+        this._mobThink(e, mizac, aggroRange, now);
       }
 
-      // Hareket
-      let tx = null, ty = null;
-      if (e.ai === 'chase' && e.targetId) {
-        const t = this.entities.get(e.targetId);
-        if (t) { tx = t.x; ty = t.y; }
-      } else if (e.ai === 'wander' && e.wanderTarget) {
-        tx = e.wanderTarget.x; ty = e.wanderTarget.y;
-      }
-
-      if (tx !== null) {
-        const d = dist(e.x, e.y, tx, ty);
-        const stopAt = e.ai === 'chase' ? 14 : 4;
-        if (d > stopAt) {
-          this._moveEntityToward(e, tx, ty, dtSec, e.speed);
-        } else {
-          e.moving = false;
-          if (e.ai === 'chase' && now >= e.attackReadyAt) {
-            this._mobAttack(e, now, buff);
-          }
-        }
-      } else {
-        e.moving = false;
-      }
-
+      this._mobMove(e, dtSec, now, buff);
       this._indexChunk(e);
+    }
+  }
+
+  /** Olu mob: sayac dolunca EVINDE, cani dolu olarak geri doner. */
+  _tickDeadMob(e, now) {
+    if (now < e.deadUntil) return;
+    e.hp = e.maxHp;
+    e.x = e.homeX; e.y = e.homeY;
+    e.ai = 'idle';
+    e.targetId = null;
+    e.fleeFromId = null;
+    e.angryUntil = 0;
+    e.lastHitBy = null;
+    this._indexChunk(e);
+    // Yeniden dogan mob tekrar KATI olur - ve engeli ANA KONUMUNA tasinir.
+    // Bu satir olmazsa engel oldugu yerde asili kalir: _moveEntityToward
+    // ancak mob YURUDUGUNDE engeli tazeliyor.
+    this.refreshBlocker(e);
+  }
+
+  /** Kovalamayi/kacmayi birak, evine don. Varinca cani dolar (bkz. _mobMove). */
+  _mobGiveUp(e) {
+    e.ai = 'return';
+    e.targetId = null;
+    e.fleeFromId = null;
+    e.angryUntil = 0;
+    e.lastHitBy = null;
+  }
+
+  /** Menzil icindeki en yakin oyuncu (yoksa null). */
+  _nearestPlayer(e, radius) {
+    if (!(radius > 0)) return null;
+    let best = null, bestD = radius;
+    for (const p of this.players.values()) {
+      const d = dist(e.x, e.y, p.x, p.y);
+      if (d < bestD) { best = p; bestD = d; }
+    }
+    return best;
+  }
+
+  /**
+   * KARAR. Mizac neyi hedefleyecegini belirler:
+   *   agresif  -> menziline gireni kovalar
+   *   notr     -> kimseye bulasmaz, SADECE vurulursa karsilik verir
+   *   korkak   -> yaklasani gorunce ters yone kacar
+   */
+  _mobThink(e, mizac, aggroRange, now) {
+    /* Eve donen mob yolda hicbir seye bakmaz. Bakarsa oyuncu onu tasmanin
+     * ucunda tutup sonsuza kadar gidip getirir. */
+    if (e.ai === 'return') return;
+
+    const kizgin = now < e.angryUntil && e.lastHitBy ? this.entities.get(e.lastHitBy) : null;
+    const kizdiran = kizgin && !kizgin.removed ? kizgin : null;
+
+    if (mizac === 'skittish') {
+      /* Histerezis: kacarken urkme mesafesi genisler. Yoksa mob sinirda
+       * "kac - sakinles - kac" diye titrer. */
+      const menzil = e.ai === 'flee' ? e.fleeRange * MOB_FLEE_SAFE_MULT : e.fleeRange;
+      const korkulan = kizdiran || this._nearestPlayer(e, menzil);
+      if (korkulan) { e.ai = 'flee'; e.fleeFromId = korkulan.id; e.targetId = null; return; }
+      if (e.ai === 'flee') { this._mobGiveUp(e); return; }     // uzaklasti, yerine donsun
+    } else {
+      let hedef = e.targetId ? this.entities.get(e.targetId) : null;
+      if (hedef && (hedef.removed || dist(e.x, e.y, hedef.x, hedef.y) > aggroRange * 2.2)) hedef = null;
+      if (!hedef) {
+        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange);
+        else hedef = kizdiran;              // notr: sadece vurana karsilik verir
+      }
+      if (hedef) { e.targetId = hedef.id; e.ai = 'chase'; return; }
+      if (e.ai === 'chase') { this._mobGiveUp(e); return; }    // kizginligi gecti
+    }
+
+    // Hedef yok -> kendi halinde dolan
+    e.targetId = null;
+    e.fleeFromId = null;
+    if (Math.random() < 0.55) {
+      const r = e.def.wanderRadius ?? 48;
+      e.wanderTarget = {
+        x: e.homeX + (Math.random() * 2 - 1) * r,
+        y: e.homeY + (Math.random() * 2 - 1) * r,
+      };
+      e.ai = 'wander';
+    } else {
+      e.wanderTarget = null;
+      e.ai = 'idle';
+    }
+  }
+
+  /** Kovalama hizi - YURUYEN oyuncunun altinda kalir. Tavan koddadir, veride degil. */
+  _chaseSpeed(e) { return Math.min(e.speed, PLAYER_SPEED * MOB_CHASE_SPEED_MAX); }
+
+  /** Kacis hizi - yuruyenden hizli, KOSANDAN yavas. Yoksa av "isinlaniyor" gibi olur. */
+  _fleeSpeed(e) {
+    return Math.min(e.def.fleeSpeed ?? e.speed * 1.35, PLAYER_SPEED * MOB_FLEE_SPEED_MAX);
+  }
+
+  /** HAREKET. Duruma gore nereye, hangi hizla; varinca ne olur. */
+  _mobMove(e, dtSec, now, buff) {
+    let tx = null, ty = null, speed = e.speed, stopAt = 4;
+
+    if (e.ai === 'chase' && e.targetId) {
+      const t = this.entities.get(e.targetId);
+      if (t && !t.removed) {
+        tx = t.x; ty = t.y;
+        speed = this._chaseSpeed(e);
+        // Menzilli canli uzaktan durup atar; yakin dovuscu dibine girer
+        stopAt = Math.max(6, e.attackRange() - 6);
+      } else { e.targetId = null; e.ai = 'idle'; }
+    } else if (e.ai === 'flee' && e.fleeFromId) {
+      const t = this.entities.get(e.fleeFromId);
+      if (t && !t.removed) {
+        const dx = e.x - t.x, dy = e.y - t.y;
+        const len = Math.hypot(dx, dy) || 1;
+        tx = e.x + (dx / len) * 48;
+        ty = e.y + (dy / len) * 48;
+        speed = this._fleeSpeed(e);
+      } else { this._mobGiveUp(e); }
+    } else if (e.ai === 'return') {
+      tx = e.homeX; ty = e.homeY;
+      speed = e.speed * MOB_RETURN_SPEED;
+    } else if (e.ai === 'wander' && e.wanderTarget) {
+      tx = e.wanderTarget.x; ty = e.wanderTarget.y;
+    }
+
+    if (tx === null) { e.moving = false; return; }
+
+    if (dist(e.x, e.y, tx, ty) > stopAt) {
+      this._moveEntityToward(e, tx, ty, dtSec, speed);
+      return;
+    }
+
+    e.moving = false;
+    if (e.ai === 'return') {
+      // Evine vardi: kavga bitti, cani dolar. Tasmanin ucunda yipratmak bir
+      // taktik degildir - oyuncu ya dovusur ya birakir.
+      e.hp = e.maxHp;
+      e.ai = 'idle';
+    } else if (e.ai === 'chase' && now >= e.attackReadyAt) {
+      this._mobAttack(e, now, buff);
+    }
+  }
+
+  /**
+   * GECE YARATIKLARI (data/mobs.json -> nightOnly).
+   * Gecenin tehlikesi sadece "moblar guclendi" degil: karanlikta dunyada
+   * OLMAYAN turler cikar, safakta dagilirlar.
+   */
+  _syncNightCreatures(night) {
+    this._nightCreaturesOut = night;
+    for (const rec of this.nightSpawns) {
+      if (night && !rec.id) {
+        rec.id = this.addEntity(new Mob(rec.def, rec.x, rec.y)).id;
+      } else if (!night && rec.id) {
+        const e = this.entities.get(rec.id);
+        if (e) this.removeEntity(e);
+        rec.id = null;
+      }
     }
   }
 
@@ -449,13 +598,32 @@ export class Scene {
   _mobAttack(mob, now, buff) {
     const target = this.entities.get(mob.targetId);
     if (!target || target.type !== ENTITY.PLAYER) return;
-    if (dist(mob.x, mob.y, target.x, target.y) > 22) return;
+    const d = dist(mob.x, mob.y, target.x, target.y);
+    if (d > mob.attackRange() + 4) return;
 
     const dmg = Math.max(1, Math.round((mob.def.damage || 1) * (buff?.damage ?? 1)));
     // Zirh: ekipman + aktif etkiler (BLOK C)
     const applied = attackDamage(dmg, 1, target.cachedStats.armor);
     target.hp = Math.max(0, target.hp - applied);
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
+
+    const dx = target.x - mob.x, dy = target.y - mob.y;
+    mob.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+
+    /**
+     * Menzilli vurusun GORUNEN bir atisi olur. Hasar atis aninda islenir,
+     * merminin varmasi beklenmez: beklenseydi oyuncu ekranda merminin gelisini
+     * gorup kacabilirdi ama sunucu zaten vurmus olurdu - sunucu ile ekran
+     * arasinda ikinci bir gerceklik dogardi. Mermi bu yuzden SADECE gorseldir.
+     */
+    if (mob.isRanged()) {
+      this.broadcastNear(mob.x, mob.y, S2C.SHOT, {
+        x: Math.round(mob.x), y: Math.round(mob.y - 8),
+        tx: Math.round(target.x), ty: Math.round(target.y - 10),
+        ms: Math.max(60, Math.round((d / PROJECTILE_SPEED) * 1000)),
+        k: mob.def.projectile || 'thorn',
+      });
+    }
 
     target.session.send(S2C.TOAST, { text: `-${applied} can (${mob.def.name})`, kind: 'damage' });
 

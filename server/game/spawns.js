@@ -49,6 +49,36 @@ export const EXTRA_SPAWNS = {
     //   station_anvil    -> indoor_smithy
     //   station_cauldron -> indoor_kitchen
     // Buraya geri eklersen ayni istasyon hem iceride hem disarida olur.
+
+    /* BLOK F - kasabanin KUZEYDOGU kirlari.
+     * Gece golgeleri kasabaya degil, kirin icine konur: sehirde gece guvenli
+     * olmali, disarisi olmamali. Diken puskurtenler menzilli - yaklasmadan
+     * vururlar, o yuzden acikliga konuyorlar. */
+    { kind: 'mob_nightshade', tx: 80, ty: 12 },
+    { kind: 'mob_nightshade', tx: 78, ty: 21 },
+    { kind: 'mob_nightshade', tx: 92, ty: 36 },
+    { kind: 'mob_spitter', tx: 96, ty: 10 },
+    { kind: 'mob_spitter', tx: 88, ty: 28 },
+  ],
+
+  /* KARANLIK ORMAN (BLOK B3 + F)
+   * Adi ustunde: gece yaratiklarinin yogunlastigi yer. Kereste icin buraya
+   * gelen oduncu, karanlik basmadan cikmayi ogrenir. */
+  darkwood: [
+    { kind: 'mob_nightshade', tx: 18, ty: 4 },
+    { kind: 'mob_nightshade', tx: 42, ty: 5 },
+    { kind: 'mob_nightshade', tx: 78, ty: 4 },
+    { kind: 'mob_nightshade', tx: 20, ty: 17 },
+  ],
+
+  /* SISLI BATAKLIK (BLOK B3 + F)
+   * Diken puskurtenlerin vatani: ot toplayan buraya girmek zorunda,
+   * menzilli canli da onu uzaktan karsiliyor. */
+  mirefen: [
+    { kind: 'mob_spitter', tx: 37, ty: 6 },
+    { kind: 'mob_spitter', tx: 46, ty: 5 },
+    { kind: 'mob_spitter', tx: 68, ty: 6 },
+    { kind: 'mob_spitter', tx: 78, ty: 6 },
   ],
 
   /* KALE'NIN ICI (BLOK E1)

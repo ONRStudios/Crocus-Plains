@@ -938,12 +938,41 @@ function genMobs() {
     cv.rect(ox + 11, oy + 8, 2, 1, [212, 156, 62]);
     cv.set(ox + 9, oy + 7, C.white);
   });
+  /* BLOK F - menzilli canli: dikenli, kok salmis bir bitki. Az yuruyor,
+   * uzaktan diken atiyor; silueti bu yuzden dik ve dar. */
+  genMob('spitter', 16, (cv, ox, oy, dir, f) => {
+    const sway = f === 1 ? 1 : f === 3 ? -1 : 0;
+    cv.rect(ox + 6, oy + 10, 4, 5, [78, 106, 62]);              // govde
+    cv.rect(ox + 5, oy + 14, 6, 2, [58, 84, 48]);               // kok
+    cv.circle(ox + 8 + sway, oy + 8, 4, [128, 158, 78]);        // kafa/kese
+    cv.circle(ox + 8 + sway, oy + 7, 2, [176, 198, 104]);
+    cv.set(ox + 6 + sway, oy + 9, [58, 84, 48]);                // diken uclari
+    cv.set(ox + 10 + sway, oy + 9, [58, 84, 48]);
+    if (dir !== 'up') { cv.set(ox + 7 + sway, oy + 7, C.outline); cv.set(ox + 9 + sway, oy + 7, C.outline); }
+  });
+
+  /* BLOK F - gece yaratigi: sadece karanlikta cikar, o yuzden kendisi de
+   * neredeyse karanlik. Tek okunakli detay yanan gozleri. */
+  genMob('nightshade', 16, (cv, ox, oy, dir, f) => {
+    const drift = f === 1 || f === 3 ? 1 : 0;
+    cv.circle(ox + 8, oy + 9 - drift, 5, [38, 34, 58]);         // pelerin govde
+    cv.circle(ox + 8, oy + 8 - drift, 4, [56, 48, 82]);
+    cv.rect(ox + 4, oy + 11 - drift, 8, 4, [30, 28, 46]);       // etek - yere degmez
+    cv.rect(ox + 5, oy + 15, 6, 1, [22, 20, 34]);               // golge kuyrugu
+    if (dir !== 'up') {
+      cv.set(ox + 6, oy + 8 - drift, [226, 138, 92]);           // gozler
+      cv.set(ox + 10, oy + 8 - drift, [226, 138, 92]);
+    }
+  });
+
   saveText('assets/sprites/mobs/_LAYOUT.txt',
     `CROCUS PLAINS - MOB SPRITE DUZENI\n=================================\n` +
     `Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).\n` +
     `Satir: 0=asagi 1=sol 2=sag 3=yukari\n\n` +
-    `slime.png : hucre 16x16\nboar.png  : hucre 32x32\ncrow.png  : hucre 16x16\n\n` +
-    `Hucre boyutu data/mobs.json icindeki "cell" alanindan okunur.\n`);
+    `slime.png      : hucre 16x16\nboar.png       : hucre 32x32\ncrow.png       : hucre 16x16\n` +
+    `spitter.png    : hucre 16x16  (menzilli - BLOK F)\n` +
+    `nightshade.png : hucre 16x16  (SADECE GECE - BLOK F)\n\n` +
+    `Hucre boyutu PNG'nin kendisinden okunur: genislik/4 x yukseklik/4.\n`);
 }
 
 /* ==========================================================================

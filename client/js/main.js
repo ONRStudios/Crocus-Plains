@@ -329,6 +329,8 @@ function wireNet() {
 
   net.on(S2C.PROGRESS, (m) => hud.setProgress(m));
   net.on(S2C.TOAST, (m) => hud.toast(m.text, m.kind));
+  // Menzilli canlinin atisi - sadece cizim (BLOK F)
+  net.on(S2C.SHOT, (m) => renderer.addShot(m));
   net.on(S2C.CHAT, (m) => hud.addChat(m));
 
   net.on(S2C.XP, (m) => {

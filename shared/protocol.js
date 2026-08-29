@@ -69,6 +69,8 @@ export const S2C = {
   STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
   STALL:        'stall',        // { stallId, mode, listings[], ... } -> pazar standi
   RENTAL:       'rental',       // { signId, mode, tier, rent, paidUntil, ... } -> kiralik bina
+  SHOT:         'shot',        // { x, y, tx, ty, ms, k } -> menzilli vurusun GORSEL mermisi
+                                //   (hasar zaten islendi; bu paket sadece cizim icin)
   TIME:         'time',         // { t, phase, light }
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }

@@ -90,6 +90,18 @@ export function hungerTierFor(content, hunger) {
   return secilen ? content.effect(secilen.effect) : null;
 }
 
+/**
+ * KARANLIK CEZASI (BLOK F - gece etkisi).
+ * Aclik gibi bu da bir ETKIDIR: karakter penceresinde neden yavasladigini
+ * ayni listede gorursun. Oyuncunun karanlikta olup olmadigina SAHNE karar
+ * verir (isik seviyesi + yakinda mesale var mi) ve player.inDark'a yazar -
+ * etki sistemi haritayi bilmek zorunda kalmaz.
+ */
+export function darkEffectFor(content, player) {
+  if (!content.nightPenalty || !player.inDark) return null;
+  return content.effect(content.nightPenalty.effect);
+}
+
 /** player.effects listesini yeniden kurar ve ust sinirlari tazeler. */
 export function syncEffects(player, content) {
   const now = Date.now();
@@ -100,6 +112,8 @@ export function syncEffects(player, content) {
   }
   const aclik = hungerTierFor(content, player.hunger);
   if (aclik) liste.push(tamEtki(aclik, null, 'hunger'));
+  const karanlik = darkEffectFor(content, player);
+  if (karanlik) liste.push(tamEtki(karanlik, null, 'dark'));
 
   player.effects = liste;
   player.refreshVitals();
@@ -135,6 +149,19 @@ export function tickEffects(player, content, now = Date.now()) {
       player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
     } else {
       player.session?.send(S2C.TOAST, { text: 'Karnin doydu, kendine geldin.', kind: 'buff' });
+    }
+  }
+
+  // 3) Karanlik (BLOK F): gece disarida, isiksiz
+  const karanlikOlmali = darkEffectFor(content, player)?.id ?? null;
+  const karanlikSuanki = player.effects.find((e) => e.source === 'dark')?.id ?? null;
+  if (karanlikOlmali !== karanlikSuanki) {
+    degisti = true;
+    if (karanlikOlmali) {
+      const def = content.effect(karanlikOlmali);
+      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
+    } else {
+      player.session?.send(S2C.TOAST, { text: 'Isiga cikinca rahatladin.', kind: 'buff' });
     }
   }
 

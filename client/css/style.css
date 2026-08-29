@@ -220,6 +220,19 @@ canvas#game {
 .toast.levelup { border-color: var(--gold); color: var(--gold); font-weight: bold; }
 .toast.damage, .toast.warn { border-color: var(--hp); }
 .toast.err { border-color: var(--hp); color: #ffb0b0; }
+/* NADIR BULUS (BLOK F): siradan ganimetten acikca ayrilmali - parlar ve durur */
+.toast.rare {
+  border-color: var(--gold);
+  color: #fff2c2;
+  font-weight: bold;
+  letter-spacing: .5px;
+  box-shadow: 0 0 10px rgba(226, 186, 76, .55);
+  animation: toastIn .18s ease-out, rarePulse 1.1s ease-in-out infinite;
+}
+@keyframes rarePulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(226, 186, 76, .35); }
+  50%      { box-shadow: 0 0 16px rgba(226, 186, 76, .8); }
+}
 @keyframes toastIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 
 /* --- Hotbar -------------------------------------------------------------- */

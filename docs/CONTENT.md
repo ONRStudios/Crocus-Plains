@@ -91,16 +91,66 @@ Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
 ```json
 { "id": "mob_wolf", "name": "Kurt", "sheet": "mobs/wolf.png",
   "hp": 90, "damage": 16, "armor": 3, "speed": 58,
-  "hostile": false, "aggroRange": 70, "attackMs": 900,
+  "temperament": "neutral", "aggroRange": 70,
+  "attackType": "melee", "attackRange": 24, "attackMs": 900,
+  "leashRange": 240,
   "wanderRadius": 120, "wanderIdleMs": [1500, 4000],
   "xp": 40, "xpSkill": "one_handed", "respawnMs": 120000,
   "collision": { "w": 14, "h": 8 },
-  "nightBuff": { "hp": 1.5, "damage": 1.6, "hostile": true, "aggroRange": 160 },
+  "nightBuff": { "hp": 1.5, "damage": 1.6, "temperament": "aggressive", "aggroRange": 160 },
   "loot": [{ "item": "meat_raw", "min": 1, "max": 2, "chance": 1.0 }] }
 ```
 
-`hostile: false` = kendisi saldirmaz. **Zorunlu savas yok** felsefesi buradan gelir.
-`nightBuff` gece baskisini yaratir.
+### Mizac — `temperament` (BLOK F)
+
+| Deger | Davranis |
+|---|---|
+| `neutral` | Kendi halinde. **Vurulursa** karsilik verir. |
+| `skittish` | Korkak. Yaklasani gorunce ters yone kacar (`fleeRange`, `fleeSpeed`). |
+| `aggressive` | Menziline gireni kendiliginden kovalar (`aggroRange`). |
+
+Varsayilan `neutral`'dir — **zorunlu savas yok** felsefesi buradan gelir:
+ormanda yurumek kendi basina bir dovus sebebi degildir.
+
+`nightBuff` icinde mizac da degisebilir: gunduz kendi halinde olan bir canli
+gece agresiflesir. Gecenin baskisi budur.
+
+### Tasma — `leashRange`
+
+Mob **evinden** (dogdugu noktadan) bu kadar uzaklasirsa kovalamayi birakip
+yerine doner; varinca **cani dolar**. Iki sonucu var:
+
+- Mob bagli oldugu alanin disina cikmaz — biyomlar birbirine karismaz.
+- Tasmanin ucunda kitleyip yormak bir taktik degildir; ya dovusursun ya birakirsin.
+
+Yazmazsan `shared/constants.js` icindeki `MOB_LEASH_RANGE` gecerlidir.
+**Aggro menzilinden buyuk olmali**, yoksa mob kovalamaya baslar baslamaz
+vazgecer ve yerinde titrer (`tests/mobs.test.mjs` bunu kontrol eder).
+
+### Hiz tavanlari — veriye yaziyorsun ama kod kirpiyor
+
+Kovalayan canli **yuruyen oyuncudan yavas**, kacan canli **kosan oyuncudan
+yavas** olmak zorundadir. Bu iki kural `shared/constants.js` icinde
+(`MOB_CHASE_SPEED_MAX`, `MOB_FLEE_SPEED_MAX`) ve sunucu bunlari veriye
+bakmadan uygular: yanlislikla `"speed": 200` yazsan bile oyun kirilmaz.
+
+### Menzil tipi — `attackType`
+
+`melee` (varsayilan) dibine girip vurur. `ranged` uzaktan atis yapar; menzili
+`attackRange` px'dir ve atisin **gorunen bir mermisi** olur (`projectile`).
+Mermi sadece cizimdir — hasar sunucuda atis aninda islenir.
+
+### Sadece gece cikan tur — `nightOnly`
+
+`true` ise canli gunduz **dunyada hic yoktur**; karanlik basinca kendi
+noktasinda dogar, safakta dagilir. Gecenin tehlikesi boylece sadece
+"moblar guclendi" degil, **yeni turler** demek olur.
+
+### Nadir ganimet — `loot[].rare`
+
+`true` ise dustugunde ayri renkte bir bildirim ve **ses** cikar. Nadir dropun
+"an"i olmalidir; siradan `+1 kutuk` satirinin arasinda kaybolmamali.
+Sansi `0.1`in altinda tutulmali (test bunu kontrol eder).
 
 ## 6. Yeni bir istasyon veya NPC
 
@@ -976,5 +1026,41 @@ kiraciya gecer**.
 > yok; o gelince burasi "esyalari postala" olarak degisecek. Simdilik kirasini
 > odemeyen icerideki seyi kaybeder — `data/buildings.json` icindeki
 > `_devredenEsya` notu bunu hatirlatiyor.
+
+---
+
+## 24. Gece karanliginin cezasi (BLOK F)
+
+> "Oyuncu gece disarida gorus ve stat cezasi alir (isik kaynagi zorunlu)."
+
+Stat cezasi `data/effects.json` icindedir — kodda degil:
+
+```json
+"nightPenalty": { "belowLight": 0.4, "effect": "in_the_dark" }
+```
+
+| Alan | Ne yapar |
+|---|---|
+| `belowLight` | Sahnenin isigi bu degerin altina inince ceza baslar |
+| `effect` | Uygulanacak etki (ayni dosyanin `effects` listesinden) |
+
+Ceza **aclik cezasiyla ayni yoldan** gecer: karakter penceresindeki "aktif
+etkiler" listesinde gorunur, oyuncu neden yavasladigini tek bakista anlar.
+
+### Ceza ne zaman kalkar
+
+1. **Ic mekanda** — `scenes.json/indoorLight` sabit isik verir, esigin
+   uzerindedir. Dukkanda otururken karanlikta sayilmazsin.
+2. **Bir isigin altindayken** — haritadaki mesale direkleri ve oyuncunun
+   arazisine kurdugu mesaleler sayilir. Her kaynagin **kendi** yaricapi
+   gecerlidir (`light.radius`).
+3. **Gunduz** — sahne isigi zaten esigin uzerinde.
+
+Isik **kimin** olursa olsun sayilir: baskasinin yaktigi mesalenin altinda da
+guvendesin. Sehir ve arazi bolgesi mesale doludur, ceza asil **vahsi dogada**
+isler — gece disarida kalmak bir karardir, kaza degil.
+
+> Tasinabilir mesale (elde tutulan isik) henuz yok; isik sistemi BLOK H'de
+> genisleyince eklenecek. Simdilik "isik kaynagi" = dunyada duran bir mesale.
 
 ---

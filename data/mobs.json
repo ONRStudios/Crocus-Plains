@@ -4,7 +4,24 @@
     "sheet : 4 sutun (yuruyus karesi) x 4 satir (yon) spritesheet.",
     "KARE OLCUSU BURADA YAZMAZ: PNG genisligi/4 ve yuksekligi/4 kullanilir.",
     "  64x64 PNG -> 16x16 kare,  128x128 -> 32x32,  64x128 -> 16x32",
-    "collision : carpisma kutusu - sprite olcusunden BAGIMSIZ."
+    "collision : carpisma kutusu - sprite olcusunden BAGIMSIZ.",
+    "",
+    "BLOK F - MIZAC (temperament). Her canli uc huydan biridir:",
+    "  neutral    : kendi halinde. VURULURSA karsilik verir.",
+    "  skittish   : korkak. Yaklasani gorunce kacar, vurulunca daha da kacar.",
+    "  aggressive : menziline gireni kendiliginden kovalar.",
+    "",
+    "attackType  : 'melee' (yakin dovus) | 'ranged' (uzak menzil)",
+    "attackRange : px. Yakin dovus ~22, uzak menzil 80-120.",
+    "leashRange  : evinden bu kadar uzaklasirsa VAZGECER ve yerine doner.",
+    "              Mob boylece bagli oldugu alanin disina cikmaz; donunce",
+    "              cani dolar - kitleyip yormak bir taktik degildir.",
+    "fleeRange   : korkak canlinin urkme mesafesi.",
+    "fleeSpeed   : kacis hizi. Yuruyen oyuncudan HIZLI, kosandan YAVAS olmali;",
+    "              sunucu zaten tavanini kirpar (shared/constants.js).",
+    "nightOnly   : true ise SADECE GECE dunyada durur, safakta dagilir.",
+    "nightBuff   : gece degisen alanlar (hp/damage carpani, mizac, aggro).",
+    "loot.rare   : true ise dustugunde bildirim + ses ile 'an' hissi verir."
   ],
   "mobs": [
     {
@@ -15,25 +32,20 @@
       "damage": 0,
       "armor": 0,
       "speed": 42,
+      "temperament": "skittish",
+      "fleeRange": 56,
+      "fleeSpeed": 70,
       "wanderRadius": 96,
-      "wanderIdleMs": [
-        1200,
-        3600
-      ],
-      "hostile": false,
+      "wanderIdleMs": [1200, 3600],
       "aggroRange": 0,
+      "attackType": "melee",
       "attackMs": 0,
       "xp": 3,
       "xpSkill": "archery",
       "respawnMs": 60000,
       "collision": null,
       "loot": [
-        {
-          "item": "fiber",
-          "min": 1,
-          "max": 1,
-          "chance": 0.3
-        }
+        { "item": "fiber", "min": 1, "max": 1, "chance": 0.3 }
       ]
     },
     {
@@ -44,40 +56,27 @@
       "damage": 4,
       "armor": 0,
       "speed": 26,
+      "temperament": "neutral",
       "wanderRadius": 64,
-      "wanderIdleMs": [
-        1500,
-        4000
-      ],
-      "hostile": false,
+      "wanderIdleMs": [1500, 4000],
       "aggroRange": 40,
+      "attackType": "melee",
+      "attackRange": 20,
       "attackMs": 1400,
+      "leashRange": 180,
       "xp": 9,
       "xpSkill": "one_handed",
       "respawnMs": 45000,
-      "collision": {
-        "w": 10,
-        "h": 6
-      },
+      "collision": { "w": 10, "h": 6 },
       "nightBuff": {
         "hp": 1.4,
         "damage": 1.5,
-        "hostile": true,
+        "temperament": "aggressive",
         "aggroRange": 96
       },
       "loot": [
-        {
-          "item": "fiber",
-          "min": 1,
-          "max": 2,
-          "chance": 0.5
-        },
-        {
-          "item": "herb",
-          "min": 1,
-          "max": 1,
-          "chance": 0.15
-        }
+        { "item": "fiber", "min": 1, "max": 2, "chance": 0.5 },
+        { "item": "herb", "min": 1, "max": 1, "chance": 0.15 }
       ]
     },
     {
@@ -88,47 +87,83 @@
       "damage": 11,
       "armor": 2,
       "speed": 44,
+      "temperament": "neutral",
       "wanderRadius": 80,
-      "wanderIdleMs": [
-        2000,
-        5000
-      ],
-      "hostile": false,
+      "wanderIdleMs": [2000, 5000],
       "aggroRange": 56,
+      "attackType": "melee",
+      "attackRange": 24,
       "attackMs": 1100,
+      "leashRange": 240,
       "xp": 26,
       "xpSkill": "one_handed",
       "respawnMs": 90000,
-      "collision": {
-        "w": 18,
-        "h": 8
-      },
+      "collision": { "w": 18, "h": 8 },
       "nightBuff": {
         "hp": 1.3,
         "damage": 1.4,
-        "hostile": true,
+        "temperament": "aggressive",
         "aggroRange": 128
       },
       "loot": [
-        {
-          "item": "meat_raw",
-          "min": 1,
-          "max": 3,
-          "chance": 1
-        },
-        {
-          "item": "leather",
-          "min": 1,
-          "max": 2,
-          "chance": 0.6,
-          "skill": "skinning"
-        },
-        {
-          "item": "coin",
-          "min": 2,
-          "max": 6,
-          "chance": 0.55
-        }
+        { "item": "meat_raw", "min": 1, "max": 3, "chance": 1 },
+        { "item": "leather", "min": 1, "max": 2, "chance": 0.6, "skill": "skinning" },
+        { "item": "coin", "min": 2, "max": 6, "chance": 0.55 }
+      ]
+    },
+    {
+      "id": "mob_spitter",
+      "name": "Diken Puskurten",
+      "sheet": "mobs/spitter.png",
+      "hp": 34,
+      "damage": 7,
+      "armor": 1,
+      "speed": 20,
+      "temperament": "neutral",
+      "wanderRadius": 32,
+      "wanderIdleMs": [2500, 6000],
+      "aggroRange": 104,
+      "attackType": "ranged",
+      "attackRange": 96,
+      "attackMs": 1900,
+      "projectile": "thorn",
+      "leashRange": 140,
+      "xp": 14,
+      "xpSkill": "archery",
+      "respawnMs": 75000,
+      "collision": { "w": 10, "h": 6 },
+      "loot": [
+        { "item": "fiber", "min": 1, "max": 3, "chance": 0.7 },
+        { "item": "herb", "min": 1, "max": 2, "chance": 0.35 },
+        { "item": "amulet_herb", "min": 1, "max": 1, "chance": 0.03, "rare": true }
+      ]
+    },
+    {
+      "id": "mob_nightshade",
+      "name": "Gece Golgesi",
+      "sheet": "mobs/nightshade.png",
+      "hp": 44,
+      "damage": 9,
+      "armor": 1,
+      "speed": 48,
+      "temperament": "aggressive",
+      "nightOnly": true,
+      "wanderRadius": 72,
+      "wanderIdleMs": [1000, 2500],
+      "aggroRange": 132,
+      "attackType": "melee",
+      "attackRange": 22,
+      "attackMs": 1000,
+      "leashRange": 260,
+      "xp": 22,
+      "xpSkill": "one_handed",
+      "respawnMs": 50000,
+      "collision": { "w": 10, "h": 6 },
+      "loot": [
+        { "item": "coal", "min": 1, "max": 2, "chance": 0.55 },
+        { "item": "herb", "min": 1, "max": 2, "chance": 0.4 },
+        { "item": "coin", "min": 3, "max": 9, "chance": 0.6 },
+        { "item": "potion_focus", "min": 1, "max": 1, "chance": 0.04, "rare": true }
       ]
     }
   ]

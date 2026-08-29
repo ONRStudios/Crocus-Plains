@@ -10,6 +10,7 @@
 import { HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
 import { $, el, applyItemIcon, itemIcon, itemTooltip, qualityColor } from './common.js';
+import { nadirDrop } from './sfx.js';
 
 const PHASE_LABEL = { dawn: 'Safak', day: 'Gunduz', dusk: 'Aksam', night: 'GECE' };
 
@@ -95,8 +96,11 @@ export class Hud {
     if (!text) return;
     const n = el('div', `toast ${kind}`, text);
     this.toasts.appendChild(n);
-    setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity .3s'; }, 2600);
-    setTimeout(() => n.remove(), 3000);
+    // Nadir dropun "an"i: ayri renk ve ayri SES (BLOK F)
+    const sure = kind === 'rare' ? 4600 : 2600;
+    if (kind === 'rare') nadirDrop();
+    setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity .3s'; }, sure);
+    setTimeout(() => n.remove(), sure + 400);
     while (this.toasts.children.length > 6) this.toasts.firstChild.remove();
   }
 

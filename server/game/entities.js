@@ -10,7 +10,10 @@
  * Alan adlari kisa: id, t(type), x, y, f(facing), m(moving), s(state)
  * ---------------------------------------------------------------------------
  */
-import { DIR_INDEX, ENTITY, BASE_MAX_HP, BASE_MAX_STAMINA, BASE_MAX_HUNGER } from '../../shared/constants.js';
+import {
+  DIR_INDEX, ENTITY, BASE_MAX_HP, BASE_MAX_STAMINA, BASE_MAX_HUNGER,
+  MOB_LEASH_RANGE, MOB_ANGER_MS, MOB_FLEE_RANGE, MOB_ATTACK_RANGE, MOB_RANGED_RANGE,
+} from '../../shared/constants.js';
 import { resolveLayers } from '../../shared/paperdoll.js';
 import { derivedStats } from '../../shared/stats.js';
 
@@ -83,16 +86,54 @@ export class Mob extends Entity {
     this.facing = 'down';
     this.moving = false;
     this.speed = def.speed ?? 30;
-    this.ai = 'idle';                    // idle | wander | chase | attack | dead
+    this.ai = 'idle';                    // idle | wander | chase | flee | return | dead
     this.nextThinkAt = 0;
     this.wanderTarget = null;
     this.targetId = null;
     this.attackReadyAt = 0;
     this.deadUntil = 0;
     this.lastHitBy = null;
+
+    /* --- BLOK F: mizac, tasma (leash), kacis ---------------------------- */
+    /** "hostile" eski alandi; tanimda mizac yoksa ondan cevrilir. */
+    this.temperament = def.temperament || (def.hostile ? 'aggressive' : 'neutral');
+    this.leashRange = def.leashRange ?? MOB_LEASH_RANGE;
+    this.fleeRange = def.fleeRange ?? MOB_FLEE_RANGE;
+    /** Vurulan notr canlinin kizginligi - suresi dolunca isine doner. */
+    this.angryUntil = 0;
+    this.fleeFromId = null;
   }
 
   isAlive() { return this.hp > 0; }
+
+  /** Evinden (spawn noktasindan) uzakligi - leash bunun uzerinden isler. */
+  homeDist() { return Math.hypot(this.x - this.homeX, this.y - this.homeY); }
+
+  /** Bu canli menzilli mi? */
+  isRanged() { return this.def.attackType === 'ranged'; }
+
+  /** Vurus menzili (px). Menzilli canlida cok daha uzun. */
+  attackRange() {
+    return this.def.attackRange ?? (this.isRanged() ? MOB_RANGED_RANGE : MOB_ATTACK_RANGE);
+  }
+
+  /**
+   * VURULDU. Tepki MIZACA gore degisir - saldiri kodunun bunu bilmesi
+   * gerekmez, yoksa her yeni huy icin actions.js'i de degistirmek gerekirdi.
+   */
+  provoke(attackerId, now) {
+    this.lastHitBy = attackerId;
+    this.angryUntil = now + MOB_ANGER_MS;
+    this.nextThinkAt = 0;                 // hemen yeniden dusun
+    if (this.temperament === 'skittish') {
+      this.ai = 'flee';
+      this.fleeFromId = attackerId;
+      this.targetId = null;
+    } else {
+      this.ai = 'chase';
+      this.targetId = attackerId;
+    }
+  }
 
   netState() {
     return {
@@ -340,6 +381,12 @@ export class Player extends Entity {
      */
     this.timedEffects = [];
     this.effects = [];
+    /**
+     * BLOK F: gece disarida, isiksiz kaldin mi? Karari SAHNE verir
+     * (scene._refreshDarkness); etki sistemi buradan okur.
+     */
+    this.inDark = false;
+    this.darkCheckAt = 0;
     /** Karakter penceresi icin: stat blogu degisti mi? */
     this.dirtyStats = true;
 

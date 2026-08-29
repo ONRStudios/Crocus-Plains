@@ -123,6 +123,7 @@ Crocus Plains/
 │  ├─ appearance / stats / effects             sunucusuz
 │  ├─ inventory / shops / quality / sinks      sunucusuz
 │  ├─ plots / build / market / rentals          sunucusuz
+│  ├─ mobs      canli davranisi + gece karanligi  sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
 │     homestead / sandbox / bazaar / landlord
 │
@@ -257,7 +258,22 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   kalir - kiralik bina bir dukkandir, musteri girecek. Kira odenmezse bina
   yeniden kiraya cikar ve **icerideki yapilar yeni kiraciya gecer**.
 - 22 ayri ugras seviyesi (global level yok)
-- Basit mob yapay zekasi: dolasma / kovalama / saldiri, gece guclenme
+- **Canlilar ve tehlike** (BLOK F): her canlinin bir MIZACI var — **notr**
+  kendi halindedir ve sadece vurulursa karsilik verir, **korkak** yaklasani
+  gorunce kacar, **agresif** menziline gireni kovalar. Gunduz notr olan bir
+  canli gece agresiflesebilir. Kovalayan canli hicbir zaman yuruyen oyuncudan
+  hizli degildir, kacan canli da kosan oyuncudan hizli olamaz — bu iki tavan
+  KODDADIR, veriye yanlis bir sayi yazilsa bile oyun kirilmaz.
+  Her canlinin bir **tasmasi** vardir: evinden fazla uzaklasirsa vazgecip
+  yerine doner ve cani dolar; tasmanin ucunda yormak bir taktik degildir.
+  **Menzilli** canlilar uzaktan atis yapar (mermi sadece cizimdir, hasar
+  sunucuda atis aninda islenir). **Sadece gece cikan turler** karanlikta
+  dogar, safakta dagilir. Ganimet sabit degil, her satir kendi sansiyla
+  atilir; **nadir** dropun ayri bir bildirimi ve **sesi** vardir.
+- **Gece karanligi** (BLOK F): sahne isigi esigin altina inince ve yakinda
+  yanan bir isik yoksa statlarin duser (`in_the_dark`). Ic mekanda ve mesale
+  altinda ceza yok; isik kimin olursa olsun sayilir. Esik ve ceza
+  `data/effects.json` icinde - denge kod degil VERI isi.
 - NPC diyalog agaci
 - Gun-gece dongusu + isik/karanlik katmani, ates isiklari
 - Aclik / takat / bayilma
@@ -266,7 +282,7 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` yirmi iki paketi kosar (587 kontrol). Cevrimici olanlar gercek bir
+`npm test` yirmi uc paketi kosar (631 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
@@ -274,6 +290,11 @@ yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
+- Dinamik hava ve isik sisteminin genisletilmesi (BLOK H): yagmur, sis,
+  yildirimli firtina; tasinabilir mesale; karanligin minimap'e yansimasi
+- **PvP** (BLOK F): zon kurallari ayri bir haritayla birlikte gelecek —
+  `data/scenes.json` icindeki `pvp` bayragi simdiden duruyor ama
+  hicbir sey ona bakmiyor
 - Ciftcilik dongusu (tohum/sulama/hasat — item tanimlari hazir)
 - Firebase (Google) girisi — `server/auth/auth.js` icinde yeri hazir
 - Ikili (binary) protokol — mesaj tipleri degismeden gecilebilir

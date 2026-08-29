@@ -205,10 +205,10 @@ export function attackMob(scene, player, mob) {
   const ham = buyuSilahi ? player.cachedStats.magicDamage : player.cachedStats.physicalDamage;
   const dmg = mitigate(ham, mob.def.armor ?? 0);
   mob.hp -= dmg;
-  mob.lastHitBy = player.id;
-  mob.targetId = player.id;
-  mob.ai = 'chase';
-  mob.nextThinkAt = 0;
+  /* Tepki MIZACA gore degisir (BLOK F): agresif ve notr karsilik verir,
+   * korkak kacar. Karari mob'un kendisi verir - burada "chase" yazsaydik
+   * her yeni huy icin savas kodunu da degistirmek gerekirdi. */
+  mob.provoke(player.id, now);
 
   scene.broadcastNear(mob.x, mob.y, S2C.TOAST, { text: `${mob.def.name}: -${dmg}`, kind: 'hit', x: mob.x, y: mob.y });
 
@@ -220,11 +220,20 @@ export function attackMob(scene, player, mob) {
     // Les yol kesmesin: engel kalkmazsa oldurdugun yerde gorunmez bir duvar kalir
     scene.refreshBlocker(mob);
 
+    /* GANIMET: sabit drop yok. Her satir kendi %sansi ve min-max adediyle
+     * ayri ayri atilir - ayni canliyi iki kez oldurup ayni seyi almazsin. */
     for (const l of mob.def.loot || []) {
       if (l.skill && player.skills.level(l.skill) < 1) continue;
       if (Math.random() > (l.chance ?? 1)) continue;
       const qty = l.min + Math.floor(Math.random() * (l.max - l.min + 1));
-      if (qty > 0) scene.spawnDrop(l.item, qty, mob.x, mob.y, player.characterId);
+      if (qty <= 0) continue;
+      scene.spawnDrop(l.item, qty, mob.x, mob.y, player.characterId);
+      /* Nadir dropun "AN"i olmali: sirasi gelmis bir bildirim degil, ayri bir
+       * ses ve ayri bir renk. Esik veride: rare:true, ya da cok dusuk sans. */
+      if (l.rare === true || (l.chance ?? 1) <= 0.05) {
+        const ad = scene.content.item(l.item)?.name ?? l.item;
+        player.session.send(S2C.TOAST, { text: `NADIR BULUS: ${ad} x${qty}`, kind: 'rare' });
+      }
     }
     const xp = player.skills.grantScaled(mob.def.xpSkill || skillId, mob.def.xp, 1);
     if (xp) { player.session.send(S2C.XP, xp); player.dirtySkills = true; }

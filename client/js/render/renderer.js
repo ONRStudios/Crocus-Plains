@@ -52,6 +52,13 @@ export class Renderer {
     /** Insaat onizlemesi: { def, tx, ty, ok } - main.js doldurur (BLOK E2). */
     this.ghost = null;
 
+    /**
+     * Ucan mermiler (BLOK F). Menzilli canli atis yapinca sunucu haber verir;
+     * bunlar entity DEGIL, sadece kisa omurlu bir cizimdir - hasar sunucuda
+     * coktan islendi. Bu yuzden AoI'ye, snapshot'a, carpismaya girmezler.
+     */
+    this.shots = [];
+
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -142,6 +149,9 @@ export class Renderer {
 
     for (const it of list) this._drawShadow(ctx, it);
     for (const it of list) this._drawEntity(ctx, it, timeMs);
+
+    // 2b) Ucan mermiler - canlilarin ustunde, catinin altinda (BLOK F)
+    this._drawShots(ctx);
 
     // 3) Ustte kalan katman (cati vb.)
     if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'above');
@@ -412,6 +422,41 @@ export class Renderer {
    * DIKKAT: buradaki renk bir TAHMINDIR, izin degil. Kurulup kurulamayacagina
    * SUNUCU karar verir; hayalet sadece nisan almani kolaylastirir.
    */
+  /**
+   * MENZILLI VURUSUN MERMISI (BLOK F).
+   * Sunucu "su noktadan su noktaya, su kadar surede bir atis oldu" der; hasar
+   * o an zaten islenmistir. Mermi bu yuzden tamamen gorseldir - carpisma da,
+   * hedef sorgusu da yoktur. Suresi dolan kendini listeden siler.
+   */
+  addShot(m) {
+    this.shots.push({ ...m, t0: performance.now() });
+    if (this.shots.length > 32) this.shots.shift();
+  }
+
+  _drawShots(ctx) {
+    if (!this.shots.length) return;
+    const now = performance.now();
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i];
+      const k = (now - s.t0) / Math.max(1, s.ms);
+      if (k >= 1) { this.shots.splice(i, 1); continue; }
+
+      const at = (u) => ({ x: s.x + (s.tx - s.x) * u - this.cam.x, y: s.y + (s.ty - s.y) * u - this.cam.y });
+      const uc = at(k);
+      const kuyruk = at(Math.max(0, k - 0.14));   // nereden geldigi okunsun
+
+      ctx.strokeStyle = 'rgba(154, 190, 96, .5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(kuyruk.x, kuyruk.y);
+      ctx.lineTo(uc.x, uc.y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#cfe487';
+      ctx.fillRect(Math.round(uc.x) - 1, Math.round(uc.y) - 1, 2, 2);
+    }
+  }
+
   _drawGhost(ctx) {
     const g = this.ghost;
     if (!g?.def) return;

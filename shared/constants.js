@@ -78,6 +78,37 @@ export const BASE_MAX_HUNGER = 100;
 export const HUNGER_DRAIN_PER_MIN = 1.1;
 export const STARVING_HP_LOSS_PER_MIN = 4;
 
+/* --- Canlilar (BLOK F) ---------------------------------------------------
+ * MIZAC (temperament) uc tanedir; hangisi oldugu data/mobs.json'da yazar.
+ *   neutral    - kendi halinde, VURULURSA karsilik verir
+ *   skittish   - korkak, yaklasani gorunce kacar
+ *   aggressive - menziline gireni kendiliginden kovalar
+ *
+ * HIZ TAVANLARI kaciscilik dengesinin tamamidir:
+ *   Kovalayan mob YURUYEN oyuncudan yavas olmali - yoksa kacis diye bir sey
+ *   kalmaz, her karsilasma olumune dovuse doner.
+ *   Kacan hayvan yuruyen oyuncudan hizli ama KOSAN oyuncudan yavas olmali -
+ *   yoksa ya avlanamaz ya da "isinlaniyor" hissi verir.
+ * Sunucu bu tavanlari data'daki sayiya BAKMADAN uygular: bir canliya yanlislikla
+ * 200 hiz yazilsa bile oyun kirilmaz.
+ */
+export const MOB_TEMPERAMENTS = ['neutral', 'skittish', 'aggressive'];
+export const MOB_CHASE_SPEED_MAX = 0.92;   // x PLAYER_SPEED -> ~57 px/sn (oyuncu 62)
+export const MOB_FLEE_SPEED_MAX  = 1.18;   // x PLAYER_SPEED -> ~73 px/sn (kosan oyuncu ~90)
+/**
+ * LEASH: mob EVINDEN bu kadar uzaklasirsa kovalamayi birakip yerine doner.
+ * "Her mob bir walkable area'ya baglidir, disina cikmaz" kurali budur.
+ * Donerken cani dolar: oyuncuyu sinirda tutup yormak bir taktik degildir.
+ */
+export const MOB_LEASH_RANGE     = 224;    // px (14 tile) - data'da leashRange ile ezilir
+export const MOB_RETURN_SPEED    = 1.15;   // eve donus hizi carpani (kavga bitti, acele yok)
+export const MOB_ANGER_MS        = 8000;   // vurulan notr canli bu sure kizgin kalir
+export const MOB_FLEE_RANGE      = 64;     // korkak canlinin varsayilan urkme mesafesi
+export const MOB_FLEE_SAFE_MULT  = 1.8;    // urkme mesafesinin bu katina cikinca sakinlesir
+export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzili
+export const MOB_RANGED_RANGE    = 96;     // px - varsayilan uzak menzil
+export const PROJECTILE_SPEED    = 240;    // px/sn - atisin GORSEL ucus hizi
+
 /* --- Gun / gece ---------------------------------------------------------- */
 export const DAY_PHASES = [
   { id: 'dawn',  from: 0.00, to: 0.12, light: 0.55, label: 'Safak' },

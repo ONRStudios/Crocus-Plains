@@ -43,6 +43,7 @@ const CEVRIMDISI = [
   ['build', 'arazi ici sandbox - yapi tanimlari ve kilit kurali'],
   ['market', 'pazar standlari - dunyada hazir mi, kurallari tutarli mi'],
   ['rentals', 'kiralik binalar - kira kademeleri ve ic mekan sandbox'],
+  ['mobs', 'canli davranisi ve gece tehlikesi - mizac, tasma, kacis, karanlik'],
 ];
 
 const CEVRIMICI = [

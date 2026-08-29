@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EQUIP_STAT_KEYS } from '../../shared/stats.js';
+import { MOB_TEMPERAMENTS } from '../../shared/constants.js';
 
 function readJson(rootDir, rel) {
   const abs = path.join(rootDir, rel);
@@ -72,6 +73,8 @@ export class Content {
     this.defaultQuality = qualityFile.default || 'common';
     /** Aclik esikleri: en dusuk "below" kazanir (bkz. game/effects.js). */
     this.hungerTiers = [...(effectsFile.hungerTiers || [])].sort((a, b) => a.below - b.below);
+    /** BLOK F - gece karanliginda disarida kalmanin stat cezasi (yoksa null). */
+    this.nightPenalty = effectsFile.nightPenalty || null;
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
 
     this.items = byId(this.itemList);
@@ -151,9 +154,30 @@ export class Content {
       for (const y of n.yields || []) needItem(y.item, `resource_nodes/${n.id}.yields`);
     }
 
+    /* --- Canlilar (BLOK F) ---------------------------------------------
+     * Mizac yanlis yazilirsa canli sessizce "notr" olur ve kimse fark etmez:
+     * agresif olmasi gereken gece yaratigi kuzu gibi durur. O yuzden
+     * acilista yakaliyoruz.
+     */
     for (const m of this.mobList) {
       needSkill(m.xpSkill, `mobs/${m.id}`);
       for (const l of m.loot || []) needItem(l.item, `mobs/${m.id}.loot`);
+      if (m.temperament && !MOB_TEMPERAMENTS.includes(m.temperament)) {
+        err.push(`mobs/${m.id}: bilinmeyen mizac "${m.temperament}" (${MOB_TEMPERAMENTS.join(' | ')})`);
+      }
+      if (m.nightBuff?.temperament && !MOB_TEMPERAMENTS.includes(m.nightBuff.temperament)) {
+        err.push(`mobs/${m.id}.nightBuff: bilinmeyen mizac "${m.nightBuff.temperament}"`);
+      }
+      if (m.attackType && m.attackType !== 'melee' && m.attackType !== 'ranged') {
+        err.push(`mobs/${m.id}: "attackType" melee veya ranged olmali`);
+      }
+      if (m.attackType === 'ranged' && !(m.attackRange > 0)) {
+        err.push(`mobs/${m.id}: menzilli canlinin "attackRange" degeri olmali`);
+      }
+      // Korkak canlinin kacacak yeri olmali; aggro menzili onun icin anlamsizdir
+      if (m.temperament === 'skittish' && !(m.fleeRange > 0)) {
+        warn(`mobs/${m.id}: korkak canlida "fleeRange" yok, varsayilan kullanilacak`);
+      }
     }
 
     for (const it of this.itemList) {
@@ -216,6 +240,14 @@ export class Content {
     for (const t of this.hungerTiers) {
       if (!this.effects[t.effect]) err.push(`effects.json/hungerTiers: bilinmeyen etki "${t.effect}"`);
       if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayi olmali`);
+    }
+
+    if (this.nightPenalty) {
+      const np = this.nightPenalty;
+      if (!this.effects[np.effect]) err.push(`effects.json/nightPenalty: bilinmeyen etki "${np.effect}"`);
+      if (!(np.belowLight > 0 && np.belowLight <= 1)) {
+        err.push('effects.json/nightPenalty: "belowLight" 0 ile 1 arasinda olmali');
+      }
     }
 
     for (const npc of this.npcList) {
