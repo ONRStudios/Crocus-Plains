@@ -175,9 +175,31 @@ async function loadScene(info) {
   world.applyPlots({ sceneId: info.id, size: info.plotSize, plots: info.plots || [] });
 }
 
+/**
+ * SAHNE KARTI - gecis sirasindaki siyah ekran.
+ *
+ * Harita bazen 100 ms'de iniyor; kart goz kirpmasi gibi gecip gidiyordu ve
+ * nereye vardigini okuyamiyordun. O yuzden kart bir SURE ekranda TUTULUR:
+ * yukleme daha hizli bittiyse kalan sure beklenir, daha yavas bittiyse
+ * beklenmez. Yani gecis hicbir zaman bu sureden KISA gorunmez.
+ */
+const SCENE_CARD_MS = 2000;
+let transitionShownAt = 0;
+
 function showTransition(on, name = '') {
-  transitionLabel.textContent = name ? name : 'Yukleniyor...';
-  transitionScreen.classList.toggle('hidden', !on);
+  if (on) {
+    transitionShownAt = performance.now();
+    transitionLabel.textContent = name || 'Yukleniyor...';
+    transitionScreen.classList.remove('hidden');
+  } else {
+    transitionScreen.classList.add('hidden');
+  }
+}
+
+/** Kartin ekranda kalmasi gereken sure dolana kadar bekler. */
+function transitionHold() {
+  const kalan = SCENE_CARD_MS - (performance.now() - transitionShownAt);
+  return kalan > 0 ? new Promise((r) => setTimeout(r, kalan)) : Promise.resolve();
 }
 
 /**
@@ -206,6 +228,8 @@ async function enterScene(m) {
     console.error(e);
     hud.toast('Harita yuklenemedi. Sayfayi yenile.', 'err');
   } finally {
+    // Harita hazir olsa bile kart suresini doldur - nereye vardigin okunsun
+    await transitionHold();
     showTransition(false);
     transitioning = false;
   }
