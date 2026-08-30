@@ -71,7 +71,9 @@ export const S2C = {
   RENTAL:       'rental',       // { signId, mode, tier, rent, paidUntil, ... } -> kiralik bina
   SHOT:         'shot',        // { x, y, tx, ty, ms, k } -> menzilli vurusun GORSEL mermisi
                                 //   (hasar zaten islendi; bu paket sadece cizim icin)
-  TIME:         'time',         // { t, phase, light }
+  TIME:         'time',         // { tod, phase, light, weather } -> saat + parlaklik
+  WEATHER:      'weather',      // { id, until } -> hava DEGISTI (BLOK H)
+  BOLT:         'bolt',         // { x, y } -> yildirim dustu: ekran carpar, agac gider
   SCENE_CHANGE: 'sceneChange',  // { scene, you, via } -> BASKA SAHNEYE GECTIN
   ERROR:        'error',        // { code, message }
   PONG:         'pong',         // { t, serverTime }

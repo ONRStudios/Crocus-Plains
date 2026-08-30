@@ -13,7 +13,7 @@
 import {
   CHUNK_PX, AOI_CHUNK_RADIUS, TICK_MS, MAX_INPUTS_PER_TICK, MAX_INPUT_DT_MS,
   PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, RUN_STAMINA_PER_SEC, STAMINA_REGEN_PER_SEC,
-  HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, DAY_PHASES, ENTITY,
+  HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, ENTITY,
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
   PROJECTILE_SPEED,
 } from '../../shared/constants.js';
@@ -45,10 +45,24 @@ export class Scene {
     this.players = new Map();       // id -> Player
     this.chunks = new Map();        // "cx,cy" -> Set<entity>
 
-    /** Gun ilerlemesi 0..1 (0 = safak). */
+    /** Gun ilerlemesi 0..1 (0 = clockOffset'in gosterdigi saat, varsayilan 06:00). */
     this.timeOfDay = 0.15;
-    this.dayLengthMs = (def.dayLengthMin ?? 48) * 60000;
+    this.dayLengthMin = def.dayLengthMin ?? 48;
+    this.dayLengthMs = this.dayLengthMin * 60000;
     this.lastTimeBroadcast = 0;
+    /** Gun fazlari KODDA DEGIL veride (data/daycycle.json). */
+    this.phases = content.dayPhases;
+
+    /**
+     * HAVA (BLOK H). Sahne basina, SUNUCUDA belirlenir.
+     * Ic mekan hava almaz: catinin altinda yagmur yagmaz.
+     */
+    this.indoor = typeof def.indoorLight === 'number';
+    this.weather = 'clear';
+    this.weatherUntil = 0;
+    this.weatherEffectId = null;
+    this.nextWeatherRoll = 0;
+    this.nextBoltAt = 0;
 
     /**
      * GECE YARATIKLARI (BLOK F). data/mobs.json'da nightOnly:true olan canlilar
@@ -205,6 +219,8 @@ export class Scene {
 
   tick(dtMs, now) {
     this._tickTime(dtMs, now);
+    // Hava OYUNCULARDAN ONCE: bu tick'in hizi ve toplamasi guncel havaya gore
+    this._tickWeather(now);
     for (const p of this.players.values()) this._tickPlayer(p, dtMs, now);
     this._tickNodes(now);
     this._tickMobs(dtMs, now);
@@ -215,26 +231,137 @@ export class Scene {
     tickRentals(this.world, this, now);
   }
 
+  /**
+   * Saat akar ve arada bir yayinlanir.
+   *
+   * Yayin araligi 5 sn'dir ama HUD DAKIKA DAKIKA ilerler: istemci iki paket
+   * arasinda saati kendi yurutur ve her pakette sunucuya geri hizalanir
+   * (bkz. client/js/ui/hud.js). Saati saniyede bir yollamak, hicbir sey
+   * degistirmeyen bir paketi 20 kat sik gondermek olurdu.
+   */
   _tickTime(dtMs, now) {
     this.timeOfDay = (this.timeOfDay + dtMs / this.dayLengthMs) % 1;
     if (now - this.lastTimeBroadcast > 5000) {
       this.lastTimeBroadcast = now;
-      const phase = dayPhase(this.timeOfDay, DAY_PHASES);
       this.broadcast(S2C.TIME, {
-        tod: Math.round(this.timeOfDay * 1000) / 1000,
-        phase: phase.id,
+        tod: Math.round(this.timeOfDay * 10000) / 10000,
+        phase: this.phaseId(),
         light: Math.round(this.currentLight() * 100) / 100,
+        weather: this.weather,
       });
     }
   }
 
-  isNight() { return dayPhase(this.timeOfDay, DAY_PHASES).id === 'night'; }
+  phaseId() { return dayPhase(this.timeOfDay, this.phases).id; }
+  isNight() { return this.phaseId() === 'night'; }
+
+  /* --- Hava (BLOK H) -------------------------------------------------- */
+
+  /**
+   * DINAMIK HAVA.
+   *
+   * Kural basit: hava varken zar atilmaz, once mevcut hava bitsin. Bittiginde
+   * bir sonraki zar zamani gelene kadar hava aciktir - yani yagmurdan sise
+   * gecis olmaz, arada hep bir aciklik olur. Bu kasitli: surekli bir seyler
+   * yagan dunya yorucu olur, havanin degismesi bir OLAY olmali.
+   *
+   * Sanslar data/weather.json icinde ve sahne bazinda ezilebilir.
+   */
+  _tickWeather(now) {
+    if (this.indoor) return;                       // catinin altinda yagmur yagmaz
+
+    if (this.weather !== 'clear' && now >= this.weatherUntil) {
+      this._setWeather('clear', 0);
+    }
+
+    if (!this.nextWeatherRoll) {
+      // Ilk zar hemen atilmasin - sunucu acilir acilmaz firtina cikmasi tuhaf olur
+      this.nextWeatherRoll = now + (this.content.weather.rollEveryMin ?? 4) * 60000;
+      return;
+    }
+    if (now < this.nextWeatherRoll) { this._tickLightning(now); return; }
+
+    this.nextWeatherRoll = now + (this.content.weather.rollEveryMin ?? 4) * 60000;
+    if (this.weather === 'clear') this._rollWeather(now);
+    this._tickLightning(now);
+  }
+
+  _rollWeather(now) {
+    const sanslar = this.content.weatherChancesFor(this.id);
+    for (const [tur, ayar] of Object.entries(sanslar)) {
+      if (Math.random() >= (ayar.chance ?? 0)) continue;
+      const [enAz, enCok] = ayar.durationMin || [3, 6];
+      const sure = (enAz + Math.random() * (enCok - enAz)) * 60000;
+      this._setWeather(tur, now + sure);
+      return;                                      // ilk tutan kazanir
+    }
+  }
+
+  _setWeather(id, until) {
+    if (this.weather === id) return;
+    const tur = this.content.weatherType(id);
+    this.weather = id;
+    this.weatherUntil = until;
+    this.weatherEffectId = tur?.effect || null;
+    this.nextBoltAt = 0;
+    this.broadcast(S2C.WEATHER, { id, until: until || 0 });
+    console.log(`[hava] ${this.id}: ${tur?.name || id}${until ? ` (${Math.round((until - Date.now()) / 60000)} dk)` : ''}`);
+  }
+
+  /**
+   * YILDIRIM (sadece firtinada).
+   *
+   * Agaca duser: agac yok olur (uzun bir sure geri gelmez), cevresindeki
+   * oyuncu agir hasar alir. Hedef, BIR OYUNCUNUN GORDUGU agaclar arasindan
+   * secilir - kimsenin olmadigi yerde agaclarin sessizce kaybolmasi dunyayi
+   * oyuncunun arkasindan degistirmek olurdu.
+   */
+  _tickLightning(now) {
+    const ly = this.content.weatherType(this.weather)?.lightning;
+    if (!ly) return;
+
+    const [enAz, enCok] = ly.everySec || [10, 20];
+    if (!this.nextBoltAt) {
+      this.nextBoltAt = now + (enAz + Math.random() * (enCok - enAz)) * 1000;
+      return;
+    }
+    if (now < this.nextBoltAt) return;
+    this.nextBoltAt = now + (enAz + Math.random() * (enCok - enAz)) * 1000;
+
+    const adaylar = [];
+    for (const p of this.players.values()) {
+      for (const e of this.entitiesNear(p.x, p.y, CHUNK_PX)) {
+        if (e instanceof ResourceNode && e.def.skill === 'woodcutting' && e.state === 'full') adaylar.push(e);
+      }
+    }
+    if (!adaylar.length) return;
+
+    const agac = adaylar[Math.floor(Math.random() * adaylar.length)];
+
+    // Agac yok olur - normalden cok daha gec geri gelir
+    agac.uses = 0;
+    agac.state = 'empty';
+    agac.respawnAt = now + (agac.def.respawnMs ?? 120000) * (ly.treeRespawnMult ?? 3);
+
+    // Cevredeki oyuncu agir hasar alir (max 3x3 tile)
+    const r = ly.radius ?? 26;
+    for (const p of this.players.values()) {
+      if (dist(p.x, p.y, agac.x, agac.y) > r) continue;
+      p.hp = Math.max(0, p.hp - (ly.damage ?? 40));
+      p.session.send(S2C.TOAST, { text: `Yildirim carpti! -${ly.damage ?? 40} can`, kind: 'damage' });
+      if (p.hp <= 0) this._playerDown(p);
+    }
+
+    this.broadcastNear(agac.x, agac.y, S2C.BOLT, { x: Math.round(agac.x), y: Math.round(agac.y) });
+  }
 
   /* --- Oyuncu -------------------------------------------------------- */
 
   _tickPlayer(p, dtMs, now) {
-    // Karanlikta mi? Etki sisteminden ONCE bilinmeli ki cezasi bu tick'e girsin.
+    // Karanlikta mi, hava ne? Etki sisteminden ONCE bilinmeli ki cezasi
+    // bu tick'in hareketine ve toplamasina yansisin.
     this._refreshDarkness(p, now);
+    p.weatherEffect = this.weatherEffectId;
     // Once etkiler: suresi dolan buff'lar dusmeli, aclik esigi degistiyse
     // cezasi bu tick'in hareketine ve toplamasina yansimali.
     tickEffects(p, this.content, now);
@@ -308,15 +435,28 @@ export class Scene {
     if (now < (p.darkCheckAt || 0)) return;
     p.darkCheckAt = now + 500;
 
+    // SADECE GECE. Safak, gunduz ve aksam stat degistirmez (data/effects.json)
+    if (np.phases && !np.phases.includes(this.phaseId())) { p.inDark = false; return; }
     if (this.currentLight() >= np.belowLight) { p.inDark = false; return; }
 
-    // Isik kaynagi: haritadaki mesale direkleri ve oyuncunun kurdugu mesaleler.
-    // Her kaynagin KENDI yaricapi gecerlidir (data/*.json -> light.radius).
-    for (const e of this.entitiesNear(p.x, p.y, 160)) {
-      const r = e.def?.light?.radius;
+    // Isik kaynagi: mesale direkleri, arazidekiler, ve ELDE TUTULAN mesaleler.
+    // Her kaynagin KENDI yaricapi gecerlidir. Kimin tuttugu onemli degil:
+    // yanindaki oyuncunun mesalesi de seni karanliktan cikarir (BLOK H).
+    for (const e of this.entitiesNear(p.x, p.y, 200)) {
+      const r = this.lightRadiusOf(e);
       if (r > 0 && dist(p.x, p.y, e.x, e.y) <= r) { p.inDark = false; return; }
     }
     p.inDark = true;
+  }
+
+  /**
+   * Bir entity ne kadar genis isik yayiyor? (yoksa 0)
+   * Tek kural: istasyon/yapi kendi tanimindan, oyuncu kusandigi esyadan.
+   * Istemci de cizerken ayni iki kaynaga bakar - ikisi sapmasin.
+   */
+  lightRadiusOf(e) {
+    if (e.type === ENTITY.PLAYER) return e.lightRadius?.() ?? 0;
+    return e.def?.light?.radius ?? 0;
   }
 
   _tickSurvival(p, dtMs) {
@@ -750,8 +890,10 @@ export class Scene {
    * kaldigini bilirsin, sadece parlaklik sabittir.
    */
   currentLight() {
-    if (typeof this.def.indoorLight === 'number') return this.def.indoorLight;
-    return ambientLight(this.timeOfDay, DAY_PHASES);
+    if (this.indoor) return this.def.indoorLight;
+    // Hava gorusu de kisar: yagmurda hava kararir, firtinada iyice (BLOK H)
+    const hava = this.content.weatherType(this.weather)?.lightMult ?? 1;
+    return ambientLight(this.timeOfDay, this.phases) * hava;
   }
 
   netInfo() {
@@ -761,9 +903,18 @@ export class Scene {
       map: this.def.map,
       pixelWidth: this.map.pixelWidth,
       pixelHeight: this.map.pixelHeight,
-      timeOfDay: Math.round(this.timeOfDay * 1000) / 1000,
+      timeOfDay: Math.round(this.timeOfDay * 10000) / 10000,
       light: Math.round(this.currentLight() * 100) / 100,
-      phase: dayPhase(this.timeOfDay, DAY_PHASES).id,
+      phase: this.phaseId(),
+      /**
+       * Saati istemci kendi yurutebilsin diye: gunun uzunlugu ve baslangic
+       * saati. Sunucu 5 saniyede bir hizalar, arasini istemci doldurur -
+       * HUD dakika dakika ilerler ama ag trafigi artmaz.
+       */
+      dayLengthMin: this.dayLengthMin,
+      clockOffset: this.content.clockOffset,
+      weather: this.weather,
+      indoor: this.indoor,
     };
   }
 }

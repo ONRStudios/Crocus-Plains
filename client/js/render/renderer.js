@@ -7,14 +7,20 @@
  *   2. golge + entity sprite'lari (ayak y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
+ *   4b. hava (yagmur / sis / firtina + yildirim) - isigin USTUNDE, cunku
+ *       gece yagan yagmuru gormek gerekir
  *   5. ekran uzayinda etiketler (isim, can cubugu, hedef cercevesi)
  *
  * Pixel-art netligi: tuval dpr'a gore olceklenir, kamera TAM PIKSELE oturur,
  * imageSmoothing kapalidir.
  * ---------------------------------------------------------------------------
  */
-import { ENTITY, DIRECTIONS, TILE_SIZE } from '/shared/constants.js';
+import {
+  ENTITY, DIRECTIONS, TILE_SIZE,
+  PLAYER_AURA_RADIUS, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
+} from '/shared/constants.js';
 import { Data } from '../assets.js';
+import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon,
@@ -59,6 +65,9 @@ export class Renderer {
      */
     this.shots = [];
 
+    /** Dusen yildirimlar (BLOK H): kisa omurlu, sadece cizim. */
+    this.bolts = [];
+
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -77,8 +86,6 @@ export class Renderer {
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(cssW * this.dpr);
     this.canvas.height = Math.round(cssH * this.dpr);
-    this.lightCanvas.width = this.canvas.width;
-    this.lightCanvas.height = this.canvas.height;
 
     // Texel basina TAM SAYI cihaz pikseli - pixel-art'in netligi buna bagli
     this.pixelScale = Math.max(1, Math.round(this.zoom * this.dpr));
@@ -87,6 +94,15 @@ export class Renderer {
     // Gorunur alan dunya pikseli cinsinden
     this.cam.w = this.canvas.width / this.pixelScale;
     this.cam.h = this.canvas.height / this.pixelScale;
+
+    /**
+     * ISIK MASKESI DUNYA PIKSELINDE (BLOK H): ekran cozunurlugunde degil.
+     * Sonra yumusatma kapali buyutulur, boylece isigin kenari tile'larla
+     * ayni izgaraya oturur. Ayrica maske 9 kat kucuk oldugu icin her karede
+     * cizmesi de ucuzdur.
+     */
+    this.lightCanvas.width = Math.ceil(this.cam.w);
+    this.lightCanvas.height = Math.ceil(this.cam.h);
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -163,7 +179,10 @@ export class Renderer {
     if (this.showCollision) this._drawCollisionDebug(ctx);
 
     // 4) Isik / karanlik
-    this._drawLight(list);
+    this._drawLight(list, timeMs);
+
+    // 4b) Hava - isigin USTUNDE: gece yagan yagmuru da gormelisin
+    this._drawWeather(timeMs);
 
     // 5) Ekran uzayinda etiketler
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -296,46 +315,170 @@ export class Renderer {
   }
 
   /**
-   * Gece karanligi ve isik kaynaklari.
-   * Bir sprite degil, atmosfer katmanidir; bu yuzden PNG kullanilmaz.
+   * Bir entity ne kadar genis isik yayiyor? (yoksa 0)
+   *
+   * SUNUCUYLA AYNI IKI KAYNAK: yapinin/istasyonun kendi tanimi ve oyuncunun
+   * kusandigi esya (netState -> lt). Sunucu tarafi scene.lightRadiusOf.
+   * Ikisi ayrisirsa "isigin icinde duruyorum ama hala karanliktayim" olur.
    */
-  _drawLight(list) {
+  _lightRadiusOf(it) {
+    const e = it.e;
+    if (e.t === ENTITY.STATION) return Data.stations[e.k]?.light?.radius ?? 0;
+    if (e.t === ENTITY.BUILD) return Data.buildables[e.k]?.light?.radius ?? 0;
+    // OYUNCU ISIKLARI PAYLASILIR (BLOK H): kimin tuttugu onemli degil, ekranda
+    // herkesin mesalesi karanligi deler. Kendi halen mesalen yoksa da vardir.
+    if (e.t === ENTITY.PLAYER) return Math.max(e.lt || 0, it.isSelf ? PLAYER_AURA_RADIUS : 0);
+    return 0;
+  }
+
+  /**
+   * GECE KARANLIGI VE ISIK KAYNAKLARI  (BLOK H)
+   *
+   * Maske EKRAN cozunurlugunde degil DUNYA PIKSELI cozunurlugunde cizilir,
+   * sonra yumusatma kapali olarak buyutulur. Sonuc: isigin kenari oyunun
+   * kendi piksel izgarasina oturur - airbrush degil, pixel-art aydinlik.
+   * Yumusak gecis yerine LIGHT_BANDS basamak var; her basamak ust uste
+   * binerek merkeze dogru karanligi siliyor.
+   */
+  _drawLight(list, timeMs) {
     const light = this.world.light ?? 1;
     if (light >= 0.98) return;
 
     const lc = this.lightCtx;
     const W = this.lightCanvas.width, H = this.lightCanvas.height;
-    const scale = this.pixelScale;
 
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.clearRect(0, 0, W, H);
     lc.globalCompositeOperation = 'source-over';
-    lc.fillStyle = `rgba(10, 16, 40, ${Math.min(0.88, 1 - light)})`;
+    lc.fillStyle = `rgba(10, 16, 40, ${Math.min(0.92, 1 - light)})`;
     lc.fillRect(0, 0, W, H);
 
-    // Isik kaynaklari karanligi deler
     lc.globalCompositeOperation = 'destination-out';
+    lc.globalAlpha = LIGHT_BAND_ALPHA;
+    lc.fillStyle = '#000';
     for (const it of list) {
-      let radius = 0;
-      if (it.e.t === ENTITY.STATION) radius = Data.stations[it.e.k]?.light?.radius ?? 0;
-      else if (it.e.t === ENTITY.BUILD) radius = Data.buildables[it.e.k]?.light?.radius ?? 0;
-      else if (it.isSelf) radius = 56;                       // oyuncunun kendi kucuk halesi
-      if (!radius) continue;
+      const taban = this._lightRadiusOf(it);
+      if (!taban) continue;
 
-      const cx = it.sx * scale, cy = (it.sy - 8) * scale, r = radius * scale;
-      const g = lc.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0, 'rgba(0,0,0,0.95)');
-      g.addColorStop(0.55, 'rgba(0,0,0,0.55)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      lc.fillStyle = g;
-      lc.fillRect(cx - r, cy - r, r * 2, r * 2);
+      /* TITREME: cok hafif. Iki farkli periyot ust uste binince duzenli bir
+       * nabiz yerine canli bir alev olur; genlik yuzde birkac, goz yormaz. */
+      const tohum = (it.e.id % 89) * 0.7;
+      const titre = 1
+        + LIGHT_FLICKER * 0.6 * Math.sin(timeMs / 205 + tohum)
+        + LIGHT_FLICKER * 0.4 * Math.sin(timeMs / 89 + tohum * 2);
+      const r = taban * titre;
+
+      const cx = Math.round(it.sx), cy = Math.round(it.sy - 8);
+      for (let i = LIGHT_BANDS; i >= 1; i--) {
+        lc.beginPath();
+        lc.arc(cx, cy, r * (i / LIGHT_BANDS), 0, Math.PI * 2);
+        lc.fill();
+      }
     }
+    lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';
 
+    // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
+    // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
+    this.ctx.drawImage(this.lightCanvas, 0, 0);
+  }
+
+  /* ==========================================================================
+   * HAVA  (BLOK H)
+   *
+   * Havayi SUNUCU secer; burasi sadece cizer. Yagmur damlalari saklanmaz -
+   * konumlari zamandan ve damla numarasindan HESAPLANIR. Boylece pencere
+   * boyutu degisince yeniden kurulacak bir parcacik havuzu olmaz.
+   * ========================================================================== */
+
+  _drawWeather(timeMs) {
+    const def = Data.weatherTypes[this.world.weather || 'clear'];
+    if (!def || def.id === 'clear') { this._drawBolts(); return; }
+
     const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.lightCanvas, 0, 0);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const W = this.cam.w, H = this.cam.h;
+
+    /* SIS: dibini birakir, uzagi kapatir. "Gorus dususu" tam olarak budur -
+     * ekrani duz gri yapmak degil, ufku almak. */
+    if (def.fog > 0) {
+      const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.10,
+                                         W / 2, H / 2, Math.max(W, H) * 0.60);
+      g.addColorStop(0, 'rgba(202, 210, 220, 0)');
+      g.addColorStop(1, `rgba(202, 210, 220, ${def.fog})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (def.id === 'rain' || def.id === 'storm') {
+      const firtina = def.id === 'storm';
+      const adet = Math.round((W * H) / (firtina ? 420 : 900));
+      const hiz = firtina ? 620 : 420;
+      const egim = firtina ? 0.45 : 0.28;
+      const t = timeMs / 1000;
+
+      ctx.strokeStyle = firtina ? 'rgba(186, 206, 232, 0.55)' : 'rgba(176, 200, 228, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < adet; i++) {
+        // Altin oran adimlari: damlalar duzenli bir izgaraya oturmaz
+        const x0 = ((i * 0.6180339887) % 1) * W;
+        const y0 = ((i * 0.7548776662) % 1) * H;
+        const y = (y0 + t * hiz) % H;
+        const x = (((x0 - t * hiz * egim) % W) + W) % W;
+        const boy = firtina ? 12 : 9;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + boy * egim, y + boy);
+      }
+      ctx.stroke();
+    }
+
+    this._drawBolts();
+  }
+
+  /**
+   * YILDIRIM. Sunucu "su noktaya dustu" der; hasar ve agacin yok olmasi
+   * orada coktan islendi. Buradaki tek is carpma hissi: kisa bir beyaz
+   * parlama ve gokten inen zikzak.
+   */
+  addBolt(m) {
+    this.bolts.push({ x: m.x, y: m.y, t0: performance.now(), seed: Math.random() * 1000 });
+    if (this.bolts.length > 6) this.bolts.shift();
+    gokGurultusu();
+  }
+
+  _drawBolts() {
+    if (!this.bolts.length) return;
+    const ctx = this.ctx;
+    const now = performance.now();
+    const W = this.cam.w, H = this.cam.h;
+
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const b = this.bolts[i];
+      const k = (now - b.t0) / 620;
+      if (k >= 1) { this.bolts.splice(i, 1); continue; }
+
+      // Ekran carpmasi: aninda parlar, hizla soner
+      if (k < 0.30) {
+        ctx.fillStyle = `rgba(255, 250, 232, ${0.5 * (1 - k / 0.30)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Zikzak: gokten agaca
+      if (k < 0.20) {
+        const hx = b.x - this.cam.x, hy = b.y - this.cam.y;
+        ctx.strokeStyle = `rgba(255, 246, 200, ${1 - k / 0.20})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        let x = hx, y = hy;
+        for (let s = 0; y > -8; s++) {
+          y -= 10 + ((b.seed + s * 37) % 7);
+          x += (((b.seed + s * 53) % 11) - 5);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
   }
 
   /**

@@ -56,5 +56,36 @@ export function nadirDrop() {
   ton(1568, 0.15, 0.30, 0.06);           // sol (ust oktav)
 }
 
+/**
+ * GOK GURULTUSU (BLOK H). Yildirim dusunce calar.
+ * Nadir dropun zilinin tersi: alcak, gurultulu ve kisa. Notalar degil,
+ * hizla dusen bir ugultu - "an" degil, "carpma" hissi.
+ */
+export function gokGurultusu() {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime;
+
+  const osc = a.createOscillator();
+  const gain = a.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(120, t0);
+  osc.frequency.exponentialRampToValueAtTime(38, t0 + 0.55);
+
+  // Alcak gecirgen suzgec: tiz kismini alir, kalan "gumburtu" olur
+  const suzgec = a.createBiquadFilter();
+  suzgec.type = 'lowpass';
+  suzgec.frequency.setValueAtTime(420, t0);
+  suzgec.frequency.exponentialRampToValueAtTime(120, t0 + 0.6);
+
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(0.13, t0 + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
+
+  osc.connect(suzgec).connect(gain).connect(a.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.75);
+}
+
 /** Sesleri tamamen kapat (ileride ayarlar menusune baglanacak). */
 export function sesiKapat(kapali = true) { sessiz = kapali; }

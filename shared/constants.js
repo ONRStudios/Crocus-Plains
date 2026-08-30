@@ -109,14 +109,31 @@ export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzil
 export const MOB_RANGED_RANGE    = 96;     // px - varsayilan uzak menzil
 export const PROJECTILE_SPEED    = 240;    // px/sn - atisin GORSEL ucus hizi
 
-/* --- Gun / gece ---------------------------------------------------------- */
-export const DAY_PHASES = [
-  { id: 'dawn',  from: 0.00, to: 0.12, light: 0.55, label: 'Safak' },
-  { id: 'day',   from: 0.12, to: 0.62, light: 1.00, label: 'Gunduz' },
-  { id: 'dusk',  from: 0.62, to: 0.74, light: 0.55, label: 'Aksam' },
-  { id: 'night', from: 0.74, to: 1.00, light: 0.18, label: 'Gece' },
-];
-export const NIGHT_START = 0.74;
+/* --- Gun / gece / isik (BLOK H) ------------------------------------------
+ * GUN FAZLARI ARTIK BURADA DEGIL: data/daycycle.json icinde.
+ * Gecenin ne kadar karanlik olacagi bir DENGE ayaridir, kod degil - o yuzden
+ * diger denge sayilari gibi veriye tasindi. Sunucu acilista dogrular,
+ * istemci fazi bilmek zorunda degil (parlakligi sunucudan alir).
+ */
+
+/** Oyuncunun etrafindaki kucuk hale - isiksiz kalinca bile burnunu gorursun. */
+export const PLAYER_AURA_RADIUS = 40;
+
+/**
+ * ISIK PIXEL-ART OLARAK CIZILIR (BLOK H).
+ *
+ * Isik maskesi ekran cozunurlugunde degil, DUNYA PIKSELI cozunurlugunde
+ * cizilir ve sonra yumusatma kapali olarak buyutulur. Boylece isigin kenari
+ * oyunun kendi piksel izgarasina oturur - dumanli bir degil, tile'larla ayni
+ * dilden konusan bir aydinlik olur.
+ *
+ * BANDS: yumusak gecis yerine bu kadar basamak. Az olursa kaba, cok olursa
+ * yine "airbrush" gorunur.
+ */
+export const LIGHT_BANDS = 5;
+export const LIGHT_BAND_ALPHA = 0.34;
+/** Mesale titremesi - COK HAFIF olmali, goz yormamali. Yaricapin orani. */
+export const LIGHT_FLICKER = 0.03;
 
 /* --- Yon ----------------------------------------------------------------- */
 export const DIRECTIONS = ['down', 'left', 'right', 'up'];

@@ -10,9 +10,16 @@
 import { HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
 import { $, el, applyItemIcon, itemIcon, itemTooltip, qualityColor } from './common.js';
+import { Data } from '../assets.js';
 import { nadirDrop } from './sfx.js';
 
-const PHASE_LABEL = { dawn: 'Safak', day: 'Gunduz', dusk: 'Aksam', night: 'GECE' };
+/**
+ * SAATIN RENGI (BLOK H).
+ * HUD'da FAZ ADI YAZMAZ - sadece saat. Ama saatin rengi gunun nerede
+ * oldugunu bir bakista soyler: gunduz sicak sari, gece soguk mavi.
+ */
+const PHASE_COLOR = { dawn: '#e8a860', day: '#e2ba4c', dusk: '#e08a58', night: '#9db4ff' };
+const iki = (n) => String(n).padStart(2, '0');
 
 export class Hud {
   constructor(net, input) {
@@ -24,6 +31,9 @@ export class Hud {
     this.barSt = $('#bar-st');
     this.barHu = $('#bar-hu');
     this.clock = $('#clock');
+    this.weather = $('#weather');
+    this.weatherIcon = $('.weather-icon', this.weather);
+    this.weatherName = $('.weather-name', this.weather);
     this.netinfo = $('#netinfo');
     this.coins = $('#coins');
     this.targetInfo = $('#target-info');
@@ -53,11 +63,52 @@ export class Hud {
     if (s.coins !== undefined) this.coins.textContent = `${s.coins} akce`;
   }
 
+  /* --- Saat (BLOK H) -----------------------------------------------------
+   * Sunucu saati 5 saniyede bir yollar; HUD DAKIKA DAKIKA ilerler.
+   * Aradaki farki istemci kendi doldurur ve her pakette sunucuya hizalanir:
+   * saati saniyede bir yollamak, hicbir sey degistirmeyen bir paketi 20 kat
+   * sik gondermek olurdu. Sapma yok, cunku her yayinda sifirlaniyor.
+   * ---------------------------------------------------------------------- */
+
+  /** Sahne degisti: gunun uzunlugu ve baslangic saati bu sahneden gelir. */
+  setSceneTime(info) {
+    this.dayMs = (info.dayLengthMin ?? 48) * 60000;
+    this.clockOffset = info.clockOffset ?? 0.25;
+  }
+
   setTime(t) {
-    const label = PHASE_LABEL[t.phase] || t.phase;
-    const hour = Math.floor((((t.tod ?? 0) + 0.25) % 1) * 24);
-    this.clock.textContent = `${label} · ${String(hour).padStart(2, '0')}:00`;
-    this.clock.style.color = t.phase === 'night' ? '#9db4ff' : '#e2ba4c';
+    this.tod = t.tod ?? this.tod ?? 0;
+    this.todAt = performance.now();
+    if (t.phase) this.clock.style.color = PHASE_COLOR[t.phase] || PHASE_COLOR.day;
+    this.tickClock();
+  }
+
+  /** Her karede cagrilir; sadece DAKIKA degisince DOM'a dokunur. */
+  tickClock() {
+    if (this.tod === undefined) return;
+    const dayMs = this.dayMs || 48 * 60000;
+    const gun = (this.tod + (performance.now() - this.todAt) / dayMs) % 1;
+    const saatlik = ((gun + (this.clockOffset ?? 0.25)) % 1) * 24;
+    const saat = Math.floor(saatlik);
+    const dakika = Math.floor((saatlik - saat) * 60);
+    const metin = `${iki(saat)}:${iki(dakika)}`;
+    if (metin !== this._clockText) {
+      this._clockText = metin;
+      this.clock.textContent = metin;
+    }
+  }
+
+  /* --- Hava (BLOK H) -----------------------------------------------------
+   * Saatin yaninda kucuk bir ikon ve adi. Havayi SUNUCU secer; burasi
+   * sadece ne oldugunu yazar.
+   * ---------------------------------------------------------------------- */
+  setWeather(id) {
+    const def = Data.weatherTypes[id] || Data.weatherTypes.clear;
+    if (!def) return;
+    this.weatherName.textContent = def.name || '';
+    // weather.png tek sira, 16x16 hucre - ikon indeksi data/weather.json'da
+    this.weatherIcon.style.backgroundPosition = `${-(def.icon ?? 0) * 16}px 0`;
+    this.weather.classList.toggle('hidden', id === 'clear');
   }
 
   setNetInfo(ping, fps) {

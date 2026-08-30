@@ -1,0 +1,10 @@
+CROCUS PLAINS - HAVA IKONLARI
+=============================
+weather.png  hucre 16x16, tek sira.
+
+  0 : acik
+  1 : yagmur
+  2 : sis
+  3 : firtina
+
+Indeks, data/weather.json icindeki "icon" alanidir.

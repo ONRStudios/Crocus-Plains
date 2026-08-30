@@ -44,6 +44,7 @@ const CEVRIMDISI = [
   ['market', 'pazar standlari - dunyada hazir mi, kurallari tutarli mi'],
   ['rentals', 'kiralik binalar - kira kademeleri ve ic mekan sandbox'],
   ['mobs', 'canli davranisi ve gece tehlikesi - mizac, tasma, kacis, karanlik'],
+  ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
 ];
 
 const CEVRIMICI = [

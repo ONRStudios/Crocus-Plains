@@ -387,6 +387,8 @@ export class Player extends Entity {
      */
     this.inDark = false;
     this.darkCheckAt = 0;
+    /** BLOK H: bulundugu sahnenin havasinin verdigi etki (yoksa null). */
+    this.weatherEffect = null;
     /** Karakter penceresi icin: stat blogu degisti mi? */
     this.dirtyStats = true;
 
@@ -424,6 +426,23 @@ export class Player extends Entity {
   }
 
   layers() { return resolveLayers(this.appearance, this.inventory.equippedDefs()); }
+
+  /**
+   * ELDE TUTULAN ISIK (BLOK H).
+   * Kusanilan esyalarin en genis isik yaricapi. 0 ise oyuncu isik tasimiyor.
+   *
+   * Bu deger netState'e girer, yani HERKES gorur: "oyuncu isiklari paylasilir"
+   * kurali burada baslar. Baskasinin mesalesi hem cizimde karanligi deler
+   * hem de karanlik cezasini kaldirir (bkz. scene._refreshDarkness).
+   */
+  lightRadius() {
+    let en = 0;
+    for (const def of Object.values(this.inventory.equippedDefs())) {
+      const r = def?.light?.radius ?? 0;
+      if (r > en) en = r;
+    }
+    return en;
+  }
 
   /* ------------------------------------------------------------------
    * STATLAR  (BLOK C - karakter penceresi)
@@ -487,6 +506,8 @@ export class Player extends Entity {
       mhp: this.maxHp,
       ly: this.layers(),
       a: this.action ? this.action.kind : null,
+      // Tasidigi isigin yaricapi (0 = yok). Isiklar paylasilir - BLOK H.
+      lt: this.lightRadius(),
     };
   }
 

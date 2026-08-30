@@ -105,7 +105,9 @@ Crocus Plains/
 │  ├─ plots.json           arazi bedeli, sartlar, tapu masasi
 │  ├─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
 │  ├─ market.json          pazar standi: kira, sure, tezgah siniri
-│  └─ buildings.json       kiralik bina: kira kademeleri, donem
+│  ├─ buildings.json       kiralik bina: kira kademeleri, donem
+│  ├─ daycycle.json        gun fazlari ve gecenin karanligi (BLOK H)
+│  └─ weather.json         hava sanslari, sureleri, yildirim (BLOK H)
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -124,6 +126,7 @@ Crocus Plains/
 │  ├─ inventory / shops / quality / sinks      sunucusuz
 │  ├─ plots / build / market / rentals          sunucusuz
 │  ├─ mobs      canli davranisi + gece karanligi  sunucusuz
+│  ├─ daylight  gun dongusu, isik, hava, yildirim sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
 │     homestead / sandbox / bazaar / landlord
 │
@@ -131,6 +134,7 @@ Crocus Plains/
 │  ├─ png.js                     bagimsiz PNG kodlayici
 │  ├─ gen-placeholder-assets.js  ilk PNG'leri uretir
 │  ├─ gen-map.js                 ilk Tiled haritasini uretir
+│  ├─ gen-lights.js              sehir aydinlatmasini tohumlar (BLOK H)
 │  ├─ gen-test-scene.js          gecit motoru icin test odasi (gecici)
 │  └─ db-reset.js                veritabanini sifirlar
 │
@@ -271,18 +275,38 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   dogar, safakta dagilir. Ganimet sabit degil, her satir kendi sansiyla
   atilir; **nadir** dropun ayri bir bildirimi ve **sesi** vardir.
 - **Gece karanligi** (BLOK F): sahne isigi esigin altina inince ve yakinda
-  yanan bir isik yoksa statlarin duser (`in_the_dark`). Ic mekanda ve mesale
-  altinda ceza yok; isik kimin olursa olsun sayilir. Esik ve ceza
+  yanan bir isik yoksa statlarin duser (`in_the_dark`). Ceza **sadece gece
+  fazinda** isler - safak, gunduz ve aksam stat degistirmez. Ic mekanda ve
+  mesale altinda ceza yok; isik kimin olursa olsun sayilir. Esik ve ceza
   `data/effects.json` icinde - denge kod degil VERI isi.
+- **Gun dongusu** (BLOK H): fazlar ve gecenin karanligi KODDA DEGIL
+  `data/daycycle.json` icinde - geceyi karartmak icin tek bir sayi degisir.
+  Saatler tasarimdaki gibi: 06-08 safak, 08-18 gunduz, 18-20 aksam,
+  20-06 gece (parlaklik 0.10 - kirda isiksiz hicbir sey secilmez).
+  HUD'da **faz adi yazmaz, sadece saat** - ve dakika dakika ilerler:
+  sunucu 5 saniyede bir hizalar, arasini istemci doldurur.
+- **Isik** (BLOK H): isik maskesi ekran degil **dunya pikseli**
+  cozunurlugunde cizilir ve yumusatma kapali buyutulur - isigin kenari
+  tile izgarasina oturur, airbrush gorunmez. Mesaleler cok hafif titrer.
+  **Oyuncu isiklari paylasilir**: elde tutulan mesale (bos ele takilir,
+  balta ile birlikte tasinir) hem herkesin ekraninda karanligi deler hem de
+  altinda duran HERKESIN karanlik cezasini kaldirir.
+- **Dinamik hava** (BLOK H): yagmur, sis ve yildirimli firtina. Sunucu sahne
+  basina karar verir; sanslar `data/weather.json` icinde ve harita basina
+  ezilebilir (bataklikta sis sik, dagda firtina). Firtina bilerek cok dusuk
+  sansli. Yagmur ve firtina hem gorusu hem statlari dusurur; **sisin bedeli
+  gormemektir**, stat etkisi yoktur. Firtinada agaca **yildirim** duser:
+  agac yok olur, 3x3 alandaki oyuncu agir hasar alir. HUD'da saatin yaninda
+  havanin ikonu ve adi durur.
 - NPC diyalog agaci
-- Gun-gece dongusu + isik/karanlik katmani, ates isiklari
+- Gun-gece dongusu + pixel-art isik katmani, tasinabilir mesale, hava
 - Aclik / takat / bayilma
 - SQLite kaliciligi (karakter, envanter, ekipman, ugraslar, ekonomi logu)
 - Dokunmatik kontroller (mobil sarmalama icin hazir)
 
 ### Testler
 
-`npm test` yirmi uc paketi kosar (631 kontrol). Cevrimici olanlar gercek bir
+`npm test` yirmi dort paketi kosar (686 kontrol). Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar. Sunucu ayakta degilse onlari atlar.
@@ -290,8 +314,8 @@ yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
-- Dinamik hava ve isik sisteminin genisletilmesi (BLOK H): yagmur, sis,
-  yildirimli firtina; tasinabilir mesale; karanligin minimap'e yansimasi
+- Karanlik/isik durumunun **minimap'e** yansimasi (BLOK H'nin son maddesi;
+  minimap ikonlariyla birlikte yapilacak)
 - **PvP** (BLOK F): zon kurallari ayri bir haritayla birlikte gelecek —
   `data/scenes.json` icindeki `pvp` bayragi simdiden duruyor ama
   hicbir sey ona bakmiyor
@@ -314,6 +338,7 @@ npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
 npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
 npm run gen:market         # pazar meydanina stant tohumla
 npm run gen:rentals        # kiralik binalari tabelalariyla kur
+npm run gen:lights         # sehre mesale direklerini tohumla
 npm test                   # butun testler (sunucu ayakta olmali)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret

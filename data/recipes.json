@@ -16,6 +16,8 @@
       "inputs": [{ "item": "log_oak", "qty": 1 }], "outputs": [{ "item": "stick", "qty": 4 }] },
     { "id": "rope_basic",  "name": "Halat",        "station": null, "skill": "tailoring", "reqLevel": 1, "timeMs": 1200, "xp": 5,
       "inputs": [{ "item": "fiber", "qty": 6 }], "outputs": [{ "item": "rope", "qty": 1 }] },
+    { "id": "torch_simple", "name": "Mesale",       "station": null, "skill": "carpentry", "reqLevel": 1, "timeMs": 900,  "xp": 4,
+      "inputs": [{ "item": "stick", "qty": 1 }, { "item": "fiber", "qty": 2 }], "outputs": [{ "item": "torch", "qty": 2 }] },
     { "id": "thread_spin", "name": "Iplik Egirme", "station": "loom", "skill": "tailoring", "reqLevel": 1, "timeMs": 1000, "xp": 4,
       "inputs": [{ "item": "fiber", "qty": 3 }], "outputs": [{ "item": "thread", "qty": 2 }] },
     { "id": "cloth_weave", "name": "Kumas Dokuma", "station": "loom", "skill": "tailoring", "reqLevel": 4, "timeMs": 2200, "xp": 14,

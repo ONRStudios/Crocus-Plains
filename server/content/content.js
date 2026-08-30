@@ -75,6 +75,19 @@ export class Content {
     this.hungerTiers = [...(effectsFile.hungerTiers || [])].sort((a, b) => a.below - b.below);
     /** BLOK F - gece karanliginda disarida kalmanin stat cezasi (yoksa null). */
     this.nightPenalty = effectsFile.nightPenalty || null;
+
+    /**
+     * GUN DONGUSU (BLOK H). Fazlar ve gecenin karanligi KODDA DEGIL burada:
+     * "gece ne kadar karanlik olsun" bir denge ayaridir, mimari degil.
+     */
+    const dayFile = readJson(R, 'data/daycycle.json');
+    this.dayPhases = dayFile.phases || [];
+    /** 0.25 -> gunun basi 06:00. Istemci saati bununla yazar. */
+    this.clockOffset = dayFile.clockOffset ?? 0.25;
+
+    /** DINAMIK HAVA (BLOK H): sanslar, sureler, etkiler, yildirim. */
+    this.weather = readJson(R, 'data/weather.json');
+    this.weatherTypes = byId(this.weather.types || []);
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
 
     this.items = byId(this.itemList);
@@ -187,6 +200,10 @@ export class Content {
       if (it.buff?.id && !this.effects[it.buff.id]) {
         err.push(`items/${it.id}.buff: bilinmeyen etki "${it.buff.id}" (data/effects.json)`);
       }
+      // Isik veren esya (BLOK H): yaricapsiz mesale sessizce hicbir sey yapmaz
+      if (it.light && !(it.light.radius > 0)) {
+        err.push(`items/${it.id}.light: "radius" 0'dan buyuk olmali`);
+      }
     }
 
     /* --- Etkiler (buff/debuff) -----------------------------------------
@@ -242,13 +259,65 @@ export class Content {
       if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayi olmali`);
     }
 
+    /* --- Gun dongusu (BLOK H) -------------------------------------------
+     * Fazlar 0'dan 1'e KESINTISIZ olmali. Bir bosluk kalirsa oyun o araliga
+     * geldiginde son faza duser ve isik aniden siçrar - fark etmesi zor,
+     * o yuzden acilista yakaliyoruz.
+     */
+    if (!this.dayPhases.length) err.push('daycycle.json: "phases" bos');
+    else {
+      let sinir = 0;
+      for (const p of this.dayPhases) {
+        if (Math.abs(p.from - sinir) > 0.0001) {
+          err.push(`daycycle.json/${p.id}: faz ${sinir} yerine ${p.from} noktasinda basliyor - fazlar kesintisiz olmali`);
+        }
+        if (!(p.light >= 0 && p.light <= 1)) err.push(`daycycle.json/${p.id}: "light" 0 ile 1 arasinda olmali`);
+        sinir = p.to;
+      }
+      if (Math.abs(sinir - 1) > 0.0001) err.push(`daycycle.json: fazlar 1.0 yerine ${sinir} noktasinda bitiyor`);
+    }
+
     if (this.nightPenalty) {
       const np = this.nightPenalty;
       if (!this.effects[np.effect]) err.push(`effects.json/nightPenalty: bilinmeyen etki "${np.effect}"`);
       if (!(np.belowLight > 0 && np.belowLight <= 1)) {
         err.push('effects.json/nightPenalty: "belowLight" 0 ile 1 arasinda olmali');
       }
+      for (const f of np.phases || []) {
+        if (!this.dayPhases.some((p) => p.id === f)) {
+          err.push(`effects.json/nightPenalty.phases: "${f}" diye bir gun fazi yok (data/daycycle.json)`);
+        }
+      }
     }
+
+    /* --- Hava (BLOK H) --------------------------------------------------- */
+    const havaSanslari = [this.weather.default || {}, ...Object.values(this.weather.byScene || {})];
+    for (const grup of havaSanslari) {
+      for (const [tur, ayar] of Object.entries(grup)) {
+        if (!this.weatherTypes[tur]) err.push(`weather.json: "${tur}" diye bir hava turu tanimli degil`);
+        if (ayar.chance !== undefined && !(ayar.chance >= 0 && ayar.chance <= 1)) {
+          err.push(`weather.json/${tur}: "chance" 0 ile 1 arasinda olmali`);
+        }
+        const d = ayar.durationMin;
+        if (d && (!Array.isArray(d) || d.length !== 2 || d[0] > d[1])) {
+          err.push(`weather.json/${tur}: "durationMin" [en az, en cok] olmali`);
+        }
+      }
+    }
+    for (const sahne of Object.keys(this.weather.byScene || {})) {
+      if (!this.sceneList.some((s) => s.id === sahne)) {
+        warn(`weather.json/byScene: "${sahne}" diye bir sahne yok - bu ayar hicbir zaman kullanilmayacak`);
+      }
+    }
+    for (const t of this.weather.types || []) {
+      if (t.effect && !this.effects[t.effect]) {
+        err.push(`weather.json/${t.id}: bilinmeyen etki "${t.effect}" (data/effects.json)`);
+      }
+      if (t.lightMult !== undefined && !(t.lightMult > 0 && t.lightMult <= 1)) {
+        err.push(`weather.json/${t.id}: "lightMult" 0 ile 1 arasinda olmali`);
+      }
+    }
+    if (!this.weatherTypes.clear) err.push('weather.json: "clear" turu zorunlu - havanin acik hali de bir hava');
 
     for (const npc of this.npcList) {
       for (const s of npc.shop?.sells || []) needItem(s.item, `npcs/${npc.id}.shop.sells`);
@@ -385,6 +454,22 @@ export class Content {
   recipe(id) { return this.recipes[id] || null; }
   node(id) { return this.nodes[id] || null; }
   mob(id) { return this.mobs[id] || null; }
+  weatherType(id) { return this.weatherTypes[id] || null; }
+
+  /**
+   * Bir sahnenin hava sanslari (BLOK H).
+   * Varsayilan + o sahneye ozel ayar birlestirilir; sahne SADECE degistirmek
+   * istedigi turu yazar, digerleri varsayilandan gelir. Boylece bataklik
+   * "sis daha sik" demek icin yagmuru ve firtinayi tekrar yazmak zorunda kalmaz.
+   */
+  weatherChancesFor(sceneId) {
+    const out = {};
+    for (const [tur, ayar] of Object.entries(this.weather.default || {})) out[tur] = { ...ayar };
+    for (const [tur, ayar] of Object.entries(this.weather.byScene?.[sceneId] || {})) {
+      out[tur] = { ...(out[tur] || {}), ...ayar };
+    }
+    return out;
+  }
 
   /** Bir itemin stack limiti (tanimsizsa 1). */
   stackLimit(id) { return this.items[id]?.stack ?? 1; }

@@ -342,11 +342,13 @@ const sahtePlayer = () => ({
 
 /* Sahnenin karar mantigi: isik esigi + yakindaki mesale.
  * Gercek kod (Scene.prototype._refreshDarkness) sahte bir sahnede kosturulur. */
-function sahteKaranlikSahne(isik, isiklar = []) {
+function sahteKaranlikSahne(isik, isiklar = [], faz = 'night') {
   return {
     content,
     currentLight: () => isik,
     entitiesNear: () => isiklar,
+    phaseId: () => faz,
+    lightRadiusOf: Scene.prototype.lightRadiusOf,
     _refreshDarkness: Scene.prototype._refreshDarkness,
   };
 }
@@ -354,7 +356,7 @@ const mesale = (x, y, radius = 84) => ({ x, y, def: { light: { radius } } });
 
 {
   const p = sahtePlayer(); p.x = 500; p.y = 500;
-  sahteKaranlikSahne(1.0)._refreshDarkness(p, 1000);
+  sahteKaranlikSahne(1.0, [], 'day')._refreshDarkness(p, 1000);
   ok('39. Gunduz disarida ceza yok', p.inDark === false);
 
   p.darkCheckAt = 0;

@@ -1,0 +1,77 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - DINAMIK HAVA  (BLOK H)",
+    "",
+    "Hava SUNUCUDA, sahne basina belirlenir. Istemci sadece cizer.",
+    "Ic mekanlar (scenes.json -> indoorLight) hava almaz.",
+    "",
+    "NASIL ISLER",
+    "  Sunucu her 'rollEveryMin' dakikada bir zar atar. Hava zaten varsa",
+    "  zar atilmaz - once mevcut hava bitmeli. Zarda turler SIRAYLA denenir",
+    "  ve ilk tutan kazanir, o yuzden nadir olani ustte tutmak gerekmez.",
+    "",
+    "SANSLAR",
+    "  chance : 0..1 - o zarda bu havanin cikma ihtimali. Firtina bilerek",
+    "           digerlerinden cok daha dusuk: 'an' hissi vermeli, siradan",
+    "           olmamali.",
+    "  durationMin : [en az, en cok] dakika.",
+    "",
+    "HARITAYA GORE AYAR",
+    "  byScene altina sahne kimligini yazip SADECE degistirmek istedigin",
+    "  turu koy; yazmadigin turler default'tan gelir. Bataklikta sis,",
+    "  dagda firtina daha sik olsun istiyorsan yeri burasi.",
+    "",
+    "ETKILER",
+    "  lightMult : o hava sirasinda sahne isigi bu carpanla azalir (gorus).",
+    "  fog       : istemcinin cizdigi pus yogunlugu 0..1 (sadece gorsel).",
+    "  effect    : data/effects.json icindeki bir etki - statlara yansir.",
+    "              Sis'in stat etkisi YOKTUR: sisin bedeli gormemektir.",
+    "  lightning : sadece firtinada. Agaca yildirim duser, agac YOK OLUR,",
+    "              cevresindeki oyuncu agir hasar alir.",
+    "",
+    "icon : assets/sprites/ui/weather.png icindeki hucre (16x16, tek sira)."
+  ],
+
+  "rollEveryMin": 4,
+
+  "default": {
+    "rain":  { "chance": 0.20, "durationMin": [3, 8] },
+    "fog":   { "chance": 0.12, "durationMin": [4, 9] },
+    "storm": { "chance": 0.04, "durationMin": [2, 5] }
+  },
+
+  "byScene": {
+    "mirefen":   { "fog":   { "chance": 0.38, "durationMin": [5, 12] } },
+    "stonepass": { "storm": { "chance": 0.09, "durationMin": [3, 6] } },
+    "darkwood":  { "rain":  { "chance": 0.28, "durationMin": [4, 10] } }
+  },
+
+  "types": [
+    {
+      "id": "clear", "name": "Acik", "icon": 0
+    },
+    {
+      "id": "rain", "name": "Yagmur", "icon": 1,
+      "lightMult": 0.92,
+      "fog": 0.10,
+      "effect": "weather_rain"
+    },
+    {
+      "id": "fog", "name": "Sis", "icon": 2,
+      "lightMult": 0.86,
+      "fog": 0.62
+    },
+    {
+      "id": "storm", "name": "Firtina", "icon": 3,
+      "lightMult": 0.70,
+      "fog": 0.28,
+      "effect": "weather_storm",
+      "lightning": {
+        "everySec": [9, 22],
+        "radius": 24,
+        "damage": 42,
+        "treeRespawnMult": 3
+      }
+    }
+  ]
+}

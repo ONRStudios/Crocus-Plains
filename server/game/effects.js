@@ -102,6 +102,17 @@ export function darkEffectFor(content, player) {
   return content.effect(content.nightPenalty.effect);
 }
 
+/**
+ * HAVA ETKISI (BLOK H).
+ * Karanlik gibi bu da bir etkidir; hangi havanin hangi etkiyi verdigi
+ * data/weather.json icinde. Karari SAHNE verir (o sahnede hava nedir),
+ * etki sistemi sadece uygular. Sis'in stat etkisi yoktur - sisin bedeli
+ * gormemektir, yavaslamak degil.
+ */
+export function weatherEffectFor(content, player) {
+  return player.weatherEffect ? content.effect(player.weatherEffect) : null;
+}
+
 /** player.effects listesini yeniden kurar ve ust sinirlari tazeler. */
 export function syncEffects(player, content) {
   const now = Date.now();
@@ -114,6 +125,8 @@ export function syncEffects(player, content) {
   if (aclik) liste.push(tamEtki(aclik, null, 'hunger'));
   const karanlik = darkEffectFor(content, player);
   if (karanlik) liste.push(tamEtki(karanlik, null, 'dark'));
+  const hava = weatherEffectFor(content, player);
+  if (hava) liste.push(tamEtki(hava, null, 'weather'));
 
   player.effects = liste;
   player.refreshVitals();
@@ -162,6 +175,19 @@ export function tickEffects(player, content, now = Date.now()) {
       player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
     } else {
       player.session?.send(S2C.TOAST, { text: 'Isiga cikinca rahatladin.', kind: 'buff' });
+    }
+  }
+
+  // 4) Hava (BLOK H): yagmur ve firtina statlara yansir, sis yansimaz
+  const havaOlmali = weatherEffectFor(content, player)?.id ?? null;
+  const havaSuanki = player.effects.find((e) => e.source === 'weather')?.id ?? null;
+  if (havaOlmali !== havaSuanki) {
+    degisti = true;
+    if (havaOlmali) {
+      const def = content.effect(havaOlmali);
+      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
+    } else {
+      player.session?.send(S2C.TOAST, { text: 'Hava acti.', kind: 'buff' });
     }
   }
 

@@ -36,6 +36,7 @@
       "shop": {
         "buys": ["log_oak", "log_pine", "stone", "copper_ore", "fiber", "berry", "herb"],
         "sells": [
+          { "item": "torch",       "price": 22 },
           { "item": "rope",        "price": 18 },
           { "item": "flask_water", "price": 20 },
           { "item": "bread",       "price": 26 },

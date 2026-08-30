@@ -17,7 +17,7 @@
  * "back" (sirt cantasi) tenin hemen ustunde: kayislari giysinin altinda kalmaz,
  * ama silah ve baslik onun da ustune biner.
  */
-export const LAYER_ORDER = ['base', 'back', 'legs', 'feet', 'chest', 'hands', 'head', 'mainhand'];
+export const LAYER_ORDER = ['base', 'back', 'legs', 'feet', 'chest', 'hands', 'head', 'offhand', 'mainhand'];
 
 /* ==========================================================================
  * TEN RENGI - 9 secenek, aciktan koyuya  (BLOK C)
@@ -93,6 +93,12 @@ export function resolveLayers(appearance, equipped = {}) {
   if (head && head.paperdoll) layers.push(head.paperdoll);
   else if (a.hair) layers.push(a.hair);
 
+  /**
+   * BOS EL once cizilir: mesale/kalkan arka planda, alet onde kalsin.
+   * Mesalenin kendi PNG'si vardir (BLOK H) - elde tutulan isik gorunmeli,
+   * yoksa gece kimin fener tuttugunu anlamazsin.
+   */
+  push('offhand');
   push('mainhand');
   return layers;
 }

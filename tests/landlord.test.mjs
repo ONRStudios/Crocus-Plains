@@ -157,13 +157,33 @@ class Client {
     return this.stepToward(px, py);
   }
 
+  /** Tabelaya olan mesafe - hata mesajlarinda ve yaklasma dongusunde. */
+  tabelaMesafesi() { return Math.hypot(this.self.x - SIGN.x, this.self.y - SIGN.y); }
+
+  /**
+   * Tabelanin id'si.
+   *
+   * Tabela GORUS ALANINDA degilse signHere() null doner; eskiden cagiran yer
+   * dogrudan `.id` okuyordu ve test anlasilmaz bicimde ASILI KALIYORDU.
+   * Artik ne oldugu yaziyor: yanina varilamadi, su kadar uzakta kaldi.
+   */
+  tabelaId() {
+    const t = this.signHere();
+    if (!t) throw new Error(`tabelaya varilamadi - ${Math.round(this.tabelaMesafesi())} px uzakta kaldi`);
+    return t.id;
+  }
+
   /** Tabelaya yaklas ve panelini ac. */
   async tabelayaGit() {
-    // Uzak mesafede tek yuruyus yetmeyebilir (adim sayaci doluyor) - yaklasana
-    // kadar tekrar dene. Sunucu 42 px'ten uzaktan etkilesime izin vermiyor.
-    for (let i = 0; i < 4; i++) {
+    /* Uzak mesafede tek yuruyus yetmeyebilir (adim sayaci doluyor) - yaklasana
+     * kadar tekrar dene. Sunucu 42 px'ten uzaktan etkilesime izin vermiyor.
+     * BUTUN PAKET birden kosarken sunucu ve istemci daha yuklu oluyor; adimlar
+     * arasindaki gecikme buyuyor ve dort deneme yetmeyebiliyor. Sinir bu
+     * yuzden genis - vardiysa zaten ilk turda cikiyor. */
+    for (let i = 0; i < 12; i++) {
       await this.walkTo(SIGN.x, SIGN.y + 22);
-      if (Math.hypot(this.self.x - SIGN.x, this.self.y - SIGN.y) < 34) break;
+      if (this.tabelaMesafesi() < 34) break;
+      await sleep(150);              // birikmis snapshot'lar insin
     }
     await sleep(300);
     const taze = this.signHere();
@@ -336,7 +356,7 @@ console.log(`       (secilen bina: ${HEDEF.key} · ${HEDEF.tier} · ${KIRA} akce
 
 /* --- 1) Tabela --------------------------------------------------------- */
 await A.tabelayaGit();
-ok('1. Kiralik tabelasi dunyada duruyor', !!A.signHere(), A.signHere() ? `id=${A.signHere().id}` : 'yok');
+ok('1. Kiralik tabelasi dunyada duruyor', !!A.signHere(), A.signHere() ? `id=${A.tabelaId()}` : 'yok');
 ok('2. Bos bina KIRALIK gorunuyor', A.rental?.mode === 'free', `mod=${A.rental?.mode}`);
 ok('3. Kira kademesi ve bedeli SUNUCUDAN geliyor',
   A.rental?.tier === HEDEF.tier && A.rental?.rent === KIRA,
@@ -346,7 +366,7 @@ ok('4. Kira suresi bildiriliyor', A.rental?.periodMin === CFG.periodMin, `${A.re
 /* --- 2) Kiralama -------------------------------------------------------- */
 const akceOnce = A.coins;
 A.errors.length = 0;
-A.send('rentBuilding', { signId: A.signHere().id });
+A.send('rentBuilding', { signId: A.tabelaId() });
 await sleep(800);
 ok('5. BINA KIRALANDI', A.rental?.mode === 'own', A.errors.join(', ') || `mod=${A.rental?.mode}`);
 ok('6. PARA CIKISI: kira cuzdandan dusuldu', A.coins === akceOnce - KIRA, `${akceOnce} -> ${A.coins}`);
@@ -384,7 +404,7 @@ ok('11. Yabanci binanin kirali oldugunu goruyor',
   B.rental?.mode === 'taken' && B.rental?.owner === NAME_A, `mod=${B.rental?.mode}, kiraci=${B.rental?.owner}`);
 
 B.errors.length = 0;
-B.send('rentBuilding', { signId: B.signHere().id });
+B.send('rentBuilding', { signId: B.tabelaId() });
 await sleep(500);
 ok('12. ANTI-CHEAT: kirali bina baskasina kiralanamiyor',
   B.errors.includes('building_taken'), B.errors.join(', ') || 'kiralandi');
@@ -416,7 +436,7 @@ await A.tabelayaGit();
 const akceYenileOnce = A.coins;
 const sureOnce = A.rental?.paidIn ?? 0;
 A.errors.length = 0;
-A.send('payRent', { signId: A.signHere().id });
+A.send('payRent', { signId: A.tabelaId() });
 await sleep(700);
 ok('17. Kira yenilendi - sure uzadi', (A.rental?.paidIn ?? 0) > sureOnce,
   `${Math.round(sureOnce / 60000)} -> ${Math.round((A.rental?.paidIn ?? 0) / 60000)} dk`);
@@ -427,7 +447,7 @@ ok('18. PARA CIKISI: yenileme de ucretli',
  * Ayni kod yolu: birakma da sure asimi da releaseBuilding + ic parselin
  * sahibini sifirlama yapiyor. */
 A.errors.length = 0;
-A.send('leaveBuilding', { signId: A.signHere().id });
+A.send('leaveBuilding', { signId: A.tabelaId() });
 await sleep(800);
 ok('19. Bina birakildi - YENIDEN KIRALIK', A.rental?.mode === 'free',
   A.errors.join(', ') || `mod=${A.rental?.mode}`);
@@ -445,7 +465,7 @@ await B.disariCik();
 await B.tabelayaGit();
 const bAkceOnce = B.coins;
 B.errors.length = 0;
-B.send('rentBuilding', { signId: B.signHere().id });
+B.send('rentBuilding', { signId: B.tabelaId() });
 await sleep(800);
 ok('22. Bosalan binayi baskasi kiralayabiliyor', B.rental?.mode === 'own',
   B.errors.join(', ') || `mod=${B.rental?.mode}`);
@@ -470,7 +490,7 @@ ok('26. Oyuncu basina bina siniri veride', CFG.maxPerCharacter >= 1, `${CFG.maxP
 
 /* --- Temizlik: binayi geri birak ---------------------------------------- */
 await B.tabelayaGit();
-B.send('leaveBuilding', { signId: B.signHere().id });
+B.send('leaveBuilding', { signId: B.tabelaId() });
 await sleep(600);
 ok('27. Test kendi binasini geri birakti', B.rental?.mode === 'free', `mod=${B.rental?.mode}`);
 

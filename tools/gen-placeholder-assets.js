@@ -304,6 +304,67 @@ function genHeld(name, headCol, handleCol) {
 }
 
 /**
+ * BOS ELDE TUTULAN ISIK: MESALE  (BLOK H)
+ *
+ * Alet katmani SAG eli kullanir; mesale bilerek DIGER ele konur, boylece
+ * bir elinde balta bir elinde mesale ile gece odun kesebilirsin. Alev
+ * hucrenin ustunde kalir - paperdoll payi tam bunun icin var.
+ */
+function genTorch(name) {
+  const cv = eachCell((cv, ox, oy, s, dir, f) => {
+    const hand = dir === 'left' ? s.handR : s.handL;
+    const hx = ox + hand.x, hy = oy + hand.y;
+    cv.rect(hx, hy - 5, 1, 7, C.woodD);                    // sap
+    cv.rect(hx - 1, hy - 7, 3, 2, [96, 62, 38]);           // bez sargi
+    // Alev iki kareli: yururken hafifce oynar, sabitken de canli durur
+    const yuk = f === 1 || f === 3 ? 1 : 0;
+    cv.rect(hx - 1, hy - 9 - yuk, 3, 2, [238, 158, 62]);
+    cv.set(hx, hy - 10 - yuk, [252, 214, 118]);
+    cv.set(hx, hy - 8, [252, 236, 190]);
+  });
+  save(`assets/sprites/characters/${name}.png`, cv);
+}
+
+/**
+ * HAVA IKONLARI  (BLOK H)  -> assets/sprites/ui/weather.png
+ * Tek sira, 16x16 hucre. Sira data/weather.json icindeki "icon" alanidir.
+ */
+function genWeatherIcons() {
+  const N = 4, S = 16;
+  const cv = new Canvas(N * S, S);
+
+  // 0 - acik: gunes
+  cv.circle(8, 8, 4, [238, 196, 84]);
+  cv.circle(8, 8, 3, [252, 226, 140]);
+  for (const [dx, dy] of [[0, -7], [0, 7], [-7, 0], [7, 0]]) cv.set(8 + dx, 8 + dy, [238, 196, 84]);
+
+  // 1 - yagmur: bulut + damlalar
+  cv.rect(S + 3, 4, 10, 4, [176, 182, 196]);
+  cv.rect(S + 4, 3, 8, 2, [206, 212, 224]);
+  for (const x of [S + 4, S + 8, S + 11]) { cv.rect(x, 10, 1, 3, [108, 158, 208]); }
+
+  // 2 - sis: ust uste yatay bantlar
+  for (let i = 0; i < 4; i++) {
+    const y = 4 + i * 3;
+    cv.rect(2 * S + 2 + (i % 2) * 2, y, 10 - (i % 2) * 2, 2, i % 2 ? [178, 184, 192] : [206, 212, 220]);
+  }
+
+  // 3 - firtina: bulut + simsek
+  cv.rect(3 * S + 3, 3, 10, 4, [118, 122, 138]);
+  cv.rect(3 * S + 4, 2, 8, 2, [152, 156, 172]);
+  cv.rect(3 * S + 8, 8, 2, 3, [252, 226, 120]);
+  cv.rect(3 * S + 6, 10, 2, 2, [252, 226, 120]);
+  cv.rect(3 * S + 7, 11, 2, 3, [238, 196, 84]);
+
+  save('assets/sprites/ui/weather.png', cv);
+  saveText('assets/sprites/ui/_WEATHER.txt',
+    `CROCUS PLAINS - HAVA IKONLARI\n=============================\n` +
+    `weather.png  hucre 16x16, tek sira.\n\n` +
+    `  0 : acik\n  1 : yagmur\n  2 : sis\n  3 : firtina\n\n` +
+    `Indeks, data/weather.json icindeki "icon" alanidir.\n`);
+}
+
+/**
  * TEN TONU PALETI  (BLOK C: 6-9 secenek, aciktan koyuya)
  *
  * Ton LISTESI shared/paperdoll.js icindedir (oyun onu okur); burada sadece
@@ -345,6 +406,7 @@ function genCharacters() {
   genHeld('held_pickaxe', C.stoneL, C.wood);
   genHeld('held_sword', C.iron, C.woodD);
   genHeld('held_hoe', C.copper, C.wood);
+  genTorch('held_torch');
   saveText('assets/sprites/characters/_LAYOUT.txt',
     `CROCUS PLAINS - KARAKTER / PAPERDOLL DUZENI\n` +
     `===========================================\n` +
@@ -539,6 +601,7 @@ const ITEM_ICONS = [
   'sword', 'bow', 'arrow', 'staff', 'shield', 'helmet', 'chest', 'boots',
   'gloves', 'ring', 'amulet', 'coin', 'pouch', 'key', 'scroll', 'book',
   'leather', 'cloth', 'thread', 'wool', 'flower', 'honey', 'milk', 'cheese',
+  'torch',
 ];
 // === /ITEM_ICON_TABLE ===
 
@@ -610,6 +673,8 @@ function drawItemIcon(cv, ox, oy, name) {
     case 'honey':        R(4, 4, 8, 9, [226, 168, 56]); O(4, 4, 8, 9, [166, 116, 32]); R(4, 6, 8, 2, C.linen); break;
     case 'milk':         R(5, 3, 6, 10, C.white); O(5, 3, 6, 10, C.stoneD); R(6, 2, 4, 2, C.stoneL); break;
     case 'cheese':       for (let i = 0; i < 6; i++) R(3 + i, 5 + i, 11 - i, 1, C.wheat); R(3, 11, 11, 2, [186, 150, 62]); cv.set(ox + 7, oy + 8, [166, 130, 50]); break;
+    case 'torch':        R(7, 6, 2, 9, C.woodD); R(6, 5, 4, 2, [96, 62, 38]);
+                         R(6, 2, 4, 3, [238, 158, 62]); R(7, 1, 2, 2, [252, 214, 118]); break;
     default:             R(3, 3, 10, 10, [255, 0, 255]); break;
   }
 }
@@ -1047,5 +1112,6 @@ genStations();
 genTravelLineArt();
 genMobs();
 genUI();
+genWeatherIcons();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

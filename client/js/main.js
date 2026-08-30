@@ -162,6 +162,17 @@ function initLogin() {
  * Hem ilk girise hem de sahneler arasi gecise ayni yol hizmet eder.
  * ========================================================================== */
 
+/**
+ * Sahnenin saat ve hava bilgisini HUD'a gecirir (BLOK H).
+ * Ayri durmasi sart: loadScene ILK GIRISTE hud'dan once calisiyor, o yuzden
+ * bilgi once world'e yaziliyor ve hud kurulunca burasi tekrar cagriliyor.
+ */
+function applySceneTime() {
+  if (!hud || !world.sceneTime) return;
+  hud.setSceneTime(world.sceneTime);
+  hud.setWeather(world.weather);
+}
+
 async function loadScene(info) {
   const { map, tilesets } = await loadTiledMap(`/${info.map}`);
   world.setMap(map);
@@ -171,6 +182,13 @@ async function loadScene(info) {
   world.light = info.light ?? 1;
   world.phase = info.phase ?? 'day';
   world.timeOfDay = info.timeOfDay ?? 0.2;
+  /* Gunun uzunlugu ve baslangic saati SAHNEDEN gelir: HUD saati iki sunucu
+   * paketi arasinda kendi yurutebilsin diye (BLOK H). */
+  world.weather = info.weather ?? 'clear';
+  world.sceneTime = info;
+  // ILK GIRISTE HUD HENUZ YOK: bu fonksiyon giris akisinda hud'dan once
+  // calisiyor. Bilgi world'e yazildi; hud kurulunca applySceneTime okuyacak.
+  applySceneTime();
   // Arazi sinirlari sahne bilgisiyle beraber geldi (BLOK E1)
   world.applyPlots({ sceneId: info.id, size: info.plotSize, plots: info.plots || [] });
 }
@@ -276,6 +294,7 @@ async function startGame() {
 
     loginScreen.classList.add('hidden');
     hud.show();
+    applySceneTime();                       // saat uzunlugu + hava (BLOK H)
     hud.setTime({ tod: world.timeOfDay, phase: world.phase, light: world.light });
 
     // Hata ayiklama kolu: tarayici konsolundan __crocus ile her seye bakabilirsin
@@ -342,8 +361,18 @@ function wireNet() {
     world.timeOfDay = m.tod;
     world.light = m.light;
     world.phase = m.phase;
+    if (m.weather !== undefined) { world.weather = m.weather; hud.setWeather(m.weather); }
     hud.setTime(m);
   });
+
+  // HAVA DEGISTI (BLOK H) - karari sunucu verdi, istemci sadece cizer
+  net.on(S2C.WEATHER, (m) => {
+    world.weather = m.id;
+    hud.setWeather(m.id);
+  });
+
+  // Yildirim dustu: hasar sunucuda islendi, buradaki tek is carpma hissi
+  net.on(S2C.BOLT, (m) => renderer.addBolt(m));
 
   // BASKA SAHNEYE GECTIN - karari sunucu verdi, istemci sadece uygular
   net.on(S2C.SCENE_CHANGE, (m) => { enterScene(m); });
@@ -684,6 +713,8 @@ function loop(now) {
   renderer.render(local, target, now);
 
   hud.tickProgress(Date.now() + net.serverTimeOffset);
+  // Saat DAKIKA DAKIKA ilerler; sunucu 5 sn'de bir hizalar (BLOK H)
+  hud.tickClock();
 
   // FPS / ping gostergesi (saniyede bir)
   fpsAcc += dt; fpsCount++; hudTimer += dt;

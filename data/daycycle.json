@@ -1,0 +1,37 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - GUN DONGUSU  (BLOK H)",
+    "",
+    "Fazlar KODDA DEGIL BURADA. Gecenin ne kadar karanlik olacagini",
+    "degistirmek icin asagidaki 'light' degerini degistirip sunucuyu",
+    "yeniden baslatmak yeter - baska hicbir yere dokunmaya gerek yok.",
+    "",
+    "from / to : gunun 0..1 arasindaki ilerlemesi. 0 = clockOffset'in",
+    "            gosterdigi saat (varsayilan 06:00).",
+    "light     : o fazin parlakligi. 1 = tam aydinlik, 0 = zifiri karanlik.",
+    "            Fazlar arasi gecis yumusaktir (shared/formulas.js).",
+    "label     : ARAYUZDE KULLANILMAZ - HUD sadece saat gosterir (BLOK H).",
+    "            Sunucu gunlugunde ve hata ayiklamada okunakli olsun diye durur.",
+    "",
+    "clockOffset : 0.25 -> gunun basi 06:00'dir (0.25 * 24 = 6).",
+    "dayLength   : her sahnenin kendi uzunlugu var, data/scenes.json icinde",
+    "              'dayLengthMin' alani (varsayilan 48 dakika).",
+    "",
+    "SAATLER (48 dakikalik gunde, clockOffset 0.25 ile):",
+    "  06:00-08:00  safak    gun dogumu, koyu sandan aciga",
+    "  08:00-18:00  gunduz   tam aydinlik",
+    "  18:00-20:00  aksam    kirmiziya calarak kararma",
+    "  20:00-06:00  gece     KARANLIK - stat cezasi SADECE bu fazda isler",
+    "",
+    "Fazlar 0'dan 1'e KESINTISIZ olmali; sunucu acilista dogrular."
+  ],
+
+  "clockOffset": 0.25,
+
+  "phases": [
+    { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55, "label": "Safak" },
+    { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00, "label": "Gunduz" },
+    { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55, "label": "Aksam" },
+    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.10, "label": "Gece" }
+  ]
+}

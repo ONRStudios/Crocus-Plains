@@ -1064,3 +1064,130 @@ isler — gece disarida kalmak bir karardir, kaza degil.
 > genisleyince eklenecek. Simdilik "isik kaynagi" = dunyada duran bir mesale.
 
 ---
+
+## 25. Gun dongusu ve saat (BLOK H)
+
+Fazlar **kodda degil** `data/daycycle.json` icinde:
+
+```json
+{
+  "clockOffset": 0.25,
+  "phases": [
+    { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55 },
+    { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00 },
+    { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55 },
+    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.10 }
+  ]
+}
+```
+
+| Alan | Ne yapar |
+|---|---|
+| `from` / `to` | gunun 0–1 arasindaki ilerlemesi. Fazlar **kesintisiz** olmali |
+| `light` | o fazin parlakligi (1 = tam aydinlik). Fazlar arasi gecis yumusak |
+| `clockOffset` | `0.25` → gunun basi **06:00** |
+
+**Geceyi daha karanlik yapmak** icin `night.light` degerini dusur, sunucuyu
+yeniden baslat. Baska hicbir yere dokunmana gerek yok — istemci parlakligi
+sunucudan aliyor, faz tablosunu bilmiyor bile.
+
+Bir gunun **uzunlugu** sahne basinadir: `data/scenes.json` → `dayLengthMin`
+(varsayilan 48 dakika).
+
+### Saat neden dakika dakika ilerliyor
+
+Sunucu saati **5 saniyede bir** yollar; HUD arasini kendi doldurur ve her
+pakette sunucuya geri hizalanir. Saati saniyede bir gondermek, hicbir sey
+degistirmeyen bir paketi 20 kat sik yollamak olurdu.
+
+HUD'da **faz adi yazmaz** — sadece saat. Gunun nerede oldugunu saatin rengi
+soyler (gunduz sicak sari, gece soguk mavi).
+
+### Isik
+
+Isik maskesi ekran cozunurlugunde degil **dunya pikseli** cozunurlugunde
+cizilir, sonra yumusatma kapali buyutulur: isigin kenari tile izgarasina
+oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
+
+| Sabit | Ne yapar |
+|---|---|
+| `LIGHT_BANDS` | yumusak gecis yerine kac basamak (az = kaba, cok = airbrush) |
+| `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
+| `LIGHT_FLICKER` | mesale titremesi — **cok hafif** olmali, goz yormamali |
+| `PLAYER_AURA_RADIUS` | isiksiz oyuncunun etrafindaki kucuk hale |
+
+### Isik veren esya (elde tutulan mesale)
+
+`data/items.json` icinde `light` alani olan her esya, **kusanildiginda** isik
+yayar:
+
+```json
+{ "id": "torch", "equip": "offhand", "paperdoll": "held_torch",
+  "light": { "radius": 76, "color": "#ffb45a" } }
+```
+
+**ISIKLAR PAYLASILIR:** yaricap oyuncunun ag durumuna (`lt`) girer, yani
+herkes gorur. Baskasinin mesalesi hem ekranda karanligi deler hem de
+**karanlik cezasini kaldirir** — kimin yaktigi onemli degildir.
+
+Mesale bilerek **bos ele** takilir: bir elinde balta, obur elinde mesale ile
+gece odun kesebilirsin. Bedeli kalkanindan vazgecmektir.
+
+## 26. Dinamik hava (BLOK H)
+
+`data/weather.json`. Hava **sunucuda, sahne basina** belirlenir; istemci
+sadece cizer. Ic mekanlar (`indoorLight` olan sahneler) hava almaz.
+
+```json
+{
+  "rollEveryMin": 4,
+  "default": {
+    "rain":  { "chance": 0.20, "durationMin": [3, 8] },
+    "fog":   { "chance": 0.12, "durationMin": [4, 9] },
+    "storm": { "chance": 0.04, "durationMin": [2, 5] }
+  },
+  "byScene": {
+    "mirefen": { "fog": { "chance": 0.38, "durationMin": [5, 12] } }
+  }
+}
+```
+
+**Nasil isler:** sunucu `rollEveryMin` dakikada bir zar atar. Hava zaten
+varsa zar atilmaz — once mevcut hava bitmeli. Yani yagmurdan sise gecis
+olmaz, arada hep bir aciklik olur. Bu kasitli: surekli bir seyler yagan
+dunya yorucu olur, havanin degismesi bir **olay** olmali.
+
+### Haritaya gore ayar
+
+`byScene` altina sahne kimligini yaz ve **sadece degistirmek istedigin turu**
+koy; yazmadigin turler `default`'tan gelir. Bataklikta sis, dagda firtina
+daha sik olsun istiyorsan yeri burasi.
+
+### Tur ayarlari
+
+| Alan | Ne yapar |
+|---|---|
+| `lightMult` | o hava sirasinda sahne isigi bu carpanla azalir (gorus) |
+| `fog` | istemcinin cizdigi pus yogunlugu 0–1 (**sadece gorsel**) |
+| `effect` | `data/effects.json` icindeki bir etki — statlara yansir |
+| `icon` | `assets/sprites/ui/weather.png` icindeki hucre (HUD'da saatin yaninda) |
+
+**Sisin stat etkisi YOKTUR** — sisin bedeli gormemektir, yavaslamak degil.
+Yagmur ve firtina hem gorusu hem statlari dusurur.
+
+### Yildirim
+
+Sadece firtinada, `lightning` alani ile:
+
+```json
+"lightning": { "everySec": [9, 22], "radius": 24, "damage": 42, "treeRespawnMult": 3 }
+```
+
+Rastgele bir **agaca** duser: agac yok olur ve normalden `treeRespawnMult`
+kat gec geri gelir, `radius` (max 3x3 tile) icindeki oyuncu agir hasar alir.
+
+Hedef, **bir oyuncunun gordugu** agaclar arasindan secilir. Kimsenin olmadigi
+yerde agaclarin sessizce kaybolmasi, dunyayi oyuncunun arkasindan degistirmek
+olurdu.
+
+---

@@ -175,7 +175,15 @@ canvas#game {
 }
 #hud-top-left { top: 10px; left: 10px; width: 176px; }
 #hud-top-right { top: 10px; right: 10px; text-align: right; min-width: 108px; }
-#clock { color: var(--gold); font-weight: bold; }
+#clock { color: var(--gold); font-weight: bold; font-variant-numeric: tabular-nums; }
+/* Hava gostergesi (BLOK H) - saatin hemen altinda, kucuk ikon + ad */
+#weather { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+#weather .weather-icon {
+  width: 16px; height: 16px; flex: none;
+  background-image: url('/assets/sprites/ui/weather.png');
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
 #netinfo { color: var(--text-dim); font-size: 11px; }
 #coins { color: var(--gold); }
 

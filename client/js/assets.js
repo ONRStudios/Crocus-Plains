@@ -25,6 +25,8 @@ export const Data = {
   /** Kiralik binalar (BLOK E4) */
   buildings: { periodMin: 336, graceMin: 60, tiers: {} }, rentSign: null,
   qualityTiers: [], qualityDefault: 'common',
+  /** Dinamik hava (BLOK H): istemci sadece ADINI ve IKONUNU bilir - havayi sunucu secer. */
+  weatherTypes: {},
 };
 
 async function getJson(url) {
@@ -37,7 +39,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -49,6 +51,7 @@ export async function loadContentData() {
     getJson('/data/buildables.json'),
     getJson('/data/market.json'),
     getJson('/data/buildings.json'),
+    getJson('/data/weather.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -59,6 +62,7 @@ export async function loadContentData() {
   Data.mobs = byId(mobs.mobs);
   Data.stations = byId(stations.stations);
   Data.npcs = byId(npcs.npcs);
+  Data.weatherTypes = byId(weather.types || []);
   // Kalite kademeleri: istemci sadece GOSTERIM ve onizleme icin kullanir
   Data.qualityTiers = quality.tiers || [];
   Data.qualityDefault = quality.default || 'common';
@@ -124,6 +128,7 @@ export const PATHS = {
   character: (name) => `/assets/sprites/characters/${name}.png`,
   items: '/assets/sprites/items/items.png',
   ui: '/assets/sprites/ui/ui.png',
+  weather: '/assets/sprites/ui/weather.png',
 };
 
 /**
@@ -131,7 +136,7 @@ export const PATHS = {
  * Yeni bir kiyafet/mob/istasyon eklendiginde bu liste kendiliginden buyur.
  */
 export function buildImageManifest(appearanceOptions) {
-  const urls = [PATHS.items, PATHS.ui];
+  const urls = [PATHS.items, PATHS.ui, PATHS.weather];
 
   for (const list of Object.values(appearanceOptions)) {
     for (const n of list) urls.push(PATHS.character(n));

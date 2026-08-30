@@ -26,6 +26,8 @@ export class ClientWorld {
     this.timeOfDay = 0.2;
     this.light = 1;
     this.phase = 'day';
+    /** Bulundugun sahnenin havasi (BLOK H). Karari SUNUCU verir. */
+    this.weather = 'clear';
     this.serverTimeOffset = 0;      // sunucu saati - yerel saat
 
     /**

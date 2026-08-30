@@ -33,10 +33,13 @@
       "             Ic mekanlar sabit isiklidir (scenes.json/indoorLight),",
       "             o yuzden dukkanda otururken ceza yemezsin.",
       "Isik kaynaginin MENZILI burada yazmaz: her mesalenin kendi yaricapi",
-      "vardir (stations/buildables -> light.radius). Onun icinde duruyorsan",
-      "ceza yoktur. Kimin yaktigi onemli degil - baskasinin mesalesi de",
-      "seni kurtarir; isiklar paylasilir."
+      "vardir (stations/buildables/items -> light.radius). Onun icinde",
+      "duruyorsan ceza yoktur. Kimin yaktigi onemli degil - baskasinin",
+      "mesalesi de seni kurtarir; isiklar paylasilir.",
+      "phases : cezanin islediği gun fazlari (data/daycycle.json).",
+      "         SADECE gece: safak, gunduz ve aksam stat degistirmez."
     ],
+    "phases": ["night"],
     "belowLight": 0.4,
     "effect": "in_the_dark"
   },
@@ -94,6 +97,17 @@
       "id": "in_the_dark", "name": "Karanlikta", "kind": "debuff",
       "stats": { "gatherSpeed": -25, "moveSpeed": -8, "damage": -2, "armor": -2 },
       "note": "Zifiri karanlikta el ayak tutmuyor - bir isik yak"
+    },
+
+    {
+      "id": "weather_rain", "name": "Yagmurda", "kind": "debuff",
+      "stats": { "moveSpeed": -5, "gatherSpeed": -6 },
+      "note": "Yer camur, el kayiyor"
+    },
+    {
+      "id": "weather_storm", "name": "Firtinada", "kind": "debuff",
+      "stats": { "moveSpeed": -12, "gatherSpeed": -15, "craftQuality": -5 },
+      "note": "Ruzgar yuruttmuyor - agaclardan uzak dur"
     }
   ]
 }
