@@ -365,6 +365,63 @@ function genWeatherIcons() {
 }
 
 /**
+ * YIKIK YAPILAR  ->  assets/sprites/resources/*_ruined.png
+ *
+ * Aidati odenmeyen arazideki yapilar yikik cizilir (bkz. server/game/upkeep.js).
+ * Her yapinin kendi yikik hali elle cizilebilir; buradaki PLACEHOLDER, ayakta
+ * duran seyin yerine COKMUS bir yigin koyar.
+ *
+ * Olcu orijinal PNG'den okunur - cizmeye gerek yok, PNG basligindaki iki sayi
+ * yeter. Boylece yapinin ayak izi degismez: yikik da ayni yere oturur.
+ * Yukseklik bilerek kisa: "cokmus" hissi silueti kisaltmaktan gelir.
+ */
+function genRuins() {
+  const defs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/buildables.json'), 'utf8')).objects;
+  const tas = [96, 92, 88], tasK = [64, 61, 58], tasA = [124, 118, 112];
+  const odun = [104, 78, 50], odunK = [72, 54, 36];
+
+  for (const d of defs) {
+    if (!d.sprite || !d.spriteRuined) continue;
+    const kaynak = path.join(ROOT, 'assets/sprites', d.sprite);
+    if (!fs.existsSync(kaynak)) continue;
+
+    // PNG basligi: 16-20 genislik, 20-24 yukseklik. Cozmeye gerek yok.
+    const b = fs.readFileSync(kaynak);
+    const W = b.readUInt32BE(16), H = b.readUInt32BE(20);
+    const cv = new Canvas(W, H);
+
+    /* Yigin yapinin ayak izine oturur ve yaklasik ucte birine cokerd.
+     * Deterministik "rastgelelik": ayni yapi her uretimde ayni yikilir. */
+    const yh = Math.max(3, Math.round(H * 0.35));
+    const y0 = H - yh;
+    let tohum = d.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const zar = () => (tohum = (tohum * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+    for (let y = y0; y < H; y++) {
+      // Alta dogru genisleyen bir yigin
+      const k = (y - y0) / Math.max(1, yh - 1);
+      const genislik = Math.max(2, Math.round(W * (0.35 + 0.5 * k)));
+      const x0 = Math.round((W - genislik) / 2);
+      for (let x = x0; x < x0 + genislik; x++) {
+        if (zar() < 0.18) continue;                    // dagilmis parcalar arasi bosluk
+        const r = zar();
+        cv.set(x, y, r < 0.45 ? tas : r < 0.75 ? tasK : odun);
+      }
+    }
+    // Ayakta kalan birkac kirik parca - neyin yikildigi hissi
+    for (let i = 0; i < 3; i++) {
+      const x = Math.round(W * (0.25 + 0.25 * i));
+      const boy = 1 + Math.round(zar() * 2);
+      for (let y = y0 - boy; y < y0; y++) cv.set(x, y, zar() < 0.5 ? odunK : tasA);
+    }
+    // Taban golgesi: havada durmasin (BLOK K'deki cizim duzeltmesi)
+    cv.rect(Math.round(W * 0.2), H - 1, Math.round(W * 0.6), 1, [0, 0, 0, 90]);
+
+    save(`assets/sprites/${d.spriteRuined}`, cv);
+  }
+}
+
+/**
  * HARITA SIMGELERI  ->  assets/sprites/ui/map_icons.png
  *
  * M panelindeki bolge haritasinda kapilarin, duraklarin ve standlarin uzerine
@@ -1213,5 +1270,6 @@ genMobs();
 genUI();
 genWeatherIcons();
 genMapIcons();
+genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

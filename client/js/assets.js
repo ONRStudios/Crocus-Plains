@@ -169,6 +169,7 @@ export function buildImageManifest(appearanceOptions) {
   for (const b of Data.buildableList) {
     if (b.sprite) urls.push(PATHS.sprite(b.sprite));
     if (b.spriteOpen) urls.push(PATHS.sprite(b.spriteOpen));
+    if (b.spriteRuined) urls.push(PATHS.sprite(b.spriteRuined));
   }
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));

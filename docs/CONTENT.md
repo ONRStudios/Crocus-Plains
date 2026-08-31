@@ -1340,3 +1340,107 @@ ilerlemek yerine bir kosede beklemek zorunda kalirdi.
 can doldurulur.
 
 ---
+
+## 30. Arazi aidati, yikinti ve tamir
+
+### Neden aidat var
+
+Arazi tek seferlik bedelle alinsaydi, oynamayi birakan her oyuncunun arazisi
+sonsuza kadar onun kalirdi; bir sure sonra bolge kimsenin oturmadigi olu
+parsellerden olusur ve yeni oyuncuya yer kalmazdi.
+
+Aidat bir **vergi degil, aktiflik sinyalidir**: oynamayan zaten odemez. Tek
+mekanizma hem para cikisi hem terk edilmis arazi temizligi yapar — ve "son
+giris tarihi" diye ayri bir sey tutmaya gerek birakmaz. Bu yuzden **bilerek
+cok dusuk**: aktif oyuncu farkini hissetmemeli.
+
+> Master prompt "bedel tek seferlik" diyordu; bu onu degistirir. Sebebi
+> `data/plots.json` icinde yazili.
+
+### Butun sureler GERCEK ZAMANDIR
+
+Oyun gunune baglanirsa (bir oyun gunu 48 gercek dakika) bir "hafta" 5.6 gercek
+saat eder: cuma aksami cikip cumartesi donen oyuncu dukkanini kaybeder.
+Kira ve aidat gercek hayatin takvimiyle isler.
+
+### Tek pencere
+
+```
+aidat gunu          yikinti penceresi (10 gun)          pencere doldu
+     |------------------------------------------------------|
+     v                                                       v
+  YIKINTIYA DUSER                                    ARAZI ELDEN GIDER
+  - kilitler tutmaz                                  - havuza duser
+  - yapilar yikik gorunur                            - yikiklar YERINDE kalir
+  - yagmalanabilir                                     ama artik YABANCIDIR
+  - AMA HALA SENIN: baskasi alamaz,
+    istedigin an odeyip kurtarirsin
+```
+
+Once iki kademe tasarlanmisti (once "ek sure", sonra "eski sahibine rezerve")
+ama ikisi oyuncu acisindan **ayni seydi**: arazi yikik, kilit yok, baskasi
+alamiyor, para verip geri aliyorsun. Ustelik ikinci kademede arazi "kimsenin"
+olunca **oyuncu basina 1 arazi kurali delinebiliyordu** — oyuncu gidip baska
+arazi alir, sonra eskisini de geri alirdi.
+
+### Ayarlar
+
+`data/plots.json` → `upkeep`, `data/buildings.json` (bina icin ayni model):
+
+| Alan | Ne yapar |
+|---|---|
+| `perPeriod` / `tiers.*.rent` | bir donemin aidati / kirasi |
+| `periodMin` | donem uzunlugu (10080 dk = 7 gercek gun) |
+| `derelictMin` | yikinti penceresi (14400 dk = 10 gercek gun) |
+| `latePenalty` | geciken odemeye eklenen ceza |
+
+**Birikmis borc istenmez.** Uc ay kaybolan oyuncuya 12 haftalik fatura
+cikarmak geri donusu imkansiz kilardi: bir donem + sabit ceza odenir.
+
+### Yikik yapilar
+
+Aidat gecince arazideki **butun yapilar** yikik olur (`plot_objects.damaged`).
+Yikik yapinin ayri bir cizimi vardir — `data/buildables.json` → `spriteRuined`.
+Placeholder'lari `npm run gen:assets` uretir; orijinalle **ayni olcude**
+olmalari sart, yoksa yapinin ayak izi kayar (test kontrol eder).
+
+**Gecilebilirlik degismez** — yikik cit hala engeldir, arazi cevrili kalir.
+Degisen tek sey: **yikik kapi kilit tutmaz**. Bu yeni bir mekanik degil, E2'nin
+"kilit acikssa yagmalanabilir" kuralinin dogal sonucu; guvenlik duser, giris
+kapidan olur.
+
+### Tamir
+
+Yikik yapiyi onarmak insa malzemesinin `repair.costRatio` katini ister
+(varsayilan yarisi) ve **aninda** olur — insa etmek de oyle. Isin kendisi
+malzemeyi toplamaktir.
+
+**Tamir sadece kendi yikintindir.** Araziyi baskasi aldiysa uzerindeki
+yikiklar ona yabancidir (`plots.ruins_foreign`): **sokebilir ama onaramaz**,
+sokup kendi duzenini kurar. "Miras" hissini engelleyen kural bu — yeni gelen
+hazir kurulmus bir araziye konmaz, ama kurulu arazi de bir anda buharlasmaz.
+
+> Obje basina "kim kurdu" tutmaya gerek yok: bayrak parselde duruyor. Arazi
+> yeni birine gecince 1 olur, son yikinti da sokulunce duser.
+
+### Aidat nasil odenir
+
+Tapu memurunda (Kale'nin icinde). Arazi sehir merkezinden alinir, aidati da
+orada odenir. Panelin en ustunde arazinin durumu ve odeme dugmesi durur;
+yikintiya dusmusse "geri alma" ayri bir ekran degil, **ayni satirdir**.
+
+> Aidati odemek araziyi kurtarir ama **yikiklari onarmaz** — yoksa yikintinin
+> bir bedeli kalmazdi.
+
+### Gecmise donuk koruma
+
+Aidat sistemi sonradan geldi. Daha once alinmis arazilerin `rent_paid_until`
+degeri bostur; dokunulmasa hepsi ilk dakikada gecikmis sayilir ve yikintiya
+duserdi — oyuncu, aldigi sirada var olmayan bir kurala gore cezalandirilmis
+olurdu. Sunucu acilirken onlara bir donem tanir ve soyler:
+
+```
+[arazi] homestead: aidat sistemi oncesinden 54 arazi var, hepsine bir donem tanindi
+```
+
+---

@@ -203,7 +203,7 @@ export class Station extends Entity {
  * plot_objects tablosunda durur, sunucu acilinca geri dogar.
  * ========================================================================== */
 export class PlotObject extends Entity {
-  constructor(def, x, y, { rowId, plotId, plotKey, ownerId, ownerName, state }) {
+  constructor(def, x, y, { rowId, plotId, plotKey, ownerId, ownerName, state, damaged = false }) {
     super(ENTITY.BUILD, x, y);
     this.def = def;
     this.rowId = rowId;              // plot_objects.id - kalicilik anahtari
@@ -219,10 +219,22 @@ export class PlotObject extends Entity {
      * "uzaktan sandiga bakma" olurdu. Icerik sadece sandigi acana gider.
      */
     this.state = state || {};
+
+    /**
+     * YIKIK MI? (arazi aidati odenmedi)
+     * Iki sonucu var: yikik cizimle gorunur ve KAPI KILIT TUTMAZ. Ikincisi
+     * yeni bir kural degil - E2 zaten "kilit acikssa yagmalanabilir" diyor;
+     * yikinti sadece kilidin calismayi birakmasi demek.
+     */
+    this.damaged = !!damaged;
   }
 
   /** Kapi acik mi? Kapi olmayan her sey "acik" sayilir (gecis kurali yok). */
-  get open() { return this.def.kind === 'gate' ? this.state.open === true : true; }
+  get open() {
+    if (this.def.kind !== 'gate') return true;
+    if (this.damaged) return true;          // yikik kapi kilit tutmaz
+    return this.state.open === true;
+  }
 
   /** Sandiktaki dolu yigin sayisi. */
   itemCount() { return (this.state.items || []).filter(Boolean).length; }
@@ -235,6 +247,8 @@ export class PlotObject extends Entity {
       n: this.ownerName || '',
       // Kapinin kilidi hem cizimi hem CARPISMAYI belirler (shared/collision.js)
       s: this.def.kind === 'gate' ? (this.open ? 'open' : 'locked') : 'set',
+      // Yikik hali AYRI cizilir (data/buildables.json -> spriteRuined)
+      d: this.damaged ? 1 : 0,
     };
   }
 }
@@ -294,7 +308,7 @@ export class MarketStall extends Entity {
  * acik kalir, cunku kiralik bina bir DUKKANDIR - musteri girecek.
  * ========================================================================== */
 export class RentalSign extends Entity {
-  constructor(def, x, y, { rowId, key, label, tier, indoorScene, plotKey, ownerId, ownerName, paidUntil }) {
+  constructor(def, x, y, { rowId, key, label, tier, indoorScene, plotKey, ownerId, ownerName, paidUntil, derelictSince = null }) {
     super(ENTITY.RENTAL, x, y);
     this.def = def;
     this.rowId = rowId;              // buildings.id
@@ -307,6 +321,8 @@ export class RentalSign extends Entity {
     this.ownerId = ownerId ?? null;
     this.ownerName = ownerName ?? null;
     this.paidUntil = paidUntil ?? null;
+    /** Kira gecikti mi? Yikinti penceresi bu andan itibaren sayilir. */
+    this.derelictSince = derelictSince ?? null;
   }
 
   netState() {
@@ -316,7 +332,7 @@ export class RentalSign extends Entity {
       n: this.ownerId ? (this.ownerName || '') : this.label,
       o: this.ownerId,
       tr: this.tier,
-      s: this.ownerId ? 'rented' : 'free',
+      s: this.ownerId ? (this.derelictSince ? 'derelict' : 'rented') : 'free',
     };
   }
 }

@@ -124,12 +124,17 @@ export function drawStation(ctx, def, x, y) {
 /* ==========================================================================
  * ARAZI YAPISI  (BLOK E2) - istasyonla ayni kural: tek parca PNG
  * ========================================================================== */
-export function drawBuild(ctx, def, state, x, y) {
-  drawWorldSprite(ctx, buildSpriteFile(def, state), x, y);
+export function drawBuild(ctx, def, state, x, y, damaged = false) {
+  drawWorldSprite(ctx, buildSpriteFile(def, state, damaged), x, y);
 }
 
-/** Kapinin acik hali AYRI PNG. Digerlerinin tek hali var. */
-export function buildSpriteFile(def, state) {
+/**
+ * Kapinin acik hali AYRI PNG. Yikik hali de oyle (aidat odenmemis arazi).
+ * Yikik once bakilir: yikik bir kapi hem acik hem yikiktir, ikisinden
+ * gorunmesi gereken YIKIK olandir.
+ */
+export function buildSpriteFile(def, state, damaged = false) {
+  if (damaged && def.spriteRuined) return def.spriteRuined;
   return state === 'open' && def.spriteOpen ? def.spriteOpen : def.sprite;
 }
 

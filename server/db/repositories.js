@@ -189,7 +189,8 @@ export function syncPlotDefs(sceneId, defs) {
 /** Bir sahnedeki butun parseller + sahip adi. */
 export function plotsOfScene(sceneId) {
   return prep(`SELECT p.id, p.plot_key, p.plot_type, p.tile_x, p.tile_y, p.width, p.height,
-                      p.owner_id, p.claimed_at, c.name AS owner_name
+                      p.owner_id, p.claimed_at, p.rent_paid_until, p.derelict_since,
+                      p.ruins_foreign, c.name AS owner_name
                FROM plots p LEFT JOIN characters c ON c.id = p.owner_id
                WHERE p.scene_id = ?
                ORDER BY p.plot_key`).all(sceneId);
@@ -219,9 +220,18 @@ export function plotByKey(sceneId, plotKey) {
  * gunceller ve reddedilir - kontrolu okuyup sonra yazmak yetmezdi.
  * @returns true = parsel alindi
  */
-export function claimPlot(plotId, characterId) {
-  const r = prep('UPDATE plots SET owner_id = ?, claimed_at = ? WHERE id = ? AND owner_id IS NULL')
-    .run(characterId, now(), plotId);
+/**
+ * @param paidUntil ilk aidat doneminin bitisi. Bunu VERMEZSEN arazi daha
+ *   alinir alinmaz gecikmis sayilir ve ilk dakikada yikintiya duser.
+ */
+export function claimPlot(plotId, characterId, paidUntil = null) {
+  /* ruins_foreign'a DOKUNULMAZ: havuza dusmus bir arazide eski sahibin
+   * yikintilari duruyor olabilir ve onlar yeni sahibe yabancidir - tamir
+   * edemez, sadece sokar. Bayrak son yikinti da sokulunce duser. */
+  const r = prep(`UPDATE plots SET owner_id = ?, claimed_at = ?, rent_paid_until = ?,
+                                   derelict_since = NULL
+                  WHERE id = ? AND owner_id IS NULL`)
+    .run(characterId, now(), paidUntil, plotId);
   return (r.changes | 0) > 0;
 }
 
@@ -234,8 +244,8 @@ export function claimPlot(plotId, characterId) {
 
 /** Bir sahnedeki butun yapilar (parsel ve sahip bilgisiyle birlikte). */
 export function plotObjectsOfScene(sceneId) {
-  return prep(`SELECT o.id, o.plot_id, o.object_id, o.x, o.y, o.state,
-                      p.plot_key, p.owner_id, c.name AS owner_name
+  return prep(`SELECT o.id, o.plot_id, o.object_id, o.x, o.y, o.state, o.damaged,
+                      p.plot_key, p.owner_id, p.ruins_foreign, c.name AS owner_name
                FROM plot_objects o
                JOIN plots p ON p.id = o.plot_id
                LEFT JOIN characters c ON c.id = p.owner_id
@@ -481,6 +491,74 @@ export function setWorldState(key, value) {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(key, JSON.stringify(value));
 }
 
+
+/* ==========================================================================
+ * ARAZI AIDATI VE YIKINTI
+ *
+ * Aidat odenmeyen arazi YIKINTIYA duser: uzerindeki butun yapilar "damaged"
+ * olur (kilitler tutmaz, yikik cizilir) ama arazi HALA SAHIBININDIR - pencere
+ * boyunca odeyip kurtarabilir. Pencere dolarsa arazi elden gider.
+ * ========================================================================== */
+
+/** Aidat odendi: yikinti kalkar, sure ileri atilir. */
+export function payPlotUpkeep(plotId, paidUntil) {
+  prep('UPDATE plots SET rent_paid_until = ?, derelict_since = NULL WHERE id = ?')
+    .run(paidUntil, plotId);
+}
+
+/**
+ * Arazi yikintiya dustu.
+ * Yapilarin hepsi TEK sorguyla isaretlenir - binlerce satiri tek tek yazmak
+ * gereksiz olurdu.
+ */
+export function markPlotDerelict(plotId, now) {
+  tx(() => {
+    prep('UPDATE plots SET derelict_since = ? WHERE id = ?').run(now, plotId);
+    prep('UPDATE plot_objects SET damaged = 1 WHERE plot_id = ?').run(plotId);
+  });
+}
+
+/**
+ * Yikinti penceresi doldu: arazi elden gider.
+ * Yapilar YERINDE KALIR ama artik YABANCI yikintidir - yeni sahip onlari
+ * tamir edemez, sadece sokup kendi duzenini kurar. "Miras" hissini engelleyen
+ * kural bu; obje basina "kim kurdu" tutmaya gerek birakmiyor.
+ */
+export function releasePlotToPool(plotId) {
+  prep(`UPDATE plots SET owner_id = NULL, claimed_at = NULL, rent_paid_until = NULL,
+                         derelict_since = NULL, ruins_foreign = 1
+        WHERE id = ?`).run(plotId);
+}
+
+/** Bina yikintiya dustu (kira odenmedi). */
+export function markBuildingDerelict(buildingId, now) {
+  prep('UPDATE buildings SET derelict_since = ? WHERE id = ?').run(now, buildingId);
+}
+
+/** Bina kirasi odendi: yikinti kalkar. */
+export function clearBuildingDerelict(buildingId) {
+  prep('UPDATE buildings SET derelict_since = NULL WHERE id = ?').run(buildingId);
+}
+
+/** Ic mekandaki yikiklari YABANCI isaretle (yeni kiraci tamir edemez). */
+export function setInteriorRuinsForeign(plotId) {
+  prep('UPDATE plots SET ruins_foreign = 1, derelict_since = NULL WHERE id = ?').run(plotId);
+}
+
+/** Bir yapi onarildi. */
+export function repairPlotObject(rowId) {
+  prep('UPDATE plot_objects SET damaged = 0 WHERE id = ?').run(rowId);
+}
+
+/** Arazide kac yikik yapi kaldi? (hepsi bitince yabanci yikinti bayragi duser) */
+export function countDamagedObjects(plotId) {
+  return prep('SELECT COUNT(*) c FROM plot_objects WHERE plot_id = ? AND damaged = 1').get(plotId).c | 0;
+}
+
+/** Yabanci yikinti bayragini kaldir (yeni sahip hepsini soktu/temizledi). */
+export function clearForeignRuins(plotId) {
+  prep('UPDATE plots SET ruins_foreign = 0 WHERE id = ?').run(plotId);
+}
 
 /* ==========================================================================
  * KESIF SISI  (harita paneli)

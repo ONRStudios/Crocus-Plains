@@ -19,6 +19,66 @@
   "price": 300,
   "maxPerCharacter": 1,
 
+  "upkeep": {
+    "_comment": [
+      "ARAZI AIDATI - master prompt 'TEK SEFERLIK bedel' diyordu; bu onu",
+      "degistiriyor ve sebebi su: tek seferlik bedelle, oynamayi birakan her",
+      "oyuncunun arazisi sonsuza kadar onun kalir. Bir sure sonra bolge",
+      "kimsenin oturmadigi olu parsellerden olusur ve yeni oyuncuya yer kalmaz.",
+      "",
+      "Aidat bir VERGI degil, AKTIFLIK SINYALIDIR. Oynamayan zaten odemez;",
+      "yani tek mekanizma hem para cikisi hem terk edilmis arazi temizligi",
+      "yapar ve 'son giris tarihi' diye ayri bir sey tutmaya gerek kalmaz.",
+      "",
+      "Bu yuzden BILEREK cok dusuk: aktif oyuncu farkini hissetmemeli.",
+      "Bir yaban domuzu 2-6 akce dusuruyor, T1 balta 90 akce.",
+      "",
+      "Butun sureler GERCEK ZAMANDIR (bkz. data/buildings.json).",
+      "",
+      "TEK PENCERE. Once iki kademe tasarlanmisti (once 'ek sure', sonra",
+      "'eski sahibine rezerve') ama ikisi oyuncu acisindan AYNI seydi: arazi",
+      "yikik, kilit yok, baskasi alamiyor, para verip geri aliyorsun. Ustelik",
+      "ikinci kademede arazi 'kimsenin' olunca oyuncu basina 1 arazi kurali",
+      "delinebiliyordu - oyuncu gidip baska arazi alir, sonra eskisini de geri",
+      "alirdi. Simdi tek pencere var ve arazi pencere boyunca SENIN kalir.",
+      "",
+      "perPeriod   : bir donemin aidati",
+      "periodMin   : donem uzunlugu. 10080 dk = 7 gercek gun.",
+      "derelictMin : aidat gunu gectikten sonraki YIKINTI PENCERESI.",
+      "              14400 dk = 10 gercek gun. Bu sure boyunca:",
+      "                - arazi yikintiya duser (kilitler tutmaz, yapilar",
+      "                  yikik gorunur, yagmalanabilir)",
+      "                - ama HALA SENINDIR: yeni arazi alamazsin, baskasi da",
+      "                  bunu alamaz, istedigin an odeyip kurtarirsin",
+      "              Pencere dolarsa arazi elinden gider ve havuza duser.",
+      "latePenalty : geciken aidati oderken aidatin ustune eklenen ceza.",
+      "              Birikmis borc ISTENMEZ - uc ay kaybolan oyuncuya 12",
+      "              haftalik fatura cikarmak geri donusu imkansiz kilar."
+    ],
+    "perPeriod": 25,
+    "periodMin": 10080,
+    "derelictMin": 14400,
+    "latePenalty": 100
+  },
+
+  "repair": {
+    "_comment": [
+      "YIKIK YAPIYI TAMIR ETMEK. Arazisini geri alan oyuncu yapilarini tek tek",
+      "onarir - 'biraz bol bol calisarak'. Yikik yapiyi SOKMEK her zaman",
+      "serbesttir; tamir etmek malzeme ister.",
+      "",
+      "costRatio : yapinin ilk malzemesinin bu orani (0.5 = yarisi).",
+      "            Tamir ANINDA olur - insa etmek de oyle. Isin kendisi",
+      "            malzemeyi toplamaktir; ayrica bir sayac gerekmiyor.",
+      "",
+      "TAMIR SADECE ESKI SAHIBINDIR. Araziyi BASKASI aldiysa yikiklar ona",
+      "yabancidir: tamir edemez, sadece sokup kendi duzenini kurar.",
+      "Bu, 'miras' hissini engeller - yeni gelen hazir kurulmus bir araziye",
+      "konmaz, ama kurulu arazi de bir anda buharlasmaz."
+    ],
+    "costRatio": 0.5
+  },
+
   "requires": {
     "anySkillLevel": 5,
     "playtimeMin": 30,

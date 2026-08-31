@@ -52,6 +52,10 @@ export class Content {
     /** Arazi ayarlari (BLOK E1): bedel, sartlar, tapu masasi. Parsellerin
      *  YERI burada degil, Tiled haritasindaki "plots" katmanindadir. */
     this.plots = readJson(R, 'data/plots.json');
+    /** Arazi aidati ve yikinti penceresi (yoksa aidat hic islemez). */
+    this.upkeep = this.plots.upkeep || null;
+    /** Yikik yapiyi onarma ayarlari. */
+    this.repair = this.plots.repair || null;
     /** Araziye kurulabilen yapilar (BLOK E2): cit, kapi, sandik, tezgah, dekor. */
     const buildFile = readJson(R, 'data/buildables.json');
     /** Pazar standlari (BLOK E3): kira, sure, tezgah siniri, stant tanimi. */
@@ -135,8 +139,10 @@ export class Content {
     this.stallDef = marketFile.stall || null;
 
     this.buildings = {
-      periodMin: buildingFile.periodMin ?? 336,
-      graceMin: buildingFile.graceMin ?? 60,
+      periodMin: buildingFile.periodMin ?? 10080,
+      /** Kira gunu gectikten sonraki YIKINTI PENCERESI - bina hala kiracinindir. */
+      derelictMin: buildingFile.derelictMin ?? 14400,
+      latePenalty: buildingFile.latePenalty ?? 0,
       maxPerCharacter: buildingFile.maxPerCharacter ?? 1,
       tiers: buildingFile.tiers || {},
     };
@@ -436,7 +442,8 @@ export class Content {
     {
       const bcfg = this.buildings;
       if (!(bcfg.periodMin > 0)) err.push('buildings.json: "periodMin" pozitif olmali');
-      if (!(bcfg.graceMin >= 0)) err.push('buildings.json: "graceMin" sifir ya da pozitif olmali');
+      if (!(bcfg.derelictMin > 0)) err.push('buildings.json: "derelictMin" pozitif olmali');
+      if (!(bcfg.latePenalty >= 0)) err.push('buildings.json: "latePenalty" sifir ya da pozitif olmali');
       if (!(bcfg.maxPerCharacter >= 1)) err.push('buildings.json: "maxPerCharacter" en az 1 olmali');
       const kademeler = Object.entries(bcfg.tiers);
       if (!kademeler.length) err.push('buildings.json: hic kira kademesi yok');

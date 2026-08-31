@@ -29,7 +29,7 @@ import { TILE_SIZE, INTERACT_RANGE } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Npc } from './entities.js';
 import {
-  syncPlotDefs, plotsOfScene, plotOwnedBy, plotByKey, claimPlot, logTransaction,
+  syncPlotDefs, plotsOfScene, plotOwnedBy, plotByKey, claimPlot, logTransaction, payPlotUpkeep,
 } from '../db/repositories.js';
 
 function fail(player, code, extra = {}) {
@@ -177,8 +177,31 @@ export function loadPlots(world) {
         ownerId: r?.owner_id ?? null,
         ownerName: r?.owner_name ?? null,
         claimedAt: r?.claimed_at ?? null,
+        /* Aidat ve yikinti (tek pencere modeli - bkz. data/plots.json).
+         * derelictSince null ise arazi saglam. */
+        rentPaidUntil: r?.rent_paid_until ?? null,
+        derelictSince: r?.derelict_since ?? null,
+        ruinsForeign: !!r?.ruins_foreign,
       });
     }
+    /* GECMISE DONUK KORUMA
+     * Aidat sistemi sonradan geldi: daha once alinmis arazilerin
+     * rent_paid_until degeri NULL. Dokunmazsak hepsi ilk dakikada gecikmis
+     * sayilir ve yikintiya duser - oyuncu, aldigi sirada var olmayan bir
+     * kurala gore cezalandirilmis olur. Onlara bir donem taniyoruz. */
+    const u = world.content.upkeep;
+    if (u) {
+      const donem = Date.now() + u.periodMin * 60000;
+      let taninan = 0;
+      for (const p of scene.plots) {
+        if (!p.ownerId || p.type !== 'land' || p.rentPaidUntil) continue;
+        p.rentPaidUntil = donem;
+        payPlotUpkeep(p.id, donem);
+        taninan++;
+      }
+      if (taninan) console.log(`[arazi] ${scene.id}: aidat sistemi oncesinden ${taninan} arazi var, hepsine bir donem tanindi`);
+    }
+
     const araziler = scene.plots.filter((p) => p.type === 'land');
     scene.plotSize = araziler.length ? { w: araziler[0].w, h: araziler[0].h } : null;
 
@@ -216,8 +239,13 @@ export function plotAt(scene, x, y) {
  * Parseller entity DEGILDIR - haritanin bir parcasidir. Snapshot'a girmezler;
  * sahne degistiginde bir kere gonderilir, sahiplik degisince tazelenir.
  * ========================================================================== */
-function netPlot(p) {
-  return { k: p.key, x: p.px, y: p.py, w: p.pw, h: p.ph, o: p.ownerName || null, oid: p.ownerId || null };
+export function netPlot(p) {
+  return {
+    k: p.key, x: p.px, y: p.py, w: p.pw, h: p.ph,
+    o: p.ownerName || null, oid: p.ownerId || null,
+    // Yikik mi? Istemci parsel sinirini farkli cizsin (aidat odenmemis)
+    d: p.derelictSince ? 1 : 0,
+  };
 }
 
 /**
@@ -279,13 +307,41 @@ export function eligibility(content, player, ownedPlot) {
  * ========================================================================== */
 
 /** Tapu memuru gercekten yanimizda mi? (ANTI-CHEAT: uzaktan tapu alinmaz) */
-function clerkNear(content, scene, player) {
+export function clerkNear(content, scene, player) {
   const memurId = content.plots?.office?.npc;
   if (!memurId) return null;
   for (const e of scene.entitiesNear(player.x, player.y, INTERACT_RANGE + 8)) {
     if (e instanceof Npc && e.def.id === memurId) return e;
   }
   return null;
+}
+
+/**
+ * Sahibi olunan parselin aidat durumu (tapu masasi paneli icin).
+ * Bellekteki parseli bulur - veritabani satiri sadece kimlik tasiyor,
+ * yikinti sayaci sahnede duruyor.
+ */
+function upkeepInfo(world, row) {
+  const u = world.content.upkeep;
+  if (!u) return {};
+  const scene = world.scenes.get(row.scene_id);
+  const plot = scene?.plots?.find((p) => p.key === row.plot_key);
+  if (!plot) return {};
+
+  const now = Date.now();
+  const yikik = !!plot.derelictSince;
+  return {
+    upkeep: {
+      perPeriod: u.perPeriod,
+      cost: u.perPeriod + (yikik ? (u.latePenalty || 0) : 0),
+      penalty: yikik ? (u.latePenalty || 0) : 0,
+      status: yikik ? 'derelict' : ((plot.rentPaidUntil ?? 0) < now ? 'due' : 'ok'),
+      /* Kalan sure: saglamsa aidat gunune, yikiksa ARAZIYI KAYBETMEYE kalan.
+       * Ikincisi asil onemli olan - oyuncu ne kadar zamani oldugunu gormeli. */
+      dueIn: Math.max(0, (plot.rentPaidUntil ?? now) - now),
+      loseIn: yikik ? Math.max(0, plot.derelictSince + u.derelictMin * 60000 - now) : null,
+    },
+  };
 }
 
 function officePayload(world, player, npc = null) {
@@ -321,6 +377,10 @@ function officePayload(world, player, npc = null) {
         key: benim.plot_key,
         tileX: benim.tile_x, tileY: benim.tile_y,
         w: benim.width, h: benim.height,
+        /* AIDAT DURUMU - tapu masasinin en ustunde gorunur.
+         * Arazisi yikintiya dusen oyuncu memura gelince ilk bunu gorur ve
+         * odeyip kurtarir; "geri alma" ayri bir ekran degil, ayni satir. */
+        ...upkeepInfo(world, benim),
       }
       : null,
     regions: bolgeler,
@@ -369,7 +429,10 @@ export function requestClaim(world, scene, player, { sceneId, plotKey }) {
   /* 4) YARIS KOSULU: iki oyuncu ayni parseli ayni anda isteyebilir. Kontrolu
    *    okuyup sonra yazmak yetmez - kayit sadece parsel HALA BOSSA guncellenir.
    *    Veritabani hayir derse akce alinmaz. */
-  if (!claimPlot(parsel.id, player.characterId)) {
+  /* Ilk aidat donemi arazi alinirken baslar. Vermezsek arazi daha alinir
+   * alinmaz "gecikmis" sayilir ve ilk dakikada yikintiya duserdi. */
+  const donem = content.upkeep ? Date.now() + content.upkeep.periodMin * 60000 : null;
+  if (!claimPlot(parsel.id, player.characterId, donem)) {
     const taze = plotByKey(hedefSahne.id, key);
     parsel.ownerId = taze?.owner_id ?? parsel.ownerId;
     return fail(player, ERR.PLOT_TAKEN);

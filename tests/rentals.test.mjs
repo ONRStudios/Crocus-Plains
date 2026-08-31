@@ -39,8 +39,8 @@ console.log('=== BLOK E4 - KIRALIK BINALAR ===\n');
  * 1) AYARLAR VERIDE
  * ========================================================================== */
 ok('1. Kira ayarlari data/buildings.json icinde',
-  CFG.periodMin > 0 && CFG.graceMin >= 0,
-  `donem ${CFG.periodMin} dk, tanima ${CFG.graceMin} dk`);
+  CFG.periodMin > 0 && CFG.derelictMin > 0,
+  `donem ${CFG.periodMin / 1440} gun, yikinti penceresi ${CFG.derelictMin / 1440} gun`);
 
 const kademeler = Object.entries(CFG.tiers);
 ok('2. En az iki kira kademesi var', kademeler.length >= 2,
@@ -54,14 +54,24 @@ ok('3. MERKEZ, CEVREDEN PAHALI (BLOK E kurali)',
 ok('4. Her kademenin gorunen bir adi var',
   kademeler.every(([, t]) => !!t.name));
 
-ok('5. Kira suresi "haftalik" olcekte',
-  CFG.periodMin >= 60, `${CFG.periodMin} dk (oyun gunu 48 dk -> ~${(CFG.periodMin / 48).toFixed(1)} gun)`);
+/* SURELER GERCEK ZAMANDIR, oyun saatiyle degil. Oyun gunune baglanirsa
+ * (bir oyun gunu 48 gercek dakika) bir hafta 5.6 gercek saat eder: cuma
+ * aksami cikip cumartesi donen oyuncu dukkanini kaybeder. */
+ok('5. Kira donemi GERCEK gun olcusunde (oyun gunu degil)',
+  CFG.periodMin >= 1440, `${CFG.periodMin / 1440} gercek gun`);
 
-ok('6. Kira bitince tanima suresi var (kapida kalmayasin)',
-  CFG.graceMin > 0, `${CFG.graceMin} dk`);
+/* Kira gecince bina hemen elden gitmez: once YIKINTIYA duser (kilitler
+ * tutmaz, icerisi yagmalanabilir) ama hala kiracinindir - gelip odeyince
+ * kurtarir. Pencere dolarsa yeniden kiraya cikar. */
+ok('6. Yikinti penceresi var ve kira doneminden kisa degil',
+  CFG.derelictMin >= CFG.periodMin, `${CFG.derelictMin / 1440} gun`);
+
+ok('7. Gecikme cezasi tanimli ama birikmis borc degil',
+  CFG.latePenalty >= 0 && CFG.latePenalty <= CFG.tiers.merkez.rent,
+  `${CFG.latePenalty} akce (bir donem kira ${CFG.tiers.merkez.rent})`);
 
 const tabela = CFG.sign;
-ok('7. Kiralik tabelasinin PNG\'si diskte var',
+ok('8. Kiralik tabelasinin PNG\'si diskte var',
   !!tabela?.sprite && fs.existsSync(path.join(ROOT, 'assets', 'sprites', tabela.sprite)),
   tabela?.sprite);
 
@@ -72,29 +82,29 @@ const cityJson = readMap(CITY_REL);
 const city = new TiledMap(cityJson, CITY_REL);
 const binalar = readMapBuildings(city);
 
-ok('8. "buildings" obje katmani haritada var',
+ok('9. "buildings" obje katmani haritada var',
   Array.isArray(cityJson.layers.find((l) => l.name === 'buildings')?.objects));
 
-ok('9. Sehirde kiralik bina var', binalar.length >= 2, `${binalar.length} bina`);
+ok('10. Sehirde kiralik bina var', binalar.length >= 2, `${binalar.length} bina`);
 
-ok('10. Bina adlari benzersiz (kiracilik ADA bagli)',
+ok('11. Bina adlari benzersiz (kiracilik ADA bagli)',
   new Set(binalar.map((b) => b.key)).size === binalar.length,
   binalar.map((b) => b.key).join(', '));
 
-ok('11. Her binanin kademesi tanimli',
+ok('12. Her binanin kademesi tanimli',
   binalar.every((b) => !!CFG.tiers[b.tier]),
   binalar.map((b) => `${b.key}:${b.tier}`).join(' '));
 
-ok('12. Farkli kademelerde bina var (ucuzu da pahalisi da)',
+ok('13. Farkli kademelerde bina var (ucuzu da pahalisi da)',
   new Set(binalar.map((b) => b.tier)).size >= 2);
 
-ok('13. Her binanin ic mekan sahnesi kayitli',
+ok('14. Her binanin ic mekan sahnesi kayitli',
   binalar.every((b) => SCENES.some((s) => s.id === b.indoor)),
   binalar.map((b) => b.indoor).join(', '));
 
 /* Kapisi acik mi? Kiralik bina bir DUKKANDIR - musteri girebilmeli. */
 const kapilar = city.portals.filter((p) => p.mode === 'use');
-ok('14. Her kiralik binanin KAPISI acik (musteri girebilsin)',
+ok('15. Her kiralik binanin KAPISI acik (musteri girebilsin)',
   binalar.every((b) => kapilar.some((k) => k.to === b.indoor)),
   `${kapilar.length} kapi`);
 
@@ -107,7 +117,7 @@ for (const b of binalar) {
   const d = Math.hypot(b.x - kapi.cx, b.y - kapi.cy);
   if (d > 16 * 5) { tabelaYakin = false; uzaklar.push(`${b.key}:${Math.round(d)}px`); }
 }
-ok('15. Tabela binanin kapisinin yaninda', tabelaYakin, uzaklar.join(', ') || 'hepsi yakin');
+ok('16. Tabela binanin kapisinin yaninda', tabelaYakin, uzaklar.join(', ') || 'hepsi yakin');
 
 /* ==========================================================================
  * 3) IC MEKAN SANDBOX MU?  (BLOK E'nin ikinci cumlesi)
@@ -122,9 +132,9 @@ for (const b of binalar) {
   if (!parsel) { hepsiSandbox = false; eksik.push(b.key); continue; }
   if (parsel.type !== 'building') { hepsiKiralik = false; yanlisTur.push(b.key); }
 }
-ok('16. Her kiralik binanin ICINDE insa parseli var (sandbox)',
+ok('17. Her kiralik binanin ICINDE insa parseli var (sandbox)',
   hepsiSandbox, eksik.join(', ') || 'hepsinde var');
-ok('17. Bu parseller SATILIK DEGIL (kind="building")',
+ok('18. Bu parseller SATILIK DEGIL (kind="building")',
   hepsiKiralik, yanlisTur.join(', ') || 'hepsi kiralik');
 
 /* Ic parsel cikis paspasini kapatmiyor mu? Kiraci kendini kilitlemesin. */
@@ -139,12 +149,12 @@ for (const b of binalar) {
     && cikis.cy >= parsel.py && cikis.cy < parsel.py + parsel.ph;
   if (icinde) { cikisAcik = false; kapali.push(b.key); }
 }
-ok('18. Ic parsel CIKISI kapatmiyor (kiraci kendini kilitleyemez)',
+ok('19. Ic parsel CIKISI kapatmiyor (kiraci kendini kilitleyemez)',
   cikisAcik, kapali.join(', ') || 'hepsinin cikisi acik');
 
 /* Arazi parselleri ile bina icleri KARISMIYOR mu? */
 const homestead = new TiledMap(readMap('assets/maps/homestead.tmj'), 'homestead');
-ok('19. Arazi bolgesindeki parseller hala "land"',
+ok('20. Arazi bolgesindeki parseller hala "land"',
   readMapPlots(homestead).every((p) => p.type === 'land'));
 
 /* ==========================================================================
@@ -152,11 +162,11 @@ ok('19. Arazi bolgesindeki parseller hala "land"',
  * ========================================================================== */
 const sahte = (ownerId) => ({ ownerId });
 const A = { characterId: 3 }, B = { characterId: 8 };
-ok('20. Bos bina KIRALIK gorunuyor', rentalMode(sahte(null), A) === 'free');
-ok('21. Kendi binan YONETILEBILIR', rentalMode(sahte(3), A) === 'own');
-ok('22. Baskasinin binasi sadece BILGI', rentalMode(sahte(3), B) === 'taken');
+ok('21. Bos bina KIRALIK gorunuyor', rentalMode(sahte(null), A) === 'free');
+ok('22. Kendi binan YONETILEBILIR', rentalMode(sahte(3), A) === 'own');
+ok('23. Baskasinin binasi sadece BILGI', rentalMode(sahte(3), B) === 'taken');
 
-ok('23. Oyuncu basina bina siniri var', CFG.maxPerCharacter >= 1, `${CFG.maxPerCharacter}`);
+ok('24. Oyuncu basina bina siniri var', CFG.maxPerCharacter >= 1, `${CFG.maxPerCharacter}`);
 
 /* --- Ozet ---------------------------------------------------------------- */
 console.log(`\n${pass}/${pass + fail} gecti`);

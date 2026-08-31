@@ -103,7 +103,7 @@ Crocus Plains/
 │  ├─ npcs.json            NPC'ler ve diyaloglari
 │  ├─ scenes.json          sahne listesi
 │  ├─ travel.json          ulasim hatlari ve ucretleri
-│  ├─ plots.json           arazi bedeli, sartlar, tapu masasi
+│  ├─ plots.json           arazi bedeli, AIDAT, yikinti penceresi, tamir
 │  ├─ buildables.json      araziye kurulan cit/kapi/sandik/tezgah
 │  ├─ market.json          pazar standi: kira, sure, tezgah siniri
 │  ├─ buildings.json       kiralik bina: kira kademeleri, donem
@@ -129,6 +129,7 @@ Crocus Plains/
 │  ├─ inventory / shops / quality / sinks      sunucusuz
 │  ├─ plots / build / market / rentals          sunucusuz
 │  ├─ mobs      canli davranisi + gece karanligi  sunucusuz
+│  ├─ upkeep    arazi aidati, yikinti, tamir      sunucusuz
 │  ├─ daylight  gun dongusu, isik, hava, yildirim sunucusuz
 │  ├─ map       bolge haritasi, kesif sisi, dunya isaretleri sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
@@ -318,6 +319,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   TOKKEN iyilesirsin. "Ac adam iyilesmez" - yemegin isi boylece stat cezasini
   kaldirmakla sinirli kalmiyor. Vuran da vurulan da sayaci sifirlar; bayilinca
   bir sure tamamen kapali kalir. Sayilar `data/effects.json` icinde.
+- **Arazi aidati ve yikinti**: arazi ve kiralik bina GERCEK gun olcusunde
+  odenir (donem 7 gun). Odenmezse 10 gunluk bir YIKINTI penceresi baslar:
+  kilitler tutmaz, yapilar yikik gorunur, yagmalanabilir - ama yer hala
+  senindir, tapu memuruna gidip odeyince kurtarirsin. Pencere dolarsa yer
+  havuza duser; yapilar YERINDE KALIR ama yeni sahip onlari **tamir edemez**,
+  sokup kendi duzenini kurar. Aidat bir vergi degil AKTIFLIK SINYALIDIR -
+  oynamayan zaten odemez, boylece bolge olu parsellerle dolmaz.
 - NPC diyalog agaci
 - Gun-gece dongusu + pixel-art isik katmani, tasinabilir mesale, hava
 - Aclik / takat / bayilma

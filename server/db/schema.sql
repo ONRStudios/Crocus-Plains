@@ -118,6 +118,13 @@ CREATE TABLE IF NOT EXISTS plots (
   owner_id     INTEGER REFERENCES characters(id) ON DELETE SET NULL,
   claimed_at   INTEGER,
   rent_paid_until INTEGER,
+  -- YIKINTI (arazi kirasi): aidat odenmeyince arazi yikintiya duser.
+  -- derelict_since : ne zaman yikintiya dustu (null = saglam)
+  -- ruins_foreign  : uzerindeki yikiklar BASKASININ mi? 1 ise tamir edilemez,
+  --                  sadece sokulur. Arazi yeni birine gecince 1 olur.
+  --                  Boylece obje basina "kim kurdu" tutmaya gerek kalmaz.
+  derelict_since  INTEGER,
+  ruins_foreign   INTEGER NOT NULL DEFAULT 0,
   created_at   INTEGER NOT NULL,
   UNIQUE (scene_id, plot_key)
 );
@@ -130,7 +137,10 @@ CREATE TABLE IF NOT EXISTS plot_objects (
   x         REAL    NOT NULL,
   y         REAL    NOT NULL,
   rotation  INTEGER NOT NULL DEFAULT 0,
-  state     TEXT                                  -- JSON: buyume asamasi, icerik...
+  state     TEXT,                                 -- JSON: buyume asamasi, icerik...
+  -- Yikik mi? Arazinin aidati odenmeyince butun yapilari 1 olur; tamir
+  -- edildikce tek tek 0'a doner. Yikik kapi KILIT TUTMAZ (bkz. E2).
+  damaged   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_plot_objects_plot ON plot_objects(plot_id);
 
@@ -152,6 +162,8 @@ CREATE TABLE IF NOT EXISTS buildings (
   owner_id     INTEGER REFERENCES characters(id) ON DELETE SET NULL,
   rented_at    INTEGER,
   paid_until   INTEGER,
+  -- Kira odenmeyince bina YIKINTIYA duser (arazi ile ayni model)
+  derelict_since INTEGER,
   created_at   INTEGER NOT NULL,
   UNIQUE (scene_id, building_key)
 );

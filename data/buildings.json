@@ -17,26 +17,37 @@
     "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
   ],
 
-  "periodMin": 336,
-  "graceMin": 60,
+  "periodMin": 10080,
+  "derelictMin": 14400,
+  "latePenalty": 150,
   "maxPerCharacter": 1,
   "_sureComment": [
-    "periodMin : bir kira doneminin uzunlugu (dakika). 336 dk = oyun icinde",
-    "            yaklasik bir hafta (bir gun 48 dk).",
-    "graceMin  : kira bitince taniman ek sure. Bu sure de dolarsa bina",
-    "            YENIDEN KIRAYA CIKAR.",
+    "BUTUN SURELER GERCEK ZAMANDIR - oyun saatiyle degil.",
+    "Oyun gunune baglasaydik (bir oyun gunu 48 gercek dakika) bir kira donemi",
+    "5.6 gercek saat ederdi: cuma aksami cikip cumartesi donen oyuncu",
+    "dukkanini kaybederdi. Kira gercek hayatin takvimiyle islemeli.",
+    "",
+    "periodMin   : bir kira donemi. 10080 dk = 7 gercek gun.",
+    "derelictMin : kira gunu gectikten sonraki YIKINTI PENCERESI.",
+    "              14400 dk = 10 gercek gun. Bu sure boyunca bina yikintiya",
+    "              duser (kilitler tutmaz, icerisi yagmalanabilir) ama HALA",
+    "              SENINDIR: baskasi kiralayamaz, istedigin an odeyip",
+    "              kurtarirsin. Pencere dolarsa bina yeniden kiraya cikar.",
+    "              Ayrinti ve neden tek pencere oldugu: data/plots.json",
+    "latePenalty : geciken kirayi oderken kiranin ustune eklenen ceza.",
+    "              Birikmis borc ISTENMEZ.",
     "maxPerCharacter : oyuncu basina kac bina"
   ],
 
   "tiers": {
     "merkez": {
       "name": "Merkez",
-      "rent": 80,
+      "rent": 600,
       "note": "Meydana yakin - musteri cok, kira yuksek."
     },
     "cevre": {
       "name": "Cevre",
-      "rent": 30,
+      "rent": 250,
       "note": "Meydandan uzak - kira ucuz, yolun disinda."
     }
   },

@@ -432,7 +432,7 @@ function wireNet() {
  * gecerlilik kontrolu bir ONIZLEMEDIR - hayalet yesil yaniyor diye kurulur
  * anlamina gelmez. Son sozu her zaman sunucu soyler.
  * ========================================================================== */
-let buildMode = null;              // { kind:'place', def } | { kind:'remove' } | null
+let buildMode = null;              // { kind:'place', def } | { kind:'remove' } | { kind:'repair' } | null
 
 function setBuildMode(mode) {
   buildMode = mode;
@@ -510,6 +510,14 @@ function handleBuildClick() {
     const hit = pickEntityAt(w.x, w.y);
     if (hit && hit.t === ENTITY.BUILD) net.send(C2S.PLOT_REMOVE, { targetId: hit.id });
     else hud.toast('Sokulecek bir yapiya tikla.', 'err');
+    return true;
+  }
+  if (buildMode?.kind === 'repair') {
+    const w = renderer.toWorld(input.mouse.x, input.mouse.y);
+    const hit = pickEntityAt(w.x, w.y);
+    if (!hit || hit.t !== ENTITY.BUILD) hud.toast('Yikik bir yapiya tikla.', 'err');
+    else if (hit.d !== 1) hud.toast('Bu yapi zaten saglam.', 'err');
+    else net.send(C2S.PLOT_REPAIR, { targetId: hit.id });
     return true;
   }
   return false;

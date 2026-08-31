@@ -106,6 +106,24 @@ function migrate(db, schema) {
     db.exec('PRAGMA foreign_keys = ON;');
     console.log('[db] goc: buildings tablosu building_key ile yeniden kuruldu (tablo bostu)');
   }
+
+  /* --- ARAZI KIRASI VE YIKINTI ---------------------------------------------
+   * Aidat odenmeyen arazi/bina YIKINTIYA duser: kilitler tutmaz, yapilar
+   * yikik gorunur. Uc yeni kolon; ucu de VARSAYILANLI, yani veri kaybi yok -
+   * var olan her parsel "saglam", her yapi "yikik degil" sayilir. */
+  if (!kolonlar('plots').includes('derelict_since')) {
+    db.exec('ALTER TABLE plots ADD COLUMN derelict_since INTEGER');
+    db.exec('ALTER TABLE plots ADD COLUMN ruins_foreign INTEGER NOT NULL DEFAULT 0');
+    console.log('[db] goc: plots.derelict_since + ruins_foreign eklendi (var olan parseller saglam sayildi)');
+  }
+  if (!kolonlar('plot_objects').includes('damaged')) {
+    db.exec('ALTER TABLE plot_objects ADD COLUMN damaged INTEGER NOT NULL DEFAULT 0');
+    console.log('[db] goc: plot_objects.damaged eklendi (var olan yapilar saglam sayildi)');
+  }
+  if (!kolonlar('buildings').includes('derelict_since')) {
+    db.exec('ALTER TABLE buildings ADD COLUMN derelict_since INTEGER');
+    console.log('[db] goc: buildings.derelict_since eklendi');
+  }
 }
 
 export function getDb() {

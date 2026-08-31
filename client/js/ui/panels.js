@@ -850,6 +850,34 @@ export class Panels {
     if (m.mine) {
       durum.appendChild(el('div', 'land-mine',
         `Arazin: ${m.mine.sceneName} — ${m.mine.key} (${m.mine.w}x${m.mine.h} tile)`));
+
+      /* AIDAT - memura gelen oyuncunun ILK gormesi gereken sey bu.
+       * Arazisi yikintiya dustuyse "geri alma" ayri bir ekran degil: ayni
+       * satirda odeyip kurtariyor. */
+      const u = m.mine.upkeep;
+      if (u) {
+        const yikik = u.status === 'derelict';
+        durum.appendChild(el('div', yikik ? 'rental-warn' : 'rental-ok',
+          yikik
+            ? `ARAZIN YIKINTIDA — aidat odenmedi. Kilitler tutmuyor, yapilarin yikik ve yagmalanabilir. `
+              + `${sureMetni(u.loseIn ?? 0)} icinde odemezsen arazi elinden gider.`
+            : `Aidat: ${u.perPeriod} akce · bir sonraki odeme ${sureMetni(u.dueIn ?? 0)} sonra`));
+
+        const btn = el('button', 'shop-btn wide',
+          yikik ? `Arazini kurtar — ${u.cost} akce (${u.perPeriod} aidat + ${u.penalty} gecikme)`
+                : `Aidati ode — ${u.cost} akce`);
+        btn.disabled = (m.coins ?? 0) < u.cost;
+        btn.onclick = () => this.net.send(C2S.PLOT_UPKEEP, {});
+        durum.appendChild(btn);
+
+        if (yikik) {
+          list.appendChild(el('p', 'panel-hint',
+            'Aidati odemek araziyi kurtarir ama YIKIKLARI ONARMAZ - yapilarini tek tek, '
+            + 'malzemeyle onarman gerekir. Arazi elinden giderse yikiklar yerinde kalir '
+            + 'ama yeni sahip onlari tamir edemez, sokup kendi duzenini kurar.'));
+        }
+      }
+
       list.appendChild(el('p', 'panel-hint',
         'Her oyuncuya bir arazi. Yenisini almak icin once bundan vazgecmen gerekir.'));
       return;
@@ -956,12 +984,23 @@ export class Panels {
     sok.onclick = () => this.onBuildMode?.(this.buildMode?.kind === 'remove' ? null : { kind: 'remove' });
     durum.appendChild(sok);
 
+    /* --- Tamir modu (aidat odenmemis arazide yikilan yapilar) ----------- */
+    const tamir = el('button', this.buildMode?.kind === 'repair' ? 'build-mode on' : 'build-mode',
+      this.buildMode?.kind === 'repair' ? 'Tamir modu ACIK — cik' : 'Tamir et');
+    tamir.disabled = !m.onPlot;
+    tamir.onclick = () => this.onBuildMode?.(this.buildMode?.kind === 'repair' ? null : { kind: 'repair' });
+    durum.appendChild(tamir);
+
     if (this.buildMode?.kind === 'place') {
       durum.appendChild(el('div', 'panel-hint',
         `${this.buildMode.def.name} yerlestiriliyor — tikla, Esc ile vazgec.`));
     } else if (this.buildMode?.kind === 'remove') {
       durum.appendChild(el('div', 'panel-hint',
         'Sokmek istedigin yapiya tikla. Sadece kendi yapilarini sokebilirsin.'));
+    } else if (this.buildMode?.kind === 'repair') {
+      durum.appendChild(el('div', 'panel-hint',
+        'Yikik yapiya tikla - insa malzemesinin yarisiyla onarilir. '
+        + 'Araziyi baskasi aldiysa yikiklari onaramaz, sadece sokebilir.'));
     }
 
     /* --- Kategoriler ---------------------------------------------------- */

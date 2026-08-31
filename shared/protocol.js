@@ -29,6 +29,8 @@ export const C2S = {
   SELL:         'sell',         // { npcId, slot, qty }   -> NPC'ye sat
   TRAVEL:       'travel',       // { stationId, stopId }  -> at arabasi / karavan
   PLOT_CLAIM:   'plotClaim',    // { plotKey }         -> tapu memurundan arazi al
+  PLOT_UPKEEP:  'plotUpkeep',   // {}                  -> arazi aidatini ode (tapu memurunda)
+  PLOT_REPAIR:  'plotRepair',   // { targetId }        -> yikik yapiyi onar
   BUILD_OPEN:   'buildOpen',    // {}                   -> insa menusunu ac
   PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
   PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok

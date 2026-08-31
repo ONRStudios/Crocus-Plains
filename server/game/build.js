@@ -102,6 +102,7 @@ export function loadBuilds(world) {
       scene.addEntity(new PlotObject(def, row.x, row.y, {
         rowId: row.id, plotId: row.plot_id, plotKey: row.plot_key,
         ownerId: row.owner_id, ownerName: row.owner_name, state,
+        damaged: !!row.damaged,
       }));
       sayi++;
     }

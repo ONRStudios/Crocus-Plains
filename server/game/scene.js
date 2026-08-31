@@ -29,6 +29,7 @@ import { faintPenalty } from './economy.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
+import { tickUpkeep } from './upkeep.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -230,6 +231,8 @@ export class Scene {
     tickStalls(this, now);
     // Kiralik bina: kira odenmediyse yeniden kiraya cikar (BLOK E4)
     tickRentals(this.world, this, now);
+    // Arazi aidati: odenmeyen arazi yikintiya duser, penceresi dolan havuza
+    tickUpkeep(this.world, this, now);
   }
 
   /**

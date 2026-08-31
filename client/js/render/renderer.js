@@ -217,7 +217,7 @@ export class Renderer {
       case ENTITY.STATION:
         return worldSpriteSize(Data.stations[e.k]?.sprite)?.h ?? 32;
       case ENTITY.BUILD:
-        return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s))?.h ?? 24;
+        return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s, e.d === 1))?.h ?? 24;
       case ENTITY.STALL:
         return worldSpriteSize(stallSpriteFile(Data.stallDef, e.f ?? 0))?.h ?? 34;
       case ENTITY.RENTAL:
@@ -292,7 +292,7 @@ export class Renderer {
       case ENTITY.BUILD: {
         // Arazi yapisi (BLOK E2). Kapinin acik hali AYRI PNG - durumu e.s tasir.
         const def = Data.buildables[e.k];
-        if (def) drawBuild(ctx, def, e.s, x, y);
+        if (def) drawBuild(ctx, def, e.s, x, y, e.d === 1);
         break;
       }
       case ENTITY.STALL: {

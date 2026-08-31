@@ -25,6 +25,7 @@ import * as portals from '../game/portals.js';
 import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
+import * as upkeep from '../game/upkeep.js';
 import * as build from '../game/build.js';
 import * as market from '../game/market.js';
 import * as rentals from '../game/rentals.js';
@@ -153,6 +154,16 @@ export class Session {
       // Fiyat, sart, parselin bos olusu ve tapu memuruna yakinlik sunucuda.
       case C2S.PLOT_CLAIM: return plots.requestClaim(this.ctx.world, scene, p, {
         sceneId: String(m.sceneId || ''), plotKey: String(m.plotKey || ''),
+      });
+
+      /* ARAZI AIDATI: arazi sehir merkezinden alinir, aidati da orada odenir.
+       * Yakinlik kontrolu tapu memuruna gore - uzaktan odeme yok. */
+      case C2S.PLOT_UPKEEP: return upkeep.requestUpkeepPayment(
+        this.ctx.world, scene, p, plots.clerkNear(this.ctx.world.content, scene, p),
+      );
+      /* Yikik yapiyi onarmak: kendi arazinde, kendi yikintin olacak. */
+      case C2S.PLOT_REPAIR: return upkeep.requestRepair(this.ctx.world, scene, p, {
+        targetId: m.targetId | 0,
       });
 
       /* ARAZI ICI SANDBOX (BLOK E2). Istemci "su yapiyi su tile'a kurmak

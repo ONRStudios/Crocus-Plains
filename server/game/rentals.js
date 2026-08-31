@@ -34,10 +34,12 @@
 import { TILE_SIZE, INTERACT_RANGE } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
+import { setPlotObjectsDamaged } from './upkeep.js';
 import { RentalSign, PlotObject } from './entities.js';
 import {
   syncBuildingDefs, buildingsOfScene, buildingsOwnedBy,
   rentBuilding, extendBuilding, releaseBuilding, setPlotOwner, logTransaction,
+  markBuildingDerelict, clearBuildingDerelict, setInteriorRuinsForeign, markPlotDerelict,
 } from '../db/repositories.js';
 
 function fail(player, code, extra = {}) {
@@ -144,6 +146,7 @@ export function loadRentals(world) {
         rowId: r.id, key: b.key, label: b.label, tier: b.tier,
         indoorScene: b.indoor, plotKey: b.plotKey,
         ownerId: r.owner_id, ownerName: r.owner_name, paidUntil: r.paid_until,
+        derelictSince: r.derelict_since,
       });
       scene.addEntity(sign);
       scene.rentals.push(sign);
@@ -194,16 +197,53 @@ export function tickRentals(world, scene, now) {
 
   for (const sign of scene.rentals) {
     if (!sign.ownerId || !sign.paidUntil) continue;
-    // Kira bitince hemen atmiyoruz: graceMin kadar taniniyor (BLOK E'nin
-    // "kira odenmezse" maddesi bir SURE tanimayi gerektirir, yoksa saniyesinde
-    // kapiya konulan oyuncu neye ugradigini anlamaz).
-    if (now < sign.paidUntil + cfg.graceMin * 60000) continue;
 
-    console.log(`[bina] ${scene.id}/${sign.key}: kira odenmedi, bina yeniden kiraya cikti`);
-    releaseBuilding(sign.rowId);
-    sign.ownerId = null; sign.ownerName = null; sign.paidUntil = null;
-    syncInteriorOwner(world, sign);
+    /* 1) KIRA GECIKTI -> BINA YIKINTIYA DUSER.
+     * Arazi ile AYNI model (bkz. server/game/upkeep.js): kilitler tutmaz,
+     * icerideki yapilar yikik gorunur, musteri degil YAGMACI girer - ama
+     * bina hala kiracinindir, gelip odeyince kurtarir.
+     * Eskiden burada bina dogrudan elden gidiyor ve icerideki yapilar YENI
+     * KIRACIYA geciyordu; o "miras" davranisi bilerek kaldirildi. */
+    if (!sign.derelictSince && now >= sign.paidUntil) {
+      sign.derelictSince = now;
+      markBuildingDerelict(sign.rowId, now);
+      damageInterior(world, sign, true);
+      console.log(`[bina] ${scene.id}/${sign.key}: kira odenmedi, YIKINTIYA dustu (${cfg.derelictMin / 1440} gun penceresi basladi)`);
+      continue;
+    }
+
+    // 2) Pencere doldu -> bina yeniden kiraya cikar, yikiklar YABANCI olur
+    if (sign.derelictSince && now >= sign.derelictSince + cfg.derelictMin * 60000) {
+      console.log(`[bina] ${scene.id}/${sign.key}: yikinti penceresi doldu, bina yeniden kiraya cikti`);
+      releaseBuilding(sign.rowId);
+      sign.ownerId = null; sign.ownerName = null; sign.paidUntil = null;
+      sign.derelictSince = null;
+      syncInteriorOwner(world, sign);
+      markInteriorRuinsForeign(world, sign);
+    }
   }
+}
+
+/** Bina icindeki yapilari yikik/saglam yapar (ic mekan da bir "parsel"). */
+function damageInterior(world, sign, damaged) {
+  const ic = world.scenes.get(sign.indoorScene);
+  const parsel = ic?.plots?.find((p) => p.key === sign.plotKey);
+  if (!parsel?.id) return;
+  if (damaged) markPlotDerelict(parsel.id, Date.now());
+  setPlotObjectsDamaged(ic, parsel.id, damaged);
+}
+
+/**
+ * Bina elden gitti: icerideki yikiklar artik YENI KIRACIYA YABANCI.
+ * Tamir edemez, sadece sokup kendi duzenini kurar - "miras" hissini
+ * engelleyen kural bu.
+ */
+function markInteriorRuinsForeign(world, sign) {
+  const ic = world.scenes.get(sign.indoorScene);
+  const parsel = ic?.plots?.find((p) => p.key === sign.plotKey);
+  if (!parsel?.id) return;
+  parsel.ruinsForeign = true;
+  setInteriorRuinsForeign(parsel.id);
 }
 
 /* ==========================================================================
@@ -299,22 +339,31 @@ export function requestPayRent(world, scene, player, { signId }) {
 
   const cfg = world.content.buildings;
   const tier = cfg.tiers[sign.tier];
-  if (player.coins < tier.rent) return fail(player, ERR.NO_COINS);
+  /* Gecikmisse ceza eklenir ama BIRIKMIS BORC istenmez (arazi ile ayni kural). */
+  const yikiktiysa = !!sign.derelictSince;
+  const bedel = tier.rent + (yikiktiysa ? (cfg.latePenalty || 0) : 0);
+  if (player.coins < bedel) return fail(player, ERR.NO_COINS, { need: bedel });
 
   /* Erken oderesen sure BITISTEN itibaren uzar, "simdiden" degil - erken
    * odeyen oyuncu ceza yemesin. Kira coktan dolduysa bugunden baslar. */
   const taban = Math.max(Date.now(), sign.paidUntil || 0);
   const biter = taban + cfg.periodMin * 60000;
 
-  player.coins -= tier.rent;
+  player.coins -= bedel;
   extendBuilding(sign.rowId, biter);
   sign.paidUntil = biter;
+  /* Bina kurtuldu ama YIKIKLAR KENDILIGINDEN DUZELMEZ - iceridekiler tek tek
+   * onarilir (arazi ile ayni kural, bkz. upkeep.js). */
+  if (yikiktiysa) { sign.derelictSince = null; clearBuildingDerelict(sign.rowId); }
 
   logTransaction({
-    kind: 'building_rent', characterId: player.characterId, coins: -tier.rent,
-    detail: { scene: scene.id, building: sign.key, renew: true },
+    kind: 'building_rent', characterId: player.characterId, coins: -bedel,
+    detail: { scene: scene.id, building: sign.key, renew: true, late: yikiktiysa },
   });
-  player.session.send(S2C.TOAST, { text: `Kira odendi - ${tier.rent} akce.`, kind: 'info' });
+  player.session.send(S2C.TOAST, {
+    text: yikiktiysa ? `Bina kurtarildi - ${bedel} akce. Icerideki yikiklari onarman gerek.` : `Kira odendi - ${bedel} akce.`,
+    kind: yikiktiysa ? 'levelup' : 'info',
+  });
   return openRental(world, scene, player, sign);
 }
 
