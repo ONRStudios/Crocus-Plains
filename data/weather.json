@@ -37,6 +37,18 @@
     "icon : assets/sprites/ui/weather.png icindeki hucre (16x16, tek sira)."
   ],
 
+  "_transitionNote": [
+    "Hava PAT DIYE degismez. transitionSec boyunca eski hava ile yenisi",
+    "karisir: parlaklik, isik MENZILI ve pus ayni egriyi izler, yagmur da",
+    "eskisi soneken yenisi acilarak gelir.",
+    "",
+    "Gecisin ilerlemesi SAAT UZERINDEN hesaplanir (sahne kac saniye once",
+    "degisti), sunucu ve istemci ayni sayiya varir. Boylece ilerlemeyi",
+    "saniyede 10 kere paket olarak yollamak gerekmez - degisim anini bir",
+    "kere yollamak yeter."
+  ],
+  "transitionSec": 8,
+
   "rollEveryMin": 4,
 
   "default": {

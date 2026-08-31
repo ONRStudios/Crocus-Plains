@@ -45,7 +45,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, daycycle] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -62,6 +62,7 @@ export async function loadContentData() {
     getJson('/data/mapicons.json'),
     getJson('/data/scenes.json'),
     getJson('/data/lights.json'),
+    getJson('/data/daycycle.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -73,6 +74,15 @@ export async function loadContentData() {
   Data.stations = byId(stations.stations);
   Data.npcs = byId(npcs.npcs);
   Data.weatherTypes = byId(weather.types || []);
+  /** Hava gecis suresi - sunucu da ayni sayiyi okuyor (server/content/content.js). */
+  Data.weatherTransitionSec = weather.transitionSec ?? 8;
+  /* GUN FAZLARI - istemci bunlari SADECE CIZIM icin okur.
+   * Karari hala sunucu verir: karanlik stat cezasi orada isler ve sunucu
+   * 5 saniyede bir dogru parlakligi yollayip bizi hizalar. Ama iki paket
+   * ARASINI istemci doldurmazsa isik ve renk 5 saniyelik basamaklarla
+   * atlar - safakta ve aksamda bu gozle gorulur. */
+  Data.dayPhases = daycycle.phases || [];
+  Data.clockOffset = daycycle.clockOffset ?? 0.25;
   /* STATIK HARITA ISIKLARI: haritanin 'lights' katmanindaki noktalar olcusunu
    * buradan alir. Sunucu da ayni dosyayi okur (server/content/content.js) -
    * ikisi ayrisirsa isigin ciziminde durdugun yerde sunucu seni karanlikta
@@ -182,7 +192,11 @@ export function buildImageManifest(appearanceOptions) {
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
-  for (const m of Object.values(Data.mobs)) if (m.sheet) urls.push(PATHS.sprite(m.sheet));
+  for (const m of Object.values(Data.mobs)) {
+    if (m.sheet) urls.push(PATHS.sprite(m.sheet));
+    // Olu hali AYRI dosya (node ve yikik yapilardaki gibi)
+    if (m.spriteDead) urls.push(PATHS.sprite(m.spriteDead));
+  }
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
 
   return [...new Set(urls)];

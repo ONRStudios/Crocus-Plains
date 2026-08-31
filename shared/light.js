@@ -31,6 +31,46 @@ export function weatherRadiusMult(weatherDef, weatherProof = false) {
 }
 
 /**
+ * HAVA GECISI - eski hava ile yenisi arasindaki karisim.
+ *
+ * Hava degistigi an her sey yerine oturursa ekran "pat" diye atlar. Onun
+ * yerine degisimden bu yana gecen sureye bakip iki tanimi karistiriyoruz;
+ * parlaklik, isik menzili ve pus AYNI egriyi izledigi icin gozle hepsi tek
+ * bir hareket gibi gorunur.
+ *
+ * ILERLEME PAKETLE YOLLANMAZ, HESAPLANIR: sunucu ve istemci "sahne kac
+ * saniye once degisti" bilgisinden ayni t'yi bulur. Boylece gecis boyunca
+ * saniyede 10 paket yollamak gerekmez ve iki taraf ayrisamaz - ayrisirlarsa
+ * oyuncu isik icinde durup karanlik cezasi yerdi.
+ *
+ * @param {number} now         simdi (ms)
+ * @param {number} changedAt   havanin degistigi an (ms)
+ * @param {number} transitionMs gecis suresi
+ * @returns {number} 0..1
+ */
+export function weatherProgress(now, changedAt, transitionMs) {
+  if (!(transitionMs > 0) || !changedAt) return 1;
+  const t = (now - changedAt) / transitionMs;
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
+
+/**
+ * Iki hava tanimini karistirir. Donen nesne bir hava tanimi gibi kullanilir
+ * (lightMult / radiusMult / fog) - effectiveRadius de onu oldugu gibi alir.
+ *
+ * Eksik alanlarin varsayilani "etkisiz": carpanlar 1, pus 0. Boylece
+ * 'clear' turu hicbir alan yazmadan dogru davranir.
+ */
+export function blendWeather(prevDef, nextDef, t) {
+  const al = (d, k, bos) => (typeof d?.[k] === 'number' ? d[k] : bos);
+  const kar = (k, bos) => {
+    const a = al(prevDef, k, bos), b = al(nextDef, k, bos);
+    return a + (b - a) * t;
+  };
+  return { lightMult: kar('lightMult', 1), radiusMult: kar('radiusMult', 1), fog: kar('fog', 0) };
+}
+
+/**
  * Bir kaynagin O ANKI menzili.
  * @param {number} base            tanimdaki yaricap (piksel)
  * @param {object|null} lightDef   kaynagin isik tanimi ({ radius, weatherProof })

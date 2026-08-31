@@ -149,6 +149,44 @@ export function ambientLight(t, phases) {
   return 1;
 }
 
+/**
+ * KARARTMANIN RENGI - fazlar arasi gecen renk.
+ *
+ * Gece "daha az isik" degil BASKA BIR ISIK'tir. Duz siyahtan aydinliga
+ * gitmek gunun saatini anlatmaz; safagin sarisi ve aksamin kizili anlatir.
+ * Bu yuzden karartma katmaninin RENGI de parlaklikla birlikte kayar:
+ *
+ *   gece  -> soguk lacivert     safak -> sicak amber
+ *   gunduk -> renksiz (zaten saydam)   aksam -> kizil
+ *
+ * Gecis egrisi ambientLight ile AYNI (son %28'de bir sonrakine gecer) -
+ * yoksa renk ile parlaklik farkli hizda kayar ve gozle iki ayri olay gibi
+ * gorunur.
+ *
+ * @param t       gunun ilerlemesi 0..1
+ * @param phases  data/daycycle.json -> phases (her birinde tint: [r,g,b])
+ * @returns {[number,number,number]}
+ */
+export function ambientTint(t, phases) {
+  const VARSAYILAN = [10, 16, 40];
+  const renk = (p) => (Array.isArray(p?.tint) && p.tint.length === 3 ? p.tint : VARSAYILAN);
+  const x = ((t % 1) + 1) % 1;
+  for (let i = 0; i < phases.length; i++) {
+    const p = phases[i];
+    if (x < p.from || x >= p.to) continue;
+    const next = phases[(i + 1) % phases.length];
+    const span = p.to - p.from;
+    const k = span > 0 ? (x - p.from) / span : 0;
+    const blendStart = 0.72;
+    const a = renk(p);
+    if (k < blendStart) return a;
+    const b = renk(next);
+    const u = (k - blendStart) / (1 - blendStart);
+    return [0, 1, 2].map((j) => Math.round(a[j] + (b[j] - a[j]) * u));
+  }
+  return VARSAYILAN;
+}
+
 /* ==========================================================================
  * EKONOMI
  * ========================================================================== */

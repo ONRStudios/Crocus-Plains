@@ -19,7 +19,7 @@ import {
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor } from '../../shared/collision.js';
-import { lightsFromMap, effectiveRadius } from '../../shared/light.js';
+import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
@@ -74,6 +74,9 @@ export class Scene {
     this.indoor = typeof def.indoorLight === 'number';
     this.weather = 'clear';
     this.weatherUntil = 0;
+    /** Gecis icin: onceki hava ve degisim ani (bkz. weatherMix). */
+    this.weatherPrev = 'clear';
+    this.weatherAt = 0;
     this.weatherEffectId = null;
     this.nextWeatherRoll = 0;
     this.nextBoltAt = 0;
@@ -109,7 +112,13 @@ export class Scene {
     for (const s of list) {
       const { type, def } = s.entry;
       // Gece yaratigi simdi dogmaz; noktasi kaydedilir, karanlikta cikar.
-      if (type === 'mob' && def.nightOnly) { this.nightSpawns.push({ def, x: s.x, y: s.y, id: null }); continue; }
+      /* GECE YARATIGI VE GECE BITKISI simdi dogmaz; noktasi kaydedilir,
+       * karanlikta cikar. Ikisi de ayni listede: fark sadece hangi sinifin
+       * kuruldugu, dogma/silinme kurali birebir ayni. */
+      if (def.nightOnly && (type === 'mob' || type === 'node')) {
+        this.nightSpawns.push({ tur: type, def, x: s.x, y: s.y, id: null });
+        continue;
+      }
       let e = null;
       if (type === 'node') e = new ResourceNode(def, s.x, s.y);
       else if (type === 'mob') e = new Mob(def, s.x, s.y);
@@ -316,11 +325,16 @@ export class Scene {
   _setWeather(id, until) {
     if (this.weather === id) return;
     const tur = this.content.weatherType(id);
+    /* GECIS: eski hava hemen silinmez, bir sure yenisiyle karisir. Istemciye
+     * ilerlemeyi degil DEGISIM ANINI yolluyoruz - iki taraf t'yi kendi
+     * hesaplasin diye (bkz. shared/light.js -> weatherProgress). */
+    this.weatherPrev = this.weather;
+    this.weatherAt = Date.now();
     this.weather = id;
     this.weatherUntil = until;
     this.weatherEffectId = tur?.effect || null;
     this.nextBoltAt = 0;
-    this.broadcast(S2C.WEATHER, { id, until: until || 0 });
+    this.broadcast(S2C.WEATHER, { id, until: until || 0, prev: this.weatherPrev, at: this.weatherAt });
     console.log(`[hava] ${this.id}: ${tur?.name || id}${until ? ` (${Math.round((until - Date.now()) / 60000)} dk)` : ''}`);
   }
 
@@ -384,6 +398,7 @@ export class Scene {
     tickEffects(p, this.content, now);
     this._processInputs(p, dtMs);
     this._tickSurvival(p, dtMs);
+    this._tickTorch(p, dtMs);
     this._tickAction(p, now);
     this._autoPickup(p);
     // Kesif sisi: gezdigi yer harita panelinde acilsin (sunucu karar verir)
@@ -461,7 +476,7 @@ export class Scene {
     /* Once STATIK harita isiklari: sokak mesaleleri, ates cukurlari. Bunlar
      * entity olmadigi icin asagidaki entity taramasi onlari gormez. Sehirde
      * genellikle ilk burada eslesir, dongu erken biter. */
-    const hava = this.content.weatherType(this.weather);
+    const hava = this.weatherMix(now);
     for (const l of this.lights) {
       const r = effectiveRadius(l.radius, l, hava);
       if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r) { p.inDark = false; return; }
@@ -483,12 +498,50 @@ export class Scene {
    * Istemci de cizerken ayni iki kaynaga bakar - ikisi sapmasin.
    */
   lightRadiusOf(e) {
-    const hava = this.content.weatherType(this.weather);
+    const hava = this.weatherMix();
     if (e.type === ENTITY.PLAYER) {
       const src = e.lightSource?.() ?? null;
       return effectiveRadius(src?.radius ?? 0, src, hava);
     }
     return effectiveRadius(e.def?.light?.radius ?? 0, e.def?.light, hava);
+  }
+
+  /**
+   * MESALE YANAR VE BITER.
+   *
+   * Yanma sayaci esyanin kendi 'durability' alanidir: zaten kaydediliyor,
+   * zaten istemciye gidiyor. Ayri bir alan acmak ayni seyi ikinci kez
+   * saklamak olurdu.
+   *
+   * Sayac TEMBEL baslatilir (durability null ise burnSec'e cekilir): boylece
+   * kusanma, sandiktan cikarma, kayittan yukleme - her yol kendiliginden
+   * dogru calisir, her birine ayri kod yazmaya gerek kalmaz.
+   *
+   * Bitince YENISI OTOMATIK TAKILMAZ: yeni mesaleyi oyuncu yakar. Karanlikta
+   * kalmak bir an olmali, arka planda sessizce cozulen bir sey degil.
+   */
+  _tickTorch(p, dtMs) {
+    const e = p.inventory.equip.offhand;
+    if (!e) return;
+    const isik = this.content.item(e.item)?.light;
+    if (!isik?.burnSec) return;
+
+    if (e.durability == null) e.durability = isik.burnSec;
+    const once = e.durability;
+    e.durability -= dtMs / 1000;
+
+    const uyari = isik.warnSec ?? 60;
+    if (once > uyari && e.durability <= uyari) {
+      p.session?.send(S2C.TOAST, { text: 'Mesalen bitmek uzere.', kind: 'warn' });
+    }
+
+    if (e.durability <= 0) {
+      delete p.inventory.equip.offhand;
+      p.dirtyInventory = true;
+      p.refreshVitals();                 // isik gitti -> statlar ve karanlik yeniden
+      p.darkCheckAt = 0;                 // karanlik kontrolu beklemesin
+      p.session?.send(S2C.TOAST, { text: 'Mesalen sondu.', kind: 'warn' });
+    }
   }
 
   _tickSurvival(p, dtMs) {
@@ -637,6 +690,10 @@ export class Scene {
   /** Olu mob: sayac dolunca EVINDE, cani dolu olarak geri doner. */
   _tickDeadMob(e, now) {
     if (now < e.deadUntil) return;
+    /* Les cozuldu: uzerinde kalan ganimet de gider. Yagma icin bir sure
+     * var ama sonsuz degil - yoksa dunya yagmalanmamis leslerle dolardi. */
+    e.corpseLoot = [];
+    e.lootOwnerId = null;
     e.hp = e.maxHp;
     e.x = e.homeX; e.y = e.homeY;
     e.ai = 'idle';
@@ -778,11 +835,22 @@ export class Scene {
    * Gecenin tehlikesi sadece "moblar guclendi" degil: karanlikta dunyada
    * OLMAYAN turler cikar, safakta dagilirlar.
    */
+  /**
+   * GECENIN GETIRDIKLERI - yaratiklar ve sadece karanlikta biten bitkiler.
+   *
+   * Gece bir "gunduzun kisik hali" olmamali: kendi tehlikesi ve kendi
+   * odulu olmali ki disari cikmak bir KARAR olsun. Gece yaratigi tehlike,
+   * gece bitkisi odul.
+   *
+   * Gunduz olunca entity SILINIR (tohum noktasi kalir): yarim toplanmis bir
+   * gece bitkisi sabaha kalmaz - ertesi gece yenisi biter.
+   */
   _syncNightCreatures(night) {
     this._nightCreaturesOut = night;
     for (const rec of this.nightSpawns) {
       if (night && !rec.id) {
-        rec.id = this.addEntity(new Mob(rec.def, rec.x, rec.y)).id;
+        const e = rec.tur === 'node' ? new ResourceNode(rec.def, rec.x, rec.y) : new Mob(rec.def, rec.x, rec.y);
+        rec.id = this.addEntity(e).id;
       } else if (!night && rec.id) {
         const e = this.entities.get(rec.id);
         if (e) this.removeEntity(e);
@@ -960,10 +1028,25 @@ export class Scene {
    * Gun SAATI yine de akar (netInfo'daki timeOfDay) - iceride ne kadar
    * kaldigini bilirsin, sadece parlaklik sabittir.
    */
+  /**
+   * O ANKI hava - gecis ortasindaysak eskisiyle yenisinin karisimi.
+   *
+   * ONBELLEK YOK, bilerek. Once "ayni ms icinde bir kere hesapla" diye
+   * sakliyordum ama anahtar sadece ZAMANDI: ayni milisaniyede hava
+   * degisirse bayat karisim donuyordu. Hesap zaten birkac carpma; dogru
+   * olmasi hizli olmasindan onemli.
+   */
+  weatherMix(now = Date.now()) {
+    const t = weatherProgress(now, this.weatherAt, this.content.weatherTransitionMs);
+    if (t >= 1) return this.content.weatherType(this.weather) || {};
+    return blendWeather(this.content.weatherType(this.weatherPrev),
+                        this.content.weatherType(this.weather), t);
+  }
+
   currentLight() {
     if (this.indoor) return this.def.indoorLight;
     // Hava gorusu de kisar: yagmurda hava kararir, firtinada iyice (BLOK H)
-    const hava = this.content.weatherType(this.weather)?.lightMult ?? 1;
+    const hava = this.weatherMix()?.lightMult ?? 1;
     return ambientLight(this.timeOfDay, this.phases) * hava;
   }
 
@@ -985,6 +1068,10 @@ export class Scene {
       dayLengthMin: this.dayLengthMin,
       clockOffset: this.content.clockOffset,
       weather: this.weather,
+      /* Gecis ortasinda giren oyuncu da ayni yerde baslasin diye: eski hava
+       * ve degisim ani. Yoksa o kisi icin yagmur pat diye tam siddette acilir. */
+      weatherPrev: this.weatherPrev,
+      weatherAt: this.weatherAt,
       indoor: this.indoor,
     };
   }

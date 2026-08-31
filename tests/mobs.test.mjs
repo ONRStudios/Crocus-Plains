@@ -26,10 +26,13 @@ import { Scene } from '../server/game/scene.js';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 import { Content } from '../server/content/content.js';
 import { darkEffectFor, syncEffects } from '../server/game/effects.js';
+import { Inventory } from '../server/game/inventory.js';
+import { canLoot, corpseNet, requestCorpseLoot } from '../server/game/corpse.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mobs = JSON.parse(fs.readFileSync(`${ROOT}/data/mobs.json`, 'utf8')).mobs;
 const items = JSON.parse(fs.readFileSync(`${ROOT}/data/items.json`, 'utf8')).items;
+const nodes = JSON.parse(fs.readFileSync(`${ROOT}/data/resource_nodes.json`, 'utf8')).nodes;
 const MOB = Object.fromEntries(mobs.map((m) => [m.id, m]));
 const ITEM = new Set(items.map((i) => i.id));
 
@@ -349,6 +352,37 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   ok('33. Safakta dagilir', s.entities.size === 0 && s.nightSpawns[0].id === null);
 }
 
+/* --- Gece BITKILERI: gecenin tehlikesi kadar odulu de olmali ------------
+ * Gece "gunduzun kisik hali" olursa disari cikmak sadece bir bedeldir.
+ * Sadece karanlikta biten bir bitki, o bedele karsilik bir sebep verir.
+ * Ayni dogma/dagilma yolunu yaratiklarla PAYLASIR - iki ayri kod olsa
+ * biri duzeltilip obiru unutulurdu. */
+{
+  const geceBitkileri = nodes.filter((n) => n.nightOnly);
+  ok('33a. Sadece gece cikan bir toplanabilir var', geceBitkileri.length > 0,
+    geceBitkileri.map((n) => n.name).join(', '));
+
+  const s = sahteSahne();
+  s.nightSpawns = [{ tur: 'node', def: geceBitkileri[0], x: 100, y: 100, id: null }];
+
+  s._syncNightCreatures(false);
+  ok('33b. Gunduz gece bitkisi dunyada YOK', s.entities.size === 0);
+
+  s._syncNightCreatures(true);
+  const cikan = [...s.entities.values()][0];
+  ok('33c. Gece cokunce biter', s.entities.size === 1 && cikan?.def.id === geceBitkileri[0].id,
+    cikan?.def?.name);
+
+  /* Toplanabilir olmali - sadece susleme degil. */
+  ok('33d. Toplanabiliyor ve odulu var',
+    (geceBitkileri[0].yields || []).length > 0 && geceBitkileri[0].gatherMs > 0,
+    (geceBitkileri[0].yields || []).map((y) => y.item).join(', '));
+
+  s._syncNightCreatures(false);
+  ok('33e. Safakta kaybolur (yarim toplanmis hali sabaha kalmaz)',
+    s.entities.size === 0 && s.nightSpawns[0].id === null);
+}
+
 /* ==========================================================================
  * 4) GECE ETKISI - karanlikta disarida kalmanin bedeli
  * ========================================================================== */
@@ -397,6 +431,11 @@ function sahteKaranlikSahne(isik, isiklar = [], faz = 'night', statik = []) {
     content,
     weather: 'clear',
     lights: statik,
+    /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
+     * yani karisim dogrudan mevcut havanin tanimidir. */
+    weatherPrev: 'clear',
+    weatherAt: 0,
+    weatherMix: Scene.prototype.weatherMix,
     currentLight: () => isik,
     entitiesNear: () => isiklar,
     phaseId: () => faz,
@@ -441,5 +480,100 @@ const mesale = (x, y, radius = 84) => ({ x, y, def: { light: { radius } } });
 }
 
 /* ========================================================================== */
+
+/* ==========================================================================
+ * LES YAGMASI - ganimet yere dusmez, lesin uzerinde kalir
+ *
+ * Neden degisti: dusen esya bir sure sonra kayboluyordu ve cantasi dolu
+ * oyuncu ganimetini kaybediyordu. Les bekler; oyuncu cantasini bosaltip
+ * donebilir ve ne dustugunu gorup SECEREK alir.
+ *
+ * Arayuzu sandikla paylasir (S2C.STORAGE) ama TEK YONLUDUR - lese esya
+ * konulmaz.
+ * ========================================================================== */
+console.log("\n--- les yagmasi ---");
+
+/** Menzilde, olu ve dolu bir les uretir. */
+const lesKur = (loot = [{ item: 'meat_raw', qty: 2 }]) => {
+  const m = new Mob(MOB.mob_boar, 100, 100);
+  m.hp = 0;
+  m.ai = 'dead';
+  m.corpseLoot = loot.map((l) => ({ ...l }));
+  m.lootOwnerId = 7;
+  return m;
+};
+const lesOyuncusu = (karakterId = 7) => ({
+  x: 100, y: 100, characterId: karakterId,
+  inventory: new Inventory(content),
+  session: { gonderilen: [], send(t, p) { this.gonderilen.push({ t, p }); } },
+});
+const sahneIle = (m) => ({ entities: new Map([[m.id, m]]) });
+
+{
+  const m = lesKur();
+  const p = lesOyuncusu();
+  ok('34. Dolu les yagmalanabilir', canLoot(sahneIle(m), p, m) === true);
+
+  const canli = lesKur(); canli.hp = canli.maxHp;
+  ok('35. CANLI mob yagmalanamaz (once oldurmek gerek)',
+    canLoot(sahneIle(canli), p, canli) === false);
+
+  const bos = lesKur([]);
+  ok('36. Bos les yagmalanamaz', canLoot(sahneIle(bos), p, bos) === false);
+
+  const uzak = lesKur(); uzak.x = 900;
+  ok('37. Uzaktaki les yagmalanamaz (sunucu mesafeyi dogruluyor)',
+    canLoot(sahneIle(uzak), p, uzak) === false);
+}
+
+{
+  const m = lesKur();
+  const net = corpseNet(m, true);
+  ok('38. Les penceresi TEK YONLU (icine esya konulamaz)', net.readOnly === true);
+  ok('39. Icindekiler listeleniyor',
+    net.slots.length === 1 && net.slots[0].item === 'meat_raw' && net.slots[0].qty === 2,
+    JSON.stringify(net.slots));
+}
+
+{
+  const m = lesKur([{ item: 'meat_raw', qty: 2 }, { item: 'leather', qty: 1 }]);
+  const p = lesOyuncusu();
+  requestCorpseLoot(sahneIle(m), p, { targetId: m.id, slot: 0, qty: 2 });
+  const cantada = p.inventory.slots.filter(Boolean).reduce((a, s) => a + (s.item === 'meat_raw' ? s.qty : 0), 0);
+  ok('40. Alinan esya cantaya geciyor', cantada === 2, cantada + ' adet');
+  ok('41. Alinan esya lesten dusuyor', m.corpseLoot.length === 1 && m.corpseLoot[0].item === 'leather');
+
+  requestCorpseLoot(sahneIle(m), p, { targetId: m.id, slot: 0, qty: 1 });
+  ok('42. Les bosalinca pencere kapaniyor',
+    m.corpseLoot.length === 0
+    && p.session.gonderilen.some((g) => g.p?.closed === true));
+}
+
+/* ANTI-DUPE: cantaya sigmiyorsa lesten DUSMEMELI. Ters sirada oyuncu
+ * esyayi boslugda kaybederdi. */
+{
+  const m = lesKur([{ item: 'meat_raw', qty: 5 }]);
+  const p = lesOyuncusu();
+  for (let i = 0; i < p.inventory.size; i++) p.inventory.slots[i] = { item: 'stone', qty: 1 };
+  const oncekiAdet = m.corpseLoot[0].qty;
+  requestCorpseLoot(sahneIle(m), p, { targetId: m.id, slot: 0, qty: 5 });
+  ok('43. Canta doluysa esya leste KALIR (kaybolmaz)',
+    m.corpseLoot.length === 1 && m.corpseLoot[0].qty === oncekiAdet,
+    m.corpseLoot[0]?.qty + '/' + oncekiAdet);
+}
+
+/* Her mob'un olu cizimi olmali - yoksa oldurdugun sey yok olur ve
+ * oyuncu ganimetin nerede oldugunu bilemez. */
+{
+  const cizimsiz = mobs.filter((m) => m.sheet && !m.spriteDead);
+  ok('44. Her mobun olu cizimi tanimli', cizimsiz.length === 0,
+    cizimsiz.map((m) => m.id).join(', '));
+
+  const eksik = mobs.filter((m) => m.spriteDead)
+    .filter((m) => !fs.existsSync(`${ROOT}/assets/sprites/${m.spriteDead}`));
+  ok('45. Olu cizimlerin PNG dosyasi diskte', eksik.length === 0,
+    eksik.length ? eksik.map((m) => m.spriteDead).join(', ') : mobs.filter((m) => m.spriteDead).length + ' cizim');
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

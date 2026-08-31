@@ -94,6 +94,8 @@ export class Content {
     /** DINAMIK HAVA (BLOK H): sanslar, sureler, etkiler, yildirim. */
     this.weather = readJson(R, 'data/weather.json');
     this.weatherTypes = byId(this.weather.types || []);
+    /** Hava gecisi: pat diye degil, bu sure boyunca karisarak. */
+    this.weatherTransitionMs = (this.weather.transitionSec ?? 8) * 1000;
 
     /**
      * STATIK HARITA ISIKLARI (data/lights.json): tur basina yaricap/renk.

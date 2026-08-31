@@ -10,6 +10,11 @@
     "            gosterdigi saat (varsayilan 06:00).",
     "light     : o fazin parlakligi. 1 = tam aydinlik, 0 = zifiri karanlik.",
     "            Fazlar arasi gecis yumusaktir (shared/formulas.js).",
+    "tint      : KARARTMANIN RENGI [r,g,b]. Gece 'daha az isik' degil BASKA",
+    "            BIR ISIK'tir: safak amberden, aksam kizildan gecer, gece",
+    "            soguk lacivertte durur. Renk parlaklikla AYNI egride kayar,",
+    "            yoksa ikisi ayri olay gibi gorunur. Gunduzde onemi yok -",
+    "            parlaklik 1 oldugu icin karartma katmani hic cizilmez.",
     "label     : ARAYUZDE KULLANILMAZ - HUD sadece saat gosterir (BLOK H).",
     "            Sunucu gunlugunde ve hata ayiklamada okunakli olsun diye durur.",
     "",
@@ -29,9 +34,9 @@
   "clockOffset": 0.25,
 
   "phases": [
-    { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55, "label": "Safak" },
-    { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00, "label": "Gunduz" },
-    { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55, "label": "Aksam" },
-    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.10, "label": "Gece" }
+    { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55, "tint": [64, 44, 58],  "label": "Safak" },
+    { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00, "tint": [90, 78, 52],  "label": "Gunduz" },
+    { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55, "tint": [92, 38, 30],  "label": "Aksam" },
+    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.10, "tint": [10, 16, 40],  "label": "Gece" }
   ]
 }

@@ -181,10 +181,19 @@ async function loadScene(info) {
   world.sceneName = info.name || info.id;
   world.light = info.light ?? 1;
   world.phase = info.phase ?? 'day';
+  /* Saati ve rengi yerel yurutebilmek icin: gunun uzunlugu ve ic mekan mi.
+   * Ic mekanda faz islemez - orada sunucunun sabit parlakligi gecerlidir. */
+  world.dayLengthMs = (info.dayLengthMin ?? 48) * 60000;
+  world.indoor = !!info.indoor;
   world.timeOfDay = info.timeOfDay ?? 0.2;
   /* Gunun uzunlugu ve baslangic saati SAHNEDEN gelir: HUD saati iki sunucu
    * paketi arasinda kendi yurutebilsin diye (BLOK H). */
   world.weather = info.weather ?? 'clear';
+  // Gecisin ortasinda giren oyuncu da ayni noktadan devam etsin
+  world.weatherPrev = info.weatherPrev ?? world.weather;
+  /* Sunucu saatini YEREL saate cevir: cizim Date.now() ile karsilastiracak.
+   * Cevrilmezse gecis, ping farki kadar erken ya da gec baslar. */
+  world.weatherAt = info.weatherAt ? info.weatherAt - net.serverTimeOffset : 0;
   // Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz)
   world.applyFog(info.fog);
   world.sceneTime = info;
@@ -373,12 +382,21 @@ function wireNet() {
     world.timeOfDay = m.tod;
     world.light = m.light;
     world.phase = m.phase;
-    if (m.weather !== undefined) { world.weather = m.weather; hud.setWeather(m.weather); }
+    if (m.weather !== undefined && m.weather !== world.weather) {
+      world.weatherPrev = world.weather;
+      world.weatherAt = Date.now();
+      world.weather = m.weather;
+      hud.setWeather(m.weather);
+    }
     hud.setTime(m);
   });
 
   // HAVA DEGISTI (BLOK H) - karari sunucu verdi, istemci sadece cizer
   net.on(S2C.WEATHER, (m) => {
+    /* Sunucu degisim ANINI yolluyor, ilerlemeyi degil: gecis boyunca
+     * saniyede 10 paket yerine tek paket, ve iki taraf ayni egriyi izler. */
+    world.weatherPrev = m.prev ?? world.weather;
+    world.weatherAt = m.at ? m.at - net.serverTimeOffset : Date.now();
     world.weather = m.id;
     hud.setWeather(m.id);
   });
@@ -661,7 +679,9 @@ function updateTarget() {
       } else {
         hint = ' — <b>E</b> ile topla';
       }
-    } else if (target.t === ENTITY.MOB) hint = ' — <b>Bosluk</b> ile saldir';
+    } else if (target.t === ENTITY.MOB) {
+      hint = target.s === 'dead' ? ' — <b>E</b> ile yagmala' : ' — <b>Bosluk</b> ile saldir';
+    }
     else if (target.t === ENTITY.NPC) hint = ' — <b>E</b> ile konus';
     else if (target.t === ENTITY.STATION) hint = ' — <b>E</b> ile ac';
     else if (target.t === ENTITY.BUILD) {
@@ -733,6 +753,8 @@ function loop(now) {
 
   renderer.render(local, target, now);
 
+  // Gunun saati her karede ilerler; sunucu 5 sn'de bir hizalar (BLOK H)
+  world.tickClock(dt);
   hud.tickProgress(Date.now() + net.serverTimeOffset);
   // Saat DAKIKA DAKIKA ilerler; sunucu 5 sn'de bir hizalar (BLOK H)
   hud.tickClock();

@@ -106,6 +106,11 @@ const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = []) => 
    * da ayni alanlari tasimali yoksa test kodun yarisini calistirir. */
   weather: hava,
   lights: statik,
+  /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
+   * yani karisim dogrudan mevcut havanin tanimidir. */
+  weatherPrev: 'clear',
+  weatherAt: 0,
+  weatherMix: Scene.prototype.weatherMix,
   currentLight: () => isik,
   entitiesNear: () => isiklar,
   phaseId: () => faz,
@@ -358,6 +363,11 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
     entities: new Map(),
     players: new Map(),
     weather: 'clear', weatherUntil: 0, weatherEffectId: null,
+    /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
+     * yani karisim dogrudan mevcut havanin tanimidir. */
+    weatherPrev: 'clear',
+    weatherAt: 0,
+    weatherMix: Scene.prototype.weatherMix,
     nextWeatherRoll: 0, nextBoltAt: 0,
     yayinlar: [],
     broadcast(t, p) { this.yayinlar.push({ t, p }); },
@@ -377,9 +387,34 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
 {
   const s = sahteSahne();
   const acikIsik = s.currentLight();
-  s._setWeather('storm', Date.now() + 60000);
-  ok('53. Firtina isigi kisiyor (gorus dusuyor)', s.currentLight() < acikIsik,
-    `${acikIsik.toFixed(2)} -> ${s.currentLight().toFixed(2)}`);
+  const t0 = Date.now();
+  s._setWeather('storm', t0 + 60000);
+
+  /* HAVA PAT DIYE DEGISMEZ (kullanicinin istegi): degisimin hemen ardindan
+   * isik hala eski degerindedir, gecis boyunca kayar. Bu yuzden asagida
+   * "hemen kisildi mi" degil "gecis bitince kisildi mi" soruluyor. */
+  ok('53a. Hava degisimi ANINDA sicramiyor',
+    Math.abs(s.currentLight() - acikIsik) < 0.01,
+    `${acikIsik.toFixed(3)} -> ${s.currentLight().toFixed(3)}`);
+
+  const gecis = content.weatherTransitionMs;
+  const orta = s.weatherMix(t0 + gecis / 2).lightMult;
+  const son = s.weatherMix(t0 + gecis).lightMult;
+  ok('53b. Gecisin ortasi iki hava ARASINDA', orta < 1 && orta > son,
+    `acik 1.00 -> orta ${orta.toFixed(2)} -> firtina ${son.toFixed(2)}`);
+
+  /* Menzil de AYNI egriyi izlemeli - kullanici "isik boylari da bu arada
+   * yavasca ayni hizda degissin" dedi. Ikisi ayri hizda kayarsa gecis
+   * tek bir hareket gibi gorunmez. */
+  const isikOrta = s.weatherMix(t0 + gecis / 2).radiusMult;
+  const isikSon = s.weatherMix(t0 + gecis).radiusMult;
+  const oran = (x, a, b) => (x - a) / (b - a);
+  ok('53c. Isik menzili parlaklikla AYNI egride',
+    Math.abs(oran(orta, 1, son) - oran(isikOrta, 1, isikSon)) < 0.02,
+    `parlaklik %${Math.round(oran(orta, 1, son) * 100)} / menzil %${Math.round(oran(isikOrta, 1, isikSon) * 100)}`);
+
+  ok('53. Firtina isigi kisiyor (gecis bitince)', s.weatherMix(t0 + gecis).lightMult < 1,
+    `${acikIsik.toFixed(2)} -> ${(acikIsik * son).toFixed(2)}`);
   ok('54. Hava degisimi oyunculara YAYINLANIYOR',
     s.yayinlar.some((y) => y.t === 'weather' && y.p.id === 'storm'));
   ok('55. Havanin stat etkisi sahneye yaziliyor', s.weatherEffectId === TUR.storm.effect,

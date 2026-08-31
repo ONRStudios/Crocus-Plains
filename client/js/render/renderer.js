@@ -23,7 +23,7 @@ import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
-  drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile,
+  drawCharacter, drawNode, drawMob, drawMobDead, drawStation, drawBuild, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
@@ -154,7 +154,11 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
 
     // 1) Zemin
-    if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'below');
+    if (this.tilemap) {
+      this.tilemap.draw(ctx, this.cam, 'below');
+      // Akan su: chunk onbellegine pisirilmez, her karede o anki karesiyle cizilir
+      this.tilemap.drawAnimated(ctx, this.cam, 'below', timeMs);
+    }
 
     // 1b) Arazi sinirlari (BLOK E1) - zeminin ustunde, entity'lerin altinda:
     // uzerinde yuruyorsun, arkasindan gecmiyorsun.
@@ -171,7 +175,10 @@ export class Renderer {
     this._drawShots(ctx);
 
     // 3) Ustte kalan katman (cati vb.)
-    if (this.tilemap) this.tilemap.draw(ctx, this.cam, 'above');
+    if (this.tilemap) {
+      this.tilemap.draw(ctx, this.cam, 'above');
+      this.tilemap.drawAnimated(ctx, this.cam, 'above', timeMs);
+    }
 
     // 3b) Insaat onizlemesi (BLOK E2)
     this._drawGhost(ctx);
@@ -248,10 +255,33 @@ export class Renderer {
     ctx.save();
     ctx.globalAlpha = 0.22;
     ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(it.sx, it.sy - 1, rx, rx * 0.42, 0, 0, Math.PI * 2);
-    ctx.fill();
+    this._pikselElips(ctx, it.sx, it.sy - 1, rx, rx * 0.42);
     ctx.restore();
+  }
+
+  /**
+   * PIKSEL ELIPS - golgeler de oyunun izgarasina otursun.
+   *
+   * ctx.ellipse() bir VEKTOR sekildir: tuval cizimden once olcekledigi icin
+   * kenari cihaz cozunurlugunde yumusatilir. Sonuc, kare kare bir dunyada
+   * airbrush'la cizilmis gibi duran bir golge olur - isik icin cozdugumuz
+   * problemin aynisi.
+   *
+   * Burada elipsi SATIR SATIR kendimiz dolduruyoruz: her satir tam bir dunya
+   * pikseli yuksekliginde, genisligi tam sayiya yuvarli. Kenar basamak
+   * basamak cikar. Yaricaplar kucuk oldugu icin (3-8 px) satir sayisi da
+   * kucuk - maliyeti tek bir fill'den farksiz.
+   */
+  _pikselElips(ctx, cx, cy, rx, ry) {
+    const x0 = Math.round(cx), y0 = Math.round(cy);
+    const yr = Math.max(1, Math.round(ry));
+    for (let dy = -yr; dy <= yr; dy++) {
+      const k = 1 - (dy / (yr + 0.5)) ** 2;
+      if (k <= 0) continue;
+      const w = Math.round(rx * Math.sqrt(k));
+      if (w <= 0) continue;
+      ctx.fillRect(x0 - w, y0 + dy, w * 2, 1);
+    }
   }
 
   _drawEntity(ctx, it, timeMs) {
@@ -276,7 +306,8 @@ export class Renderer {
       case ENTITY.MOB: {
         const def = Data.mobs[e.k];
         if (!def) break;
-        if (e.s === 'dead') break;
+        // Olu canli yok olmaz: lesi kalir ve uzerindekiler E ile alinir
+        if (e.s === 'dead') { drawMobDead(ctx, def, x, y); break; }
         drawMob(ctx, def, e.f ?? 0, walkFrame(e.m === 1, timeMs, e.animOffset), x, y);
         break;
       }
@@ -324,7 +355,7 @@ export class Renderer {
    */
   _lightRadiusOf(it) {
     const e = it.e;
-    const hava = this._havaDef();
+    const hava = this._havaKarisim();
     if (e.t === ENTITY.STATION) {
       const l = Data.stations[e.k]?.light;
       return effectiveRadius(l?.radius ?? 0, l, hava);
@@ -346,10 +377,17 @@ export class Renderer {
     return 0;
   }
 
-  /** O anki havanin tanimi (yoksa null) - menzil kisintisi buradan gelir. */
-  _havaDef() {
-    return Data.weatherTypes?.[this.world.weather] || null;
-  }
+  /**
+   * O anki hava - GECIS ortasindaysak eskisiyle yenisinin karisimi.
+   *
+   * Parlaklik, isik menzili ve pus ayni t'yi kullanir; boylece hava
+   * degisimi tek bir hareket gibi gorunur, uc ayri sicrama gibi degil.
+   * Sunucu da ayni fonksiyonu ayni t ile cagiriyor (server/game/scene.js).
+   */
+  _havaKarisim() { return this.world.weatherMix(); }
+
+  /** Gecis ilerlemesi 0..1 - yagmurun capraz gecisi de bunu kullanir. */
+  _havaT() { return this.world.weatherT(); }
 
   /**
    * Sahnenin STATIK isiklari - haritanin 'lights' obje katmanindan.
@@ -397,7 +435,7 @@ export class Renderer {
    * binerek merkeze dogru karanligi siliyor.
    */
   _drawLight(list, timeMs) {
-    const light = this.world.light ?? 1;
+    const light = this.world.currentLight() ?? 1;
     if (light >= 0.98) return;
 
     const lc = this.lightCtx;
@@ -406,7 +444,11 @@ export class Renderer {
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.clearRect(0, 0, W, H);
     lc.globalCompositeOperation = 'source-over';
-    lc.fillStyle = `rgba(10, 16, 40, ${Math.min(0.92, 1 - light)})`;
+    /* KARARTMANIN RENGI FAZA GORE DEGISIR: gece soguk lacivert, safak
+     * amber, aksam kizil. Sabit lacivertle gun dogumu ile gun batimi ayni
+     * gorunuyordu - oysa ikisi gunun iki ayri hissi. */
+    const [tr, tg, tb] = this.world.currentTint();
+    lc.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${Math.min(0.92, 1 - light)})`;
     lc.fillRect(0, 0, W, H);
 
     lc.globalCompositeOperation = 'destination-out';
@@ -417,7 +459,7 @@ export class Renderer {
      * pencereler. Entity degiller: haritanin 'lights' katmanindan gelirler,
      * o yuzden asagidaki entity listesinde yoklar. Ekran disindakiler
      * elenir - maskeyi kirpmak zaten yapiyor ama bosuna daire cizmeyelim. */
-    const hava = this._havaDef();
+    const hava = this._havaKarisim();
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
       if (!r) continue;
@@ -450,47 +492,79 @@ export class Renderer {
    * ========================================================================== */
 
   _drawWeather(timeMs) {
-    const def = Data.weatherTypes[this.world.weather || 'clear'];
-    if (!def || def.id === 'clear') { this._drawBolts(); return; }
+    const w = this.world;
+    const t = this._havaT();
+    const yeniDef = Data.weatherTypes[w.weather || 'clear'];
+    const eskiDef = t >= 1 ? null : Data.weatherTypes[w.weatherPrev || 'clear'];
+    const karisim = this._havaKarisim();
 
     const ctx = this.ctx;
     const W = this.cam.w, H = this.cam.h;
 
     /* SIS: dibini birakir, uzagi kapatir. "Gorus dususu" tam olarak budur -
-     * ekrani duz gri yapmak degil, ufku almak. */
-    if (def.fog > 0) {
-      const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.10,
-                                         W / 2, H / 2, Math.max(W, H) * 0.60);
-      g.addColorStop(0, 'rgba(202, 210, 220, 0)');
-      g.addColorStop(1, `rgba(202, 210, 220, ${def.fog})`);
-      ctx.fillStyle = g;
+     * ekrani duz gri yapmak degil, ufku almak.
+     *
+     * Yogunluk KARISIMDAN gelir, yani sis acilirken/kapanirken yumusak
+     * gecer. Gradyan her karede yeniden kurulmaz: sadece pencere boyu ya da
+     * yogunluk degisince - her kare createRadialGradient cagirmak bosunaydi. */
+    const pus = karisim?.fog ?? 0;
+    if (pus > 0.002) {
+      if (this._pusW !== W || this._pusH !== H || Math.abs((this._pusY ?? -1) - pus) > 0.004) {
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.10,
+                                           W / 2, H / 2, Math.max(W, H) * 0.60);
+        g.addColorStop(0, 'rgba(202, 210, 220, 0)');
+        g.addColorStop(1, `rgba(202, 210, 220, ${pus})`);
+        this._pusGrad = g; this._pusW = W; this._pusH = H; this._pusY = pus;
+      }
+      ctx.fillStyle = this._pusGrad;
       ctx.fillRect(0, 0, W, H);
     }
 
-    if (def.id === 'rain' || def.id === 'storm') {
-      const firtina = def.id === 'storm';
-      const adet = Math.round((W * H) / (firtina ? 420 : 900));
-      const hiz = firtina ? 620 : 420;
-      const egim = firtina ? 0.45 : 0.28;
-      const t = timeMs / 1000;
-
-      ctx.strokeStyle = firtina ? 'rgba(186, 206, 232, 0.55)' : 'rgba(176, 200, 228, 0.42)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 0; i < adet; i++) {
-        // Altin oran adimlari: damlalar duzenli bir izgaraya oturmaz
-        const x0 = ((i * 0.6180339887) % 1) * W;
-        const y0 = ((i * 0.7548776662) % 1) * H;
-        const y = (y0 + t * hiz) % H;
-        const x = (((x0 - t * hiz * egim) % W) + W) % W;
-        const boy = firtina ? 12 : 9;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + boy * egim, y + boy);
-      }
-      ctx.stroke();
-    }
+    /* YAGIS CAPRAZ GECER: eskisi sonerken yenisi aciliyor. Tek bir "aktif
+     * hava" cizilseydi yagmur bitince damlalar pat diye kaybolurdu. */
+    this._drawYagis(eskiDef, 1 - t, timeMs);
+    this._drawYagis(yeniDef, t, timeMs);
 
     this._drawBolts();
+  }
+
+  /**
+   * Yagmur/firtina damlalari. Saklanmaz - konumlari zamandan ve damla
+   * numarasindan HESAPLANIR, boylece pencere boyutu degisince yeniden
+   * kurulacak bir parcacik havuzu olmaz.
+   *
+   * @param {object|null} def  hava turu
+   * @param {number} guc       0..1 - gecis sirasindaki siddet
+   */
+  _drawYagis(def, guc, timeMs) {
+    if (!def || guc <= 0.01) return;
+    if (def.id !== 'rain' && def.id !== 'storm') return;
+
+    const ctx = this.ctx;
+    const W = this.cam.w, H = this.cam.h;
+    const firtina = def.id === 'storm';
+    // Damla SAYISI da siddetle artar: yagmur once seyrek baslar, sonra siklasir
+    const adet = Math.round((W * H) / (firtina ? 420 : 900) * guc);
+    if (adet < 1) return;
+    const hiz = firtina ? 620 : 420;
+    const egim = firtina ? 0.45 : 0.28;
+    const t = timeMs / 1000;
+    const alfa = (firtina ? 0.55 : 0.42) * guc;
+
+    ctx.strokeStyle = firtina ? `rgba(186, 206, 232, ${alfa})` : `rgba(176, 200, 228, ${alfa})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < adet; i++) {
+      // Altin oran adimlari: damlalar duzenli bir izgaraya oturmaz
+      const x0 = ((i * 0.6180339887) % 1) * W;
+      const y0 = ((i * 0.7548776662) % 1) * H;
+      const y = (y0 + t * hiz) % H;
+      const x = (((x0 - t * hiz * egim) % W) + W) % W;
+      const boy = firtina ? 12 : 9;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + boy * egim, y + boy);
+    }
+    ctx.stroke();
   }
 
   /**

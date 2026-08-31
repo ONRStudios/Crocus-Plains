@@ -10,6 +10,8 @@
  */
 import { INTERP_DELAY_MS, DIRECTIONS, ENTITY } from '/shared/constants.js';
 import { decodeFog } from '/shared/fog.js';
+import { ambientLight, ambientTint } from '/shared/formulas.js';
+import { weatherProgress, blendWeather } from '/shared/light.js';
 import { Collider } from '/shared/movement.js';
 import { collisionBoxFor } from '/shared/collision.js';
 import { Data } from './assets.js';
@@ -29,6 +31,13 @@ export class ClientWorld {
     this.phase = 'day';
     /** Bulundugun sahnenin havasi (BLOK H). Karari SUNUCU verir. */
     this.weather = 'clear';
+    /**
+     * Hava GECISI. Degisim pat diye olmaz; eski hava bir sure yenisiyle
+     * karisir. Ilerlemeyi sunucu paketle yollamaz - "ne zaman degisti"
+     * bilgisinden iki taraf ayni t'yi hesaplar (shared/light.js).
+     */
+    this.weatherPrev = 'clear';
+    this.weatherAt = 0;
 
     /**
      * KESIF SISI (harita paneli).
@@ -58,6 +67,53 @@ export class ClientWorld {
   applyFog(info) {
     if (!info?.w) { this.fog = { w: 0, h: 0, cells: new Set() }; return; }
     this.fog = { w: info.w, h: info.h, cells: decodeFog(info.cells, info.w * info.h) };
+  }
+
+  /* ======================================================================
+   * GUNUN SAATI - iki sunucu paketi arasini istemci doldurur
+   * ====================================================================== */
+
+  /**
+   * Saati yerel olarak ilerlet. Sunucu 5 saniyede bir hizalar; arasini
+   * doldurmazsak isik ve renk 5 saniyelik basamaklarla atlar.
+   */
+  tickClock(dtMs) {
+    if (!this.dayLengthMs) return;
+    this.timeOfDay = (this.timeOfDay + dtMs / this.dayLengthMs) % 1;
+  }
+
+  /**
+   * O anki parlaklik. Sunucudan gelen deger DOGRUDUR ama 5 saniyede bir
+   * gelir; aradaki kareleri faz tablosundan kendimiz hesaplariz. Ic
+   * mekanlarda faz islemez - orada sunucunun sabit degeri gecerlidir.
+   */
+  currentLight() {
+    if (this.indoor || !Data.dayPhases?.length) return this.light;
+    return ambientLight(this.timeOfDay, Data.dayPhases) * (this.weatherMix()?.lightMult ?? 1);
+  }
+
+  /** Hava gecisinin ilerlemesi 0..1 (sunucuyla ayni hesap). */
+  weatherT() {
+    return weatherProgress(Date.now(), this.weatherAt, (Data.weatherTransitionSec ?? 8) * 1000);
+  }
+
+  /**
+   * O anki hava - gecis ortasindaysak eskisiyle yenisinin karisimi.
+   * Sunucu da ayni fonksiyonu ayni t ile cagirir (server/game/scene.js).
+   */
+  weatherMix() {
+    const t = this.weatherT();
+    if (t >= 1) return Data.weatherTypes?.[this.weather] || null;
+    return blendWeather(Data.weatherTypes?.[this.weatherPrev], Data.weatherTypes?.[this.weather], t);
+  }
+
+  /**
+   * Karartma katmaninin RENGI. Gece soguk lacivert, safak amber, aksam
+   * kizil - parlaklikla AYNI egride kayar (shared/formulas.js).
+   */
+  currentTint() {
+    if (!Data.dayPhases?.length) return [10, 16, 40];
+    return ambientTint(this.timeOfDay, Data.dayPhases);
   }
 
   /** Yururken acilan yeni hucreler (delta). */
@@ -202,7 +258,10 @@ export class ClientWorld {
       if (e.id === this.selfId) continue;
       if (e.t === ENTITY.PLAYER) continue;
       if (e.t === ENTITY.NODE && e.s === 'empty') continue;
-      if (e.t === ENTITY.MOB && e.s === 'dead') continue;
+      /* Olu mob normalde hedeflenmez ama UZERINDE GANIMET VARSA hedeftir:
+       * 'l' bayragi lesin dolu oldugunu soyler (server entities.js). Bos
+       * lese E'ye basmak hicbir sey yapmazdi, o yuzden o hala elenir. */
+      if (e.t === ENTITY.MOB && e.s === 'dead' && !e.l) continue;
       const d = Math.hypot(x - e.rx, y - e.ry);
       if (d < bestD) { best = e; bestD = d; }
     }
