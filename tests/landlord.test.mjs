@@ -145,14 +145,24 @@ class Client {
     return false;
   }
 
+  /**
+   * BFS yolunu ARA NOKTALARIYLA yurur.
+   *
+   * Adim 2, 4 degil. Sebep: stepToward iki ara nokta arasinda DUZ gider,
+   * engelden kacinmaz. Dort tile'lik atlamalarda bu duz cizgi, BFS'in
+   * dolandigi bir engelin kosesini kesebiliyor ve oyuncu ona yaslanip
+   * kaliyor. Sehre 92 mesale diregi eklendikten sonra tam bu oldu: yol
+   * bulunuyordu ama yurunemiyordu. Iki tile'lik adimda duz cizgi, BFS'in
+   * actigi koridorun icinde kaliyor.
+   */
   async walkTo(px, py) {
     const bas = this.sceneId;
     const yol = bfs(this.sceneId, Math.floor(this.self.x / TS), Math.floor(this.self.y / TS),
       Math.floor(px / TS), Math.floor(py / TS));
     if (!yol) return this.stepToward(px, py);
-    for (let i = 3; i < yol.length; i += 4) {
+    for (let i = 2; i < yol.length; i += 2) {
       if (this.sceneId !== bas) return true;
-      await this.stepToward(yol[i][0] * TS + TS / 2, yol[i][1] * TS + TS / 2);
+      await this.stepToward(yol[i][0] * TS + TS / 2, yol[i][1] * TS + TS / 2, 40);
     }
     return this.stepToward(px, py);
   }
@@ -180,9 +190,14 @@ class Client {
      * BUTUN PAKET birden kosarken sunucu ve istemci daha yuklu oluyor; adimlar
      * arasindaki gecikme buyuyor ve dort deneme yetmeyebiliyor. Sinir bu
      * yuzden genis - vardiysa zaten ilk turda cikiyor. */
-    for (let i = 0; i < 12; i++) {
+    let onceki = Infinity;
+    for (let i = 0; i < 8; i++) {
       await this.walkTo(SIGN.x, SIGN.y + 22);
-      if (this.tabelaMesafesi() < 34) break;
+      const mesafe = this.tabelaMesafesi();
+      if (mesafe < 34) break;
+      // Yaklasmiyorsak tekrar denemek zaman kaybi - bir yere takilmisizdir
+      if (mesafe > onceki - 4) break;
+      onceki = mesafe;
       await sleep(150);              // birikmis snapshot'lar insin
     }
     await sleep(300);

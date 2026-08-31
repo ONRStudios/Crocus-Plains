@@ -167,7 +167,11 @@ class Client {
     const yol = bfs(this.sceneId, Math.floor(this.self.x / TS), Math.floor(this.self.y / TS),
       Math.floor(px / TS), Math.floor(py / TS));
     if (!yol) return false;
-    for (let i = 3; i < yol.length; i += 4) {
+    /* ADIM 2 TILE: stepToward iki ara nokta arasinda DUZ gider, engelden kacinmaz.
+     * Daha genis atlamalarda bu duz cizgi, BFS'in dolandigi bir engelin kosesini
+     * kesip oyuncuyu ona yaslayabiliyor - sehre mesale direkleri eklendikten
+     * sonra tam bu yasandi (indoor ve landlord testleri yuruyemedi). */
+    for (let i = 2; i < yol.length; i += 2) {
       if (this.sceneId !== bas) return true;
       await this.stepToward(yol[i][0] * TS + TS / 2, yol[i][1] * TS + TS / 2);
     }

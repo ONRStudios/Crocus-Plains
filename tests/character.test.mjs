@@ -126,7 +126,11 @@ async function walkTo(px, py) {
   const bas = sceneId;
   const yol = await bfs(sceneId, Math.floor(self.x / TS), Math.floor(self.y / TS), Math.floor(px / TS), Math.floor(py / TS));
   if (!yol) return false;
-  for (let i = 3; i < yol.length; i += 4) {
+  /* ADIM 2 TILE: stepToward iki ara nokta arasinda DUZ gider, engelden kacinmaz.
+   * Daha genis atlamalarda bu duz cizgi, BFS'in dolandigi bir engelin kosesini
+   * kesip oyuncuyu ona yaslayabiliyor - sehre mesale direkleri eklendikten
+   * sonra tam bu yasandi (indoor ve landlord testleri yuruyemedi). */
+  for (let i = 2; i < yol.length; i += 2) {
     if (sceneId !== bas) return true;
     await stepToward(yol[i][0] * TS + TS / 2, yol[i][1] * TS + TS / 2);
   }
