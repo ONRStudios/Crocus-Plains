@@ -17,10 +17,11 @@ import {
 import { C2S, S2C, ERR, safeParse, msg } from '../../shared/protocol.js';
 import { authenticate } from '../auth/auth.js';
 import { sanitizeAppearance } from '../../shared/paperdoll.js';
-import { Player } from '../game/entities.js';
+import { Player, Mob } from '../game/entities.js';
 import { Inventory } from '../game/inventory.js';
 import { Skills } from '../game/skills.js';
 import * as actions from '../game/actions.js';
+import * as corpse from '../game/corpse.js';
 import * as portals from '../game/portals.js';
 import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
@@ -174,10 +175,22 @@ export class Session {
         objectId: String(m.objectId || ''), tx: m.tx | 0, ty: m.ty | 0,
       });
       case C2S.PLOT_REMOVE:  return build.requestRemove(this.ctx.world, scene, p, { targetId: m.targetId | 0 });
-      case C2S.STORAGE_MOVE: return build.requestStorageMove(this.ctx.world, scene, p, {
-        targetId: m.targetId | 0, dir: m.dir === 'in' ? 'in' : 'out',
-        slot: m.slot | 0, qty: m.qty | 0,
-      });
+      /* Ayni mesaj iki hedefe gider: arazi sandigi ve LES. Istemci icin
+       * ikisi de ayni pencere, o yuzden ayri bir mesaj tanimlamak yerine
+       * hedefin ne oldugu burada ayrilir. Lese esya KONULMAZ - yon ne
+       * gelirse gelsin corpse.js sadece cikarir. */
+      case C2S.STORAGE_MOVE: {
+        const hedef = scene.entities.get(m.targetId | 0);
+        if (hedef instanceof Mob) {
+          return corpse.requestCorpseLoot(scene, p, {
+            targetId: m.targetId | 0, slot: m.slot | 0, qty: m.qty | 0,
+          });
+        }
+        return build.requestStorageMove(this.ctx.world, scene, p, {
+          targetId: m.targetId | 0, dir: m.dir === 'in' ? 'in' : 'out',
+          slot: m.slot | 0, qty: m.qty | 0,
+        });
+      }
 
       /* PAZAR STANDI (BLOK E3). Fiyat da adet de istemciden gelir ama
        * SUNUCU kirpar; "satici basinda mi" kontrolu de burada. */

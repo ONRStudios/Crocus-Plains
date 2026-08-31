@@ -27,7 +27,7 @@
     {
       "id": "mob_crow",
       "name": "Karga",
-      "sheet": "mobs/crow.png",
+      "sheet": "mobs/crow.png", "spriteDead": "mobs/crow_dead.png",
       "hp": 8,
       "damage": 0,
       "armor": 0,
@@ -51,7 +51,7 @@
     {
       "id": "mob_slime",
       "name": "Cayir Balcigi",
-      "sheet": "mobs/slime.png",
+      "sheet": "mobs/slime.png", "spriteDead": "mobs/slime_dead.png",
       "hp": 26,
       "damage": 4,
       "armor": 0,
@@ -82,7 +82,7 @@
     {
       "id": "mob_boar",
       "name": "Yaban Domuzu",
-      "sheet": "mobs/boar.png",
+      "sheet": "mobs/boar.png", "spriteDead": "mobs/boar_dead.png",
       "hp": 68,
       "damage": 11,
       "armor": 2,
@@ -114,7 +114,7 @@
     {
       "id": "mob_spitter",
       "name": "Diken Puskurten",
-      "sheet": "mobs/spitter.png",
+      "sheet": "mobs/spitter.png", "spriteDead": "mobs/spitter_dead.png",
       "hp": 34,
       "damage": 7,
       "armor": 1,
@@ -141,7 +141,7 @@
     {
       "id": "mob_nightshade",
       "name": "Gece Golgesi",
-      "sheet": "mobs/nightshade.png",
+      "sheet": "mobs/nightshade.png", "spriteDead": "mobs/nightshade_dead.png",
       "hp": 44,
       "damage": 9,
       "armor": 1,

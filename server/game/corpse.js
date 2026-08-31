@@ -1,0 +1,102 @@
+/**
+ * server/game/corpse.js
+ * ---------------------------------------------------------------------------
+ * LES YAGMASI - oldurdugun canlinin uzerindekiler.
+ *
+ * NEDEN AYRI BIR SANDIK DEGIL: ganimet eskiden yere dusuyordu. Cantasi dolu
+ * oyuncu ganimetini kaybediyordu, dusen esyanin bir omru vardi ve ne
+ * dustugunu gormeden ustune basmak gerekiyordu. Les bekler: cantani
+ * bosaltip donebilirsin, ve icinde ne oldugunu gorup SECEREK alirsin.
+ *
+ * ARAYUZU SANDIKLA PAYLASIR (S2C.STORAGE): oyuncu icin ayni jest, ayni
+ * pencere. Tek fark tek yonlu olmasi - lese esya KONULMAZ.
+ *
+ * Les kalicilastirilmaz. Sunucu yeniden baslarsa canlilar da yeniden dogar;
+ * yarim yagmalanmis bir lesi diske yazmanin degeri yok.
+ * ---------------------------------------------------------------------------
+ */
+import { S2C, ERR } from '../../shared/protocol.js';
+import { INTERACT_RANGE } from '../../shared/constants.js';
+import { dist } from '../../shared/movement.js';
+import { Mob } from './entities.js';
+import { logTransaction } from '../db/repositories.js';
+
+function fail(player, code) {
+  player.session?.send(S2C.ERROR, { code });
+  return false;
+}
+
+/** Les yagmalanabilir mi - olu, menzilde ve icinde bir sey var mi. */
+export function canLoot(scene, player, e) {
+  if (!(e instanceof Mob)) return false;
+  if (e.isAlive() || !e.corpseLoot.length) return false;
+  return dist(player.x, player.y, e.x, e.y) <= INTERACT_RANGE + 8;
+}
+
+/**
+ * Sandikla AYNI paket bicimi - istemci ayni pencereyi acar.
+ * readOnly: lese esya konulamaz. Istemci "koy" yonunu hic gostermez;
+ * sunucu da requestCorpseLoot icinde zaten sadece 'out' yapar.
+ */
+export function corpseNet(e, oldurenMi) {
+  return {
+    targetId: e.id,
+    name: `${e.def.name} lesi`,
+    owner: null,
+    mine: oldurenMi,
+    readOnly: true,
+    slots: e.corpseLoot.map((s) => ({ item: s.item, qty: s.qty, dur: null, q: null })),
+    size: Math.max(4, e.corpseLoot.length),
+  };
+}
+
+export function openCorpse(scene, player, e) {
+  if (!canLoot(scene, player, e)) return fail(player, ERR.TOO_FAR);
+  player.openStorageId = e.id;
+  player.session.send(S2C.STORAGE, corpseNet(e, e.lootOwnerId === player.characterId));
+  return true;
+}
+
+/**
+ * Lesten cantaya. Tek yon - lese esya konulmaz.
+ *
+ * ANTI-DUPE: once cantaya sigiyor mu diye bakilir, SONRA lesten dusulur.
+ * Ters sirada, cantasi dolu oyuncu esyayi bosluga dokerdi.
+ */
+export function requestCorpseLoot(scene, player, { targetId, slot, qty }) {
+  const e = scene.entities.get(targetId | 0);
+  if (!(e instanceof Mob)) return fail(player, ERR.NOT_FOUND);
+  if (!canLoot(scene, player, e)) return fail(player, ERR.TOO_FAR);
+
+  const i = slot | 0;
+  const kaynak = e.corpseLoot[i];
+  if (!kaynak) return fail(player, ERR.INVALID);
+
+  const istenen = Math.min(kaynak.qty, Math.max(1, qty | 0));
+  const artan = player.inventory.placeEntry({ item: kaynak.item, qty: istenen });
+  if (artan >= istenen) return fail(player, ERR.NO_SPACE);
+
+  const alinan = istenen - artan;
+  kaynak.qty -= alinan;
+  if (kaynak.qty <= 0) e.corpseLoot.splice(i, 1);
+  player.dirtyInventory = true;
+
+  /* Baskasinin avini almak KAYDA GECER. Yasak degil - dunyada bir sey
+   * bulmak serbest olmali - ama izi kalsin. */
+  if (e.lootOwnerId != null && e.lootOwnerId !== player.characterId) {
+    logTransaction({
+      kind: 'corpse_loot', characterId: player.characterId, counterpartyId: e.lootOwnerId,
+      itemId: kaynak.item, qty: alinan, detail: { mob: e.def.id },
+    });
+  }
+
+  if (!e.corpseLoot.length) {
+    /* Les bosaldi: pencere kapansin ve ag durumu tazelensin ki "yagmalanabilir"
+     * isareti sonsun. Lesin kendisi respawn saatine kadar yerde durur. */
+    player.openStorageId = null;
+    player.session.send(S2C.STORAGE, { targetId: e.id, closed: true });
+  } else {
+    player.session.send(S2C.STORAGE, corpseNet(e, e.lootOwnerId === player.characterId));
+  }
+  return true;
+}

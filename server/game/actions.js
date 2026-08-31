@@ -20,6 +20,7 @@ import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
 import { interactBuild } from './build.js';
+import { openCorpse } from './corpse.js';
 import { interactStall } from './market.js';
 import { interactRental } from './rentals.js';
 import {
@@ -43,7 +44,13 @@ export function handleInteract(scene, player, { targetId }) {
   if (!target) return fail(player, ERR.NOT_FOUND);
 
   if (target instanceof ResourceNode) return startGather(scene, player, target);
-  if (target instanceof Mob) return attackMob(scene, player, target);
+  /* OLU CANLI: vurmak degil YAGMALAMAK. Ayni tus, hedefin durumuna gore
+   * baska is - oyuncu "artik olduyse ustune bak" diye dusunur, ayri bir
+   * tusa gerek yok. */
+  if (target instanceof Mob) {
+    if (!target.isAlive()) return openCorpse(scene, player, target);
+    return attackMob(scene, player, target);
+  }
   if (target instanceof Npc) return talkToNpc(scene, player, target);
   if (target instanceof Station) return openStation(scene, player, target);
   /* ARAZI YAPISI (BLOK E2). Uretim istasyonu ise sehirdeki tezgahla AYNI
@@ -223,14 +230,21 @@ export function attackMob(scene, player, mob) {
     // Les yol kesmesin: engel kalkmazsa oldurdugun yerde gorunmez bir duvar kalir
     scene.refreshBlocker(mob);
 
-    /* GANIMET: sabit drop yok. Her satir kendi %sansi ve min-max adediyle
+    /* GANIMET LESIN ICINDE KALIR - yere savrulmaz.
+     * Once yere dusuyordu; cantasi dolu oyuncu ganimetini kaybediyordu ve
+     * dusen esyanin bir omru vardi. Leste beklerse oyuncu cantasini
+     * bosaltip donebilir, ve ne dustugunu tek tek gorup secebilir.
+     *
+     * Sans hesabi degismedi: her satir kendi %sansi ve min-max adediyle
      * ayri ayri atilir - ayni canliyi iki kez oldurup ayni seyi almazsin. */
+    mob.corpseLoot = [];
+    mob.lootOwnerId = player.characterId;
     for (const l of mob.def.loot || []) {
       if (l.skill && player.skills.level(l.skill) < 1) continue;
       if (Math.random() > (l.chance ?? 1)) continue;
       const qty = l.min + Math.floor(Math.random() * (l.max - l.min + 1));
       if (qty <= 0) continue;
-      scene.spawnDrop(l.item, qty, mob.x, mob.y, player.characterId);
+      mob.corpseLoot.push({ item: l.item, qty });
       /* Nadir dropun "AN"i olmali: sirasi gelmis bir bildirim degil, ayri bir
        * ses ve ayri bir renk. Esik veride: rare:true, ya da cok dusuk sans. */
       if (l.rare === true || (l.chance ?? 1) <= 0.05) {

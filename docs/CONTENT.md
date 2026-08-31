@@ -1150,6 +1150,17 @@ ayarlarsin — 67 nesneyi tek tek duzeltmek gerekmez.
 Sadece gorseldir — karanlik cezasindan **kurtarmaz**, o is gercek bir isik
 kaynagi ister.
 
+### Hava PAT DIYE degismez
+
+`data/weather.json` → `transitionSec` (varsayilan 8). Hava degistiginde
+eskisi ile yenisi bu sure boyunca **karisir**: parlaklik, isik menzili ve pus
+ayni egriyi izler, yagmur da eskisi sonerken yenisi acilarak gelir.
+
+Ilerleme **paketle yollanmaz, hesaplanir**: sunucu sadece "ne zaman degisti"
+bilgisini yollar, iki taraf ayni `t`'yi bulur (`shared/light.js` →
+`weatherProgress`). Boylece gecis boyunca saniyede 10 paket gerekmez ve iki
+taraf ayrisamaz.
+
 ### Hava isigin menzilini kisar
 
 `data/weather.json` → `radiusMult`. Yagmurda alev boger, firtinada daha cok:
@@ -1168,6 +1179,20 @@ kendi tanimindan** okunur — tur listesinden degil — ki ileride eklenecek
 Hesap tek yerde: `shared/light.js`. Sunucu ve istemci **ayni** fonksiyonu
 cagirir; ayrisirlarsa oyuncu isigin icinde durup karanlikta sayilir.
 
+### Gun dogumu ve batimi RENKLIDIR
+
+Karartma katmaninin rengi de faza gore kayar (`data/daycycle.json` →
+`tint`): gece soguk lacivert, safak amber, aksam kizil. Duz siyahtan
+aydinliga gitmek gunun saatini anlatmaz - gun dogumu ile gun batimi ayni
+gorunurdu.
+
+Renk parlaklikla **ayni egride** kayar (`shared/formulas.js` →
+`ambientTint`), yoksa gozle iki ayri olay gibi durur.
+
+Istemci parlakligi ve rengi **kendi hesaplar** (`data/daycycle.json`
+istemciye de gider), sunucu 5 saniyede bir hizalar. Sadece sunucudan gelseydi
+isik 5 saniyelik basamaklarla atlardi - safakta ve aksamda bu gorulur.
+
 ### Isik veren esya (elde tutulan mesale)
 
 `data/items.json` icinde `light` alani olan her esya, **kusanildiginda** isik
@@ -1184,6 +1209,12 @@ herkes gorur. Baskasinin mesalesi hem ekranda karanligi deler hem de
 
 Mesale bilerek **bos ele** takilir: bir elinde balta, obur elinde mesale ile
 gece odun kesebilirsin. Bedeli kalkanindan vazgecmektir.
+
+**MESALE YANAR VE BITER.** `light.burnSec` (600 sn) kadar isik verir, sonra
+soner ve yok olur; `warnSec` kala uyari gelir. Yenisi **otomatik takilmaz** -
+karanlikta kalmak bir an olmali. Yanma sayaci esyanin kendi `durability`
+alanidir (zaten kaydediliyor, zaten istemciye gidiyor); arayuz onu alet
+asinmasi gibi degil "Yanma suresi: 9:58" diye yazar.
 
 ## 26. Dinamik hava (BLOK H)
 
@@ -1496,3 +1527,62 @@ olurdu. Sunucu acilirken onlara bir donem tanir ve soyler:
 ```
 
 ---
+
+---
+
+## 31. Les yagmasi (ganimet yere dusmez)
+
+Oldurulen canli **yok olmaz**: yerinde bir les kalir ve ganimeti uzerinde
+durur. `E` ile acilir, icinden istedigini alirsin.
+
+> Once ganimet yere savruluyordu. Cantasi dolu oyuncu ganimetini kaybediyordu,
+> dusen esyanin bir omru vardi ve ne dustugunu gormeden ustune basmak
+> gerekiyordu. Les bekler: cantani bosaltip donebilirsin.
+
+**Arayuzu sandikla paylasir** (`S2C.STORAGE`) - oyuncu icin ayni jest, ayni
+pencere. Tek fark **tek yonlu** olmasi: lese esya konulmaz (`readOnly`).
+
+| Alan | Nerede | Ne yapar |
+|---|---|---|
+| `spriteDead` | `data/mobs.json` | lesin cizimi (ayri PNG, tek kare) |
+| `corpseLoot` | sunucu, kalici degil | lesin icindekiler |
+| `lootOwnerId` | sunucu | oldureni - baskasinin avini almak kayda gecer |
+
+Les, canlinin **respawn suresi** dolunca cozulur ve icindekiler gider -
+yoksa dunya yagmalanmamis leslerle dolardi.
+
+Olu cizimi neden **ayri PNG**: mob sayfasinin hucre olcusu PNG'nin
+yuksekliginden okunuyor (yukseklik / 4). Bes+inci satir eklemek butun
+mob'larin olcusunu bozardi. Yikik yapilarda da ayni yol secilmisti
+(`spriteRuined`).
+
+---
+
+## 32. Sadece gece cikanlar
+
+Gece "gunduzun kisik hali" olmamali: kendi tehlikesi ve kendi **odulu**
+olmali ki disari cikmak bir KARAR olsun.
+
+- **Tehlike:** `nightOnly` mob'lar (`mob_nightshade`)
+- **Odul:** `nightOnly` toplanabilirler (`glowcap` - Ay Mantari)
+
+Ikisi de haritada tohum noktasi olarak durur, karanlikta dogar, safakta
+kaybolur. Ayni kod yolunu paylasirlar (`_syncNightCreatures`) - iki ayri
+kod olsa biri duzeltilip obiru unutulurdu.
+
+Yarim toplanmis bir gece bitkisi sabaha kalmaz: ertesi gece yenisi biter.
+
+---
+
+## 33. Akan su
+
+`shared/tiles.js` → `TILE_ANIMATIONS`. Tiled'in kendi animasyon bicimi
+kullanilir: `.tsj` icindeki tile'a `animation` eklenir.
+
+**Harita dosyalarina dokunulmaz** - haritada hep duz `water` durur, hangi
+karelerle canlanacagini tileset soyler. Su akmaya baslarken tek bir harita
+dosyasi degismedi.
+
+Cizimde animasyonlu tile'lar chunk onbellegine **pisirilir** (ilk kare) ama
+yerleri not edilir; her karede sadece o birkac tile yeniden cizilir. Butun
+chunk'i her karede cizmek 32x32 tile demekti.

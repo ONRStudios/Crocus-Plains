@@ -156,6 +156,23 @@ export function drawMob(ctx, def, dirIndex, frame, x, y) {
   blitFrame(ctx, img(PATHS.sprite(def.sheet)), frame, dirIndex, x, y);
 }
 
+/**
+ * OLU HALI - ayri bir PNG, tek kare.
+ *
+ * Sayfaya bes+inci satir eklenmedi: hucre olcusu PNG'nin YUKSEKLIGINDEN
+ * okunuyor (yukseklik / 4), satir eklemek butun mob'larin olcusunu bozardi.
+ * Yikik yapilarda da ayni yol secilmisti (spriteRuined).
+ *
+ * Cizimi olmayan mob icin hicbir sey cizilmez - eskiden zaten oyleydi,
+ * yani yeni bir mob eklemek olu cizimi yapmadan da calisir.
+ */
+export function drawMobDead(ctx, def, x, y) {
+  if (!def.spriteDead) return;
+  const image = img(PATHS.sprite(def.spriteDead));
+  if (!image) return;
+  ctx.drawImage(image, Math.round(x - image.width / 2), Math.round(y - image.height));
+}
+
 /** Mob'un kare olcusu (golge/can cubugu hesabi icin). */
 export function mobFrameSize(def) {
   return frameSize(def?.sheet ? img(PATHS.sprite(def.sheet)) : null);

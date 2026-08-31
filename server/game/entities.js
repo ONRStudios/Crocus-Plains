@@ -92,6 +92,19 @@ export class Mob extends Entity {
     this.targetId = null;
     this.attackReadyAt = 0;
     this.deadUntil = 0;
+    /**
+     * LESIN ICINDEKILER. Ganimet artik yere savrulmuyor: canli olunce
+     * uzerinde kaliyor, oyuncu E ile lesi acip istedigini aliyor.
+     *
+     * Neden: yere dusen esya bir SURE sonra kayboluyordu ve cantasi dolu
+     * oyuncu ganimetini kaybediyordu. Leste beklerse oyuncu once cantasini
+     * bosaltip donebilir.
+     *
+     * lootOwnerId: oldureni. Yagma kurallari icin - baskasinin avini
+     * hemen supurmek serbest olmamali.
+     */
+    this.corpseLoot = [];
+    this.lootOwnerId = null;
     this.lastHitBy = null;
 
     /* --- BLOK F: mizac, tasma (leash), kacis ---------------------------- */
@@ -144,6 +157,8 @@ export class Mob extends Entity {
       hp: Math.max(0, Math.round(this.hp)),
       mhp: this.maxHp,
       s: this.hp > 0 ? 'alive' : 'dead',
+      // Leste alinacak bir sey var mi - istemci "E: Yagmala" ipucunu buna gore yazar
+      l: this.corpseLoot.length ? 1 : 0,
     };
   }
 }
