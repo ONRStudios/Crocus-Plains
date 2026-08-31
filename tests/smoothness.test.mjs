@@ -27,7 +27,8 @@ registerHooks({
 });
 
 const { LocalPlayer } = await import(pathToFileURL(`${ROOT}/client/js/localPlayer.js`).href);
-const { TICK_MS, PLAYER_SPEED } = await import(pathToFileURL(`${ROOT}/shared/constants.js`).href);
+const { TICK_MS, PLAYER_SPEED, BASE_CARRY_WEIGHT } = await import(pathToFileURL(`${ROOT}/shared/constants.js`).href);
+const { moveSpeed } = await import(pathToFileURL(`${ROOT}/shared/formulas.js`).href);
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail = '') => {
@@ -131,6 +132,63 @@ lp.onServerSelf({ seq: lp.seq, x: 2000, y: 1000, st: 100 });
 ok('9. Buyuk fark (isinlanma) aninda uygulaniyor',
   Math.abs(lp.renderX() - 2000) < 1,
   `renderX=${lp.renderX().toFixed(1)}`);
+
+
+/* ==========================================================================
+ * TAHMIN SUNUCUYLA AYNI HIZI KULLANMALI
+ *
+ * Hata neydi: istemci hizi tahmin ederken SADECE ekipmanin % bonusunu
+ * kullaniyordu. Sunucu ise ekipmani, aktif etkileri (aclik, karanlik,
+ * yagmur) VE tasima agirligini hesaba katiyordu. Iki taraf farkli hizla
+ * yuruyunce sunucu her tick istemciyi geri cekiyordu - oyuncu bunu
+ * "kasma" / "yurumuyor" diye hissediyor, ama FPS de ping de normal
+ * gorunuyordu. Yuk arttikca ve gece/yagmurda daha da belirginlesiyordu.
+ *
+ * Asagisi GERCEK istemci kodunu kosturup katedilen yolu olcer ve sunucunun
+ * kullandigi formulle karsilastirir. Ikisi ayrisirsa test kalir.
+ * ========================================================================== */
+console.log("\n--- tahmin ile sunucu ayni hizda mi ---");
+/** Bir saniye saga yuruyup katedilen yolu olcer (gercek LocalPlayer ile). */
+const yurunenYol = (ayar) => {
+  const p = new LocalPlayer(world, net);
+  p.reset(1000, 1000);
+  Object.assign(p, ayar);
+  for (let i = 0; i < 60; i++) p.update(FRAME_MS, keys, false);
+  return p.state.x - 1000;
+};
+
+/** Sunucunun ayni durumda kullanacagi hiz (server/game/scene.js ile ayni cagri). */
+const sunucuHizi = (pct, w, mw) => moveSpeed(PLAYER_SPEED, pct, w, mw);
+
+const durumlar = [
+  { ad: 'bos cantayla', pct: 0, w: 0, mw: BASE_CARRY_WEIGHT },
+  { ad: 'ASIRI YUKLE', pct: 0, w: BASE_CARRY_WEIGHT * 2, mw: BASE_CARRY_WEIGHT },
+  { ad: 'karanlikta (etki -8%)', pct: -8, w: 0, mw: BASE_CARRY_WEIGHT },
+  { ad: 'yuk + etki birlikte', pct: -8, w: BASE_CARRY_WEIGHT * 1.5, mw: BASE_CARRY_WEIGHT },
+];
+
+for (const d of durumlar) {
+  const olculen = yurunenYol({ moveSpeedPct: d.pct, weight: d.w, maxWeight: d.mw });
+  const adim = Math.floor(1000 / TICK_MS);
+  const beklenen = sunucuHizi(d.pct, d.w, d.mw) * (TICK_MS / 1000) * adim;
+  ok(`10. Tahmin sunucuyla ayni - ${d.ad}`, Math.abs(olculen - beklenen) <= 0.5,
+    `istemci ${olculen.toFixed(1)} px / sunucu ${beklenen.toFixed(1)} px`);
+}
+
+/* Yukun GERCEKTEN yavaslattigini da dogrula - yoksa yukaridaki dortlu
+ * "ikisi de yanlis ama ayni" halinde de gecerdi. */
+const bosCanta = yurunenYol({ moveSpeedPct: 0, weight: 0, maxWeight: BASE_CARRY_WEIGHT });
+const doluCanta = yurunenYol({ moveSpeedPct: 0, weight: BASE_CARRY_WEIGHT * 2, maxWeight: BASE_CARRY_WEIGHT });
+ok('11. Asiri yuk istemcide de yavaslatiyor', doluCanta < bosCanta * 0.7,
+  `bos ${bosCanta.toFixed(1)} px -> dolu ${doluCanta.toFixed(1)} px`);
+
+/* Eski hata tam olarak buydu: agirligi yok sayan tahmin, asiri yukte
+ * sunucudan bu kadar ileri gidiyordu. */
+const eskiTahmin = PLAYER_SPEED;
+const gercekHiz = sunucuHizi(0, BASE_CARRY_WEIGHT * 2, BASE_CARRY_WEIGHT);
+ok('12. Agirligi yok saymak buyuk sapma yaratirdi (hatanin olcusu)',
+  eskiTahmin / gercekHiz > 2,
+  `eski tahmin ${eskiTahmin.toFixed(0)} px/sn, gercek ${gercekHiz.toFixed(0)} px/sn`);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

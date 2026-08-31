@@ -13,8 +13,9 @@
  * Sonuc: girdi aninda tepki verir, ama son soz her zaman SUNUCUNUNDUR.
  * ---------------------------------------------------------------------------
  */
-import { TICK_MS, PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, DIR_INDEX } from '/shared/constants.js';
+import { TICK_MS, PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, DIR_INDEX, BASE_CARRY_WEIGHT } from '/shared/constants.js';
 import { applyInput } from '/shared/movement.js';
+import { moveSpeed } from '/shared/formulas.js';
 import { C2S } from '/shared/protocol.js';
 
 const MAX_PENDING = 120;
@@ -41,7 +42,22 @@ export class LocalPlayer {
     this.pending = [];
     this.seq = 0;
     this.acc = 0;
-    this.speedBonus = 0;         // ekipmandan gelen % hiz (sunucu da ayni degeri kullanir)
+    /**
+     * HIZIN BUTUN GIRDILERI - sunucununkiyle BIREBIR AYNI olmali.
+     *
+     * Burasi eskiden sadece ekipmanin % bonusunu tutuyordu. Sunucu ise
+     * ekipmani, AKTIF ETKILERI (aclik, karanlik, yagmur) ve TASIMA
+     * AGIRLIGINI hesaba katiyordu. Fark, her tick'te bir duzeltme demekti:
+     * istemci ileri gidiyor, sunucu geri cekiyor - oyuncu bunu "kasma" ya da
+     * "yurumuyor" diye hissediyordu. Yuk arttikca ya da gece/yagmurda
+     * belirginlesiyordu, cunku sapma o zaman buyuyor.
+     *
+     * moveSpeedPct : STATS paketinden (ekipman + etkiler birlikte)
+     * weight/max   : INVENTORY paketinden (her esya degisiminde gelir)
+     */
+    this.moveSpeedPct = 0;
+    this.weight = 0;
+    this.maxWeight = BASE_CARRY_WEIGHT;
     this.canRun = true;
     this.stamina = 100;
     /** Duzeltme farkini aninda degil, yumusatarak kapat (titremeyi onler). */
@@ -92,7 +108,9 @@ export class LocalPlayer {
     // Interpolasyonun cikis noktasi: adimdan ONCEKI konum
     this.prev.x = this.state.x; this.prev.y = this.state.y;
 
-    const speed = PLAYER_SPEED * (1 + this.speedBonus / 100) * (input.run ? PLAYER_RUN_MULT : 1);
+    // Sunucu da tam olarak bunu cagiriyor (server/game/scene.js) - ayrisamazlar
+    const speed = moveSpeed(PLAYER_SPEED, this.moveSpeedPct, this.weight, this.maxWeight)
+      * (input.run ? PLAYER_RUN_MULT : 1);
     applyInput(this.state, input, TICK_MS / 1000, speed, PLAYER_HITBOX, this.world.collider, this.world.selfId);
 
     this.pending.push({ seq: this.seq, input, speed });

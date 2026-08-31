@@ -330,17 +330,25 @@ function wireNet() {
   });
 
   // Karakter penceresi: statlar SUNUCUDA hesaplanir, istemci sadece gosterir
-  net.on(S2C.STATS, (m) => panels.setStats(m));
+  net.on(S2C.STATS, (m) => {
+    panels.setStats(m);
+    /* TAHMIN ICIN: bu yuzde ekipmani VE aktif etkileri (aclik, karanlik,
+     * yagmur) birlikte tasiyor - sunucunun hiz hesabinda kullandigi sayinin
+     * ta kendisi. Buraya yazilmazsa istemci gercekte olmayan bir hizla
+     * kosar ve sunucu her tick geri ceker; bu da "kasma" olarak hissedilir. */
+    local.moveSpeedPct = m.moveSpeed ?? 0;
+  });
 
   net.on(S2C.INVENTORY, (m) => {
     hud.setInventory(m);
     panels.setInventory(m);
-    // Kusanilan esyalardan gelen hiz bonusu (sunucu da ayni hesabi yapar)
-    let speed = 0;
-    for (const e of Object.values(m.equip || {})) {
-      speed += Data.items[e.item]?.stats?.moveSpeed ?? 0;
-    }
-    local.speedBonus = speed;
+    /* AGIRLIK TAHMINE GIRER: asiri yuk sunucuda hizi %35'e kadar dusuruyor.
+     * Istemci bunu bilmezse dolu cantayla yuruyen oyuncu surekli geri
+     * cekilir. Ekipmanin hiz bonusunu artik burada TOPLAMIYORUZ - o zaten
+     * STATS icindeki moveSpeed'in bir parcasi; iki yerden toplamak cift
+     * sayardi. */
+    local.weight = m.weight ?? 0;
+    local.maxWeight = m.maxWeight ?? local.maxWeight;
   });
 
   net.on(S2C.SKILLS, (m) => {
