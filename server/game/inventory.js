@@ -333,9 +333,12 @@ export class Inventory {
   /* --- Ag / kayit -------------------------------------------------------- */
 
   toNet() {
+    const yuvarla = (d) => (d == null ? null : Math.max(0, Math.ceil(d)));
     return {
-      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: s.durability ?? null, q: qualityOf(s.meta) } : null)),
-      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: v.durability ?? null, q: qualityOf(v.meta) }])),
+      /* dur TAM SAYI gider: mesalenin yanma sayaci saniyenin kesriyle azaliyor,
+       * ama arayuze "599.85" yazmanin bir anlami yok. */
+      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: yuvarla(s.durability), q: qualityOf(s.meta) } : null)),
+      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: yuvarla(v.durability), q: qualityOf(v.meta) }])),
       weight: this.weight(),
       maxWeight: this.maxWeight(),
       /** Sirt cantasi ile acilan slotlar: bunun otesi istemcide KILITLI cizilir. */

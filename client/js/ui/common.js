@@ -59,6 +59,21 @@ export function qualityColor(q) {
   return qualityTier(q)?.color ?? null;
 }
 
+/**
+ * Bir esyanin sayacini okunakli yazar.
+ *
+ * Ayni alan (durability) iki farkli seyi tutuyor: aletlerde asinma,
+ * mesalede YANMA SURESI. Ikisine de "Dayaniklilik: 599" demek yaniltici
+ * olurdu - biri kirilana kadar vurus sayisi, obiru kalan saniye.
+ */
+export function sayacYazisi(id, dur) {
+  if (dur == null) return '';
+  const isik = Data.items[id]?.light;
+  if (!isik?.burnSec) return `Dayaniklilik: ${dur}`;
+  const dk = Math.floor(dur / 60), sn = Math.round(dur % 60);
+  return `Yanma suresi: ${dk}:${String(sn).padStart(2, '0')}`;
+}
+
 export function itemTooltip(id, extra = '', q = null) {
   const d = Data.items[id];
   if (!d) return id;

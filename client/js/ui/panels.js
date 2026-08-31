@@ -16,7 +16,7 @@ import { qualityChances, masteryScore, hasQuality, valueMultiplier } from '/shar
 import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
 import {
-  $, el, applyItemIcon, itemName, itemIcon, itemTooltip, qualityColor, qualityName,
+  $, el, applyItemIcon, itemName, itemIcon, itemTooltip, sayacYazisi, qualityColor, qualityName,
   SKILL_CATEGORY_NAMES, $$,
 } from './common.js';
 
@@ -370,7 +370,7 @@ export class Panels {
       applyItemIcon(icon, itemIcon(s.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
-      slot.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '', s.q);
+      slot.title = itemTooltip(s.item, sayacYazisi(s.item, s.dur), s.q);
       boyaKalite(slot, s.q);
     });
 
@@ -380,7 +380,7 @@ export class Panels {
       if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Bos'; boyaKalite(slot, null); return; }
       applyItemIcon(icon, itemIcon(e.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
-      slot.title = itemTooltip(e.item, e.dur != null ? `Dayaniklilik: ${e.dur}` : '', e.q);
+      slot.title = itemTooltip(e.item, sayacYazisi(e.item, e.dur), e.q);
       boyaKalite(slot, e.q);
     });
 
@@ -1050,6 +1050,12 @@ export class Panels {
    * ====================================================================== */
 
   showStorage(m) {
+    /* Les bosaldi: sunucu 'closed' der, pencere kapanir. Bos bir yagma
+     * penceresini acik birakmak oyuncuya "hala bir sey var" dedirtirdi. */
+    if (m.closed) {
+      if (this.storage?.targetId === m.targetId) { this.storage = null; this.close('storage'); }
+      return;
+    }
     this.storage = m;
     $('#storage-name').textContent = m.mine ? m.name : `${m.name} — ${m.owner || 'yabanci'}`;
     this.open('storage');
@@ -1075,7 +1081,7 @@ export class Panels {
         d.appendChild(ic);
         const q = el('span', 'qty', s.qty > 1 ? String(s.qty) : '');
         d.appendChild(q);
-        d.title = itemTooltip(s.item, s.dur != null ? `Dayaniklilik: ${s.dur}` : '', s.q);
+        d.title = itemTooltip(s.item, sayacYazisi(s.item, s.dur), s.q);
         boyaKalite(d, s.q);
         d.onclick = onClick;
         d.classList.add('clickable');
@@ -1099,14 +1105,19 @@ export class Panels {
     for (let i = 0; i < usable; i++) {
       const s = this.inventory.slots[i] || null;
       alt.appendChild(slotYap(s, () => {
+        /* TEK YONLU HEDEF (les): icine bir sey konmaz. Sunucu zaten
+         * reddediyor ama tiklanabilir gorunmesi yanlis bir soz olurdu. */
+        if (m.readOnly) return;
         // Yabancinin sandigina da koyabilirsin - hediye de birakabilirsin, cop de
         this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: s.qty });
       }, 'bos'));
     }
 
-    $('#storage-hint').textContent = m.mine
-      ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir - ya da icine bir seyler birakabilir.'
-      : 'Kapi acik kalmis. Istedigini al, istedigini birak.';
+    $('#storage-hint').textContent = m.readOnly
+      ? 'Lesin uzerindekiler. Al ya da birak - bekleyen les bir sure sonra cozulur.'
+      : m.mine
+        ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir - ya da icine bir seyler birakabilir.'
+        : 'Kapi acik kalmis. Istedigini al, istedigini birak.';
   }
 
   /* ======================================================================
