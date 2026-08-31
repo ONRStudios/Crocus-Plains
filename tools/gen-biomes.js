@@ -73,6 +73,8 @@ const BIOMES = [
         step: 4, chance: 0.85, foot: 2, clump: { scale: 13, below: 0.34, salt: 7 } },
       { kind: () => (R() < 0.6 ? 'bush_berry' : 'plant_fiber'), step: 6, chance: 0.4 },
       { kind: () => 'herb_patch', step: 10, chance: 0.25 },
+      // SADECE GECE biter (nightOnly) - karanlikta disari cikmanin odulu
+      { kind: () => 'glowcap', step: 13, chance: 0.30 },
       { kind: () => 'ore_stone', step: 15, chance: 0.28 },
       { kind: () => (R() < 0.6 ? 'mob_boar' : 'mob_crow'), step: 12, chance: 0.6 },
     ],
@@ -115,6 +117,8 @@ const BIOMES = [
     pools: true,
     scatter: [
       { kind: () => 'herb_patch', step: 5, chance: 0.7, clump: { scale: 9, below: 0.3, salt: 21 } },
+      // Bataklik ay mantari icin en uygun yer - nemli ve karanlik
+      { kind: () => 'glowcap', step: 9, chance: 0.42, clump: { scale: 11, below: 0.38, salt: 31 } },
       { kind: () => (R() < 0.7 ? 'plant_fiber' : 'bush_berry'), step: 6, chance: 0.42 },
       { kind: () => (R() < 0.7 ? 'tree_birch' : 'tree_oak'),
         step: 9, chance: 0.4, foot: 2, clump: { scale: 12, below: 0.42, salt: 22 } },

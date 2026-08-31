@@ -12,5 +12,16 @@ Anchor: PNG'nin ALT-ORTA noktasi.
   cauldron       32x32
   well           32x32
   signpost       32x32
+  coach_station  32x40
+  torch_post     16x40
+  fence_wood     16x20
+  gate_wood      16x22
+  gate_wood_open 16x22
+  chest_wood     16x18
+  stall_down     32x34
+  stall_up       32x34
+  stall_left     32x34
+  stall_right    32x34
+  rent_sign      16x30
 
 Dosya adlari data/stations.json icindeki "sprite" alani ile eslesir.

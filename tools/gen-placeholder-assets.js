@@ -118,8 +118,30 @@ function drawTile(cv, ox, oy, name) {
     case 'path_v2':        fill(C.sandD); speck(C.stone, 12); speck(C.dirtD, 14); break;
     case 'sand':           fill(C.sand); speck(C.sandD, 18); break;
     case 'sand_v2':        fill(C.sand); speck(C.sandD, 30); break;
-    case 'water':          fill(C.water); for (let y = 0; y < TILE; y += 4) for (let x = 0; x < TILE; x++) if (((x + y) >> 1) % 3 === 0) P(x, y, C.waterL); break;
-    case 'water_deep':     fill(C.waterD); for (let y = 2; y < TILE; y += 5) for (let x = 0; x < TILE; x++) if ((x + y) % 4 === 0) P(x, y, C.water); break;
+    /* SU VE AKIS KARELERI.
+     * Kareler arasindaki tek fark parildamanin KAYMASI: desen ayni, sadece
+     * bir-iki piksel oteleniyor. Boylece su akiyor gibi durur ama tile
+     * "baska bir tile'a donusmus" gibi zipla+maz. */
+    case 'water':
+    case 'water_a2':
+    case 'water_a3': {
+      const kay = name === 'water' ? 0 : name === 'water_a2' ? 1 : 2;
+      fill(C.water);
+      for (let y = 0; y < TILE; y += 4) {
+        for (let x = 0; x < TILE; x++) if ((((x + kay * 2) + y) >> 1) % 3 === 0) P(x, (y + kay) % TILE, C.waterL);
+      }
+      break;
+    }
+    case 'water_deep':
+    case 'water_deep_a2':
+    case 'water_deep_a3': {
+      const kay = name === 'water_deep' ? 0 : name === 'water_deep_a2' ? 1 : 2;
+      fill(C.waterD);
+      for (let y = 2; y < TILE; y += 5) {
+        for (let x = 0; x < TILE; x++) if (((x + kay * 3) + y) % 4 === 0) P(x, (y + kay) % TILE, C.water);
+      }
+      break;
+    }
     case 'mud':            fill(C.dirtD); speck(C.dirt, 20); break;
     case 'gravel':         fill(C.stoneD); speck(C.stone, 34); speck(C.stoneL, 10); break;
     case 'stone_floor':    fill(C.stone); cv.outline(ox, oy, TILE, TILE, C.stoneD); speck(C.stoneL, 8); break;
@@ -617,6 +639,9 @@ const NODE_ART = [
   { file: 'ore_iron_empty',     w: 32, h: 8 },
   { file: 'herb_patch',         w: 32, h: 16 },
   { file: 'herb_patch_empty',   w: 32, h: 8 },
+  // SADECE GECE biten mantar - gece disari cikmanin odulu
+  { file: 'glowcap',            w: 32, h: 16 },
+  { file: 'glowcap_empty',      w: 32, h: 8 },
 ];
 // === /NODE_SPRITE_TABLE ===
 
@@ -720,6 +745,23 @@ function drawNodeSprite(cv, name) {
       R(cx - 1, 10, 3, 2, C.flowerW); break;
     case 'herb_patch_empty':
       R(cx - 4, 2, 8, 2, C.herb); break;
+
+    /* --- Ay mantari (gece): 32x16 / 32x8 --------------------------------
+     * Sapi solgun, sapkasi soguk mavi-yesil. Gece cikan bir sey oldugu
+     * icin bilerek OTLARDAN FARKLI bir renkte: karanlikta mesale isiginda
+     * bakip "bu baska bir sey" diyebilmelisin. */
+    case 'glowcap': {
+      const sapka = [126, 214, 198], sap = [214, 222, 216], koyu = [72, 150, 142];
+      for (const [dx, boy] of [[-5, 5], [0, 7], [5, 4]]) {
+        cv.rect(cx + dx, B(boy), 2, boy, sap);
+        cv.rect(cx + dx - 2, B(boy + 2), 6, 2, sapka);
+        cv.rect(cx + dx - 1, B(boy + 3), 4, 1, koyu);
+      }
+      break;
+    }
+    case 'glowcap_empty':
+      R(cx - 4, 3, 2, 2, [214, 222, 216]);
+      R(cx + 2, 4, 2, 1, [214, 222, 216]); break;
 
     default: cv.rect(0, 0, W, H, [255, 0, 255]); break;
   }
@@ -1089,6 +1131,38 @@ function genMob(name, cell, draw) {
   const cv = new Canvas(FRAMES * cell, DIRS.length * cell);
   DIRS.forEach((dir, r) => { for (let f = 0; f < FRAMES; f++) draw(cv, f * cell, r * cell, dir, f, cell); });
   save(`assets/sprites/mobs/${name}.png`, cv);
+  genMobDead(name, cell, draw);
+}
+
+/**
+ * OLU HALI - ayri bir PNG, tek kare.
+ *
+ * Neden sayfaya bes+inci satir eklemedik: hucre olcusu PNG'nin kendisinden
+ * okunuyor (yukseklik / 4). Satir eklemek butun mob'larin hucre olcusunu
+ * bozardi. Yikik yapilarda da ayni yol secilmisti (spriteRuined).
+ *
+ * Cizim, canlinin "asagi bakan" ilk karesinden turetilir: yatirilir ve
+ * soldurulur. Boylece her yeni mob icin ayrica olu cizmek gerekmez -
+ * sanatci sonra elle degistirmek isterse dosya zaten yerinde durur.
+ */
+function genMobDead(name, cell, draw) {
+  const kaynak = new Canvas(cell, cell);
+  draw(kaynak, 0, 0, 'down', 0, cell);
+
+  const cv = new Canvas(cell, cell);
+  for (let y = 0; y < cell; y++) {
+    for (let x = 0; x < cell; x++) {
+      const p = kaynak.get(x, y);
+      if (p[3] === 0) continue;
+      /* 90 derece yatir (yanina devrilmis) ve alt yariya indir: les
+       * ayaktaki halinden ALCAK olmali, yoksa "duruyor" gibi gorunur. */
+      const nx = Math.min(cell - 1, y);
+      const ny = Math.min(cell - 1, cell - 1 - Math.round((cell - 1 - x) * 0.45));
+      // Solgunlastir: cani cekilmis
+      cv.set(nx, ny, [Math.round(p[0] * 0.62), Math.round(p[1] * 0.60), Math.round(p[2] * 0.62), p[3]]);
+    }
+  }
+  save(`assets/sprites/mobs/${name}_dead.png`, cv);
 }
 
 /* ==========================================================================
