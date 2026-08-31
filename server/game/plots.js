@@ -449,6 +449,18 @@ export function requestClaim(world, scene, player, { sceneId, plotKey }) {
   parsel.ownerId = player.characterId;
   parsel.ownerName = player.name;
   parsel.claimedAt = Date.now();
+  /* AIDAT TARIHI BELLEGE DE YAZILMALI.
+   *
+   * claimPlot veritabanini dogru guncelliyordu ama buradaki kopya null
+   * kaliyordu; tickUpkeep bellege bakiyor. Sonuc: satin alinan arazi bir
+   * dakika icinde "aidat odenmedi" diye YIKINTIYA dusuyor, kilitleri
+   * dusuyor ve her yapisi yikik sprite'a geciyordu - hem de veritabaninda
+   * aidat yedi gun ileriye odenmis gorunurken.
+   *
+   * derelictSince de temizlenir: havuza dusmus bir arazi yeniden alininca
+   * eski yikinti damgasiyla gelmemeli (claimPlot da SQL tarafinda siliyor). */
+  parsel.rentPaidUntil = donem;
+  parsel.derelictSince = null;
 
   // Sahne icindekiler sinirlarin kimin oldugunu hemen gorsun
   broadcastPlot(hedefSahne, parsel);

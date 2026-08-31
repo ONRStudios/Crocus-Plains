@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { ENTITY } from '../shared/constants.js';
 import { collisionBoxFor } from '../shared/collision.js';
 import { PlotObject } from '../server/game/entities.js';
-import { plotStatus, upkeepCost, derelictDeadline } from '../server/game/upkeep.js';
+import { plotStatus, upkeepCost, derelictDeadline, tickUpkeep } from '../server/game/upkeep.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
@@ -196,5 +196,60 @@ ok('31. Aidat odemek yikiklari kendiliginden duzeltmiyor',
   !/payPlotUpkeep[\s\S]{0,400}setPlotObjectsDamaged\(scene, plot\.id, false\)/.test(upkeepSrc));
 
 /* ========================================================================== */
+
+/* ==========================================================================
+ * 5) AIDATI ODENMIS ARAZI YIKINTIYA DUSMEZ
+ *
+ * Gercek bir hatanin testi. claimPlot veritabanina "aidat yedi gun sonra
+ * bitiyor" yaziyordu ama BELLEKTEKI kopya null kaliyordu; tickUpkeep
+ * bellege bakiyor. Sonuc: satin alinan arazi BIR DAKIKA icinde "aidat
+ * odenmedi" diye yikintiya dusuyor, kilitleri dusuyor ve her yapisi yikik
+ * sprite'a geciyordu - veritabaninda aidat odenmis gorunurken.
+ *
+ * Sessizce oluyordu: online testlerde ara sira "yabanci kilitli kapiyi
+ * acamiyor" kaliyordu, cunku kapi artik kilitli degildi.
+ * ========================================================================== */
+console.log("\n--- odenmis arazi yikintiya dusmez ---");
+
+const sahteDunya = { content: { upkeep: U } };
+const sahteSahne = (parseller) => ({
+  id: 'homestead',
+  plots: parseller,
+  entities: new Map(),
+  _nextUpkeepCheck: 0,
+  refreshBlocker() {},
+  yayinlar: [],
+  broadcast(t, p) { this.yayinlar.push({ t, p }); },
+});
+
+const GUN_MS = 1440 * 60000;
+const yeniParsel = (ek = {}) => ({
+  id: 999001, key: 'test_upkeep', type: 'land',
+  ownerId: 7, ownerName: 'Test',
+  rentPaidUntil: Date.now() + 7 * GUN_MS, derelictSince: null, ruinsForeign: false,
+  ...ek,
+});
+
+{
+  const p = yeniParsel();
+  const s = sahteSahne([p]);
+  tickUpkeep(sahteDunya, s, Date.now());
+  ok('32. Yeni alinmis arazi (aidat ileri tarihli) YIKINTIYA DUSMEZ',
+    p.derelictSince === null,
+    p.derelictSince ? 'yikintiya dustu - HATA' : 'saglam');
+}
+
+/* Yikintiya DUSEN hali burada denenmiyor: markPlotDerelict veritabani
+ * ister ve bu paket cevrimdisi. O yon zaten plotStatus testleriyle (9, 10)
+ * kapali. Buradaki asil soru "odenmis arazi saglam kaliyor mu" - hata
+ * tam olarak oradaydi. */
+
+/* Satin alma yolu bellekteki tarihi de yazmali - hatanin kaynagi tam buydu. */
+{
+  const src = fs.readFileSync(`${ROOT}/server/game/plots.js`, 'utf8');
+  ok('33. Satin alma bellekteki aidat tarihini de yaziyor',
+    src.includes("parsel.rentPaidUntil = donem"));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
