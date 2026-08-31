@@ -242,3 +242,15 @@ CREATE TABLE IF NOT EXISTS world_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- --- Kesif sisi (harita paneli) ------------------------------------------
+-- Hangi karakterin hangi sahnede nereleri gezdigi. "cells" bir BIT MASKESI
+-- (base64, bkz. shared/fog.js): 128x128'lik bir harita ~172 karakter tutar.
+-- Silinirse harita yeniden kapanir - veri kaybi degil, sadece kesif sifirlanir.
+CREATE TABLE IF NOT EXISTS map_explored (
+  character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  scene_id     TEXT    NOT NULL,
+  cells        TEXT    NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  PRIMARY KEY (character_id, scene_id)
+);

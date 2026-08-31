@@ -75,8 +75,12 @@ export const EXTRA_SPAWNS = {
    * Diken puskurtenlerin vatani: ot toplayan buraya girmek zorunda,
    * menzilli canli da onu uzaktan karsiliyor. */
   mirefen: [
+    /* DIKKAT: bataklıga VARIS NOKTASI (48,6) civarina kati bir canli konmaz.
+     * Buradaki (46,5) once oyleydi: puskurtenin gezinme yaricapi varis
+     * noktasini kapsiyordu, sahneye gelen oyuncu bir tile yana itiliyordu.
+     * Kural: kati spawn + gezinme yaricapi, gecit/varis noktasindan uzak. */
     { kind: 'mob_spitter', tx: 37, ty: 6 },
-    { kind: 'mob_spitter', tx: 46, ty: 5 },
+    { kind: 'mob_spitter', tx: 24, ty: 12 },
     { kind: 'mob_spitter', tx: 68, ty: 6 },
     { kind: 'mob_spitter', tx: 78, ty: 6 },
   ],

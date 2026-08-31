@@ -20,26 +20,14 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Canvas } from './png.js';
-import { TILE_NAMES } from '../shared/tiles.js';
+import { TILE_NAMES, tileColor } from '../shared/tiles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.argv[2] || path.join(ROOT, 'onizleme');
 fs.mkdirSync(OUT, { recursive: true });
-const C = {
-  grass:[104,158,74], grass_v2:[96,150,68], grass_v3:[112,166,80],
-  grass_flower_w:[120,170,90], grass_flower_p:[124,164,96],
-  dark_grass:[62,96,54], dark_grass_v2:[54,86,48],
-  dirt:[132,104,70], dirt_v2:[124,96,64], mud:[90,74,54], gravel:[128,124,116],
-  path:[168,142,100], path_v2:[160,136,96], cobble:[110,106,100],
-  sand:[214,196,140], sand_v2:[206,188,132],
-  water:[74,132,180], water_deep:[40,86,140],
-  stone_floor:[146,142,136], wood_floor:[150,112,70],
-  wall_stone:[96,92,88], wall_stone_top:[112,108,104], wall_wood:[118,88,56],
-  snow:[228,234,240], ice:[190,214,230], cliff_face:[70,64,58], cliff_top:[92,86,78],
-  farm_dry:[140,110,74], farm_wet:[110,84,56], bridge_wood:[156,118,74],
-  roof_red:[168,72,60], roof_red_edge:[148,60,50], flowers_dense:[130,172,96],
-  fence_h:[120,92,60], fence_v:[120,92,60],
-};
+/* Renk tablosu ARTIK shared/tiles.js icinde: oyun icindeki bolge haritasi
+ * (M tusu) da ayni tabloyu okuyor. Ikisi ayrisirsa onizlemede dogru gorunup
+ * oyunda yanlis gorunen bir harita olurdu. */
 const SPAWN_C = {
   tree_:[24,60,28], ore_:[240,180,60], herb_patch:[220,120,220],
   bush_:[180,60,80], plant_:[200,220,120], mob_:[255,40,40],
@@ -57,7 +45,7 @@ for (const { id } of SAHNELER) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dg = d[y*W+x], gg = g[y*W+x];
     const name = TILE_NAMES[(dg ? dg : gg) - 1] || 'grass';
-    cv.rect(x*S, y*S, S, S, C[name] || [255,0,255]);
+    cv.rect(x*S, y*S, S, S, tileColor(name));
   }
   const sp = m.layers.find(l => l.name === 'spawns');
   for (const o of sp.objects) {

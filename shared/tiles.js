@@ -26,6 +26,39 @@ export const TILESET_NAME = 'crocus_terrain';
 export const TILESET_COLUMNS = 8;
 export const TILE_SIZE = 16;
 
+/**
+ * HARITA RENGI - tile basina tek piksel.
+ *
+ * Iki yer okur ve IKISI DE AYNI resmi gormeli:
+ *   tools/map-preview.js  - diskteki onizleme PNG'leri (hata ayiklama)
+ *   client/js/ui/panels.js - oyun icindeki BOLGE HARITASI (M tusu)
+ * Tabloyu burada tutmak, onizlemede dogru gorunup oyunda yanlis gorunen bir
+ * harita ihtimalini bastan siliyor.
+ *
+ * Listede olmayan bir tile eflatun cizilir - gozden kacmasin diye kasitli.
+ */
+export const TILE_COLORS = {
+  grass: [104, 158, 74], grass_v2: [96, 150, 68], grass_v3: [112, 166, 80],
+  grass_flower_w: [120, 170, 90], grass_flower_p: [124, 164, 96],
+  dark_grass: [62, 96, 54], dark_grass_v2: [54, 86, 48],
+  dirt: [132, 104, 70], dirt_v2: [124, 96, 64], mud: [90, 74, 54], gravel: [128, 124, 116],
+  path: [168, 142, 100], path_v2: [160, 136, 96], cobble: [110, 106, 100],
+  sand: [214, 196, 140], sand_v2: [206, 188, 132],
+  water: [74, 132, 180], water_deep: [40, 86, 140],
+  stone_floor: [146, 142, 136], wood_floor: [150, 112, 70],
+  wall_stone: [96, 92, 88], wall_stone_top: [112, 108, 104], wall_wood: [118, 88, 56],
+  snow: [228, 234, 240], ice: [190, 214, 230], cliff_face: [70, 64, 58], cliff_top: [92, 86, 78],
+  farm_dry: [140, 110, 74], farm_wet: [110, 84, 56], bridge_wood: [156, 118, 74],
+  roof_red: [168, 72, 60], roof_red_edge: [148, 60, 50], flowers_dense: [130, 172, 96],
+  fence_h: [120, 92, 60], fence_v: [120, 92, 60],
+};
+
+/** Tanimsiz tile - haritada gozden kacmasin diye eflatun. */
+export const TILE_COLOR_UNKNOWN = [255, 0, 255];
+
+/** Bir tile'in harita rengi (isimden). */
+export function tileColor(name) { return TILE_COLORS[name] || TILE_COLOR_UNKNOWN; }
+
 /** isim -> local tile id (0 tabanli) */
 export const T = Object.fromEntries(TILE_NAMES.map((n, i) => [n, i]));
 

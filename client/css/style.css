@@ -554,3 +554,49 @@ canvas#game {
   background: rgba(200, 90, 80, .12);
   border: 1px solid rgba(200, 90, 80, .35);
 }
+
+/* --- HARITA PANELI (M) ---------------------------------------------------
+ * Bolge haritasi tuvale cizilir (pixel art, yumusatma kapali); dunya sekmesi
+ * ayni tuvali kullanir. Cizim yoksa yerine aciklama kutusu gecer. */
+/* .window'un 560px'lik alt siniri burada gecersiz: harita KARE bir tuval ve
+ * panel ne kadar genisse o kadar yuksek oluyor. 560'ta panel ekrana sigmiyor
+ * ve KOORDINAT SATIRI katlanip gorunmez oluyordu. */
+#panel-map { min-width: 0; width: min(420px, 94vw); }
+#map-body {
+  position: relative;
+  margin: 8px 14px;
+  background: #0d1020;
+  border: 1px solid var(--border-dim);
+}
+#map-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+#map-placeholder {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 24px; text-align: center;
+  font-size: 12px; color: var(--text-dim); line-height: 1.5;
+}
+#map-placeholder strong { color: var(--gold); font-size: 13px; }
+#map-placeholder code { color: var(--text); background: rgba(0,0,0,.35); padding: 1px 4px; }
+#map-coords {
+  margin: 0 14px 12px;
+  padding: 6px 8px;
+  background: rgba(0,0,0,.25);
+  border: 1px solid var(--border-dim);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  letter-spacing: .5px;
+}
+/* Harita simgesi ipucu - simgenin hemen ustunde belirir */
+#map-tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 2px 6px;
+  background: rgba(12, 10, 16, .92);
+  border: 1px solid var(--border-dim);
+  color: var(--text);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}

@@ -185,6 +185,8 @@ async function loadScene(info) {
   /* Gunun uzunlugu ve baslangic saati SAHNEDEN gelir: HUD saati iki sunucu
    * paketi arasinda kendi yurutebilsin diye (BLOK H). */
   world.weather = info.weather ?? 'clear';
+  // Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz)
+  world.applyFog(info.fog);
   world.sceneTime = info;
   // ILK GIRISTE HUD HENUZ YOK: bu fonksiyon giris akisinda hud'dan once
   // calisiyor. Bilgi world'e yazildi; hud kurulunca applySceneTime okuyacak.
@@ -283,7 +285,7 @@ async function startGame() {
     localStorage.setItem('crocus.appearance', JSON.stringify(appearance));
 
     hud = new Hud(net, input);
-    panels = new Panels(net, hud);
+    panels = new Panels(net, hud, world, local);
     // Insa panelindeki dugmeler yerlestirme/sokme modunu buradan degistirir
     panels.onBuildMode = setBuildMode;
     wireNet();
@@ -351,6 +353,8 @@ function wireNet() {
   // Menzilli canlinin atisi - sadece cizim (BLOK F)
   net.on(S2C.SHOT, (m) => renderer.addShot(m));
   net.on(S2C.CHAT, (m) => hud.addChat(m));
+  // Yeni yer gezildi: harita panelindeki sis oradan acilsin
+  net.on(S2C.MAP_FOG, (m) => world.revealFog(m.add));
 
   net.on(S2C.XP, (m) => {
     const name = Data.skills[m.skill]?.name ?? m.skill;
@@ -534,6 +538,7 @@ function handleActions() {
   if (input.pressed('KeyI')) panels.toggle('inventory');
   if (input.pressed('KeyK')) panels.toggle('skills');
   if (input.pressed('KeyC')) panels.toggle('craft');
+  if (input.pressed('KeyM')) panels.toggle('map');
   if (input.pressed('KeyB')) { net.send(C2S.BUILD_OPEN, {}); panels.open('build'); }
   if (input.pressed('F3')) renderer.showCollision = !renderer.showCollision;
   if (input.pressed('Equal') || input.pressed('NumpadAdd')) renderer.setZoom(renderer.zoom + 1);
@@ -715,6 +720,7 @@ function loop(now) {
   hud.tickProgress(Date.now() + net.serverTimeOffset);
   // Saat DAKIKA DAKIKA ilerler; sunucu 5 sn'de bir hizalar (BLOK H)
   hud.tickClock();
+  panels.tickMap();
 
   // FPS / ping gostergesi (saniyede bir)
   fpsAcc += dt; fpsCount++; hudTimer += dt;

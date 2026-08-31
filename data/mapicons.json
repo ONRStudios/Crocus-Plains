@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - HARITA SIMGELERI  (M paneli, bolge sekmesi)",
+    "",
+    "Simgeler haritaya ISLENMEZ. Bolge haritasi tile'lardan cizilir, simgeler",
+    "onun uzerine ayri ayri konur - tipki seni gosteren beyaz nokta gibi.",
+    "Yani cizimi degistirmek haritayi yeniden uretmeyi gerektirmez.",
+    "",
+    "IKI PARCA",
+    "  sheet  : simgelerin oldugu PNG. Tek sira, 'cell' piksellik kareler.",
+    "  icons  : SIMGE ADI -> PNG'deki hucre indeksi.",
+    "",
+    "Bir seye simge vermek icin o seyin kendi tanimina simge ADINI yaz:",
+    "  scenes.json    -> mapIcon  (kapinin acildigi ic mekan: Kale, Demirci...)",
+    "  stations.json  -> mapIcon  (at arabasi duragi, kuyu, uretim istasyonu)",
+    "  market.json    -> stall.mapIcon",
+    "  buildings.json -> sign.mapIcon",
+    "Boylece PNG'deki sirayi degistirdiginde tek yer duzeltilir: burasi.",
+    "",
+    "IPUCU METNI OTOMATIK: kapilarin ve gecitlerin uzerine gelince cikan ad,",
+    "haritadaki objenin 'label' ozelliginden gelir (Tiled'da zaten yazili).",
+    "Ayrica bir sey girmen gerekmez.",
+    "",
+    "SIMGESI OLMAYAN sey haritada kucuk bir nokta olarak cizilir - kaybolmaz,",
+    "sadece siradan gorunur. Yeni simge eklemek: PNG'ye bir kare ekle, buraya",
+    "bir satir yaz, ilgili tanima adini gecir."
+  ],
+
+  "sheet": "ui/map_icons.png",
+  "cell": 16,
+
+  "icons": {
+    "castle": 0,
+    "smith": 1,
+    "shop": 2,
+    "kitchen": 3,
+    "inn": 4,
+    "seed": 5,
+    "butcher": 6,
+    "door": 7,
+    "gate": 8,
+    "coach": 9,
+    "market": 10,
+    "rental": 11,
+    "plot": 12,
+    "well": 13,
+    "craft": 14,
+    "board": 15
+  }
+}

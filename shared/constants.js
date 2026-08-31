@@ -78,6 +78,20 @@ export const BASE_MAX_HUNGER = 100;
 export const HUNGER_DRAIN_PER_MIN = 1.1;
 export const STARVING_HP_LOSS_PER_MIN = 4;
 
+/* --- Harita paneli / kesif sisi ------------------------------------------
+ * Bolge haritasi gezdikce acilir. Sis TILE basina degil HUCRE basina tutulur:
+ * 128x128'lik bir harita tile basina 16 384 bit, 4x4 hucrede 1024 bit eder.
+ * Gorsel fark yok (sis zaten kaba bir sey), veritabani ve ag yuku 16 kat az.
+ *
+ * Neyin acildigina SUNUCU karar verir - istemci sadece maskeyi cizer.
+ */
+export const FOG_CELL_TILES = 4;
+/** Oyuncunun etrafinda acilan yaricap (tile). Ekranin gordugunden genis
+ *  olmamali: haritada gormedigin yer acilmis gorunmesin. */
+export const FOG_REVEAL_TILES = 7;
+/** Sis ne siklikta yeniden hesaplanir. Her tick gereksiz - yurumek yavas. */
+export const FOG_CHECK_MS = 400;
+
 /* --- Canlilar (BLOK F) ---------------------------------------------------
  * MIZAC (temperament) uc tanedir; hangisi oldugu data/mobs.json'da yazar.
  *   neutral    - kendi halinde, VURULURSA karsilik verir

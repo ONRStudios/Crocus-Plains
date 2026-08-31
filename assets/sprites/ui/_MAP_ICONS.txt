@@ -1,0 +1,12 @@
+CROCUS PLAINS - HARITA SIMGELERI
+================================
+map_icons.png   hucre 16x16, TEK SIRA.
+
+  0 castle   4 inn      8  gate     12 plot
+  1 smith    5 seed     9  coach    13 well
+  2 shop     6 butcher  10 market   14 craft
+  3 kitchen  7 door     11 rental   15 board
+
+Sira data/mapicons.json icindeki "icons" tablosudur; PNG'yi yeniden
+duzenlersen orayi da guncelle. Bir seye simge vermek icin o seyin
+tanimina simge ADINI yaz (scenes/stations/market/buildings -> mapIcon).

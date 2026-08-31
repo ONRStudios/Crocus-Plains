@@ -1191,3 +1191,152 @@ yerde agaclarin sessizce kaybolmasi, dunyayi oyuncunun arkasindan degistirmek
 olurdu.
 
 ---
+
+## 27. Harita paneli: dunya haritasi cizimi ve kesif sisi
+
+`M` tusu iki sekmeli bir panel acar: **Bolge** (bulundugun sahnenin haritasi)
+ve **Dunya** (elle cizilmis resim). Altta bulundugun yer yazar:
+`Meadowbrook · 64, 66`.
+
+> Koordinat bolge adiyla birlikte yazilir. Tile koordinati her sahnede
+> sifirdan basliyor; "64,66'da bulusalim" hangi bolge oldugu soylenmeden
+> anlamsizdir.
+
+### Dunya haritasi cizimini koymak
+
+1. Cizimini **`assets/sprites/ui/world_map.png`** olarak kaydet.
+   Dosya yoksa panel bos bir cerceve ve kisa bir aciklama gosterir —
+   oyun kirilmaz, sadece "cizim bekleniyor" der.
+2. `data/worldmap.json` icinde bolgelerin resmin neresinde durdugunu yaz:
+
+```json
+{
+  "image": "ui/world_map.png",
+  "size": { "w": 256, "h": 256 },
+  "regions": {
+    "meadowbrook": { "x": 128, "y": 128 },
+    "darkwood":    { "x": 56,  "y": 128 }
+  }
+}
+```
+
+| Alan | Ne yapar |
+|---|---|
+| `size` | cizimi **hangi olcude** yaptigin. Isaret koordinatlari buna goredir |
+| `regions` | sahne kimligi → cizimdeki piksel noktasi |
+
+Resmi 512x512 olarak yeniden cizersen **sadece `size`'i degistir** —
+isaretler kendiliginden olceklenir, tek tek duzeltmen gerekmez.
+
+Bulundugun bolgenin noktasina **kirmizi carpi** konur. Bina icindeyken carpi,
+o binanin acildigi **bolgede** durur: ic mekanlarin dunya haritasinda kendi
+noktasi yoktur ve olmamalidir — istemci cikis gecidinden kendisi buluyor,
+yani yeni bir dukkan actiginda burada yazacak hicbir sey yok.
+
+> Sunucu acilista **isaretlerin gercek gecit yonleriyle tuttugunu** kontrol
+> etmez ama `tests/map.test.mjs` eder: Meadowbrook'un bati kapisi Karanlik
+> Orman'a cikiyorsa, cizimde de batida durmali. Yoksa harita yalan soyler.
+
+### Bolge haritasinin renkleri
+
+Tile basina tek piksel cizilir. Renk tablosu `shared/tiles.js` icindeki
+`TILE_COLORS` — **hem** oyundaki harita **hem** diskteki onizleme PNG'leri
+(`npm run map:preview`) ayni tabloyu okur. Yeni bir tile eklerken oraya bir
+renk de yaz; yoksa haritada **eflatun** gorunur (gozden kacmasin diye kasitli).
+
+### Kesif sisi
+
+Gezmedigin yer karanlik durur, gezdikce acilir. **Karari sunucu verir** —
+istemci sadece gelen maskeyi cizer, kendi kendine harita acamaz.
+
+Ayarlar `shared/constants.js` icinde:
+
+| Sabit | Ne yapar |
+|---|---|
+| `FOG_CELL_TILES` | sis kac tile'lik hucrelerde tutulur (4) |
+| `FOG_REVEAL_TILES` | oyuncunun etrafinda acilan yaricap |
+| `FOG_CHECK_MS` | ne siklikta bakilir |
+
+Sis tile basina degil **hucre** basina tutulur: 128x128'lik bir harita tile
+basina 16 384 bit, 4x4 hucrede 1024 bit eder. Gorsel fark yok — sis zaten
+kaba bir sey — veritabani ve ag yuku 16 kat az.
+
+Maske base64 bit dizisi olarak tasinir ve saklanir (`shared/fog.js`):
+1024 hucrelik bir harita **172 karakter**, dizi olarak gonderilse ~4 KB.
+
+Kalicilik `map_explored` tablosunda, karakter basina sahne basina tek satir.
+Tabloyu silmek veri kaybi degildir — sadece herkesin haritasi yeniden kapanir.
+
+---
+
+## 28. Harita simgeleri (M paneli)
+
+Simgeler haritaya **islenmez** - bolge haritasi tile'lardan cizilir, simgeler
+onun uzerine ayri konur (tipki seni gosteren beyaz nokta gibi). Yani cizimi
+degistirmek haritayi yeniden uretmeyi gerektirmez.
+
+Iki parca var:
+
+**1. `data/mapicons.json`** — simge ADI → PNG'deki hucre indeksi.
+
+```json
+{ "sheet": "ui/map_icons.png", "cell": 16,
+  "icons": { "castle": 0, "smith": 1, "shop": 2, "gate": 8, "coach": 9 } }
+```
+
+**2. Bir seye simge vermek** = o seyin kendi tanimina simge ADINI yazmak:
+
+| Dosya | Alan | Ne icin |
+|---|---|---|
+| `scenes.json` | `mapIcon` | kapinin acildigi yer (Kale, Demirci, biyom gecidi…) |
+| `stations.json` | `mapIcon` | at arabasi duragi, kuyu, uretim istasyonu |
+| `market.json` | `stall.mapIcon` | pazar standi |
+| `buildings.json` | `sign.mapIcon` | kiralik bina tabelasi |
+
+Boylece PNG'deki sirayi degistirdiginde tek yeri duzeltirsin: `mapicons.json`.
+Simgesi olmayan sey haritada kucuk bir **nokta** olur — kaybolmaz, sadece
+siradan gorunur.
+
+### Ipucu metni kendiliginden gelir
+
+Bir simgenin uzerine fareyi getirince yerin adi cikar. Ad, haritadaki objenin
+**`label`** ozelliginden okunur — Tiled'da zaten yazili, ayrica bir yere
+girmen gerekmez. Duraklarin kendi adi kullanilir ("Bati Kapisi"), yani uc tane
+"At Arabasi Istasyonu" yazmaz.
+
+> Sisin altindaki simgenin **adi da cikmaz**. Yoksa haritaya fare gezdirerek
+> gitmedigin yerleri ogrenmek kesif sisini delerdi.
+
+## 29. Can yenilenmesi
+
+`data/effects.json` → `regen`:
+
+```json
+{ "perSec": 1.0, "outOfCombatMs": 8000, "minHunger": 60, "afterFaintMs": 60000 }
+```
+
+| Alan | Ne yapar |
+|---|---|
+| `perSec` | saniyede kac can |
+| `outOfCombatMs` | son hasardan (alinan **ya da verilen**) sonra bu kadar beklenir |
+| `minHunger` | bu degerin altinda hic iyilesme yok |
+| `afterFaintMs` | bayildiktan sonra iyilesme bu kadar sure kapali |
+
+Uc sart da kasitli:
+
+- **Dovus disinda.** Vuran da vurulan da sayaci sifirlar. Kacarken iyilesmek
+  dovusu anlamsiz kilardi; kactiktan **sonra** iyilesmek dogru olan.
+- **Yavas.** Takat 25 saniyede doluyor, can ~100 saniyede. Iyilesmek bir sure
+  almali, yoksa hasarin bir agirligi kalmaz.
+- **Karnin tokken.** `minHunger`, `hungerTiers`'in ilk esigiyle ayni tutuluyor:
+  "ac adam iyilesmez". Boylece yemegin isi stat cezasini kaldirmakla sinirli
+  kalmiyor. (Test bu iki sayinin ayni kaldigini kontrol eder — biri degisip
+  digeri kalirsa kural sessizce yalan soylerdi.)
+
+Hareket etmek engel **degildir**: yurumek dinlenmeye engel olsaydi oyuncu
+ilerlemek yerine bir kosede beklemek zorunda kalirdi.
+
+`regen` blogunu silersen hic iyilesme olmaz - eskisi gibi sadece yemekle
+can doldurulur.
+
+---

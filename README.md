@@ -40,7 +40,7 @@ Sunucu durumu / ping testi: `http://localhost:8080/status`
 | `E` veya fare tiklama | en yakin seyle etkilesim: kes, kaz, topla, konus, istasyon ac |
 | `Bosluk` | saldiri |
 | `1..8` | hotbar |
-| `P` | karakter &nbsp;·&nbsp; `I` canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim &nbsp;·&nbsp; `B` insa |
+| `P` | karakter &nbsp;·&nbsp; `I` canta &nbsp;·&nbsp; `K` ugraslar &nbsp;·&nbsp; `C` uretim &nbsp;·&nbsp; `B` insa &nbsp;·&nbsp; `M` harita |
 | `Enter` | sohbet &nbsp;·&nbsp; `Esc` iptal / kapat |
 | `+` `-` | yakinlastir / uzaklastir |
 | `F3` | carpisma katmanini goster (hata ayiklama) |
@@ -87,7 +87,8 @@ Crocus Plains/
 │  ├─ tiledMap.js          .tmj okuyucu
 │  ├─ protocol.js          mesaj tipleri
 │  ├─ paperdoll.js         katman sirasi
-│  └─ tiles.js             tileset sozlugu
+│  ├─ tiles.js             tileset sozlugu + harita renkleri
+│  └─ fog.js               kesif sisi hucre hesabi (iki taraf ayni kod)
 │
 ├─ data/                   ICERIK - KOD DEGISTIRMEDEN duzenlenir
 │  ├─ items.json           esya tanimlari
@@ -107,7 +108,9 @@ Crocus Plains/
 │  ├─ market.json          pazar standi: kira, sure, tezgah siniri
 │  ├─ buildings.json       kiralik bina: kira kademeleri, donem
 │  ├─ daycycle.json        gun fazlari ve gecenin karanligi (BLOK H)
-│  └─ weather.json         hava sanslari, sureleri, yildirim (BLOK H)
+│  ├─ weather.json         hava sanslari, sureleri, yildirim (BLOK H)
+│  ├─ worldmap.json        dunya haritasi cizimindeki bolge isaretleri
+│  └─ mapicons.json        harita simgeleri: ad -> PNG hucresi
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
@@ -127,6 +130,7 @@ Crocus Plains/
 │  ├─ plots / build / market / rentals          sunucusuz
 │  ├─ mobs      canli davranisi + gece karanligi  sunucusuz
 │  ├─ daylight  gun dongusu, isik, hava, yildirim sunucusuz
+│  ├─ map       bolge haritasi, kesif sisi, dunya isaretleri sunucusuz
 │  └─ indoor / biome / economy / character /   sunucu ayakta olmali
 │     homestead / sandbox / bazaar / landlord
 │
@@ -298,6 +302,22 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   gormemektir**, stat etkisi yoktur. Firtinada agaca **yildirim** duser:
   agac yok olur, 3x3 alandaki oyuncu agir hasar alir. HUD'da saatin yaninda
   havanin ikonu ve adi durur.
+- **Harita paneli** (`M`): iki sekme. **Bolge** sekmesi bulundugun sahnenin
+  haritasini tile basina tek piksel cizer - gecitler, kapilar ve kendi arazin
+  isaretli. **Kesif sisi**: gezmedigin yer karanlik durur, gezdikce acilir ve
+  karakterinde KALICI olur; neyin acildigina sunucu karar verir, istemci
+  kendi kendine harita acamaz. **Dunya** sekmesi elle cizilmis bir resim
+  bekler (`assets/sprites/ui/world_map.png`) ve bulundugun bolgeye kirmizi
+  carpi koyar - cizim yoksa panel bos cerceve gosterir, oyun kirilmaz.
+  Altta **bolge adiyla birlikte koordinat** yazar (`Meadowbrook · 64, 66`):
+  koordinat tek basina yaniltici olurdu, her sahne kendi sifirindan basliyor.
+  Kapilarin, duraklarin ve standlarin **simgesi** var; uzerine gelince yerin
+  adi cikar (`Kasaba Meydani`, `Kale`) - ad haritadaki objenin kendi
+  etiketinden gelir, ayrica bir yere yazilmaz.
+- **Can yenilenmesi**: dovus disinda, yavas (takattan dort kat) ve KARNIN
+  TOKKEN iyilesirsin. "Ac adam iyilesmez" - yemegin isi boylece stat cezasini
+  kaldirmakla sinirli kalmiyor. Vuran da vurulan da sayaci sifirlar; bayilinca
+  bir sure tamamen kapali kalir. Sayilar `data/effects.json` icinde.
 - NPC diyalog agaci
 - Gun-gece dongusu + pixel-art isik katmani, tasinabilir mesale, hava
 - Aclik / takat / bayilma
@@ -314,8 +334,6 @@ yolculuk yapar. Sunucu ayakta degilse onlari atlar.
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
-- Karanlik/isik durumunun **minimap'e** yansimasi (BLOK H'nin son maddesi;
-  minimap ikonlariyla birlikte yapilacak)
 - **PvP** (BLOK F): zon kurallari ayri bir haritayla birlikte gelecek —
   `data/scenes.json` icindeki `pvp` bayragi simdiden duruyor ama
   hicbir sey ona bakmiyor

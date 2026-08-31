@@ -28,6 +28,7 @@ import { tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
+import { tickExplore } from './explore.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -348,6 +349,7 @@ export class Scene {
     for (const p of this.players.values()) {
       if (dist(p.x, p.y, agac.x, agac.y) > r) continue;
       p.hp = Math.max(0, p.hp - (ly.damage ?? 40));
+      this.markCombat(p, now);
       p.session.send(S2C.TOAST, { text: `Yildirim carpti! -${ly.damage ?? 40} can`, kind: 'damage' });
       if (p.hp <= 0) this._playerDown(p);
     }
@@ -369,6 +371,8 @@ export class Scene {
     this._tickSurvival(p, dtMs);
     this._tickAction(p, now);
     this._autoPickup(p);
+    // Kesif sisi: gezdigi yer harita panelinde acilsin (sunucu karar verir)
+    tickExplore(this, p, now);
     this._indexChunk(p);
     // Yuruyerek gecilen gecitler (biyom kenari, sehir kapisi). Gecisin kendisi
     // burada YAPILMAZ; kuyruga girer, World tick sonunda bosaltir.
@@ -468,6 +472,42 @@ export class Scene {
     if (!p.moving) {
       p.stamina = Math.min(p.maxStamina, p.stamina + STAMINA_REGEN_PER_SEC * (dtMs / 1000));
     }
+    this._tickRegen(p, dtMs);
+  }
+
+  /**
+   * CAN YENILENMESI - dovus disinda, yavas ve KARNIN TOKKEN.
+   *
+   * Uc sart da kasitli:
+   *   dovus disinda : kacarken iyilesmek dovusu anlamsiz kilardi
+   *   yavas         : takattan dort kat yavas - iyilesmek bir sure almali
+   *   karnin tokken : yemegin isi stat cezasini kaldirmakla sinirli kalmasin.
+   *                   "Ac adam iyilesmez."
+   *
+   * Sayilarin hepsi data/effects.json icinde; blok yoksa hic iyilesme olmaz.
+   * Hareket etmek engel DEGIL: yurumek dinlenmeye engel olsaydi oyuncu
+   * ilerlemek yerine bir kosede beklemek zorunda kalirdi.
+   */
+  _tickRegen(p, dtMs) {
+    const r = this.content.regen;
+    if (!r) return;
+    if (p.hp >= p.maxHp) return;
+    if (Date.now() < p.regenBlockedUntil) return;
+    if (p.hunger < (r.minHunger ?? 0)) return;
+
+    p.hp = Math.min(p.maxHp, p.hp + r.perSec * (dtMs / 1000));
+  }
+
+  /**
+   * DOVUSE GIRDI: iyilesme sayaci sifirlanir.
+   * Hasar ALAN da VEREN de burayi cagirir - tek yer olmasi onemli, yoksa
+   * "vurunca iyilesme duruyor ama vurulunca durmuyor" gibi bir asimetri
+   * fark edilmeden kalir.
+   */
+  markCombat(p, now = Date.now()) {
+    const r = this.content.regen;
+    if (!r || p.type !== ENTITY.PLAYER) return;
+    p.regenBlockedUntil = Math.max(p.regenBlockedUntil, now + (r.outOfCombatMs ?? 0));
   }
 
   _tickAction(p, now) {
@@ -745,6 +785,7 @@ export class Scene {
     // Zirh: ekipman + aktif etkiler (BLOK C)
     const applied = attackDamage(dmg, 1, target.cachedStats.armor);
     target.hp = Math.max(0, target.hp - applied);
+    this.markCombat(target, now);
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
 
     const dx = target.x - mob.x, dy = target.y - mob.y;
@@ -774,6 +815,8 @@ export class Scene {
     // Olum yok - "bayilma": kasabaya donersin, biraz aclik kaybi. Sert ama tatli.
     p.hp = Math.round(p.maxHp * 0.4);
     p.hunger = Math.max(0, p.hunger - 15);
+    /* Bayilmak "biraz bekle"ye donmesin: iyilesme bir sure tamamen kapali. */
+    p.regenBlockedUntil = Date.now() + (this.content.regen?.afterFaintMs ?? 0);
     p.x = this.startPoint.x; p.y = this.startPoint.y;
     this.cancelAction(p, 'down');
     this._indexChunk(p);

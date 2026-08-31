@@ -365,6 +365,105 @@ function genWeatherIcons() {
 }
 
 /**
+ * HARITA SIMGELERI  ->  assets/sprites/ui/map_icons.png
+ *
+ * M panelindeki bolge haritasinda kapilarin, duraklarin ve standlarin uzerine
+ * konur. Haritaya ISLENMEZ - ustune ayri cizilir, yani bu PNG'yi degistirmek
+ * haritayi yeniden uretmeyi gerektirmez.
+ *
+ * Sira data/mapicons.json icindeki "icons" tablosudur. PNG'deki sirayi
+ * degistirirsen orayi da degistir; baska hicbir yere dokunmak gerekmez.
+ *
+ * Cizimler KUCUK okunmali: harita uzerinde 12 piksele sigiyorlar, o yuzden
+ * ayrinti degil SILUET onemli.
+ */
+function genMapIcons() {
+  const S = 16, N = 16;
+  const cv = new Canvas(N * S, S);
+  const o = (i) => i * S;                       // hucrenin sol kenari
+  const R = (i, x, y, w, h, c) => cv.rect(o(i) + x, y, w, h, c);
+  const P = (i, x, y, c) => cv.set(o(i) + x, y, c);
+
+  const tas = [150, 146, 140], tasK = [104, 100, 96];
+  const ahsap = [150, 112, 70], ahsapK = [104, 76, 46];
+  const alev = [238, 158, 62], altin = [226, 186, 76];
+
+  // 0 castle - kule ve mazgal
+  R(0, 3, 5, 10, 9, tas); R(0, 3, 3, 2, 3, tas); R(0, 7, 3, 2, 3, tas); R(0, 11, 3, 2, 3, tas);
+  R(0, 6, 9, 4, 5, tasK);
+
+  // 1 smith - ors
+  R(1, 3, 7, 10, 3, tasK); R(1, 5, 10, 6, 2, tasK); R(1, 6, 12, 4, 2, [70, 66, 62]);
+  R(1, 11, 5, 3, 2, tas);
+
+  // 2 shop - tenteli vitrin
+  R(2, 2, 4, 12, 3, [176, 74, 62]); R(2, 3, 7, 10, 7, ahsap); R(2, 6, 9, 4, 5, ahsapK);
+
+  // 3 kitchen - tencere ve bugu
+  R(3, 3, 8, 10, 5, [92, 88, 84]); R(3, 2, 7, 12, 2, tas);
+  P(3, 6, 4, [200, 200, 196]); P(3, 9, 3, [200, 200, 196]); P(3, 7, 2, [200, 200, 196]);
+
+  // 4 inn - yatak
+  R(4, 2, 8, 12, 5, ahsap); R(4, 3, 6, 5, 3, [206, 190, 156]); R(4, 2, 11, 12, 2, ahsapK);
+
+  // 5 seed - filiz
+  R(5, 7, 7, 2, 7, [86, 140, 66]); R(5, 4, 6, 3, 2, [116, 172, 88]); R(5, 9, 4, 3, 2, [116, 172, 88]);
+  R(5, 5, 13, 6, 1, [124, 96, 64]);
+
+  // 6 butcher - satir
+  R(6, 4, 4, 7, 6, [186, 190, 198]); R(6, 5, 10, 2, 4, ahsapK);
+
+  // 7 door - kapi
+  R(7, 4, 3, 8, 11, ahsap); R(7, 5, 4, 6, 9, ahsapK); P(7, 10, 9, altin);
+
+  // 8 gate - iki direk arasi aciklik
+  R(8, 2, 3, 3, 11, tasK); R(8, 11, 3, 3, 11, tasK); R(8, 5, 3, 6, 2, tasK);
+
+  // 9 coach - tekerlek ve sandik
+  R(9, 3, 5, 9, 5, ahsap); cv.circle(o(9) + 5, 12, 2, [60, 52, 44]); cv.circle(o(9) + 11, 12, 2, [60, 52, 44]);
+
+  // 10 market - stant tentesi
+  R(10, 2, 4, 12, 3, [206, 190, 156]);
+  for (let x = 2; x < 14; x += 4) R(10, x, 4, 2, 3, [176, 74, 62]);
+  R(10, 3, 7, 10, 6, ahsap);
+
+  // 11 rental - tabela
+  R(11, 7, 6, 2, 8, ahsapK); R(11, 2, 3, 12, 5, ahsap); R(11, 4, 5, 8, 1, [206, 190, 156]);
+
+  // 12 plot - cerceve (kendi arazin)
+  R(12, 2, 3, 12, 1, [143, 224, 143]); R(12, 2, 12, 12, 1, [143, 224, 143]);
+  R(12, 2, 3, 1, 10, [143, 224, 143]); R(12, 13, 3, 1, 10, [143, 224, 143]);
+
+  // 13 well - kuyu
+  R(13, 3, 8, 10, 6, tas); R(13, 5, 10, 6, 4, [44, 86, 136]);
+  R(13, 3, 4, 10, 2, ahsap); R(13, 4, 5, 1, 4, ahsapK); R(13, 11, 5, 1, 4, ahsapK);
+
+  // 14 craft - cekic ve tezgah
+  R(14, 2, 9, 12, 4, ahsap); R(14, 6, 4, 5, 3, tas); R(14, 8, 6, 1, 4, ahsapK);
+
+  // 15 board - gorev panosu (BLOK G gelince kullanilacak)
+  R(15, 2, 3, 12, 8, ahsap); R(15, 4, 5, 8, 1, [206, 190, 156]); R(15, 4, 7, 5, 1, [206, 190, 156]);
+  R(15, 7, 11, 2, 3, ahsapK);
+
+  // Hepsine koyu bir taban golgesi: acik haritada da secilebilsinler
+  for (let i = 0; i < N; i++) R(i, 4, 14, 8, 1, [0, 0, 0]);
+  // Alev rengi bir nokta: sadece kalede (bayrak) - siluet ayirt edilsin
+  P(0, 7, 2, alev);
+
+  save('assets/sprites/ui/map_icons.png', cv);
+  saveText('assets/sprites/ui/_MAP_ICONS.txt',
+    `CROCUS PLAINS - HARITA SIMGELERI\n================================\n` +
+    `map_icons.png   hucre 16x16, TEK SIRA.\n\n` +
+    `  0 castle   4 inn      8  gate     12 plot\n` +
+    `  1 smith    5 seed     9  coach    13 well\n` +
+    `  2 shop     6 butcher  10 market   14 craft\n` +
+    `  3 kitchen  7 door     11 rental   15 board\n\n` +
+    `Sira data/mapicons.json icindeki "icons" tablosudur; PNG'yi yeniden\n` +
+    `duzenlersen orayi da guncelle. Bir seye simge vermek icin o seyin\n` +
+    `tanimina simge ADINI yaz (scenes/stations/market/buildings -> mapIcon).\n`);
+}
+
+/**
  * TEN TONU PALETI  (BLOK C: 6-9 secenek, aciktan koyuya)
  *
  * Ton LISTESI shared/paperdoll.js icindedir (oyun onu okur); burada sadece
@@ -1113,5 +1212,6 @@ genTravelLineArt();
 genMobs();
 genUI();
 genWeatherIcons();
+genMapIcons();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

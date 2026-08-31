@@ -20,6 +20,7 @@
     },
     {
       "id": "indoor_town_hall",
+      "mapIcon": "castle",
       "name": "Kale",
       "map": "assets/maps/indoor_town_hall.tmj",
       "pvp": false,
@@ -29,6 +30,7 @@
     },
     {
       "id": "indoor_smithy",
+      "mapIcon": "smith",
       "name": "Demirci",
       "map": "assets/maps/indoor_smithy.tmj",
       "pvp": false,
@@ -38,6 +40,7 @@
     },
     {
       "id": "indoor_general_shop",
+      "mapIcon": "shop",
       "name": "Bakkal",
       "map": "assets/maps/indoor_general_shop.tmj",
       "pvp": false,
@@ -47,6 +50,7 @@
     },
     {
       "id": "indoor_kitchen",
+      "mapIcon": "kitchen",
       "name": "Asevi",
       "map": "assets/maps/indoor_kitchen.tmj",
       "pvp": false,
@@ -56,6 +60,7 @@
     },
     {
       "id": "indoor_lodge",
+      "mapIcon": "inn",
       "name": "Han",
       "map": "assets/maps/indoor_lodge.tmj",
       "pvp": false,
@@ -65,6 +70,7 @@
     },
     {
       "id": "darkwood",
+      "mapIcon": "gate",
       "name": "Karanlik Orman",
       "map": "assets/maps/darkwood.tmj",
       "pvp": false,
@@ -73,6 +79,7 @@
     },
     {
       "id": "stonepass",
+      "mapIcon": "gate",
       "name": "Dag Gecidi",
       "map": "assets/maps/stonepass.tmj",
       "pvp": false,
@@ -81,6 +88,7 @@
     },
     {
       "id": "mirefen",
+      "mapIcon": "gate",
       "name": "Sisli Bataklik",
       "map": "assets/maps/mirefen.tmj",
       "pvp": false,
@@ -89,6 +97,7 @@
     },
     {
       "id": "indoor_seed_shop",
+      "mapIcon": "seed",
       "name": "Tohumcu",
       "map": "assets/maps/indoor_seed_shop.tmj",
       "pvp": false,
@@ -98,6 +107,7 @@
     },
     {
       "id": "indoor_butcher",
+      "mapIcon": "butcher",
       "name": "Kasap",
       "map": "assets/maps/indoor_butcher.tmj",
       "pvp": false,
@@ -107,6 +117,7 @@
     },
     {
       "id": "homestead",
+      "mapIcon": "gate",
       "name": "Cayir Arazileri",
       "map": "assets/maps/homestead.tmj",
       "pvp": false,
@@ -115,6 +126,7 @@
     },
     {
       "id": "indoor_rent_west",
+      "mapIcon": "rental",
       "name": "Bati Dukkani",
       "map": "assets/maps/indoor_rent_west.tmj",
       "pvp": false,
@@ -124,6 +136,7 @@
     },
     {
       "id": "indoor_rent_east",
+      "mapIcon": "rental",
       "name": "Dogu Dukkani",
       "map": "assets/maps/indoor_rent_east.tmj",
       "pvp": false,
@@ -133,6 +146,7 @@
     },
     {
       "id": "indoor_rent_south",
+      "mapIcon": "rental",
       "name": "Guney Atolyesi",
       "map": "assets/maps/indoor_rent_south.tmj",
       "pvp": false,

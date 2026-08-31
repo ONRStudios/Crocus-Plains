@@ -75,6 +75,8 @@ export class Content {
     this.hungerTiers = [...(effectsFile.hungerTiers || [])].sort((a, b) => a.below - b.below);
     /** BLOK F - gece karanliginda disarida kalmanin stat cezasi (yoksa null). */
     this.nightPenalty = effectsFile.nightPenalty || null;
+    /** Dovus disinda can yenilenmesi (yoksa null - hic iyilesme olmaz). */
+    this.regen = effectsFile.regen || null;
 
     /**
      * GUN DONGUSU (BLOK H). Fazlar ve gecenin karanligi KODDA DEGIL burada:
@@ -275,6 +277,22 @@ export class Content {
         sinir = p.to;
       }
       if (Math.abs(sinir - 1) > 0.0001) err.push(`daycycle.json: fazlar 1.0 yerine ${sinir} noktasinda bitiyor`);
+    }
+
+    /* --- Can yenilenmesi -------------------------------------------------
+     * Yanlis yazilmis bir sayi burada sessizce "hic iyilesme" ya da "aninda
+     * iyilesme" demek olur; ikisi de oyunu degistirir, ikisi de fark etmesi
+     * zordur. O yuzden acilista bakiyoruz.
+     */
+    if (this.regen) {
+      const r = this.regen;
+      if (!(r.perSec > 0)) err.push('effects.json/regen: "perSec" 0\'dan buyuk olmali');
+      if (!(r.outOfCombatMs >= 0)) err.push('effects.json/regen: "outOfCombatMs" eksi olamaz');
+      if (r.minHunger !== undefined && !(r.minHunger >= 0 && r.minHunger <= 100)) {
+        err.push('effects.json/regen: "minHunger" 0 ile 100 arasinda olmali');
+      }
+      // Takattan hizli iyilesen can, takati anlamsiz kilar
+      if (r.perSec >= 4) warn('effects.json/regen: can takattan hizli yenileniyor - kasitli mi?');
     }
 
     if (this.nightPenalty) {

@@ -89,7 +89,7 @@
       "fee": 2
     },
     {
-      "id": "station_well",
+      "id": "station_well", "mapIcon": "well",
       "station": "well",
       "name": "Kuyu",
       "sprite": "resources/well.png",
@@ -108,7 +108,7 @@
       "interactRange": 24
     },
     {
-      "id": "station_coach",
+      "id": "station_coach", "mapIcon": "coach",
       "name": "At Arabasi Istasyonu",
       "sprite": "resources/coach_station.png",
       "travel": true,

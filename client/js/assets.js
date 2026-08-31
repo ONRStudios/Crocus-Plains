@@ -27,6 +27,12 @@ export const Data = {
   qualityTiers: [], qualityDefault: 'common',
   /** Dinamik hava (BLOK H): istemci sadece ADINI ve IKONUNU bilir - havayi sunucu secer. */
   weatherTypes: {},
+  /** Dunya haritasi isaretleri (BLOK: harita paneli). Cizimin kendisi PNG. */
+  worldMap: { image: null, size: { w: 256, h: 256 }, regions: {} },
+  /** Harita simgeleri: ad -> PNG hucre indeksi (data/mapicons.json). */
+  mapIcons: { sheet: null, cell: 16, icons: {} },
+  /** Sahne listesi: harita simgeleri hedef sahnenin mapIcon alanindan gelir. */
+  scenes: {},
 };
 
 async function getJson(url) {
@@ -39,7 +45,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -52,6 +58,9 @@ export async function loadContentData() {
     getJson('/data/market.json'),
     getJson('/data/buildings.json'),
     getJson('/data/weather.json'),
+    getJson('/data/worldmap.json'),
+    getJson('/data/mapicons.json'),
+    getJson('/data/scenes.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -63,6 +72,9 @@ export async function loadContentData() {
   Data.stations = byId(stations.stations);
   Data.npcs = byId(npcs.npcs);
   Data.weatherTypes = byId(weather.types || []);
+  Data.worldMap = worldMap;
+  Data.mapIcons = mapIcons;
+  Data.scenes = byId(scenes.scenes || []);
   // Kalite kademeleri: istemci sadece GOSTERIM ve onizleme icin kullanir
   Data.qualityTiers = quality.tiers || [];
   Data.qualityDefault = quality.default || 'common';
@@ -129,6 +141,10 @@ export const PATHS = {
   items: '/assets/sprites/items/items.png',
   ui: '/assets/sprites/ui/ui.png',
   weather: '/assets/sprites/ui/weather.png',
+  /** Dunya haritasi cizimi - HENUZ OLMAYABILIR, yukleyici bosluga tahammullu. */
+  worldMap: (rel) => `/assets/sprites/${rel}`,
+  /** Harita simgeleri sayfasi (M paneli). */
+  mapIcons: (rel) => `/assets/sprites/${rel}`,
 };
 
 /**
@@ -137,6 +153,7 @@ export const PATHS = {
  */
 export function buildImageManifest(appearanceOptions) {
   const urls = [PATHS.items, PATHS.ui, PATHS.weather];
+  if (Data.mapIcons?.sheet) urls.push(PATHS.mapIcons(Data.mapIcons.sheet));
 
   for (const list of Object.values(appearanceOptions)) {
     for (const n of list) urls.push(PATHS.character(n));

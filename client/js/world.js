@@ -9,6 +9,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INTERP_DELAY_MS, DIRECTIONS, ENTITY } from '/shared/constants.js';
+import { decodeFog } from '/shared/fog.js';
 import { Collider } from '/shared/movement.js';
 import { collisionBoxFor } from '/shared/collision.js';
 import { Data } from './assets.js';
@@ -28,6 +29,14 @@ export class ClientWorld {
     this.phase = 'day';
     /** Bulundugun sahnenin havasi (BLOK H). Karari SUNUCU verir. */
     this.weather = 'clear';
+
+    /**
+     * KESIF SISI (harita paneli).
+     * Neyin acildigina SUNUCU karar verir; burasi sadece gelen maskeyi tutar.
+     * { w, h, cells: Set<number> } - hucre hesabi shared/fog.js icinde.
+     */
+    this.fog = { w: 0, h: 0, cells: new Set() };
+
     this.serverTimeOffset = 0;      // sunucu saati - yerel saat
 
     /**
@@ -38,6 +47,22 @@ export class ClientWorld {
      */
     this.plots = [];
     this.plotSize = null;
+  }
+
+  /* ======================================================================
+   * KESIF SISI (harita paneli)
+   * Neyin acildigina SUNUCU karar verir; burasi sadece maskeyi tutar.
+   * ====================================================================== */
+
+  /** Sahneye girerken gelen TAM maske (base64 bit dizisi - shared/fog.js). */
+  applyFog(info) {
+    if (!info?.w) { this.fog = { w: 0, h: 0, cells: new Set() }; return; }
+    this.fog = { w: info.w, h: info.h, cells: decodeFog(info.cells, info.w * info.h) };
+  }
+
+  /** Yururken acilan yeni hucreler (delta). */
+  revealFog(cells) {
+    for (const i of cells || []) this.fog.cells.add(i);
   }
 
   /** Sunucudan gelen arazi listesi ya da tek parsellik yama. */

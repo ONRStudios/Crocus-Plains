@@ -45,6 +45,7 @@ const CEVRIMDISI = [
   ['rentals', 'kiralik binalar - kira kademeleri ve ic mekan sandbox'],
   ['mobs', 'canli davranisi ve gece tehlikesi - mizac, tasma, kacis, karanlik'],
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
+  ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
 ];
 
 const CEVRIMICI = [

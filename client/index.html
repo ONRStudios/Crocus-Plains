@@ -147,6 +147,24 @@
   <div id="char-effects" class="effect-list"></div>
 </div>
 
+
+<div id="panel-map" class="panel window hidden">
+  <header><h2>Harita</h2><button class="close">×</button></header>
+  <div id="map-tabs" class="shop-tabs"></div>
+  <div id="map-body">
+    <canvas id="map-canvas" width="384" height="384"></canvas>
+    <div id="map-tip" class="hidden"></div>
+    <div id="map-placeholder" class="hidden">
+      <strong>Dunya haritasi cizimi bekleniyor</strong>
+      <span>Kendi pixel-art cizimini <code>assets/sprites/ui/world_map.png</code>
+      olarak koy. Bolgelerin resmin neresinde durdugu
+      <code>data/worldmap.json</code> icinde yazar; bulundugun bolgeye
+      kirmizi carpi kendiliginden konur.</span>
+    </div>
+  </div>
+  <div id="map-coords"></div>
+</div>
+
 <div id="panel-skills" class="panel window hidden">
   <header><h2>Ugraslar</h2><button class="close">×</button></header>
   <p class="panel-hint">Tek bir seviye yok. Her ugrasin kendi seviyesi var.</p>

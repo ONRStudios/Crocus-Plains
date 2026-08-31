@@ -1,0 +1,44 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - DUNYA HARITASI",
+    "",
+    "Bu dosya dunya haritasinin KENDISI DEGIL, uzerindeki ISARETLERDIR.",
+    "Cizimi sen yapiyorsun; burasi sadece 'hangi bolge resmin neresinde'",
+    "sorusunu cevapliyor ki oyuncunun bulundugu yere kirmizi carpi konsun.",
+    "",
+    "CIZIMI NEREYE KOYACAKSIN",
+    "  assets/sprites/ui/world_map.png",
+    "  Dosya yoksa harita panelinin dunya sekmesi bos bir cerceve ve kisa bir",
+    "  aciklama gosterir - oyun kirilmaz, sadece 'cizim bekleniyor' der.",
+    "",
+    "OLCU",
+    "  size : cizimi HANGI OLCUDE yaptigin. Asagidaki isaret koordinatlari bu",
+    "         olcuye goredir. Resmi 512x512 olarak yeniden cizersen size'i de",
+    "         512 yap - isaretler kendiliginden olceklenir, tek tek",
+    "         duzeltmen gerekmez.",
+    "",
+    "ISARETLER",
+    "  regions : sahne kimligi -> cizimdeki piksel noktasi.",
+    "  Ic mekanlar (dukkan, ev) buraya YAZILMAZ: bina icindeyken carpi,",
+    "  o binanin acildigi bolgede durur - istemci gecitten kendisi buluyor.",
+    "",
+    "  Su anki yerlesim, haritadaki GERCEK gecit yonlerine gore:",
+    "    Meadowbrook ortada",
+    "    Karanlik Orman   bati   (meadowbrook'un bati kapisi)",
+    "    Dag Gecidi       kuzey",
+    "    Sisli Bataklik   guney",
+    "    Cayir Arazileri  dogu",
+    "  Kendi cizimini yaparken bu yonlere sadik kal, yoksa harita yalan soyler."
+  ],
+
+  "image": "ui/world_map.png",
+  "size": { "w": 256, "h": 256 },
+
+  "regions": {
+    "meadowbrook": { "x": 128, "y": 128 },
+    "darkwood":    { "x": 56,  "y": 128 },
+    "stonepass":   { "x": 128, "y": 56 },
+    "mirefen":     { "x": 128, "y": 200 },
+    "homestead":   { "x": 200, "y": 128 }
+  }
+}

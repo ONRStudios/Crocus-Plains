@@ -7,11 +7,13 @@
  * (kusan, kullan, tasi, uret) ve sunucudan gelen durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS } from '/shared/constants.js';
+import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE } from '/shared/constants.js';
+import { TILE_NAMES, tileColor } from '/shared/tiles.js';
+import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
 import { qualityChances, masteryScore, hasQuality, valueMultiplier } from '/shared/quality.js';
-import { Data, loadImage, PATHS } from '../assets.js';
+import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
 import {
   $, el, applyItemIcon, itemName, itemIcon, itemTooltip, qualityColor, qualityName,
@@ -47,9 +49,12 @@ const EQUIP_LABEL = {
 };
 
 export class Panels {
-  constructor(net, hud) {
+  constructor(net, hud, world = null, local = null) {
     this.net = net;
     this.hud = hud;
+    /** Harita paneli canli dunya durumunu okur: harita, konum, sis, parseller. */
+    this.world = world;
+    this.local = local;
 
     this.inventory = { slots: [], equip: {}, weight: 0, maxWeight: 100, usable: INVENTORY_SLOTS };
     this.skills = {};
@@ -72,10 +77,16 @@ export class Panels {
     this.elStorage = $('#panel-storage');
     this.elStall = $('#panel-stall');
     this.elRental = $('#panel-rental');
+    this.elMap = $('#panel-map');
 
     /** Acik dukkan / istasyon durumu - sunucudan gelen son menu. */
     this.shop = null;
     this.shopTab = 'sells';
+    /** Harita paneli: acik sekme ve sahne basina saklanan tile bitmap'i. */
+    this.mapTab = 'region';
+    this._mapBitmap = null;
+    this._mapBitmapScene = null;
+    this._worldImage = null;
     this.travel = null;
     this.travelTab = null;
     /** Tapu masasi (BLOK E1) - sunucudan gelen son teklif. */
@@ -127,6 +138,7 @@ export class Panels {
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
       land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall, rental: this.elRental,
+      map: this.elMap,
     }[name];
   }
 
@@ -143,6 +155,7 @@ export class Panels {
     else if (name === 'storage') this.renderStorage();
     else if (name === 'stall') this.renderStall();
     else if (name === 'rental') this.renderRental();
+    else if (name === 'map') this.renderMap();
   }
 
   toggle(name) {
@@ -162,12 +175,12 @@ export class Panels {
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
   anyOpen() {
-    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental]
+    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental, this.elMap]
       .some((p) => !p.classList.contains('hidden'));
   }
 
   closeAll() {
-    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental]) p.classList.add('hidden');
+    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental, this.elMap]) p.classList.add('hidden');
   }
 
   /* ======================================================================
@@ -1250,6 +1263,358 @@ export class Panels {
       durum.appendChild(el('div', 'rental-note',
         `${m.owner || 'Biri'} burayi kiralamis. Kapi acik - iceri girip bakabilirsin.`));
     }
+  }
+
+
+  /* ======================================================================
+   * HARITA PANELI  (M)
+   *
+   * Iki sekme: BOLGE (bulundugun sahnenin haritasi) ve DUNYA (elle cizilmis
+   * resim). Ikisi de ayni tuvale, yumusatma KAPALI cizilir - harita da oyunun
+   * geri kalani gibi pixel art gorunsun.
+   *
+   * Bolge haritasi tile basina TEK PIKSEL cizilir ve sahne basina bir kere
+   * uretilip saklanir; her karede yeniden cizilen sey sadece sis, isaretler
+   * ve senin noktan.
+   *
+   * Renk tablosu shared/tiles.js icinde - diskteki onizleme PNG'leri
+   * (tools/map-preview.js) ile AYNI tabloyu kullanir, yoksa onizlemede dogru
+   * gorunup oyunda yanlis gorunen bir harita olurdu.
+   * ====================================================================== */
+
+  renderMap() {
+    const tabs = $('#map-tabs');
+    tabs.innerHTML = '';
+    for (const [id, ad] of [['region', 'Bolge'], ['world', 'Dunya']]) {
+      const b = el('button', this.mapTab === id ? 'on' : '', ad);
+      b.onclick = () => { this.mapTab = id; this.renderMap(); };
+      tabs.appendChild(b);
+    }
+    this._loadWorldImage();
+    this._bindMapHover();
+    this.drawMap();
+  }
+
+  /**
+   * Dunya haritasi cizimini bir kere yuklemeyi dener.
+   * Dosya YOKSA sorun degil - panel "cizim bekleniyor" der ve oyun calisir.
+   * Bu yuzden tekrar tekrar denemiyoruz: bir kere bakip birakiyoruz.
+   */
+  _loadWorldImage() {
+    if (this._worldImage || this._worldTried) return;
+    this._worldTried = true;
+    const rel = Data.worldMap?.image;
+    if (!rel) return;
+    loadImage(PATHS.worldMap(rel))
+      .then((im) => { this._worldImage = im; this.drawMap(); })
+      .catch(() => { /* cizim henuz yok - bos cerceve gosterilir */ });
+  }
+
+  /**
+   * Bolge haritasinin tile bitmap'i - sahne basina BIR KERE uretilir.
+   * Uretimi ~16k piksellik bir ImageData; her karede yapmak israf olurdu.
+   */
+  _regionBitmap() {
+    const m = this.world?.map;
+    if (!m) return null;
+    if (this._mapBitmap && this._mapBitmapScene === this.world.sceneId) return this._mapBitmap;
+
+    const zemin = m.tileLayers.find((l) => l.name === 'ground');
+    const dekor = m.tileLayers.find((l) => l.name === 'decor');
+    const cv = document.createElement('canvas');
+    cv.width = m.width; cv.height = m.height;
+    const g = cv.getContext('2d');
+    const img = g.createImageData(m.width, m.height);
+
+    for (let i = 0; i < m.width * m.height; i++) {
+      // Dekor zeminin uzerine biner: duvar, kaya ve yol haritada gorunmeli
+      const gid = (dekor?.data[i] || 0) || (zemin?.data[i] || 0);
+      const [r, gg, b] = tileColor(TILE_NAMES[gid - 1]);
+      const k = i * 4;
+      img.data[k] = r; img.data[k + 1] = gg; img.data[k + 2] = b; img.data[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+
+    this._mapBitmap = cv;
+    this._mapBitmapScene = this.world.sceneId;
+    return cv;
+  }
+
+  /** Bir dunya noktasi kesfedilmis mi? (sis maskesi - shared/fog.js ile ayni hesap) */
+  _kesfedildi(wx, wy) {
+    const fog = this.world?.fog;
+    if (!fog?.w) return true;                       // sis yoksa her sey acik
+    const i = fogIndexAt(wx, wy, TILE_SIZE, { w: fog.w, h: fog.h });
+    return i >= 0 && fog.cells.has(i);
+  }
+
+  /**
+   * SIMGE IPUCU: fare bir simgenin uzerine gelince yerin adi cikar.
+   * Ad haritadaki objenin "label" ozelliginden gelir - Tiled'da zaten yazili,
+   * ayrica bir yere girmek gerekmez.
+   */
+  _bindMapHover() {
+    if (this._mapHoverBound) return;
+    const cv = $('#map-canvas');
+    const ipucu = $('#map-tip');
+    if (!cv || !ipucu) return;
+    this._mapHoverBound = true;
+
+    cv.addEventListener('mousemove', (e) => {
+      const kutu = cv.getBoundingClientRect();
+      // Tuval CSS ile olcekleniyor: fareyi tuvalin kendi koordinatina cevir
+      const olcek = cv.width / kutu.width;
+      const mx = (e.clientX - kutu.left) * olcek;
+      const my = (e.clientY - kutu.top) * olcek;
+
+      let en = null, enD = 9;
+      for (const m of this._mapMarks || []) {
+        const d = Math.hypot(m.x - mx, m.y - my);
+        if (d < enD) { en = m; enD = d; }
+      }
+      if (!en) { ipucu.classList.add('hidden'); return; }
+      ipucu.textContent = en.ad;
+      ipucu.classList.remove('hidden');
+      ipucu.style.left = `${(en.x / olcek)}px`;
+      ipucu.style.top = `${(en.y / olcek) - 6}px`;
+    });
+    cv.addEventListener('mouseleave', () => ipucu.classList.add('hidden'));
+  }
+
+  /** Panel acikken her karede cagrilir (main.js dongusu). */
+  tickMap() {
+    if (this.elMap.classList.contains('hidden')) return;
+    this.drawMap();
+  }
+
+  drawMap() {
+    const cv = $('#map-canvas');
+    const bos = $('#map-placeholder');
+    if (!cv || !this.world) return;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, cv.width, cv.height);
+
+    this._mapMarks = [];
+    if (this.mapTab === 'world') this._drawWorldMap(g, cv, bos);
+    else this._drawRegionMap(g, cv, bos);
+
+    this._drawMapCoords();
+  }
+
+  /** Kaynak bitmap'i tuvale SIGDIRAN olcek ve ofset (en-boy orani korunur). */
+  _mapFit(cv, w, h) {
+    const k = Math.min(cv.width / w, cv.height / h);
+    return { k, ox: Math.round((cv.width - w * k) / 2), oy: Math.round((cv.height - h * k) / 2) };
+  }
+
+  /* --- Bolge sekmesi ---------------------------------------------------- */
+
+  _drawRegionMap(g, cv, bos) {
+    bos.classList.add('hidden');
+    const bm = this._regionBitmap();
+    const m = this.world.map;
+    if (!bm || !m) return;
+
+    const { k, ox, oy } = this._mapFit(cv, m.width, m.height);
+    g.drawImage(bm, ox, oy, m.width * k, m.height * k);
+
+    /* Isaretler SISTEN ONCE cizilir: gezmedigin yerdeki kapiyi gormemelisin.
+     * Sis onlarin uzerini kapatir, sonra en uste senin noktan gelir. */
+    this._drawRegionMarks(g, k, ox, oy);
+    this._drawFog(g, cv, k, ox, oy);
+    this._drawSelfDot(g, k, ox, oy);
+  }
+
+  /**
+   * SIMGELER: kapilar, gecitler, duraklar, standlar ve kendi arazin.
+   *
+   * Simgeler haritaya ISLENMEZ - tile'larin uzerine ayri cizilir, tipki seni
+   * gosteren beyaz nokta gibi. Yani simge cizimini degistirmek haritayi
+   * yeniden uretmeyi gerektirmez.
+   *
+   * Boyut haritanin olceginden BAGIMSIZ sabittir: 128 tile'lik haritada
+   * olcekle buyuseydi simge kocaman, kucuk bir dukkan icinde ise gorunmez
+   * olurdu. Harita yakinlassa da simge hep ayni buyuklukte okunur.
+   *
+   * Ustune gelince adi cikar - ad haritadaki objenin "label" ozelliginden
+   * gelir, ayrica bir yere yazilmaz.
+   */
+  _drawRegionMarks(g, k, ox, oy) {
+    const m = this.world.map;
+    const TS = 16;
+    const sheet = img(PATHS.mapIcons(Data.mapIcons?.sheet || ''));
+    const hucre = Data.mapIcons?.cell ?? 16;
+    const BOY = 11;                       // simgenin ekrandaki olcusu (px)
+
+    /** Hover icin: bu karede nereye ne cizdik. */
+    this._mapMarks = [];
+
+    const ekranX = (wx) => ox + (wx / TS) * k;
+    const ekranY = (wy) => oy + (wy / TS) * k;
+
+    const koy = (wx, wy, ikonAdi, ad) => {
+      const x = ekranX(wx), y = ekranY(wy);
+      const idx = Data.mapIcons?.icons?.[ikonAdi];
+      if (sheet && idx !== undefined) {
+        g.drawImage(sheet, idx * hucre, 0, hucre, hucre,
+          Math.round(x - BOY / 2), Math.round(y - BOY / 2), BOY, BOY);
+      } else {
+        // Simgesi olmayan sey kaybolmaz - siradan bir nokta olur
+        g.fillStyle = '#e2ba4c';
+        g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+      }
+      /* Sisin altindaki simgenin ADI da cikmamali: gormedigin kapinin ne
+       * oldugunu haritaya fare tutarak ogrenmek kesif sisini delerdi. */
+      if (ad && this._kesfedildi(wx, wy)) this._mapMarks.push({ x, y, ad });
+    };
+
+    // Kendi arazin - cerceve + simge (BLOK E1: parseller haritanin parcasi)
+    for (const p of this.world.plots || []) {
+      if (p.oid !== this.world.selfCharacterId) continue;
+      g.strokeStyle = '#8fe08f';
+      g.lineWidth = 1;
+      g.strokeRect(Math.round(ekranX(p.x)) + 0.5, Math.round(ekranY(p.y)) + 0.5,
+        Math.round((p.w / TS) * k), Math.round((p.h / TS) * k));
+      koy(p.x + p.w / 2, p.y + p.h / 2, 'plot', 'Arazin');
+    }
+
+    /* Kapi ve gecitler: simge HEDEF SAHNEDEN gelir (scenes.json/mapIcon),
+     * ad ise haritadaki objenin label'indan. Yeni bir dukkan actiginda
+     * burada yazacak hicbir sey yok. */
+    for (const portal of m.portals || []) {
+      const hedef = Data.scenes?.[portal.to];
+      const ikon = hedef?.mapIcon || (portal.mode === 'walk' ? 'gate' : 'door');
+      koy(portal.x, portal.y, ikon, portal.label || hedef?.name || null);
+    }
+
+    /* Dunyadaki seyler (durak, kuyu, stant, kiralik tabela) - entity olarak
+     * geliyorlar, tanimlarinda mapIcon varsa haritada da gorunurler. */
+    for (const e of this.world.entities.values()) {
+      if (e.t === ENTITY.STATION) {
+        const def = Data.stations[e.k];
+        // Duragin KENDI adi varsa onu yaz: uc tane "At Arabasi Istasyonu"
+        // yerine "Bati Kapisi", "Kasaba Meydani"...
+        if (def?.mapIcon) koy(e.x, e.y, def.mapIcon, e.n || def.name);
+      } else if (e.t === ENTITY.STALL && Data.stallDef?.mapIcon) {
+        koy(e.x, e.y, Data.stallDef.mapIcon, e.n ? `${e.n} standi` : 'Bos pazar standi');
+      } else if (e.t === ENTITY.RENTAL && Data.rentSign?.mapIcon) {
+        /* Tabelanin "n" alani kiraliyken KIRACININ adidir. Haritada tek
+         * basina bir oyuncu adi gormek anlamsiz olurdu - burada tabelanin
+         * ne SOYLEDIGI yaziyor: bos mu, kimin mi. */
+        koy(e.x, e.y, Data.rentSign.mapIcon, e.o ? `Kiraci: ${e.n}` : 'Kiralik bina (bos)');
+      }
+    }
+  }
+
+  /**
+   * KESIF SISI. Acilmamis hucreler kapatilir.
+   * Hucre hesabi shared/fog.js icinde - sunucu ayni dosyayi kullaniyor, yoksa
+   * harita bir hucre kayar ve gezdigin yer karanlik kalirdi.
+   */
+  _drawFog(g, cv, k, ox, oy) {
+    const fog = this.world.fog;
+    if (!fog?.w) return;
+    const m = this.world.map;
+    const hucre = FOG_CELL_TILES * k;
+    g.fillStyle = '#0d1020';
+    for (let cy = 0; cy < fog.h; cy++) {
+      for (let cx = 0; cx < fog.w; cx++) {
+        if (fog.cells.has(cy * fog.w + cx)) continue;
+        g.fillRect(Math.round(ox + cx * hucre), Math.round(oy + cy * hucre),
+          Math.ceil(hucre), Math.ceil(hucre));
+      }
+    }
+    // Haritanin disinda kalan cerceve payi da kapali dursun
+    g.fillRect(0, 0, cv.width, oy);
+    g.fillRect(0, oy + Math.round(m.height * k), cv.width, cv.height);
+    g.fillRect(0, 0, ox, cv.height);
+    g.fillRect(ox + Math.round(m.width * k), 0, cv.width, cv.height);
+  }
+
+  /** Sen - sisin de isaretlerin de ustunde, her zaman gorunur. */
+  _drawSelfDot(g, k, ox, oy) {
+    const TS = 16;
+    const x = ox + (this.local.renderX() / TS) * k;
+    const y = oy + (this.local.renderY() / TS) * k;
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(x, y, Math.max(2.5, k * 1.2), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#c8342f';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.arc(x, y, Math.max(4.5, k * 2.2), 0, Math.PI * 2); g.stroke();
+  }
+
+  /* --- Dunya sekmesi ----------------------------------------------------
+   * Cizim SENIN. Bu kod sadece resmi gosterip uzerine "buradasin" carpisini
+   * koyar. Resim yoksa panel bos bir cerceve ve nereye konacagini yazar -
+   * eksik dosya oyunu kirmaz.
+   * -------------------------------------------------------------------- */
+
+  _drawWorldMap(g, cv, bos) {
+    const wm = Data.worldMap || {};
+    const im = this._worldImage;
+
+    if (!im) {
+      bos.classList.remove('hidden');
+      return;
+    }
+    bos.classList.add('hidden');
+
+    const { k, ox, oy } = this._mapFit(cv, im.width, im.height);
+    g.drawImage(im, ox, oy, im.width * k, im.height * k);
+
+    /* Cizimin AUTHORING olcusu ile gercek PNG olcusu farkli olabilir
+     * (256'lik plana gore isaretlenip 512 cizilmis olabilir); isaretleri
+     * resmin kendi olcusune goturuyoruz ki nokta yerinde kalsin. */
+    const plan = wm.size || { w: im.width, h: im.height };
+    const sx = im.width / (plan.w || im.width);
+    const sy = im.height / (plan.h || im.height);
+
+    const nokta = wm.regions?.[this._worldRegionId()];
+    if (!nokta) return;
+
+    const x = ox + nokta.x * sx * k;
+    const y = oy + nokta.y * sy * k;
+    const r = Math.max(4, 5 * k);
+    g.strokeStyle = '#e2453f';
+    g.lineWidth = Math.max(2, k);
+    g.beginPath();
+    g.moveTo(x - r, y - r); g.lineTo(x + r, y + r);
+    g.moveTo(x + r, y - r); g.lineTo(x - r, y + r);
+    g.stroke();
+  }
+
+  /**
+   * Dunya haritasinda hangi bolgede sayilirim?
+   *
+   * Bina icindeysen o binanin acildigi BOLGEDE sayilirsin - ic mekanlarin
+   * dunya haritasinda kendi noktasi yok (ve olmamali). Cikis gecidinin
+   * hedefine bakip buluyoruz, yani yeni bir dukkan acildiginda burada
+   * yazacak hicbir sey yok.
+   */
+  _worldRegionId() {
+    const wm = Data.worldMap || {};
+    const burasi = this.world.sceneId;
+    if (wm.regions?.[burasi]) return burasi;
+    for (const p of this.world.map?.portals || []) {
+      if (wm.regions?.[p.to]) return p.to;
+    }
+    return null;
+  }
+
+  /* --- Koordinat satiri --------------------------------------------------
+   * "Meadowbrook · 64, 66". Bolge adi olmadan koordinat yaniltici olurdu:
+   * her sahne kendi sifirindan basliyor, yani "64,66'da bulusalim" hangi
+   * bolge oldugu soylenmeden anlamsiz.
+   * -------------------------------------------------------------------- */
+
+  _drawMapCoords() {
+    const kutu = $('#map-coords');
+    if (!kutu) return;
+    const TS = 16;
+    const tx = Math.floor(this.local.renderX() / TS);
+    const ty = Math.floor(this.local.renderY() / TS);
+    kutu.textContent = `${this.world.sceneName || this.world.sceneId} · ${tx}, ${ty}`;
   }
 
 }

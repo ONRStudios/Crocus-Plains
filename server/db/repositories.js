@@ -481,6 +481,27 @@ export function setWorldState(key, value) {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(key, JSON.stringify(value));
 }
 
+
+/* ==========================================================================
+ * KESIF SISI  (harita paneli)
+ *
+ * Karakter basina, sahne basina tek satir. Icerik bir BIT MASKESI (base64) -
+ * bkz. shared/fog.js. Kayit yoksa oyuncu orayi hic gezmemis demektir.
+ * ========================================================================== */
+export function loadExplored(characterId, sceneId) {
+  const r = prep('SELECT cells FROM map_explored WHERE character_id = ? AND scene_id = ?')
+    .get(characterId, sceneId);
+  return r ? r.cells : '';
+}
+
+export function saveExplored(characterId, sceneId, cells) {
+  prep(`INSERT INTO map_explored (character_id, scene_id, cells, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(character_id, scene_id) DO UPDATE SET
+          cells = excluded.cells, updated_at = excluded.updated_at`)
+    .run(characterId, sceneId, cells, Date.now());
+}
+
 /* ==========================================================================
  * ISTATISTIK (yonetim paneli / debug icin)
  * ========================================================================== */

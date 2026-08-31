@@ -26,6 +26,7 @@ import {
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
 import { plotsInfo } from './plots.js';
+import { enterScene as fogEnter, fogInfo } from './explore.js';
 
 function fail(player, code) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code });
@@ -152,6 +153,8 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
   if (entry.facing) player.facing = entry.facing;
 
   toScene.addPlayer(player);              // findFreeSpot burada calisir
+  // Kesif sisi: eskisini kaydet, yenisini yukle (bkz. explore.js)
+  fogEnter(player, toScene);
   player.session.sceneId = toScene.id;
 
   // Geldigin gecidin uzerine dustuysen, cikana kadar tekrar tetiklenmesin
@@ -165,7 +168,7 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
 
   player.session.send(S2C.SCENE_CHANGE, {
     // Yeni sahnenin arazi sinirlari da sahne bilgisiyle gelir (BLOK E1)
-    scene: { ...toScene.netInfo(), ...plotsInfo(toScene) },
+    scene: { ...toScene.netInfo(), ...plotsInfo(toScene), ...fogInfo(toScene, player) },
     you: { x: player.x, y: player.y, f: DIR_INDEX[player.facing] ?? 0 },
     via,
   });

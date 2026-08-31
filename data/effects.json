@@ -25,6 +25,32 @@
     { "below": 10, "effect": "starving" }
   ],
 
+  "regen": {
+    "_not": [
+      "CAN YENILENMESI - dovus disinda, yavas, ve KARNIN TOKKEN.",
+      "",
+      "Neden var: dovusmek zorunlu degil. Bir kere sanssizlik yasayan oduncu,",
+      "yemek/iksir ekonomisine mahkum kalmamali. Ama iyileşme BEDAVA da",
+      "olmamali - 'dunya sert ama tatli'.",
+      "",
+      "perSec        : saniyede kac can. Takat 4/sn ile 25 saniyede doluyor;",
+      "                can bilerek dort kat yavas - iyilesmek bir sure almali.",
+      "outOfCombatMs : son hasar (alinan YA DA verilen) uzerinden bu kadar",
+      "                gecmeden baslamaz. Kacarken iyilesmek dovusu anlamsiz",
+      "                kilardi; kactiktan SONRA iyilesmek dogru olan.",
+      "minHunger     : bu degerin altinda hic iyilesmezsin. Deger, ilk aclik",
+      "                esigiyle ayni (hungerTiers -> 60): 'Ac adam iyilesmez.'",
+      "                Yemegin isi boylece stat cezasini kaldirmakla sinirli",
+      "                kalmiyor.",
+      "afterFaintMs  : bayildiktan sonra bu kadar sure iyilesme kapali kalir.",
+      "                Yoksa bayilmak 'biraz bekle'ye donerdi."
+    ],
+    "perSec": 1.0,
+    "outOfCombatMs": 8000,
+    "minHunger": 60,
+    "afterFaintMs": 60000
+  },
+
   "nightPenalty": {
     "_not": [
       "BLOK F - GECE ETKISI: 'Oyuncu gece disarida gorus ve stat cezasi alir",

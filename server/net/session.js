@@ -28,6 +28,7 @@ import * as plots from '../game/plots.js';
 import * as build from '../game/build.js';
 import * as market from '../game/market.js';
 import * as rentals from '../game/rentals.js';
+import { enterScene as fogEnter, leaveScene as fogLeave, fogInfo } from '../game/explore.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -277,6 +278,8 @@ export class Session {
     const targetScene = world.scene(character.scene_id);
     const player = new Player({ session: this, character, inventory, skills, appearance });
     targetScene.addPlayer(player);
+    // Kesif sisi: bu sahnede nereleri gezmis? (harita paneli)
+    fogEnter(player, targetScene);
 
     this.player = player;
     this.sceneId = targetScene.id;
@@ -293,7 +296,7 @@ export class Session {
         isNew,
       },
       // Arazi sinirlari sahne bilgisiyle birlikte gider (bkz. plots.js/plotsInfo)
-      scene: { ...targetScene.netInfo(), ...plots.plotsInfo(targetScene) },
+      scene: { ...targetScene.netInfo(), ...plots.plotsInfo(targetScene), ...fogInfo(targetScene, player) },
       tick: world.tickCount,
       serverTime: Date.now(),
     });
@@ -316,6 +319,8 @@ export class Session {
     if (p) {
       const scene = world.scene(this.sceneId);
       world.savePlayer(p, scene.id);
+      // Gezdigi yerler kaybolmasin - kesif sisi de bir kalicilik (harita paneli)
+      fogLeave(p);
       scene.removePlayer(p);
       scene.broadcast(S2C.CHAT, { from: '', text: `${p.name} ayrildi.`, channel: 'system' });
       console.log(`[cikis] ${p.name} | cevrimici: ${world.playerCount()}`);

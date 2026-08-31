@@ -197,6 +197,9 @@ export function attackMob(scene, player, mob) {
 
   player.facing = facingToward(player, mob);
   player.attackReadyAt = now + attackMs;
+  /* Vuran da dovuse girmis sayilir: kacarken degil, KACTIKTAN SONRA
+   * iyilesirsin. Hasar alan taraf icin ayni cagri scene._mobAttack'te. */
+  scene.markCombat(player, now);
 
   /* Hasar KARAKTER PENCERESINDEKI sayidan gelir (shared/stats.js): silah +
    * o silahin ugras seviyesi + aktif etkiler. Buradaki tek fark hedefin zirhi.

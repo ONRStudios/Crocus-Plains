@@ -69,6 +69,7 @@ export const S2C = {
   STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
   STALL:        'stall',        // { stallId, mode, listings[], ... } -> pazar standi
   RENTAL:       'rental',       // { signId, mode, tier, rent, paidUntil, ... } -> kiralik bina
+  MAP_FOG:      'mapFog',      // { add: [hucre...] } -> kesif sisi acildi (harita paneli)
   SHOT:         'shot',        // { x, y, tx, ty, ms, k } -> menzilli vurusun GORSEL mermisi
                                 //   (hasar zaten islendi; bu paket sadece cizim icin)
   TIME:         'time',         // { tod, phase, light, weather } -> saat + parlaklik

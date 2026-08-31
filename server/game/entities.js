@@ -185,7 +185,14 @@ export class Station extends Entity {
     this.props = props;
     this.label = props.label || def.name;
   }
-  netState() { return { ...super.netState(), k: this.def.id }; }
+  netState() {
+    const s = { ...super.netState(), k: this.def.id };
+    /* Duraklarin KENDI adi var ("Bati Kapisi"). Harita panelinde uc tane
+     * "At Arabasi Istasyonu" yazmasi ise yaramaz; hangisi oldugu yazmali.
+     * Tanimdakiyle ayniysa yollamiyoruz - bosuna bant genisligi. */
+    if (this.label && this.label !== this.def.name) s.n = this.label;
+    return s;
+  }
 }
 
 
@@ -389,6 +396,26 @@ export class Player extends Entity {
     this.darkCheckAt = 0;
     /** BLOK H: bulundugu sahnenin havasinin verdigi etki (yoksa null). */
     this.weatherEffect = null;
+
+    /**
+     * KESIF SISI (harita paneli).
+     *   explored     : SU ANKI sahnede acilmis hucreler (Set<number>)
+     *   exploredScene: o kumenin hangi sahneye ait oldugu - sahne degisince
+     *                  eskisi kaydedilip yenisi yuklenir
+     *   exploredDirty: kayda ihtiyaci var mi (her tick yazmayalim)
+     * Kume BIR SAHNE icin tutulur; oyuncu ayni anda tek yerde olabilir.
+     */
+    this.explored = new Set();
+    this.exploredScene = null;
+    this.exploredDirty = false;
+    this.fogCheckAt = 0;
+
+    /**
+     * CAN YENILENMESI: bu ana kadar iyilesme kapali.
+     * Hasar ALINCA da VERINCE de ileri atilir (bkz. markCombat) - kacarken
+     * iyilesmek dovusu anlamsiz kilardi. Bayilinca daha uzun sure kapanir.
+     */
+    this.regenBlockedUntil = 0;
     /** Karakter penceresi icin: stat blogu degisti mi? */
     this.dirtyStats = true;
 

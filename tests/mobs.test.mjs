@@ -115,6 +115,52 @@ ok('12. Gece yaratigi ve menzilli canli dunyaya yerlestirilmis',
   geceCanlilari.every((m) => konanlar.has(m.id)) && menzilliler.every((m) => konanlar.has(m.id)),
   [...konanlar].filter((k) => k.startsWith('mob_')).join(', '));
 
+/**
+ * KATI SPAWN GECIT AGZINA KONMAZ.
+ *
+ * Bir kere yasandi: Sisli Bataklik'in varis noktasinin iki tile yanina
+ * puskurten konmustu. Puskurten gezinirken varis tile'ina basiyor, sahneye
+ * gelen oyuncu bos yer aramasi yuzunden bir tile yana itiliyordu - "varis
+ * noktasi dogru" testi bazen geciyor bazen kaliyordu.
+ *
+ * Kural: KATI bir spawn'in gezinme yaricapi, gecit/varis noktalarina
+ * degmemeli. Ayni kural mesale direkleri icin de gecerli (tests/daylight).
+ */
+{
+  const TS = 16;
+  const NODE = Object.fromEntries(
+    JSON.parse(fs.readFileSync(`${ROOT}/data/resource_nodes.json`, 'utf8')).nodes.map((n) => [n.id, n]));
+  const STATION = Object.fromEntries(
+    JSON.parse(fs.readFileSync(`${ROOT}/data/stations.json`, 'utf8')).stations.map((s) => [s.id, s]));
+  const tanim = (kind) => MOB[kind] || NODE[kind] || STATION[kind];
+
+  const ihlal = [];
+  for (const [sahne, liste] of Object.entries(EXTRA_SPAWNS)) {
+    let harita;
+    try { harita = JSON.parse(fs.readFileSync(`${ROOT}/assets/maps/${sahne}.tmj`, 'utf8')); } catch { continue; }
+    const kind = (o) => (o.properties || []).find((p) => p.name === 'kind')?.value;
+    const zonlar = (harita.layers.find((l) => l.name === 'zones')?.objects || [])
+      .filter((o) => ['entry', 'portal', 'door', 'player_start'].includes(kind(o)));
+
+    for (const s of liste) {
+      const def = tanim(s.kind);
+      if (!def?.collision) continue;                 // kati degilse kimseyi engellemez
+      const gez = def.wanderRadius || 0;             // gezen canli daha genis bir alani kaplar
+      const fx = s.tx * TS + TS / 2, fy = s.ty * TS + TS;
+      for (const z of zonlar) {
+        const zx = z.x + (z.width || 0) / 2, zy = z.y + (z.height || 0) / 2;
+        // Esik "uzerine BASABILIR mi": kendi yeri + gezinme yaricapi.
+        // Sabit duran bir kuyu iki tile otede sorun degil - hep orada, hicbir
+        // zaman varis tile'ina gelmiyor. Tehlike GEZEN kati seylerde.
+        if (Math.hypot(zx - fx, zy - fy) - gez < TS * 2) {
+          ihlal.push(`${sahne}/${s.kind} (${s.tx},${s.ty}) <-> ${z.name || kind(z)}`);
+        }
+      }
+    }
+  }
+  ok('13. Kodda eklenen kati spawn gecit agzini kapatmiyor', ihlal.length === 0, ihlal.join(' | '));
+}
+
 /* ==========================================================================
  * 2) MOB SINIFI - vurulunca ne oluyor
  * ========================================================================== */
@@ -125,26 +171,26 @@ const simdi = Date.now();
 
 const karga = yeni('mob_crow');
 karga.provoke(999, simdi);
-ok('13. Vurulan KORKAK kacar', karga.ai === 'flee' && karga.fleeFromId === 999, `ai=${karga.ai}`);
+ok('14. Vurulan KORKAK kacar', karga.ai === 'flee' && karga.fleeFromId === 999, `ai=${karga.ai}`);
 
 const balcik = yeni('mob_slime');
-ok('14. Notr canli baslangicta kimseyi hedeflemez', balcik.ai === 'idle' && balcik.targetId === null);
+ok('15. Notr canli baslangicta kimseyi hedeflemez', balcik.ai === 'idle' && balcik.targetId === null);
 balcik.provoke(999, simdi);
-ok('15. Vurulan NOTR karsilik verir', balcik.ai === 'chase' && balcik.targetId === 999, `ai=${balcik.ai}`);
+ok('16. Vurulan NOTR karsilik verir', balcik.ai === 'chase' && balcik.targetId === 999, `ai=${balcik.ai}`);
 
 const golge = yeni('mob_nightshade');
-ok('16. Agresif canlinin mizaci tanimdan geliyor', golge.temperament === 'aggressive');
+ok('17. Agresif canlinin mizaci tanimdan geliyor', golge.temperament === 'aggressive');
 
 const puskurten = yeni('mob_spitter');
-ok('17. Menzilli canlinin vurus menzili uzun',
+ok('18. Menzilli canlinin vurus menzili uzun',
   puskurten.isRanged() && puskurten.attackRange() === MOB.mob_spitter.attackRange,
   `${puskurten.attackRange()} px`);
-ok('18. Yakin dovuscunun menzili kisa',
+ok('19. Yakin dovuscunun menzili kisa',
   !balcik.isRanged() && balcik.attackRange() <= MOB_ATTACK_RANGE, `${balcik.attackRange()} px`);
 
 const uzak = yeni('mob_boar', 300, 400);
 uzak.x = 380; uzak.y = 400;
-ok('19. Evinden uzakligi olculebiliyor', Math.round(uzak.homeDist()) === 80, `${Math.round(uzak.homeDist())} px`);
+ok('20. Evinden uzakligi olculebiliyor', Math.round(uzak.homeDist()) === 80, `${Math.round(uzak.homeDist())} px`);
 
 /* ==========================================================================
  * 3) DAVRANIS - gercek AI kodu sahte bir sahnede
@@ -211,7 +257,7 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   const m = s.addEntity(yeni('mob_boar', 200, 200));
   const p = s.addEntity(sahteOyuncu(210, 200));       // dibinde duruyor
   kostur(s, 60);
-  ok('20. NOTR canli yanindaki oyuncuya kendiliginden saldirmaz',
+  ok('21. NOTR canli yanindaki oyuncuya kendiliginden saldirmaz',
     s.saldiriSayisi === 0 && m.ai !== 'chase',
     `ai=${m.ai}, saldiri=${s.saldiriSayisi}, mesafe=${Math.round(mesafe(m, p))}`);
 }
@@ -223,7 +269,7 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   s.addEntity(sahteOyuncu(240, 200));
   m.provoke(500, Date.now());
   kostur(s, 40);
-  ok('21. Vurulan NOTR canli saldirana yuruyup vuruyor',
+  ok('22. Vurulan NOTR canli saldirana yuruyup vuruyor',
     m.ai === 'chase' && s.saldiriSayisi > 0, `saldiri=${s.saldiriSayisi}`);
 }
 
@@ -234,10 +280,10 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   const p = s.addEntity(sahteOyuncu(300, 200));       // aggro menzili 132
   const ilk = mesafe(m, p);
   kostur(s, 30);
-  ok('22. AGRESIF canli menzile gireni kovalar',
+  ok('23. AGRESIF canli menzile gireni kovalar',
     m.ai === 'chase' && mesafe(m, p) < ilk - 20,
     `${Math.round(ilk)} -> ${Math.round(mesafe(m, p))} px`);
-  ok('23. Kovalama hizi yuruyen oyuncunun altinda',
+  ok('24. Kovalama hizi yuruyen oyuncunun altinda',
     s.olculenHizlar.every((h) => h < PLAYER_SPEED),
     `en yuksek ${Math.round(Math.max(...s.olculenHizlar))} px/sn`);
 }
@@ -249,9 +295,9 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   const p = s.addEntity(sahteOyuncu(230, 200));       // urkme menzili 56
   let enUzak = mesafe(m, p);
   kostur(s, 60, 50, () => { enUzak = Math.max(enUzak, mesafe(m, p)); });
-  ok('24. KORKAK canli yaklasani gorunce uzaklasir', enUzak > 30 + 40,
+  ok('25. KORKAK canli yaklasani gorunce uzaklasir', enUzak > 30 + 40,
     `30 -> ${Math.round(enUzak)} px`);
-  ok('25. Kacis hizi kosan oyuncunun altinda (avlanabilir kalir)',
+  ok('26. Kacis hizi kosan oyuncunun altinda (avlanabilir kalir)',
     s.olculenHizlar.every((h) => h < PLAYER_SPEED * PLAYER_RUN_MULT),
     `en yuksek ${Math.round(Math.max(...s.olculenHizlar))} px/sn`);
 }
@@ -272,17 +318,17 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
     if (m.ai === 'return') vazgecti = true;
   });
 
-  ok('26. TASMA: mob evinden tasma menzilinden fazla uzaklasmaz',
+  ok('27. TASMA: mob evinden tasma menzilinden fazla uzaklasmaz',
     enUzakEv <= m.leashRange + 12,
     `en uzak ${Math.round(enUzakEv)} px / tasma ${m.leashRange} px`);
   /* Evine varinca normal hayatina doner: yakinda dolanir ama artik kovalamaz.
    * "Tam ev noktasinda duruyor" beklemek yanlis olur - varista dolanma basliyor. */
-  ok('27. Vazgecip evine doner ve kendi alaninda kalir',
+  ok('28. Vazgecip evine doner ve kendi alaninda kalir',
     vazgecti && m.ai !== 'chase' && m.homeDist() <= (m.def.wanderRadius ?? 48),
     `ev mesafesi ${Math.round(m.homeDist())} px, dolasma yaricapi ${m.def.wanderRadius}, ai=${m.ai}`);
-  ok('28. Evine donen mobun cani dolar (tasmada yipratmak taktik degil)',
+  ok('29. Evine donen mobun cani dolar (tasmada yipratmak taktik degil)',
     m.hp === m.maxHp, `${m.hp}/${m.maxHp}`);
-  ok('29. Vazgecen mob hedefini ve kizginligini birakir',
+  ok('30. Vazgecen mob hedefini ve kizginligini birakir',
     m.targetId === null && m.lastHitBy === null && m.angryUntil === 0);
 }
 
@@ -292,15 +338,15 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   s.nightSpawns = [{ def: MOB.mob_nightshade, x: 100, y: 100, id: null }];
 
   s._syncNightCreatures(false);
-  ok('30. Gunduz gece yaratigi dunyada YOK', s.entities.size === 0);
+  ok('31. Gunduz gece yaratigi dunyada YOK', s.entities.size === 0);
 
   s._syncNightCreatures(true);
   const cikan = [...s.entities.values()][0];
-  ok('31. Gece cokunce dunyaya cikar',
+  ok('32. Gece cokunce dunyaya cikar',
     s.entities.size === 1 && cikan?.def.id === 'mob_nightshade');
 
   s._syncNightCreatures(false);
-  ok('32. Safakta dagilir', s.entities.size === 0 && s.nightSpawns[0].id === null);
+  ok('33. Safakta dagilir', s.entities.size === 0 && s.nightSpawns[0].id === null);
 }
 
 /* ==========================================================================
@@ -311,9 +357,9 @@ console.log('\n--- gece karanligi ---');
 const content = new Content(ROOT);
 const np = content.nightPenalty;
 
-ok('33. Karanlik cezasi tanimli', !!np && !!content.effect(np.effect),
+ok('34. Karanlik cezasi tanimli', !!np && !!content.effect(np.effect),
   np ? `isik < ${np.belowLight} -> ${np.effect}` : 'yok');
-ok('34. Ceza gercekten CEZA (butun statlari dusuruyor)',
+ok('35. Ceza gercekten CEZA (butun statlari dusuruyor)',
   Object.values(content.effect(np.effect).stats).every((v) => v < 0),
   JSON.stringify(content.effect(np.effect).stats));
 
@@ -321,7 +367,7 @@ ok('34. Ceza gercekten CEZA (butun statlari dusuruyor)',
  * sacma olurdu. Esigin ic mekan isiginin ALTINDA kalmasi bunu garantiler. */
 const icMekanlar = JSON.parse(fs.readFileSync(`${ROOT}/data/scenes.json`, 'utf8'))
   .scenes.filter((s) => typeof s.indoorLight === 'number');
-ok('35. Ic mekanda karanlik cezasi yok', icMekanlar.every((s) => s.indoorLight >= np.belowLight),
+ok('36. Ic mekanda karanlik cezasi yok', icMekanlar.every((s) => s.indoorLight >= np.belowLight),
   icMekanlar.map((s) => `${s.id}=${s.indoorLight}`).slice(0, 3).join(', ') + ` / esik ${np.belowLight}`);
 
 const sahtePlayer = () => ({
@@ -331,11 +377,11 @@ const sahtePlayer = () => ({
 
 {
   const p = sahtePlayer();
-  ok('36. Aydinlikta karanlik etkisi yok', darkEffectFor(content, p) === null);
+  ok('37. Aydinlikta karanlik etkisi yok', darkEffectFor(content, p) === null);
   p.inDark = true;
-  ok('37. Karanlikta etki devreye girer', darkEffectFor(content, p)?.id === np.effect);
+  ok('38. Karanlikta etki devreye girer', darkEffectFor(content, p)?.id === np.effect);
   syncEffects(p, content);
-  ok('38. Etki karakter penceresine "dark" kaynagiyla giriyor',
+  ok('39. Etki karakter penceresine "dark" kaynagiyla giriyor',
     p.effects.some((e) => e.source === 'dark' && e.id === np.effect),
     p.effects.map((e) => `${e.id}(${e.source})`).join(', '));
 }
@@ -357,19 +403,19 @@ const mesale = (x, y, radius = 84) => ({ x, y, def: { light: { radius } } });
 {
   const p = sahtePlayer(); p.x = 500; p.y = 500;
   sahteKaranlikSahne(1.0, [], 'day')._refreshDarkness(p, 1000);
-  ok('39. Gunduz disarida ceza yok', p.inDark === false);
+  ok('40. Gunduz disarida ceza yok', p.inDark === false);
 
   p.darkCheckAt = 0;
   sahteKaranlikSahne(0.18)._refreshDarkness(p, 2000);
-  ok('40. Gece isiksiz kirda ceza var', p.inDark === true);
+  ok('41. Gece isiksiz kirda ceza var', p.inDark === true);
 
   p.darkCheckAt = 0;
   sahteKaranlikSahne(0.18, [mesale(540, 500)])._refreshDarkness(p, 3000);
-  ok('41. Yanan mesalenin altinda ceza yok (isiklar paylasilir)', p.inDark === false);
+  ok('42. Yanan mesalenin altinda ceza yok (isiklar paylasilir)', p.inDark === false);
 
   p.darkCheckAt = 0;
   sahteKaranlikSahne(0.18, [mesale(700, 500)])._refreshDarkness(p, 4000);
-  ok('42. Mesalenin menzili disinda ceza geri gelir', p.inDark === true);
+  ok('43. Mesalenin menzili disinda ceza geri gelir', p.inDark === true);
 }
 
 /* --- Gece guclenmesi: can carpani -------------------------------------- */
@@ -382,9 +428,9 @@ const mesale = (x, y, radius = 84) => ({ x, y, def: { light: { radius } } });
   s.isNight = () => true;
   m.hp = Math.round(m.maxHp / 2);                          // yarim canla aksama giriyor
   kostur(s, 1);
-  ok('43. Gece canlinin cani artiyor', m.maxHp > gunduzMax,
+  ok('44. Gece canlinin cani artiyor', m.maxHp > gunduzMax,
     `${gunduzMax} -> ${m.maxHp}`);
-  ok('44. Gecen gun cani DOLDURMUYOR - oran korunuyor',
+  ok('45. Gecen gun cani DOLDURMUYOR - oran korunuyor',
     Math.abs(m.hp / m.maxHp - 0.5) < 0.05, `${m.hp}/${m.maxHp}`);
 }
 

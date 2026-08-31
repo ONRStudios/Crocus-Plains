@@ -47,6 +47,7 @@
   ],
 
   "sign": {
+    "mapIcon": "rental",
     "id": "rent_sign",
     "name": "Kiralik Tabelasi",
     "sprite": "resources/rent_sign.png",
