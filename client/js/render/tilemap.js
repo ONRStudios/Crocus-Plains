@@ -59,6 +59,19 @@ export async function loadTiledMap(mapUrl) {
       margin: def.margin || 0,
       spacing: def.spacing || 0,
       tileCount: def.tilecount,
+      /* AKAN SU: Tiled'in kendi animasyon tanimi. localId -> kareler.
+       * Harita dosyasinda hep duz 'water' durur; hangi karelerle
+       * canlanacagini tileset soyler, o yuzden su akmaya baslarken tek
+       * bir harita dosyasi degismedi. */
+      animations: Object.fromEntries(
+        (def.tiles || [])
+          .filter((t) => Array.isArray(t.animation) && t.animation.length)
+          .map((t) => [t.id, {
+            frames: t.animation.map((f) => f.tileid),
+            toplamMs: t.animation.reduce((a, f) => a + (f.duration || 100), 0),
+            sureler: t.animation.map((f) => f.duration || 100),
+          }]),
+      ),
     });
   }
   tilesets.sort((a, b) => a.firstgid - b.firstgid);
@@ -94,6 +107,10 @@ export class TilemapRenderer {
 
     const tx0 = cx * CHUNK_TILES, ty0 = cy * CHUNK_TILES;
     let drew = false;
+    /* Animasyonlu tile'lar chunk'a PISIRILIR (ilk kare) ama yerleri de
+     * not edilir: her karede sadece bu birkac tile yeniden cizilir.
+     * Butun chunk'i her karede yeniden cizmek 32x32 tile demekti. */
+    const canli = [];
 
     for (const layer of layers) {
       if (layer.opacity !== 1) g.globalAlpha = layer.opacity;
@@ -114,11 +131,12 @@ export class TilemapRenderer {
             ts.tileWidth, ts.tileHeight,
           );
           drew = true;
+          if (ts.animations?.[local]) canli.push({ tx, ty, ts, local, opacity: layer.opacity ?? 1 });
         }
       }
       g.globalAlpha = 1;
     }
-    return drew ? cv : null;
+    return drew ? { canvas: cv, canli } : null;
   }
 
   _chunk(cx, cy) {
@@ -153,11 +171,60 @@ export class TilemapRenderer {
     for (let cy = cy0; cy <= cy1; cy++) {
       for (let cx = cx0; cx <= cx1; cx++) {
         const c = this._chunk(cx, cy);
-        const canvas = c[group];
-        if (!canvas) continue;
-        ctx.drawImage(canvas, Math.round(cx * size - cam.x), Math.round(cy * size - cam.y));
+        const parca = c[group];
+        if (!parca) continue;
+        ctx.drawImage(parca.canvas, Math.round(cx * size - cam.x), Math.round(cy * size - cam.y));
       }
     }
+  }
+
+  /**
+   * AKAN SU - animasyonlu tile'lari o anki kareyle yeniden cizer.
+   *
+   * Ayri bir gecis olmasinin sebebi chunk onbellegi: chunk'lar bir kere
+   * cizilip saklaniyor, yoksa her karede 32x32 tile cizmek gerekirdi.
+   * Burada sadece animasyonlu OLAN tile'lar (bir sahnede birkac yuz su
+   * tile'i) yeniden cizilir, o da sadece ekranda gorunenler.
+   *
+   * draw(...'below') HEMEN ARDINDAN cagrilmali: su zeminin bir parcasi,
+   * entity'lerin altinda kalmali.
+   */
+  drawAnimated(ctx, cam, group, timeMs) {
+    const size = this.chunkPx;
+    const cx0 = Math.floor(cam.x / size), cx1 = Math.floor((cam.x + cam.w) / size);
+    const cy0 = Math.floor(cam.y / size), cy1 = Math.floor((cam.y + cam.h) / size);
+
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const parca = this._chunk(cx, cy)[group];
+        if (!parca?.canli?.length) continue;
+
+        for (const a of parca.canli) {
+          const anim = a.ts.animations[a.local];
+          const kare = anim.frames[this._kareIndex(anim, timeMs)];
+          if (kare === a.local) continue;                  // ilk kare zaten pisirilmis
+          const sx = a.ts.margin + (kare % a.ts.columns) * (a.ts.tileWidth + a.ts.spacing);
+          const sy = a.ts.margin + Math.floor(kare / a.ts.columns) * (a.ts.tileHeight + a.ts.spacing);
+          if (a.opacity !== 1) ctx.globalAlpha = a.opacity;
+          ctx.drawImage(
+            a.ts.image, sx, sy, a.ts.tileWidth, a.ts.tileHeight,
+            Math.round(a.tx * this.map.tileWidth - cam.x), Math.round(a.ty * this.map.tileHeight - cam.y),
+            a.ts.tileWidth, a.ts.tileHeight,
+          );
+          if (a.opacity !== 1) ctx.globalAlpha = 1;
+        }
+      }
+    }
+  }
+
+  /** Zamana gore hangi kare? Kareler farkli surelerde olabilir. */
+  _kareIndex(anim, timeMs) {
+    let t = timeMs % anim.toplamMs;
+    for (let i = 0; i < anim.sureler.length; i++) {
+      t -= anim.sureler[i];
+      if (t < 0) return i;
+    }
+    return 0;
   }
 
   /** Harita degistiyse (canli yeniden yukleme) onbellegi bosalt. */

@@ -2,11 +2,11 @@
  "columns": 8,
  "image": "crocus_terrain.png",
  "imagewidth": 128,
- "imageheight": 80,
+ "imageheight": 96,
  "margin": 0,
  "name": "crocus_terrain",
  "spacing": 0,
- "tilecount": 40,
+ "tilecount": 44,
  "tiledversion": "1.10.2",
  "tileheight": 16,
  "tilewidth": 16,
@@ -141,6 +141,24 @@
      "type": "string",
      "value": "water"
     }
+   ],
+   "animation": [
+    {
+     "tileid": 12,
+     "duration": 420
+    },
+    {
+     "tileid": 40,
+     "duration": 420
+    },
+    {
+     "tileid": 41,
+     "duration": 420
+    },
+    {
+     "tileid": 40,
+     "duration": 420
+    }
    ]
   },
   {
@@ -150,6 +168,24 @@
      "name": "name",
      "type": "string",
      "value": "water_deep"
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 13,
+     "duration": 520
+    },
+    {
+     "tileid": 42,
+     "duration": 520
+    },
+    {
+     "tileid": 43,
+     "duration": 520
+    },
+    {
+     "tileid": 42,
+     "duration": 520
     }
    ]
   },
@@ -410,6 +446,46 @@
      "name": "name",
      "type": "string",
      "value": "debug_grid"
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "water_a2"
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "water_a3"
+    }
+   ]
+  },
+  {
+   "id": 42,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "water_deep_a2"
+    }
+   ]
+  },
+  {
+   "id": 43,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "water_deep_a3"
     }
    ]
   }

@@ -19,12 +19,30 @@ export const TILE_NAMES = [
   'stone_floor', 'wood_floor', 'wall_stone', 'wall_stone_top', 'wall_wood', 'farm_dry', 'farm_wet', 'dark_grass',
   'dark_grass_v2', 'bridge_wood', 'fence_h', 'fence_v', 'roof_red', 'roof_red_edge', 'cliff_face', 'cliff_top',
   'cobble', 'flowers_dense', 'snow', 'ice', 'marker_red', 'marker_blue', 'marker_green', 'debug_grid',
+  /* SU AKAR - animasyon kareleri. Haritaya BUNLAR KONMAZ: haritada hep
+   * 'water' / 'water_deep' durur, tileset (.tsj) o tile'in animasyonunda
+   * bu kareleri gosterir. Boylece harita dosyalari degismeden su akar. */
+  'water_a2', 'water_a3', 'water_deep_a2', 'water_deep_a3',
 ];
 // === /TILE_TABLE ===
 
 export const TILESET_NAME = 'crocus_terrain';
 export const TILESET_COLUMNS = 8;
 export const TILE_SIZE = 16;
+
+/**
+ * AKAN SU - hangi tile hangi karelerle canlanir.
+ *
+ * Tiled'in kendi animasyon bicimini kullaniyoruz: .tsj icindeki tile'a
+ * 'animation' eklenir, istemci onu okur. Harita dosyalarina dokunulmaz.
+ *
+ * frameMs: bir karenin suresi. Su AGIR akmali - hizli donen su piksel
+ * sanatinda kaynayan yag gibi durur.
+ */
+export const TILE_ANIMATIONS = {
+  water: { frames: ['water', 'water_a2', 'water_a3', 'water_a2'], frameMs: 420 },
+  water_deep: { frames: ['water_deep', 'water_deep_a2', 'water_deep_a3', 'water_deep_a2'], frameMs: 520 },
+};
 
 /**
  * HARITA RENGI - tile basina tek piksel.
@@ -45,6 +63,9 @@ export const TILE_COLORS = {
   path: [168, 142, 100], path_v2: [160, 136, 96], cobble: [110, 106, 100],
   sand: [214, 196, 140], sand_v2: [206, 188, 132],
   water: [74, 132, 180], water_deep: [40, 86, 140],
+  // Akis kareleri: haritada bulunmazlar ama tabloda BOSLUK kalmasin
+  water_a2: [74, 132, 180], water_a3: [74, 132, 180],
+  water_deep_a2: [40, 86, 140], water_deep_a3: [40, 86, 140],
   stone_floor: [146, 142, 136], wood_floor: [150, 112, 70],
   wall_stone: [96, 92, 88], wall_stone_top: [112, 108, 104], wall_wood: [118, 88, 56],
   snow: [228, 234, 240], ice: [190, 214, 230], cliff_face: [70, 64, 58], cliff_top: [92, 86, 78],

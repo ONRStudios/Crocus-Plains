@@ -67,6 +67,13 @@ export class Canvas {
     this.h = height;
     this.px = Buffer.alloc(width * height * 4, 0);
   }
+  /** Bir pikseli oku: [r,g,b,a]. Alan disi ya da bos ise alfa 0 doner. */
+  get(x, y) {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return [0, 0, 0, 0];
+    const i = (y * this.w + x) * 4;
+    return [this.px[i], this.px[i + 1], this.px[i + 2], this.px[i + 3]];
+  }
+
   set(x, y, [r, g, b, a = 255]) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     if (a === 0) return;

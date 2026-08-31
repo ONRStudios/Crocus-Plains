@@ -45,6 +45,10 @@ Tile ID -> icerik (soldan saga, satir satir):
    37 : marker_blue
    38 : marker_green
    39 : debug_grid
+   40 : water_a2
+   41 : water_a3
+   42 : water_deep_a2
+   43 : water_deep_a3
 
 DEGISTIRIRKEN: PNG'yi kendi cizimin ile degistirebilirsin, ama
 tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.

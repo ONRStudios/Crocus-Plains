@@ -362,10 +362,20 @@ const tsj = {
   type: 'tileset',
   version: '1.10',
   // Tiled'da her tile'in adi gorunsun diye ozellik olarak yaziyoruz
-  tiles: TILE_NAMES.map((n, i) => ({
-    id: i,
-    properties: [{ name: 'name', type: 'string', value: n }],
-  })),
+  tiles: TILE_NAMES.map((n, i) => {
+    const t = { id: i, properties: [{ name: 'name', type: 'string', value: n }] };
+    /* AKAN SU: animasyon TILESET'te tanimli, haritada degil. Haritada hep
+     * duz 'water' durur; hangi karelerle canlanacagini burasi soyler.
+     * Boylece su akmaya baslarken tek bir harita dosyasi degismedi. */
+    const anim = TILE_ANIMATIONS[n];
+    if (anim) {
+      t.animation = anim.frames.map((f) => ({
+        tileid: TILE_NAMES.indexOf(f),
+        duration: anim.frameMs,
+      }));
+    }
+    return t;
+  }),
 };
 
 const tileLayer = (id, name, data, extra = {}) => ({
