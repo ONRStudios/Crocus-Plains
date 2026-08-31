@@ -64,7 +64,7 @@ const LAYOUT = {
   edge: 2,                  // bolge kenar duvari
   entry: 10,                // gecidin ic tarafinda hizmet seridi (durak, tabela)
   wellEvery: 3,             // kac kavsakta bir ORTAK KUYU
-  torchEvery: 2,            // kac kavsakta bir MESALE DIREGI (los, aralikli isik)
+  torchEvery: 2,            // kac kavsakta bir STATIK ISIK (los, aralikli aydinlatma)
 };
 // === /PLOT_LAYOUT ===
 
@@ -232,7 +232,7 @@ function buildRegion() {
   }
   for (const [px, py] of gatePath(kapiYonu, W, H)) { set(ground, px, py, 'path'); decor[idx(px, py)] = 0; }
 
-  /* --- e) Spawn'lar: kuyu, mesale diregi, ulasim duragi ------------------ */
+  /* --- e) Spawn'lar: kuyu ve ulasim duragi; ayrica statik isiklar -------- */
   const spawns = [];
   let sid = 1;
   const addSpawn = (kind, tx, ty, extra = []) => {
@@ -245,9 +245,31 @@ function buildRegion() {
   };
 
   /**
+   * STATIK ISIKLAR - haritanin 'lights' katmani.
+   *
+   * Bunlar ENTITY DEGIL: carpismalari, sprite'lari, etkilesimleri yok.
+   * Sadece "su noktadan su yaricapta isik cikar" derler; olcusu
+   * data/lights.json icindeki tur tanimindan gelir. Isigin kendi cizimi
+   * haritanin sanatinda durur (duvar mesalesi, ates cukuru).
+   */
+  const lights = [];
+  let lid = 1;
+  const addLight = (tur, tx, ty) => {
+    lights.push({
+      id: lid++, name: `isik_${String(lid - 1).padStart(3, '0')}`,
+      type: 'lights', point: true,
+      // Isik tile'in TAM ORTASINDA - ayak noktasi yok, cunku govdesi yok
+      x: tx * TS + TS / 2, y: ty * TS + TS / 2, width: 0, height: 0,
+      rotation: 0, visible: true,
+      properties: [prop('kind', tur)],
+    });
+  };
+
+  /**
    * KAVSAKLAR. BLOK E: "araliksiz" degil "ARALIKLI" - her kavsaga koymuyoruz.
-   * Kuyu ortak kullanim noktasi, mesale ise los aydinlatma. Ikisi ayni
-   * kavsaga dusmez: dar yolda iki carpisma kutusu gecisi daraltir.
+   * Kuyu ortak kullanim noktasi, isik ise los aydinlatma. Kuyunun carpisma
+   * kutusu var, isigin yok - o yuzden ayni kavsaga dusmemeleri artik bir
+   * gecis meselesi degil, sadece gorunum: kuyunun dibi zaten aydinlik olur.
    */
   const orta = (LAYOUT.road - 1) >> 1;
   let kuyu = 0, mesale = 0;
@@ -256,7 +278,7 @@ function buildRegion() {
       const tx = roadX(c) + orta, ty = roadY(r) + orta;
       const kuyuMu = c % LAYOUT.wellEvery === 1 && r % LAYOUT.wellEvery === 1;
       if (kuyuMu) { addSpawn('station_well', tx, ty); kuyu++; continue; }
-      if (c % LAYOUT.torchEvery === 0 && r % LAYOUT.torchEvery === 0) { addSpawn('station_torch', tx, ty); mesale++; }
+      if (c % LAYOUT.torchEvery === 0 && r % LAYOUT.torchEvery === 0) { addLight('torch', tx, ty); mesale++; }
     }
   }
 
@@ -326,7 +348,7 @@ function buildRegion() {
     orientation: 'orthogonal', renderorder: 'right-down',
     tiledversion: '1.10.2', version: '1.10', type: 'map',
     tilewidth: TS, tileheight: TS,
-    nextlayerid: 8, nextobjectid: Math.max(sid, zid, pid) + 1,
+    nextlayerid: 9, nextobjectid: Math.max(sid, zid, pid, lid) + 1,
     properties: [
       prop('sceneId', SCENE_ID),
       prop('displayName', SCENE_NAME),
@@ -345,6 +367,9 @@ function buildRegion() {
       /* ARAZILER. Tiled'da bu katmani ac, dikdortgenleri surukle - sahiplik
        * objenin ADINA bagli oldugu icin tasimak kimseyi arazisiz birakmaz. */
       { draworder: 'index', id: 7, name: 'plots', objects: plots, opacity: 1, type: 'objectgroup', visible: true, x: 0, y: 0, color: '#e2ba4c' },
+      /* STATIK ISIKLAR. Tiled'da nokta koy, kind = torch/firepit/lantern/...
+       * radius yazarsan turun yaricapini ezersin (data/lights.json). */
+      { draworder: 'topdown', id: 8, name: 'lights', objects: lights, opacity: 1, type: 'objectgroup', visible: true, x: 0, y: 0, color: '#ffb45a' },
     ],
   };
 }

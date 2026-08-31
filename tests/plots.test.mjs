@@ -30,6 +30,7 @@ const SCENES = readJson('data/scenes.json').scenes;
 const SKILLS = readJson('data/skills.json').lines;
 const NPCS = readJson('data/npcs.json').npcs;
 const STATIONS = readJson('data/stations.json').stations;
+const LIGHTS = readJson('data/lights.json');
 
 const TS = 16;
 const REGION = 'homestead';
@@ -159,16 +160,28 @@ for (const o of map.spawns) sayac[spawnKind(o)] = (sayac[spawnKind(o)] || 0) + 1
 ok('19. Aralikli ORTAK KUYULAR var (BLOK E)',
   (sayac.station_well || 0) >= 4, `${sayac.station_well || 0} kuyu`);
 
-ok('20. Yol kenarinda MESALE DIREKLERI var',
-  (sayac.station_torch || 0) >= 8, `${sayac.station_torch || 0} direk`);
+/* ISIK ENTITY DEGIL: haritanin 'lights' katmaninda birer nokta. Carpismasi,
+ * sprite'i, etkilesimi yok - sadece "buradan su yaricapta isik cikar". */
+const isiklar = map.objectLayers.lights || [];
+ok('20. Yol kavsaklarinda STATIK ISIK var',
+  isiklar.length >= 8, `${isiklar.length} isik`);
 
-const mesaleDef = STATIONS.find((s) => s.id === 'station_torch');
-ok('21. Mesale isigi LOS - sehirdeki kadar genis degil',
-  !!mesaleDef?.light?.radius && mesaleDef.light.radius <= 96,
-  `yaricap ${mesaleDef?.light?.radius}`);
+const mesaleDef = LIGHTS.types.find((t) => t.id === 'torch');
+/* BLOK E: arazi bolgesinin aydinlatmasi "los, aralikli" olmali - sehir gibi
+ * her kose degil. Bu artik YARICAPLA degil SIKLIKLA saglaniyor: ayni tur
+ * isik kullaniliyor ama kavsaklarin sadece bir kismina konuyor. */
+const alan = map.width * map.height;
+const isikBasinaTile = alan / Math.max(1, isiklar.length);
+ok('21. Aydinlatma LOS - isiklar seyrek',
+  isikBasinaTile > (mesaleDef.radius / 16) ** 2 * Math.PI,
+  `isik basina ${Math.round(isikBasinaTile)} tile`);
 
-ok('22. Mesale diregi dar yolu tikamiyor',
-  (mesaleDef?.collision?.w ?? 99) <= 10, `carpisma ${mesaleDef?.collision?.w}px`);
+/* ESKI TUZAK: bunlar station_torch entity'siyken carpisma kutulari dar
+ * yollari daraltiyordu. Artik kutu YOK - kural bir daha geri gelmesin. */
+ok('22. Isiklar dar yolu tikamiyor (carpisma kutulari yok)',
+  !STATIONS.some((st) => st.id === 'station_torch')
+  && !map.spawns.some((o) => String(o.props?.kind || '').includes('torch')),
+  `${isiklar.length} isik, 0 entity`);
 
 ok('23. Bolgede at arabasi duragi var (sehre ucuz gidis-gelis)',
   (sayac.station_coach || 0) >= 1);

@@ -94,6 +94,14 @@ export class Content {
     /** DINAMIK HAVA (BLOK H): sanslar, sureler, etkiler, yildirim. */
     this.weather = readJson(R, 'data/weather.json');
     this.weatherTypes = byId(this.weather.types || []);
+
+    /**
+     * STATIK HARITA ISIKLARI (data/lights.json): tur basina yaricap/renk.
+     * Haritadaki nokta sadece YERI soyler, olcusu buradan gelir - boylece
+     * sehrin butun sokak isiklari tek satirdan ayarlanir.
+     */
+    this.lights = readJson(R, 'data/lights.json');
+    this.lightTypes = byId(this.lights.types || []);
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
 
     this.items = byId(this.itemList);

@@ -1,0 +1,48 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - STATIK HARITA ISIKLARI",
+    "",
+    "UC AYRI ISIK KAYNAGI VAR, KARISTIRMA:",
+    "  1) STATIK HARITA ISIGI  -> burasi. Haritanin bir parcasi, ENTITY DEGIL.",
+    "     Carpismasi yok, sprite'i yok, 'E' ile kullanilmaz. Duvardaki mesale,",
+    "     ates cukuru, isikli pencere... Cizimi haritanin KENDI sanatinda olur;",
+    "     buradaki kayit sadece 'su noktadan su yaricapta isik cikar' der.",
+    "  2) ARAZI/DUKKAN ISIGI   -> data/buildables.json (build_torch gibi).",
+    "     Oyuncunun kurdugu gercek bir yapi: malzemesi, sahibi, yikigi vardir.",
+    "  3) TASINAN ISIK         -> data/items.json (torch). Kusanilir, tukenir.",
+    "",
+    "HARITAYA NASIL KOYULUR (Tiled)",
+    "  'lights' adinda bir OBJE KATMANI ac, icine NOKTA obje koy:",
+    "     kind   = asagidaki tur kimliklerinden biri  (ornek: 'firepit')",
+    "     radius = istege bagli; yazarsan turun yaricapini EZER (piksel)",
+    "  Baska hicbir sey gerekmez. Yeni isik = Tiled'da bir nokta, kod degismez.",
+    "",
+    "HAVA DURUMU",
+    "  Yagmur ve firtina isigin menzilini kisar (data/weather.json -> radiusMult).",
+    "  weatherProof=true olan tur ETKILENMEZ: cami olan fener, buyulu isik ve",
+    "  cati altindaki pencere yagmurda sonmez. Acik alevler (mesale, ates",
+    "  cukuru, mangal) etkilenir - firtinada yagmurdan daha cok.",
+    "",
+    "YARICAP OLCUSU PIKSELDIR. 16 px = 1 tile."
+  ],
+
+  "types": [
+    { "id": "torch",   "name": "Mesale",       "radius": 104, "color": "#ffb45a", "weatherProof": false },
+    { "id": "brazier", "name": "Mangal",       "radius": 116, "color": "#ffa845", "weatherProof": false },
+    { "id": "firepit", "name": "Ates Cukuru",  "radius": 132, "color": "#ff9a3c", "weatherProof": false },
+    { "id": "lantern", "name": "Fener",        "radius": 92,  "color": "#ffd9a0", "weatherProof": true },
+    { "id": "window",  "name": "Isikli Pencere","radius": 72, "color": "#ffe0a8", "weatherProof": true },
+    { "id": "arcane",  "name": "Buyulu Isik",  "radius": 110, "color": "#a8c8ff", "weatherProof": true }
+  ],
+
+  "defaultType": "torch",
+
+  "player": {
+    "_comment": [
+      "Oyuncunun elinde isik YOKKEN etrafindaki kucuk hale. SADECE GORSELDIR:",
+      "karanlik stat cezasindan KURTARMAZ (o is gercek isik kaynagi ister).",
+      "Kucuk olmali - buyudukce gece 'ben zaten goruyorum' hissine donusur."
+    ],
+    "aura": 26
+  }
+}

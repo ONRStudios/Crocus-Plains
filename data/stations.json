@@ -117,21 +117,6 @@
         "w": 26,
         "h": 12
       }
-    },
-    {
-      "id": "station_torch",
-      "station": null,
-      "name": "Mesale Diregi",
-      "sprite": "resources/torch_post.png",
-      "collision": {
-        "w": 6,
-        "h": 4
-      },
-      "interactRange": 20,
-      "light": {
-        "radius": 72,
-        "color": "#ffb45a"
-      }
     }
   ]
 }

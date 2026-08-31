@@ -130,8 +130,11 @@ export const PROJECTILE_SPEED    = 240;    // px/sn - atisin GORSEL ucus hizi
  * istemci fazi bilmek zorunda degil (parlakligi sunucudan alir).
  */
 
-/** Oyuncunun etrafindaki kucuk hale - isiksiz kalinca bile burnunu gorursun. */
-export const PLAYER_AURA_RADIUS = 40;
+/* ISIK YARICAPLARI ARTIK BURADA DEGIL: data/lights.json icinde.
+ * Gun fazlariyla ayni gerekce - yaricap bir DENGE ayaridir, kod degil.
+ * Statik harita isiklarinin turleri, oyuncunun isiksiz halesi ve havanin
+ * menzil kisintisi (data/weather.json -> radiusMult) hep veride. Hesap
+ * tek yerde: shared/light.js. */
 
 /**
  * ISIK PIXEL-ART OLARAK CIZILIR (BLOK H).

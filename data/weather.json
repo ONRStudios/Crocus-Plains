@@ -22,7 +22,12 @@
     "  dagda firtina daha sik olsun istiyorsan yeri burasi.",
     "",
     "ETKILER",
-    "  lightMult : o hava sirasinda sahne isigi bu carpanla azalir (gorus).",
+    "  lightMult  : o hava sirasinda sahne isigi bu carpanla azalir (gorus).",
+    "  radiusMult : butun isik kaynaklarinin MENZILI bu carpanla kisilir -",
+    "               mesale de, sehrin sokak isiklari da, elindeki de. Yagmur",
+    "               isigi bogar, firtina daha cok bogar. Ama data/lights.json",
+    "               icinde weatherProof=true olan tur (fener, buyulu isik,",
+    "               cati altindaki pencere) bundan MUAFTIR.",
     "  fog       : istemcinin cizdigi pus yogunlugu 0..1 (sadece gorsel).",
     "  effect    : data/effects.json icindeki bir etki - statlara yansir.",
     "              Sis'in stat etkisi YOKTUR: sisin bedeli gormemektir.",
@@ -53,17 +58,20 @@
     {
       "id": "rain", "name": "Yagmur", "icon": 1,
       "lightMult": 0.92,
+      "radiusMult": 0.85,
       "fog": 0.10,
       "effect": "weather_rain"
     },
     {
       "id": "fog", "name": "Sis", "icon": 2,
       "lightMult": 0.86,
+      "radiusMult": 0.78,
       "fog": 0.62
     },
     {
       "id": "storm", "name": "Firtina", "icon": 3,
       "lightMult": 0.70,
+      "radiusMult": 0.62,
       "fog": 0.28,
       "effect": "weather_storm",
       "lightning": {

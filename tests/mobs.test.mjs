@@ -387,10 +387,16 @@ const sahtePlayer = () => ({
 }
 
 /* Sahnenin karar mantigi: isik esigi + yakindaki mesale.
- * Gercek kod (Scene.prototype._refreshDarkness) sahte bir sahnede kosturulur. */
-function sahteKaranlikSahne(isik, isiklar = [], faz = 'night') {
+ * Gercek kod (Scene.prototype._refreshDarkness) sahte bir sahnede kosturulur.
+ *
+ * weather ve lights alanlari gercek Scene'de constructor'da kuruluyor. Stub
+ * onlari tasimazsa test kodun sadece bir parcasini calistirir - burada da
+ * tam oyle oldu ve statik isiklar eklenince patladi. */
+function sahteKaranlikSahne(isik, isiklar = [], faz = 'night', statik = []) {
   return {
     content,
+    weather: 'clear',
+    lights: statik,
     currentLight: () => isik,
     entitiesNear: () => isiklar,
     phaseId: () => faz,

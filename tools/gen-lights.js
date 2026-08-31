@@ -1,32 +1,27 @@
 /**
  * tools/gen-lights.js
  * ---------------------------------------------------------------------------
- * BLOK H - SEHIR AYDINLATMASI TOHUMLAMA
+ * SEHIR AYDINLATMASI - Meadowbrook'a STATIK ISIK NOKTALARI serper.
  *
- * BLOK H: "Sehir ici: bol mesale diregi + duvar mesalesi -> karanlik nokta az."
+ * BUNLAR DIREK DEGIL, ISIKTIR.
+ *   Eskiden her isik bir "station_torch" entity'siydi: sprite'i, carpisma
+ *   kutusu ve etkilesim menzili vardi. Sonuc: 92 tane direk sehri doldurdu,
+ *   kati olduklari icin gecitleri daraltti ve testlerin yol bulmasini bozdu.
+ *   Oysa gereken tek sey "su noktadan su kadar isik cikar" bilgisiydi.
  *
- * NEDEN GEREKTI
- * -------------
- * Gece parlakligi 0.10'a indirildi (data/daycycle.json). Arazi bolgesinde
- * 120 mesale diregi vardi ama SEHIRDE HIC YOKTU - kasaba geceleri zifiri
- * karanlik kaliyordu. Tasarim tam tersini soyluyor: sehir guvenli ve aydinlik
- * olmali, karanlik disarisinin isi.
+ *   Artik haritanin 'lights' obje katmaninda birer NOKTA duruyorlar. Cizimi
+ *   yok - alevi haritanin kendi sanati tasir (duvar mesalesi, ates cukuru,
+ *   isikli pencere). Carpismasi yok, 'E' ile kullanilmaz, yer kaplamaz.
  *
- * NE YAPAR
- * --------
- * meadowbrook.tmj icindeki "spawns" katmanina mesale diregi objeleri koyar.
- * Yerleri HARITADAN hesaplanir (carpisma katmanina bakarak), yani hicbir
- * direk duvarin icine ya da dar bir koridora dusmez. Bir kere tohumlandiktan
- * sonra direkler HARITADA yasar: Tiled'da surukleyip birakabilir, silebilir,
- * yenisini ekleyebilirsin. Kod bir daha karismaz.
- *
- * TEKRAR CALISTIRILABILIR: var olan direklere dokunmaz.
- *   npm run gen:lights -- --force   (tohum direkleri yeniden yazar)
+ * BU ARAC GECICIDIR. Nihai harita elle cizilince Tiled'da 'lights' katmanina
+ * isiklari kendin koyarsin; bu tohumlama sadece sehir simdiden zifiri
+ * karanlik olmasin diye var.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { TILE_SIZE } from '../shared/tiles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,25 +29,38 @@ const FORCE = process.argv.includes('--force');
 const TS = TILE_SIZE;
 
 const MAP_REL = 'assets/maps/meadowbrook.tmj';
-const KIND = 'station_torch';
-const AD_ONEK = 'mesale_';
+const KATMAN = 'lights';
+/** data/lights.json -> types[] icindeki tur kimligi. */
+const TUR = 'torch';
+const AD_ONEK = 'isik_';
+/** Artik var olmayan eski entity - haritada kalintisi varsa temizlenir. */
+const ESKI_KIND = 'station_torch';
 
 /* ==========================================================================
  * === LIGHT_PLAN ===
- * Direklerin nereye konacagi. Tek tek koordinat degil, KURAL yaziyoruz;
- * yerler haritadan hesaplaniyor ki harita degisirse direkler duvara girmesin.
+ * Isiklarin nereye konacagi. Tek tek koordinat degil, KURAL yaziyoruz;
+ * yerler haritadan hesaplaniyor ki harita degisirse isik duvarin icinde
+ * kalmasin.
  *
- * radius : data/stations.json -> station_torch.light.radius (72 px = 4.5 tile)
+ * ARALIKLAR YARICAPA BAGLI. data/lights.json icinde torch.radius buyutulunce
+ * burayi da acmak gerekir, yoksa gereksiz siklikta isik olur.
  * ========================================================================== */
 const PLAN = {
-  /** Meydanin (oyuncunun dogdugu yerin) etrafindaki siki halka. */
-  meydanHalkasi: [[-3, -2], [3, -2], [-3, 2], [3, 2], [0, -5], [0, 5]],
+  /** Meydanin (oyuncunun dogdugu yerin) etrafindaki halka. */
+  meydanHalkasi: [[-5, -3], [5, -3], [-5, 3], [5, 3], [0, -7], [0, 7]],
   /** Sehir cekirdeginin izgarasi - satirlar kaydirilir ki dizilim belli olmasin. */
-  cekirdek: { x0: 36, x1: 104, y0: 38, y1: 102, ara: 5, kaydirma: 2 },
+  cekirdek: { x0: 36, x1: 104, y0: 38, y1: 102, ara: 12, kaydirma: 6 },
   /** Kapilara giden ana yollar. */
-  yollar: { ara: 6, bastan: 14, sona: 114 },
-  /** Iki direk arasindaki en az mesafe (tile). */
-  enAzAra: 4,
+  yollar: { ara: 12, bastan: 14, sona: 114 },
+  /**
+   * Iki isik arasindaki en az mesafe (tile).
+   *
+   * YARICAPIN IKI KATINA YAKIN OLMALI. Daha siki dizilince isik havuzlari
+   * ust uste binip karanligi TAMAMEN siler ve gece sehirde gunduzden
+   * ayirt edilemez olur - denendi, oyle oldu. Havuzlarin ucundan degmesi
+   * hem sokaklari aydinlatir hem geceyi gece birakir.
+   */
+  enAzAra: 9,
   /** Kapsam raporunun bakacagi alan. */
   cekirdekKutu: { x0: 36, x1: 102, y0: 36, y1: 102 },
 };
@@ -66,86 +74,69 @@ if (!fs.existsSync(abs)) {
   process.exit(1);
 }
 
-console.log('\nCROCUS PLAINS - sehir aydinlatmasi (BLOK H)\n');
+console.log('\nCROCUS PLAINS - sehir aydinlatmasi\n');
 
 const map = JSON.parse(fs.readFileSync(abs, 'utf8'));
 const W = map.width, H = map.height;
 
 const colLayer = map.layers.find((l) => l.name === 'collision');
 if (!colLayer) { console.error('HATA: haritada "collision" katmani yok.'); process.exit(1); }
-const spawnLayer = map.layers.find((l) => l.name === 'spawns');
-if (!spawnLayer) { console.error('HATA: haritada "spawns" katmani yok.'); process.exit(1); }
 const zoneLayer = map.layers.find((l) => l.name === 'zones');
+
+let objId = map.nextobjectid || 1;
+
+/**
+ * ESKI DIREKLERI TEMIZLE - kosula bagli degil.
+ *
+ * station_torch artik data/stations.json icinde YOK. Haritada kalirsa sunucu
+ * acilista tanimsiz bir istasyon tohumlamaya calisir. Bu bir goc, tercih
+ * degil: eski veriyi biz birakmisiz, biz kaldiriyoruz.
+ */
+const spawnLayer = map.layers.find((l) => l.name === 'spawns');
+let temizlenen = 0;
+if (spawnLayer) {
+  const eskiMi = (o) => (o.properties || []).some((p) => p.name === 'kind' && p.value === ESKI_KIND);
+  temizlenen = spawnLayer.objects.filter(eskiMi).length;
+  if (temizlenen) spawnLayer.objects = spawnLayer.objects.filter((o) => !eskiMi(o));
+}
+
+/** 'lights' katmani yoksa ac - Tiled bu katmani sonradan tanir. */
+let lightLayer = map.layers.find((l) => l.name === KATMAN && l.type === 'objectgroup');
+if (!lightLayer) {
+  map.nextlayerid = (map.nextlayerid || map.layers.length + 1) + 1;
+  lightLayer = {
+    id: map.nextlayerid - 1,
+    name: KATMAN, type: 'objectgroup', draworder: 'topdown',
+    opacity: 1, visible: true, x: 0, y: 0, objects: [],
+  };
+  map.layers.push(lightLayer);
+  console.log(`  + '${KATMAN}' obje katmani acildi`);
+}
+
+/**
+ * --force ONCE calisir: tohum isiklar SECIM YAPILMADAN once silinmeli.
+ * Yoksa "zaten var" sayimi eskileri gorur ve hicbir sey yazilmaz.
+ */
+if (FORCE) {
+  const silinen = lightLayer.objects.filter((o) => String(o.name || '').startsWith(AD_ONEK)).length;
+  lightLayer.objects = lightLayer.objects.filter((o) => !String(o.name || '').startsWith(AD_ONEK));
+  if (silinen) console.log(`  - ${silinen} tohum isik silindi (--force)`);
+}
 
 const bos = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) && (colLayer.data[y * W + x] || 0) === 0;
 
 /**
- * ACIK ALAN: kendisi ve SEKIZ komsusu bos.
+ * Isik KATI TILE'A konmaz - duvarin icinden sizan aydinlik yanlis gorunur.
  *
- * Dort komsu yetmiyor. Mesale diregi bir CARPISMA KUTUSU tasir; iki tile
- * genisligindeki bir gecidin ortasina dikilirse gecidi yariya indirir ve
- * oyuncu orada sikisir. Uc-uce-uc bos alan sarti, direklerin sadece gercekten
- * ferah yerlere dikilmesini garanti eder.
+ * Eskiden burada "kendisi + sekiz komsusu bos" sarti vardi; o sart DIREGIN
+ * carpisma kutusu icindi. Isigin kutusu yok, dar bir sokaga da konabilir -
+ * hatta sokak tam da aydinlatilmasi gereken yerdir. Tek tile yeter.
  */
-const acik = (x, y) => {
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!bos(x + dx, y + dy)) return false;
-  return true;
-};
+const uygun = (x, y) => bos(x, y);
 
-/**
- * --force ONCE calisir: tohum direkler SECIM YAPILMADAN once silinmeli.
- * Yoksa asagidaki "engeller" listesi eski direkleri de sayar, her yeni aday
- * eskisine takilir ve yeniden tohumlama neredeyse bos bir sehir birakir.
- */
-let objId = map.nextobjectid || 1;
-if (FORCE) {
-  const silinen = spawnLayer.objects.filter((o) => String(o.name || '').startsWith(AD_ONEK)).length;
-  spawnLayer.objects = spawnLayer.objects.filter((o) => !String(o.name || '').startsWith(AD_ONEK));
-  if (silinen) console.log(`  - ${silinen} tohum direk silindi (--force)`);
-}
-
-/**
- * Bir tile'a dikilecek diregin AYAK NOKTASI (dunyanin geri kalaniyla ayni
- * kural: tile'in alt-ortasi). Butun mesafe hesaplari PIKSEL uzerinden yapilir -
- * tile'a yuvarlanmis hesap yarim tile'lik sapma birakiyor ve kural sinirda
- * kendi kendiyle celisiyordu.
- */
-const ayakX = (tx) => tx * TS + TS / 2;
-const ayakY = (ty) => ty * TS + TS;
-
-/* Var olan objelerin uzerine ya da DIBINE konmasin (agac, kuyu, tabela,
- * durak, stant, tabela...). Iki tile'lik acikligi her iki eksende de arar. */
-const engeller = [];
-for (const l of map.layers) {
-  if (l.type !== 'objectgroup' || l.name === 'zones') continue;
-  for (const o of l.objects) engeller.push([o.x, o.y]);
-}
-const ACIKLIK = TS * 2;
-const serbest = (tx, ty) => {
-  const fx = ayakX(tx), fy = ayakY(ty);
-  return engeller.every(([ox, oy]) => Math.abs(ox - fx) > ACIKLIK || Math.abs(oy - fy) > ACIKLIK);
-};
-
-/**
- * GECIT AGIZLARI YASAK BOLGE.
- *
- * Kapi ve biyom gecitlerinin onu dar bir koridordur; oraya konan bir direk
- * sehirden cikisi zorlastirir. Zone objelerinin (portal, entry, kapi)
- * cevresindeki alani tamamen bos birakiyoruz - isik zaten yanlarindaki
- * direklerden ulasiyor.
- */
-/** Gecit agzina bu kadar yaklasilmaz (px). Test ayni esigi kontrol ediyor. */
-const KAPI_UZAKLIK = TS * 5.5;
-/** SADECE gecit ve varis noktalari. player_start ve guvenli bolge yasak degil -
- *  meydanin ortasi zaten aydinlanmasi GEREKEN yerdir. */
-const GECIT_TURLERI = new Set(['portal', 'entry']);
-const kapiAgizlari = (zoneLayer?.objects || [])
-  .filter((o) => GECIT_TURLERI.has((o.properties || []).find((p) => p.name === 'kind')?.value))
-  .map((o) => [o.x + (o.width || 0) / 2, o.y + (o.height || 0) / 2]);
-const kapidanUzak = (tx, ty) => {
-  const fx = ayakX(tx), fy = ayakY(ty);
-  return kapiAgizlari.every(([kx, ky]) => Math.hypot(kx - fx, ky - fy) > KAPI_UZAKLIK);
-};
+/** Isik noktasi tile'in TAM ORTASINDA. Sprite yok, ayak noktasi da yok. */
+const merkezX = (tx) => tx * TS + TS / 2;
+const merkezY = (ty) => ty * TS + TS / 2;
 
 /* Oyuncunun dogdugu yer - meydan halkasinin merkezi */
 const start = zoneLayer?.objects.find((o) => (o.properties || []).some((p) => p.name === 'kind' && p.value === 'player_start'))
@@ -154,13 +145,13 @@ const SX = Math.round(start.x / TS), SY = Math.round(start.y / TS);
 
 const secili = [];
 const dene = (x, y, ara = PLAN.enAzAra) => {
-  if (!acik(x, y) || !serbest(x, y) || !kapidanUzak(x, y)) return;
+  if (!uygun(x, y)) return;
   if (secili.some((p) => Math.hypot(p[0] - x, p[1] - y) < ara)) return;
   secili.push([x, y]);
 };
 
 // 1) Meydan: oyuncunun dogdugu yer KESINLIKLE aydinlik olmali
-for (const [dx, dy] of PLAN.meydanHalkasi) dene(SX + dx, SY + dy, 3);
+for (const [dx, dy] of PLAN.meydanHalkasi) dene(SX + dx, SY + dy, 4);
 
 // 2) Sehir cekirdegi
 const c = PLAN.cekirdek;
@@ -168,53 +159,44 @@ for (let y = c.y0, sira = 0; y <= c.y1; y += c.ara, sira++) {
   for (let x = c.x0 + (sira % 2) * c.kaydirma; x <= c.x1; x += c.ara) dene(x, y);
 }
 
-/**
- * 3) Kapilara giden ana yollar - direkler YOLUN KENARINA dikilir.
- *
- * Yolun tam ortasina dikilen direk gecisi daraltir; oyuncu (ve yol bulan
- * testler) tam o tile'a basmaya calisip takilir. Bu yuzden her direk yol
- * cizgisinden iki tile yana kayik ve iki yan DONUSUMLU kullaniliyor -
- * boylece yol iki taraftan da aydinlaniyor.
- */
+// 3) Kapilara giden ana yollar
 const yo = PLAN.yollar;
-const YOL_KENARI = 2;
-let taraf = 0;
-for (let x = yo.bastan; x <= yo.sona; x += yo.ara) {
-  dene(x, SY + 3 + (taraf++ % 2 ? YOL_KENARI : -YOL_KENARI));
-}
-for (let y = yo.bastan; y <= yo.sona; y += yo.ara) {
-  dene(SX + 5 + (taraf++ % 2 ? YOL_KENARI : -YOL_KENARI), y);
-}
+for (let x = yo.bastan; x <= yo.sona; x += yo.ara) dene(x, SY + 3);
+for (let y = yo.bastan; y <= yo.sona; y += yo.ara) dene(SX + 5, y);
 
 /* --- Haritaya yaz ------------------------------------------------------- */
-const varOlan = spawnLayer.objects.filter((o) => String(o.name || '').startsWith(AD_ONEK)).length;
+const varOlan = lightLayer.objects.filter((o) => String(o.name || '').startsWith(AD_ONEK)).length;
 let eklenen = 0;
 
 if (varOlan) {
-  console.log(`  - atlandi: haritada zaten ${varOlan} mesale diregi var`);
+  console.log(`  - atlandi: haritada zaten ${varOlan} tohum isik var`);
+  if (temizlenen) {
+    map.nextobjectid = objId;
+    fs.writeFileSync(abs, JSON.stringify(map), 'utf8');
+    console.log(`  + ${temizlenen} eski ${ESKI_KIND} nesnesi silindi ve harita yazildi`);
+  }
 } else {
   for (const [tx, ty] of secili) {
-    spawnLayer.objects.push({
+    lightLayer.objects.push({
       id: objId++, name: `${AD_ONEK}${String(++eklenen).padStart(2, '0')}`,
-      type: 'spawn', point: true,
-      // Ayak noktasi: tile'in ALT-ORTASI (dunyanin geri kalaniyla ayni kural)
-      x: tx * TS + TS / 2, y: ty * TS + TS,
+      type: KATMAN, point: true,
+      x: merkezX(tx), y: merkezY(ty),
       width: 0, height: 0, rotation: 0, visible: true,
-      properties: [prop('kind', KIND)],
+      properties: [prop('kind', TUR)],
     });
   }
   map.nextobjectid = objId;
   fs.writeFileSync(abs, JSON.stringify(map), 'utf8');
-  console.log(`  + yazildi: ${MAP_REL}  (${eklenen} mesale diregi)`);
+  console.log(`  + yazildi: ${MAP_REL}  (${eklenen} isik${temizlenen ? `, ${temizlenen} eski direk silindi` : ''})`);
 }
 
 /* --- Kapsam raporu ------------------------------------------------------ */
-const stations = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/stations.json'), 'utf8')).stations;
-const R = stations.find((s) => s.id === KIND)?.light?.radius ?? 72;
+const lightData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lights.json'), 'utf8'));
+const R = lightData.types.find((t) => t.id === TUR)?.radius ?? 104;
 
-const hepsi = spawnLayer.objects
-  .filter((o) => (o.properties || []).some((p) => p.name === 'kind' && p.value === KIND))
-  .map((o) => [o.x / TS, (o.y - TS) / TS]);
+const hepsi = lightLayer.objects
+  .filter((o) => (o.properties || []).some((p) => p.name === 'kind' && p.value === TUR))
+  .map((o) => [o.x / TS, o.y / TS]);
 
 const kutu = PLAN.cekirdekKutu;
 let toplam = 0, isikli = 0;
@@ -222,21 +204,22 @@ for (let y = kutu.y0; y <= kutu.y1; y++) {
   for (let x = kutu.x0; x <= kutu.x1; x++) {
     if (!bos(x, y)) continue;
     toplam++;
-    if (hepsi.some((p) => Math.hypot((p[0] - x) * TS, (p[1] - y) * TS) <= R)) isikli++;
+    if (hepsi.some((p) => Math.hypot((p[0] - x - 0.5) * TS, (p[1] - y - 0.5) * TS) <= R)) isikli++;
   }
 }
 const yuzde = toplam ? Math.round((isikli / toplam) * 100) : 0;
 const dogduguYerIsikta = hepsi.some((p) => Math.hypot((p[0] - SX) * TS, (p[1] - SY) * TS) <= R);
 
 console.log(`
-Hazir. Meadowbrook'ta ${hepsi.length} mesale diregi duruyor.
+Hazir. Meadowbrook'ta ${hepsi.length} statik isik var.
 
-  Sehir cekirdegi kapsami : %${yuzde}   (BLOK H: "karanlik nokta az")
+  Sehir cekirdegi kapsami : %${yuzde}
   Dogus noktasi isikta mi : ${dogduguYerIsikta ? 'evet' : 'HAYIR - bu bir hata'}
-  Direk yaricapi          : ${R} px  (data/stations.json)
+  Isik yaricapi           : ${R} px  (data/lights.json -> ${TUR})
 
-Direkler artik HARITADA. Tiled'i ac -> "spawns" katmani -> surukle, sil,
-yenisini koy (kind = ${KIND}). Kod bir daha karismaz.
+Isiklar HARITADA. Tiled'i ac -> '${KATMAN}' katmani -> surukle, sil, yenisini
+koy. Ozellikler:  kind = tur kimligi (torch/firepit/lantern/window/arcane)
+                  radius = istege bagli, turun yaricapini ezer
 
 Yeniden tohumlamak icin:  npm run gen:lights -- --force
 `);

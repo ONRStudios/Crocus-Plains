@@ -364,7 +364,7 @@ npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
 npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
 npm run gen:market         # pazar meydanina stant tohumla
 npm run gen:rentals        # kiralik binalari tabelalariyla kur
-npm run gen:lights         # sehre mesale direklerini tohumla
+npm run gen:lights         # sehre statik isik noktalarini tohumla
 npm test                   # butun testler (sunucu ayakta olmali)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret

@@ -151,6 +151,8 @@ export class TiledMap {
   }
 
   get spawns() { return this.objectLayers.spawns || []; }
+  /** Statik isik noktalari (shared/light.js -> lightsFromMap ile cozulur). */
+  get lights() { return this.objectLayers.lights || []; }
   get zones() { return this.objectLayers.zones || []; }
 
   /** Belirli bir kind'e sahip ilk zone objesini bul. */

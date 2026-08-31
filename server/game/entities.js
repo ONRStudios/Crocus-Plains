@@ -478,11 +478,20 @@ export class Player extends Entity {
    * kurali burada baslar. Baskasinin mesalesi hem cizimde karanligi deler
    * hem de karanlik cezasini kaldirir (bkz. scene._refreshDarkness).
    */
-  lightRadius() {
-    let en = 0;
+  lightRadius() { return this.lightSource()?.radius ?? 0; }
+
+  /**
+   * Kusandigi esyalar icinde EN GENIS isigi veren kaynagin tanimi.
+   *
+   * Yaricapin kendisi degil TANIMI donuyor: havanin isigi kisip kismayacagi
+   * kaynagin weatherProof bayragina bagli (shared/light.js). Yagmurda mesale
+   * boger ama fenerin cami vardir - o ayrimi yapabilmek icin tanim lazim.
+   */
+  lightSource() {
+    let en = null;
     for (const def of Object.values(this.inventory.equippedDefs())) {
-      const r = def?.light?.radius ?? 0;
-      if (r > en) en = r;
+      const l = def?.light;
+      if (l?.radius > 0 && (!en || l.radius > en.radius)) en = l;
     }
     return en;
   }
@@ -550,7 +559,12 @@ export class Player extends Entity {
       ly: this.layers(),
       a: this.action ? this.action.kind : null,
       // Tasidigi isigin yaricapi (0 = yok). Isiklar paylasilir - BLOK H.
+      /* Isigin HAM yaricapi - havanin kisintisi burada UYGULANMAZ. Iki taraf
+       * da kisintiyi shared/light.js ile kendi yapar; hazir kisilmis sayi
+       * gonderilse istemci ikinci kez kisar ve isik yagmurda iki kat sonerdi.
+       * lw: bu isik havadan etkilenmiyor (fener, buyulu isik). */
       lt: this.lightRadius(),
+      lw: this.lightSource()?.weatherProof === true ? 1 : 0,
     };
   }
 

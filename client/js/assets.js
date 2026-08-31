@@ -45,7 +45,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -61,6 +61,7 @@ export async function loadContentData() {
     getJson('/data/worldmap.json'),
     getJson('/data/mapicons.json'),
     getJson('/data/scenes.json'),
+    getJson('/data/lights.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -72,6 +73,13 @@ export async function loadContentData() {
   Data.stations = byId(stations.stations);
   Data.npcs = byId(npcs.npcs);
   Data.weatherTypes = byId(weather.types || []);
+  /* STATIK HARITA ISIKLARI: haritanin 'lights' katmanindaki noktalar olcusunu
+   * buradan alir. Sunucu da ayni dosyayi okur (server/content/content.js) -
+   * ikisi ayrisirsa isigin ciziminde durdugun yerde sunucu seni karanlikta
+   * sayar. Cizim shared/light.js uzerinden, tek hesapla. */
+  Data.lights = lights;
+  Data.lightTypes = byId(lights.types || []);
+  Data.playerAura = lights.player?.aura ?? 26;
   Data.worldMap = worldMap;
   Data.mapIcons = mapIcons;
   Data.scenes = byId(scenes.scenes || []);

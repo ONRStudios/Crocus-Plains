@@ -1051,17 +1051,19 @@ etkiler" listesinde gorunur, oyuncu neden yavasladigini tek bakista anlar.
 
 1. **Ic mekanda** — `scenes.json/indoorLight` sabit isik verir, esigin
    uzerindedir. Dukkanda otururken karanlikta sayilmazsin.
-2. **Bir isigin altindayken** — haritadaki mesale direkleri ve oyuncunun
-   arazisine kurdugu mesaleler sayilir. Her kaynagin **kendi** yaricapi
-   gecerlidir (`light.radius`).
+2. **Bir isigin altindayken** — uc kaynak da sayilir: haritanin **statik
+   isiklari** (`data/lights.json`), oyuncunun arazisine kurdugu yapilar
+   (`buildables.json`) ve **elde tutulan** mesale (`items.json`). Her
+   kaynagin **kendi** yaricapi gecerlidir.
 3. **Gunduz** — sahne isigi zaten esigin uzerinde.
 
 Isik **kimin** olursa olsun sayilir: baskasinin yaktigi mesalenin altinda da
 guvendesin. Sehir ve arazi bolgesi mesale doludur, ceza asil **vahsi dogada**
 isler — gece disarida kalmak bir karardir, kaza degil.
 
-> Tasinabilir mesale (elde tutulan isik) henuz yok; isik sistemi BLOK H'de
-> genisleyince eklenecek. Simdilik "isik kaynagi" = dunyada duran bir mesale.
+Isigin menzilini **hava kisar**: yagmurda daralir, firtinada daha cok. Yani
+gece firtinada sehrin ici bile guvenli degildir — sokak isiklarinin arasi
+acilir. Muafiyet kaynagin kendi tanimindadir (asagi bak).
 
 ---
 
@@ -1114,7 +1116,57 @@ oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
 | `LIGHT_BANDS` | yumusak gecis yerine kac basamak (az = kaba, cok = airbrush) |
 | `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
 | `LIGHT_FLICKER` | mesale titremesi — **cok hafif** olmali, goz yormamali |
-| `PLAYER_AURA_RADIUS` | isiksiz oyuncunun etrafindaki kucuk hale |
+
+YARICAPLAR BURADA DEGIL: hepsi `data/lights.json` icinde (asagi bak).
+
+### Statik harita isiklari (`data/lights.json`)
+
+Duvardaki mesale, ates cukuru, isikli pencere. **Entity degildirler:**
+carpismalari yok, sprite'lari yok, `E` ile kullanilmazlar. Haritanin
+`lights` obje katmaninda birer **nokta** olarak dururlar ve tek bir sey
+soylerler: *su noktadan su yaricapta isik cikar*. Alevin **cizimi** haritanin
+kendi sanatindadir.
+
+> Eskiden bunlar `station_torch` entity'siydi. 92 tane direk sehri doldurdu,
+> kati olduklari icin gecitleri daraltti ve yol bulmayi bozdu — oysa gereken
+> tek sey isigin kendisiydi.
+
+Tiled'da yeni isik acmak icin `lights` katmanina bir nokta koy:
+
+| Ozellik | Ne yapar |
+|---|---|
+| `kind` | tur kimligi — `torch`, `brazier`, `firepit`, `lantern`, `window`, `arcane` |
+| `radius` | istege bagli; yazarsan **turun** yaricapini ezer (piksel) |
+
+Olcu turden gelir, yani sehrin butun sokak isiklarini **tek satirdan**
+ayarlarsin — 67 nesneyi tek tek duzeltmek gerekmez.
+
+```json
+{ "id": "torch",   "radius": 104, "color": "#ffb45a", "weatherProof": false }
+{ "id": "lantern", "radius": 92,  "color": "#ffd9a0", "weatherProof": true  }
+```
+
+`player.aura`: elinde isik **yokken** oyuncunun etrafindaki kucuk hale.
+Sadece gorseldir — karanlik cezasindan **kurtarmaz**, o is gercek bir isik
+kaynagi ister.
+
+### Hava isigin menzilini kisar
+
+`data/weather.json` → `radiusMult`. Yagmurda alev boger, firtinada daha cok:
+
+| Hava | Sahne isigi | Isik menzili |
+|---|---|---|
+| yagmur | ×0.92 | ×0.85 |
+| sis | ×0.86 | ×0.78 |
+| firtina | ×0.70 | ×0.62 |
+
+**`weatherProof: true` olan tur etkilenmez.** Fenerin cami vardir, buyulu
+isik zaten alev degildir, pencere catinin altindadir. Muafiyet **kaynagin
+kendi tanimindan** okunur — tur listesinden degil — ki ileride eklenecek
+`arcane` benzeri esyalar kendiliginden dogru davransin.
+
+Hesap tek yerde: `shared/light.js`. Sunucu ve istemci **ayni** fonksiyonu
+cagirir; ayrisirlarsa oyuncu isigin icinde durup karanlikta sayilir.
 
 ### Isik veren esya (elde tutulan mesale)
 

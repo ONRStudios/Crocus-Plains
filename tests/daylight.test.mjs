@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { ENTITY } from '../shared/constants.js';
 import { dayPhase, ambientLight } from '../shared/formulas.js';
 import { resolveLayers } from '../shared/paperdoll.js';
+import { effectiveRadius, weatherRadiusMult, lightsFromMap } from '../shared/light.js';
 import { Content } from '../server/content/content.js';
 import { Scene } from '../server/game/scene.js';
 import { Player, ResourceNode } from '../server/game/entities.js';
@@ -99,8 +100,12 @@ const sahtePlayer = (x = 500, y = 500) => ({
   x, y, timedEffects: [], effects: [], hunger: 100, inDark: false, darkCheckAt: 0,
   refreshVitals() {}, session: { send() {} },
 });
-const karanlikSahne = (isik, faz, isiklar = []) => ({
+const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = []) => ({
   content,
+  /* Hava ve statik isiklar gercek Scene'de constructor'da kuruluyor; stub
+   * da ayni alanlari tasimali yoksa test kodun yarisini calistirir. */
+  weather: hava,
+  lights: statik,
   currentLight: () => isik,
   entitiesNear: () => isiklar,
   phaseId: () => faz,
@@ -219,8 +224,15 @@ const katmanlar = resolveLayers({ base: 'base_light' }, { offhand: mesale, mainh
 ok('29. Bos eldeki mesale karakterin uzerinde cizilir', katmanlar.includes(mesale.paperdoll),
   katmanlar.join(' > '));
 
-/** Player.lightRadius sadece envantere bakar - gercek kodu boyle cagirabiliriz. */
-const isikYaricapi = (kusanilan) => Player.prototype.lightRadius.call({ inventory: { equippedDefs: () => kusanilan } });
+/**
+ * Player.lightRadius sadece envantere bakar - gercek kodu boyle cagirabiliriz.
+ * lightSource'u da tasimak sart: lightRadius artik ona devrediyor, cunku
+ * havanin isigi kisip kismayacagi kaynagin TANIMINA bagli (weatherProof).
+ */
+const isikYaricapi = (kusanilan) => Player.prototype.lightRadius.call({
+  inventory: { equippedDefs: () => kusanilan },
+  lightSource: Player.prototype.lightSource,
+});
 ok('30. Kusanilan mesale isik yaricapi veriyor',
   isikYaricapi({ offhand: mesale }) === mesale.light.radius, `${isikYaricapi({ offhand: mesale })} px`);
 ok('31. Mesalesiz oyuncu isik tasimiyor', isikYaricapi({ mainhand: content.item('axe_copper') }) === 0);
@@ -228,56 +240,65 @@ ok('31. Mesalesiz oyuncu isik tasimiyor', isikYaricapi({ mainhand: content.item(
 /* ISIKLAR PAYLASILIR: baskasinin mesalesi de karanlik cezasini kaldirir */
 {
   const p = sahtePlayer(500, 500);
-  const komsu = { type: ENTITY.PLAYER, x: 530, y: 500, lightRadius: () => mesale.light.radius };
+  const komsu = { type: ENTITY.PLAYER, x: 530, y: 500, lightSource: () => mesale.light };
   karanlikSahne(0.05, 'night', [komsu])._refreshDarkness(p, 1000);
   ok('32. BASKASININ mesalesi de karanliktan cikarir', p.inDark === false);
 
   const p2 = sahtePlayer(500, 500);
-  const uzak = { type: ENTITY.PLAYER, x: 900, y: 500, lightRadius: () => mesale.light.radius };
+  const uzak = { type: ENTITY.PLAYER, x: 900, y: 500, lightSource: () => mesale.light };
   karanlikSahne(0.05, 'night', [uzak])._refreshDarkness(p2, 1000);
   ok('33. Menzil disindaki mesale kurtarmaz', p2.inDark === true);
 }
 
 /* --- Sehir aydinlatmasi -------------------------------------------------
- * BLOK H: "Sehir ici: bol mesale diregi -> karanlik nokta az."
+ * BLOK H: "Sehir ici: bol isik -> karanlik nokta az."
  * Gece 0.10'a inince bu bir suslemeden cikip ZORUNLULUK oldu: isiksiz bir
  * kasaba, yeni oyuncuyu dogdugu yerde karanlikta birakir.
+ *
+ * ISIKLAR ARTIK ENTITY DEGIL. Eskiden station_torch direkleriydi: 92 tanesi
+ * sehri doldurdu, KATI olduklari icin gecitleri daraltti ve testlerin yol
+ * bulmasini bozdu. Simdi haritanin 'lights' katmaninda birer nokta - yer
+ * kaplamiyorlar. Asagidaki 37. madde tam da bu geri donusu bekliyor.
  * ------------------------------------------------------------------------ */
 {
   const harita = oku('assets/maps/meadowbrook.tmj');
-  const TSZ = 16;
-  const spawnlar = harita.layers.find((l) => l.name === 'spawns').objects;
   const kind = (o) => (o.properties || []).find((p) => p.name === 'kind')?.value;
-  /* Entity konumu AYAK NOKTASIDIR (sprite'in alt-ortasi) - isik da,
-   * carpisma da oradan olculur. Testin de ayni noktayi kullanmasi sart,
-   * yoksa arac ile test yarim tile kayar ve sinirda birbirini yalanlar. */
-  const direkler = spawnlar.filter((o) => kind(o) === 'station_torch')
-    .map((o) => ({ x: o.x, y: o.y }));
-  const R = content.stationList.find((s) => s.id === 'station_torch').light.radius;
+  const spawnlar = harita.layers.find((l) => l.name === 'spawns').objects;
+  const isikKatman = harita.layers.find((l) => l.name === 'lights');
+  const isiklar = (isikKatman?.objects || []).map((o) => ({ x: o.x, y: o.y, kind: kind(o) }));
+  const R = content.lightTypes.torch.radius;
 
-  ok('34. Sehirde mesale diregi var', direkler.length > 20, `${direkler.length} direk`);
+  ok('34. Sehirde statik isik var', isiklar.length > 20, `${isiklar.length} isik`);
 
   const zonlar = harita.layers.find((l) => l.name === 'zones').objects;
   const dogus = zonlar.find((o) => kind(o) === 'player_start');
-  const dogusIsikta = direkler.some((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y) <= R);
+  const dogusIsikta = isiklar.some((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y) <= R);
   ok('35. Oyuncunun dogdugu yer ISIKTA (gece karanlikta uyanmaz)', dogusIsikta,
-    `en yakin direk ${Math.round(Math.min(...direkler.map((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y))))} px`);
+    `en yakin isik ${Math.round(Math.min(...isiklar.map((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y))))} px`);
 
-  /* Direk CARPISMA KUTUSU tasir - dar bir yere dikilirse gecisi daraltir ve
-   * oyuncu orada sikisir. Iki kural bunu engelliyor: baska hicbir seyin
-   * dibinde olmayacak ve gecit agizlarindan uzak duracak.
-   * (Ikisi de bir kere ihlal edildi ve testler yuruyemedi - bu yuzden burada.) */
-  const digerleri = spawnlar.filter((o) => kind(o) !== 'station_torch');
-  const cakisan = direkler.filter((d) => digerleri.some((o) => Math.abs(o.x - d.x) <= TSZ * 2 && Math.abs(o.y - d.y) <= TSZ * 2));
-  ok('36. Direkler baska bir seyin dibine dikilmemis', cakisan.length === 0, `${cakisan.length} cakisma`);
+  /* Isik duvarin icine konmaz: icerden sizan aydinlik yanlis gorunur. */
+  const W = harita.width;
+  const col = harita.layers.find((l) => l.name === 'collision').data;
+  const duvarda = isiklar.filter((d) => col[Math.floor(d.y / 16) * W + Math.floor(d.x / 16)] !== 0);
+  ok('36. Isiklar kati tile icine konmamis', duvarda.length === 0, `${duvarda.length} duvar ici`);
 
-  const gecitler = zonlar.filter((o) => ['portal', 'entry'].includes(kind(o)));
-  const kapiTikayan = direkler.filter((d) => gecitler.some((g) => {
-    const gx = g.x + (g.width || 0) / 2, gy = g.y + (g.height || 0) / 2;
-    return Math.hypot(gx - d.x, gy - d.y) <= TSZ * 5;
-  }));
-  ok('37. Direkler gecit agizlarini daraltmiyor', kapiTikayan.length === 0,
-    `${gecitler.length} gecit, ${kapiTikayan.length} tikayan direk`);
+  /* ASIL KURAL: isik YER KAPLAMAZ. Haritada isik adina bir entity kaldiysa
+   * carpisma kutusu geri gelmis demektir - once tam da bu gecitleri
+   * daraltip testlerin yuruyusunu bozmustu. */
+  const entityKalmis = spawnlar.filter((o) => String(kind(o) || '').includes('torch'));
+  ok('37. Isiklar ENTITY degil (carpisma kutusu tasimiyorlar)',
+    entityKalmis.length === 0 && !content.stations.station_torch,
+    `${entityKalmis.length} spawn kalinti`);
+
+  /* Tur tanimi olmayan bir isik cizilmez - sessizce kaybolur. */
+  const tanimsiz = isiklar.filter((d) => d.kind && !content.lightTypes[d.kind]);
+  ok('38. Her isigin tur tanimi var', tanimsiz.length === 0,
+    [...new Set(tanimsiz.map((d) => d.kind))].join(', ') || `${Object.keys(content.lightTypes).length} tur`);
+
+  /* Arazi bolgesi de aydinlanmali - orada da gece var. */
+  const ev = oku('assets/maps/homestead.tmj');
+  const evIsik = ev.layers.find((l) => l.name === 'lights')?.objects || [];
+  ok('39. Arazi bolgesinde de statik isik var', evIsik.length > 10, `${evIsik.length} isik`);
 }
 
 /* ==========================================================================
@@ -285,40 +306,40 @@ ok('31. Mesalesiz oyuncu isik tasimiyor', isikYaricapi({ mainhand: content.item(
  * ========================================================================== */
 console.log('\n--- hava (veri) ---');
 
-ok('38. "acik" bir hava turudur', !!TUR.clear);
-ok('39. Yagmur, sis ve firtina tanimli', !!TUR.rain && !!TUR.fog && !!TUR.storm);
+ok('40. "acik" bir hava turudur', !!TUR.clear);
+ok('41. Yagmur, sis ve firtina tanimli', !!TUR.rain && !!TUR.fog && !!TUR.storm);
 
 const sansDefault = hava.default;
-ok('40. Firtina digerlerinden BELIRGIN dusuk sansli',
+ok('42. Firtina digerlerinden BELIRGIN dusuk sansli',
   sansDefault.storm.chance < sansDefault.rain.chance && sansDefault.storm.chance < sansDefault.fog.chance,
   Object.entries(sansDefault).map(([k, v]) => `${k}=%${(v.chance * 100).toFixed(0)}`).join(' '));
-ok('41. Hicbir hava kesin degil - dunya cogu zaman acik',
+ok('43. Hicbir hava kesin degil - dunya cogu zaman acik',
   Object.values(sansDefault).reduce((a, v) => a + v.chance, 0) < 0.6,
   `toplam %${(Object.values(sansDefault).reduce((a, v) => a + v.chance, 0) * 100).toFixed(0)}`);
 
 const sureHatasi = Object.entries(sansDefault).filter(([, v]) => !(v.durationMin?.[0] > 0 && v.durationMin[1] >= v.durationMin[0]));
-ok('42. Surelerin hepsi [en az, en cok]', sureHatasi.length === 0, sureHatasi.map(([k]) => k).join(', '));
+ok('44. Surelerin hepsi [en az, en cok]', sureHatasi.length === 0, sureHatasi.map(([k]) => k).join(', '));
 
 /* Master prompt: sis GORUSU kisar, stat dusurmez. Yagmur ve firtina ikisini de. */
-ok('43. Sisin bedeli gormemek - stat etkisi yok', !TUR.fog.effect && TUR.fog.fog > 0.4,
+ok('45. Sisin bedeli gormemek - stat etkisi yok', !TUR.fog.effect && TUR.fog.fog > 0.4,
   `pus ${TUR.fog.fog}`);
-ok('44. Yagmur ve firtinanin stat etkisi var',
+ok('46. Yagmur ve firtinanin stat etkisi var',
   !!content.effect(TUR.rain.effect) && !!content.effect(TUR.storm.effect),
   `${TUR.rain.effect}, ${TUR.storm.effect}`);
-ok('45. Firtina yagmurdan daha agir',
+ok('47. Firtina yagmurdan daha agir',
   TUR.storm.lightMult < TUR.rain.lightMult
   && content.effect(TUR.storm.effect).stats.moveSpeed < content.effect(TUR.rain.effect).stats.moveSpeed,
   `isik ${TUR.storm.lightMult} < ${TUR.rain.lightMult}`);
 
 const ly = TUR.storm.lightning;
-ok('46. Yildirim sadece firtinada', !!ly && !TUR.rain.lightning && !TUR.fog.lightning);
-ok('47. Yildirimin alani en cok 3x3 tile', ly.radius <= 16 * 1.5, `${ly.radius} px`);
-ok('48. Yildirim AGIR hasar veriyor', ly.damage >= 30, `${ly.damage}`);
-ok('49. Yanan agac normalden gec geri geliyor', (ly.treeRespawnMult ?? 1) > 1, `x${ly.treeRespawnMult}`);
+ok('48. Yildirim sadece firtinada', !!ly && !TUR.rain.lightning && !TUR.fog.lightning);
+ok('49. Yildirimin alani en cok 3x3 tile', ly.radius <= 16 * 1.5, `${ly.radius} px`);
+ok('50. Yildirim AGIR hasar veriyor', ly.damage >= 30, `${ly.damage}`);
+ok('51. Yanan agac normalden gec geri geliyor', (ly.treeRespawnMult ?? 1) > 1, `x${ly.treeRespawnMult}`);
 
 /* Haritaya gore ayar: yazilmayan turler varsayilandan gelmeli */
 const bataklik = content.weatherChancesFor('mirefen');
-ok('50. Sahne ayari varsayilanla BIRLESIYOR (yazilmayan tur kaybolmuyor)',
+ok('52. Sahne ayari varsayilanla BIRLESIYOR (yazilmayan tur kaybolmuyor)',
   bataklik.fog.chance > sansDefault.fog.chance
   && bataklik.rain.chance === sansDefault.rain.chance,
   `bataklikta sis %${(bataklik.fog.chance * 100).toFixed(0)}, yagmur varsayilan`);
@@ -357,11 +378,11 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   const s = sahteSahne();
   const acikIsik = s.currentLight();
   s._setWeather('storm', Date.now() + 60000);
-  ok('51. Firtina isigi kisiyor (gorus dusuyor)', s.currentLight() < acikIsik,
+  ok('53. Firtina isigi kisiyor (gorus dusuyor)', s.currentLight() < acikIsik,
     `${acikIsik.toFixed(2)} -> ${s.currentLight().toFixed(2)}`);
-  ok('52. Hava degisimi oyunculara YAYINLANIYOR',
+  ok('54. Hava degisimi oyunculara YAYINLANIYOR',
     s.yayinlar.some((y) => y.t === 'weather' && y.p.id === 'storm'));
-  ok('53. Havanin stat etkisi sahneye yaziliyor', s.weatherEffectId === TUR.storm.effect,
+  ok('55. Havanin stat etkisi sahneye yaziliyor', s.weatherEffectId === TUR.storm.effect,
     s.weatherEffectId);
 }
 
@@ -372,7 +393,7 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   s._setWeather('rain', now - 1);
   s.nextWeatherRoll = now + 999999;      // yeni zar atilmasin
   s._tickWeather(now);
-  ok('54. Suresi dolan hava aciyor', s.weather === 'clear' && s.weatherEffectId === null);
+  ok('56. Suresi dolan hava aciyor', s.weather === 'clear' && s.weatherEffectId === null);
 }
 
 {
@@ -380,7 +401,7 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   const s = sahteSahne('indoor_smithy', true);
   s.nextWeatherRoll = 1;
   s._tickWeather(Date.now());
-  ok('55. Catinin altinda yagmur yagmaz', s.weather === 'clear' && s.yayinlar.length === 0);
+  ok('57. Catinin altinda yagmur yagmaz', s.weather === 'clear' && s.yayinlar.length === 0);
 }
 
 {
@@ -388,13 +409,13 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   const sifir = sahteSahne();
   sifir.content = { ...content, weatherChancesFor: () => ({ rain: { chance: 0, durationMin: [1, 2] } }), weatherType: (i) => content.weatherType(i) };
   sifir._rollWeather(Date.now());
-  ok('56. Sansi 0 olan hava hic cikmaz', sifir.weather === 'clear');
+  ok('58. Sansi 0 olan hava hic cikmaz', sifir.weather === 'clear');
 
   const kesin = sahteSahne();
   kesin.content = { ...content, weatherChancesFor: () => ({ rain: { chance: 1, durationMin: [3, 5] } }), weatherType: (i) => content.weatherType(i) };
   const t0 = Date.now();
   kesin._rollWeather(t0);
-  ok('57. Sansi 1 olan hava kesin cikar ve suresi veriden geliyor',
+  ok('59. Sansi 1 olan hava kesin cikar ve suresi veriden geliyor',
     kesin.weather === 'rain' && kesin.weatherUntil >= t0 + 3 * 60000 && kesin.weatherUntil <= t0 + 5 * 60000,
     `${Math.round((kesin.weatherUntil - t0) / 60000)} dk`);
 }
@@ -416,13 +437,13 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   s.nextBoltAt = now - 1;                 // zamani geldi
   s._tickLightning(now);
 
-  ok('58. Yildirim agaci YOK ETTI', agac.state === 'empty', agac.state);
-  ok('59. Yanan agac normalden cok daha gec geri gelecek',
+  ok('60. Yildirim agaci YOK ETTI', agac.state === 'empty', agac.state);
+  ok('61. Yanan agac normalden cok daha gec geri gelecek',
     agac.respawnAt - now >= (mese.respawnMs ?? 0) * (ly.treeRespawnMult ?? 1) - 5,
     `${Math.round((agac.respawnAt - now) / 1000)} sn (normal ${Math.round((mese.respawnMs ?? 0) / 1000)} sn)`);
-  ok('60. Dibindeki oyuncu AGIR hasar aldi', yakin.hp === 100 - ly.damage, `${yakin.hp}/100`);
-  ok('61. Uzaktaki oyuncu etkilenmedi', uzak.hp === 100, `${uzak.hp}/100`);
-  ok('62. Carpma oyunculara bildirildi', s.yayinlar.some((y) => y.t === 'bolt'));
+  ok('62. Dibindeki oyuncu AGIR hasar aldi', yakin.hp === 100 - ly.damage, `${yakin.hp}/100`);
+  ok('63. Uzaktaki oyuncu etkilenmedi', uzak.hp === 100, `${uzak.hp}/100`);
+  ok('64. Carpma oyunculara bildirildi', s.yayinlar.some((y) => y.t === 'bolt'));
 }
 
 {
@@ -433,7 +454,7 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   s.players.set(1, { type: ENTITY.PLAYER, x: 405, y: 400, hp: 100, maxHp: 100, session: { send() {} } });
   s.nextBoltAt = Date.now() - 1;
   s._tickLightning(Date.now());
-  ok('63. Acik havada yildirim dusmez', agac.state === 'full' && !s.yayinlar.some((y) => y.t === 'bolt'));
+  ok('65. Acik havada yildirim dusmez', agac.state === 'full' && !s.yayinlar.some((y) => y.t === 'bolt'));
 }
 
 /* ========================================================================== */

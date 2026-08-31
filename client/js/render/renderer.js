@@ -17,9 +17,10 @@
  */
 import {
   ENTITY, DIRECTIONS, TILE_SIZE,
-  PLAYER_AURA_RADIUS, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
+  LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
 } from '/shared/constants.js';
 import { Data } from '../assets.js';
+import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawStation, drawBuild, buildSpriteFile,
@@ -323,12 +324,67 @@ export class Renderer {
    */
   _lightRadiusOf(it) {
     const e = it.e;
-    if (e.t === ENTITY.STATION) return Data.stations[e.k]?.light?.radius ?? 0;
-    if (e.t === ENTITY.BUILD) return Data.buildables[e.k]?.light?.radius ?? 0;
+    const hava = this._havaDef();
+    if (e.t === ENTITY.STATION) {
+      const l = Data.stations[e.k]?.light;
+      return effectiveRadius(l?.radius ?? 0, l, hava);
+    }
+    if (e.t === ENTITY.BUILD) {
+      const l = Data.buildables[e.k]?.light;
+      return effectiveRadius(l?.radius ?? 0, l, hava);
+    }
     // OYUNCU ISIKLARI PAYLASILIR (BLOK H): kimin tuttugu onemli degil, ekranda
     // herkesin mesalesi karanligi deler. Kendi halen mesalen yoksa da vardir.
-    if (e.t === ENTITY.PLAYER) return Math.max(e.lt || 0, it.isSelf ? PLAYER_AURA_RADIUS : 0);
+    if (e.t === ENTITY.PLAYER) {
+      // lt HAM yaricap, lw "havadan etkilenmez" bayragi (entities.js netState)
+      const tasinan = effectiveRadius(e.lt || 0, { weatherProof: e.lw === 1 }, hava);
+      /* Kendi halen HAVADAN ETKILENMEZ: o bir isik kaynagi degil, "kendi
+       * burnunu gorursun" payi. Yagmurda onu da kisarsak oyuncu firtinada
+       * kor olur ve bu ceza degil eziyet olur. */
+      return Math.max(tasinan, it.isSelf ? (Data.playerAura ?? 26) : 0);
+    }
     return 0;
+  }
+
+  /** O anki havanin tanimi (yoksa null) - menzil kisintisi buradan gelir. */
+  _havaDef() {
+    return Data.weatherTypes?.[this.world.weather] || null;
+  }
+
+  /**
+   * Sahnenin STATIK isiklari - haritanin 'lights' obje katmanindan.
+   * Harita basina bir kere cozulur; her karede yeniden kurmak bosuna is.
+   */
+  _mapLights() {
+    const map = this.world.map;
+    if (!map) return [];
+    if (this._lightMap !== map) {
+      this._lightMap = map;
+      this._lightCache = lightsFromMap(map, Data.lights);
+    }
+    return this._lightCache;
+  }
+
+  /**
+   * Karanlik maskesinde bir isik deligi acar.
+   *
+   * TITREME: cok hafif. Iki farkli periyot ust uste binince duzenli bir
+   * nabiz yerine canli bir alev olur; genlik yuzde birkac, goz yormaz.
+   * Tohum kaynak kimliginden geliyor - yan yana iki mesale ayni anda
+   * titrerse alev degil nabiz gibi gorunur.
+   */
+  _punchLight(lc, sx, sy, taban, timeMs, tohum0) {
+    const tohum = (tohum0 % 89) * 0.7;
+    const titre = 1
+      + LIGHT_FLICKER * 0.6 * Math.sin(timeMs / 205 + tohum)
+      + LIGHT_FLICKER * 0.4 * Math.sin(timeMs / 89 + tohum * 2);
+    const r = taban * titre;
+    const cx = Math.round(sx), cy = Math.round(sy);
+    for (let i = LIGHT_BANDS; i >= 1; i--) {
+      lc.beginPath();
+      lc.arc(cx, cy, r * (i / LIGHT_BANDS), 0, Math.PI * 2);
+      lc.fill();
+    }
   }
 
   /**
@@ -356,24 +412,26 @@ export class Renderer {
     lc.globalCompositeOperation = 'destination-out';
     lc.globalAlpha = LIGHT_BAND_ALPHA;
     lc.fillStyle = '#000';
+
+    /* a) STATIK HARITA ISIKLARI - sokak mesaleleri, ates cukurlari, isikli
+     * pencereler. Entity degiller: haritanin 'lights' katmanindan gelirler,
+     * o yuzden asagidaki entity listesinde yoklar. Ekran disindakiler
+     * elenir - maskeyi kirpmak zaten yapiyor ama bosuna daire cizmeyelim. */
+    const hava = this._havaDef();
+    for (const l of this._mapLights()) {
+      const r = effectiveRadius(l.radius, l, hava);
+      if (!r) continue;
+      const sx = l.x - this.cam.x, sy = l.y - this.cam.y;
+      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
+      this._punchLight(lc, sx, sy, r, timeMs, l.id);
+    }
+
+    // b) ENTITY ISIKLARI - arazi yapilari, istasyonlar, oyuncularin mesaleleri
     for (const it of list) {
       const taban = this._lightRadiusOf(it);
       if (!taban) continue;
-
-      /* TITREME: cok hafif. Iki farkli periyot ust uste binince duzenli bir
-       * nabiz yerine canli bir alev olur; genlik yuzde birkac, goz yormaz. */
-      const tohum = (it.e.id % 89) * 0.7;
-      const titre = 1
-        + LIGHT_FLICKER * 0.6 * Math.sin(timeMs / 205 + tohum)
-        + LIGHT_FLICKER * 0.4 * Math.sin(timeMs / 89 + tohum * 2);
-      const r = taban * titre;
-
-      const cx = Math.round(it.sx), cy = Math.round(it.sy - 8);
-      for (let i = LIGHT_BANDS; i >= 1; i--) {
-        lc.beginPath();
-        lc.arc(cx, cy, r * (i / LIGHT_BANDS), 0, Math.PI * 2);
-        lc.fill();
-      }
+      // -8: isik ayaktan degil govdeden ciksin
+      this._punchLight(lc, it.sx, it.sy - 8, taban, timeMs, it.e.id);
     }
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';

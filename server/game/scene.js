@@ -19,6 +19,7 @@ import {
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor } from '../../shared/collision.js';
+import { lightsFromMap, effectiveRadius } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
@@ -42,6 +43,17 @@ export class Scene {
     /** Sahneler arasi gecis icin World'e geri referans (bkz. portals.js). */
     this.world = world;
     this.collider = new Collider(map);
+
+    /**
+     * STATIK HARITA ISIKLARI - haritanin 'lights' obje katmanindan.
+     *
+     * Bunlar ENTITY DEGIL: carpismalari yok, sprite'lari yok, 'E' ile
+     * kullanilmazlar. Sadece "su noktadan su yaricapta isik cikar" derler;
+     * cizim haritanin kendi sanatinda (duvar mesalesi, ates cukuru) durur.
+     * Eskiden bunlar station_torch entity'siydi ve haritada gereksiz yer
+     * kapliyordu - hatta kati olduklari icin yol bulmayi bozuyorlardi.
+     */
+    this.lights = lightsFromMap(map, content.lights);
 
     this.entities = new Map();      // id -> entity
     this.players = new Map();       // id -> Player
@@ -79,7 +91,7 @@ export class Scene {
     this._syncNightCreatures(this.isNight());
 
     const gates = map.portals.length ? `, ${map.portals.length} gecit` : '';
-    console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity${gates}, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
+    console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity${gates}${this.lights.length ? `, ${this.lights.length} isik` : ``}, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
   }
 
   /* ======================================================================
@@ -446,7 +458,16 @@ export class Scene {
     if (np.phases && !np.phases.includes(this.phaseId())) { p.inDark = false; return; }
     if (this.currentLight() >= np.belowLight) { p.inDark = false; return; }
 
-    // Isik kaynagi: mesale direkleri, arazidekiler, ve ELDE TUTULAN mesaleler.
+    /* Once STATIK harita isiklari: sokak mesaleleri, ates cukurlari. Bunlar
+     * entity olmadigi icin asagidaki entity taramasi onlari gormez. Sehirde
+     * genellikle ilk burada eslesir, dongu erken biter. */
+    const hava = this.content.weatherType(this.weather);
+    for (const l of this.lights) {
+      const r = effectiveRadius(l.radius, l, hava);
+      if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r) { p.inDark = false; return; }
+    }
+
+    // Sonra ENTITY isiklari: arazidekiler ve ELDE TUTULAN mesaleler.
     // Her kaynagin KENDI yaricapi gecerlidir. Kimin tuttugu onemli degil:
     // yanindaki oyuncunun mesalesi de seni karanliktan cikarir (BLOK H).
     for (const e of this.entitiesNear(p.x, p.y, 200)) {
@@ -462,8 +483,12 @@ export class Scene {
    * Istemci de cizerken ayni iki kaynaga bakar - ikisi sapmasin.
    */
   lightRadiusOf(e) {
-    if (e.type === ENTITY.PLAYER) return e.lightRadius?.() ?? 0;
-    return e.def?.light?.radius ?? 0;
+    const hava = this.content.weatherType(this.weather);
+    if (e.type === ENTITY.PLAYER) {
+      const src = e.lightSource?.() ?? null;
+      return effectiveRadius(src?.radius ?? 0, src, hava);
+    }
+    return effectiveRadius(e.def?.light?.radius ?? 0, e.def?.light, hava);
   }
 
   _tickSurvival(p, dtMs) {
