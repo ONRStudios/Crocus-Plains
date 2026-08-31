@@ -155,7 +155,16 @@ ws.onopen = async () => {
     Object.keys(s).join(', '));
   ok('3. Secilen ten rengi karaktere islendi',
     (stats?.layers || []).includes('base_olive'), (stats?.layers || []).join(' -> '));
-  ok('4. Yeni karakterde aktif etki yok', (s.effects || []).length === 0);
+  /* Yeni karakterin KENDINDEN gelen bir etkisi olmamali: ne yedigi bir buff
+   * ne de aclik cezasi. Ama CEVRESEL etkiler (yagmur, firtina, gece karanligi)
+   * karakterin degil DUNYANIN ozelligidir - yagmurda dogan karakter de
+   * "yagmurda" olur ve bu dogrudur. Onlari saymiyoruz; yoksa test havaya
+   * gore bazen geciyor bazen kaliyordu. Kaynak ayrimi effects.js'te:
+   * timed/hunger = karakterin, dark/weather = dunyanin. */
+  const kendinden = (s.effects || []).filter((e) => e.source === 'timed' || e.source === 'hunger');
+  ok('4. Yeni karakterde kendinden gelen etki yok (buff/aclik)',
+    kendinden.length === 0,
+    (s.effects || []).map((e) => `${e.id}/${e.source}`).join(', ') || 'hic etki yok');
 
   /* --- 2) Kusanma statlari tazeliyor -------------------------------- */
   const oncekiSayac = statsSayaci;

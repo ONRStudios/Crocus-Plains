@@ -87,7 +87,7 @@ const yuvarla = (v) => Math.round(v * 10) / 10;
  * @param mainhand    elde tutulan item TANIMI (null olabilir)
  * @param weight      cantadaki agirlik
  * @param maxWeight   tasima kapasitesi (sirt cantasi vb. dahil)
- * @param effects     aktif buff/debuff listesi: [{ id, name, kind, stats, endsAt }]
+ * @param effects     aktif buff/debuff listesi: [{ id, name, kind, stats, endsAt, source }]
  */
 export function derivedStats({
   skillLevel = () => 1,
@@ -146,6 +146,12 @@ export function derivedStats({
     effects: effects.map((e) => ({
       id: e.id, name: e.name, kind: e.kind ?? 'buff',
       endsAt: e.endsAt ?? null, stats: e.stats ?? null, note: e.note ?? null,
+      /* KAYNAK: etki karakterin mi dunyanin mi?
+       *   timed / hunger  -> karakterin (yedigi buff, acligi)
+       *   dark / weather   -> dunyanin (gece karanligi, yagmur)
+       * Arayuz ikisini ayni listede gosterir ama ayirt edebilmek gerekir:
+       * yagmurda dogan karakterin "etkisi var" demek yaniltici olur. */
+      source: e.source ?? null,
     })),
   };
 }
