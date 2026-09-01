@@ -23,6 +23,26 @@
     "nightBuff   : gece degisen alanlar (hp/damage carpani, mizac, aggro).",
     "loot.rare   : true ise dustugunde bildirim + ses ile 'an' hissi verir."
   ],
+  "_lootNote": [
+    "GANIMET HAKKI ILK VURANIN - oldurucu darbeyi indirenin degil.",
+    "Yoksa birinin yipratip cani bitirdigi canliya son anda vurup ganimeti",
+    "almak serbest olur; riski ustlenen taraf cezalandirilir.",
+    "",
+    "SIRALAMA ONEMLI:  lootProtectSec < corpseSec <= respawnMs",
+    "",
+    "lootProtectSec : lesi SADECE hak sahibi acabilir. Olduren zaten lesin",
+    "                 dibinde - kalan mobu bitirip iki adim atmasi yeter.",
+    "corpseSec      : lesin kendi omru. Dolunca uzerindekiler cozulur.",
+    "                 Respawn'a BAGLI DEGIL: bir mob'un respawn'ini 10 dakika",
+    "                 yapmak, lesini 10 dakika yerde yatirmamali.",
+    "",
+    "Koruma les omrunden UZUN olursa 'sure dolunca herkese acilir' asamasi",
+    "hic yasanmaz - ilk surumde tam olarak bu olmustu (120 sn koruma, 45-90",
+    "sn les). Simdiki sira: 20 < 40 <= 45 (en kisa respawn)."
+  ],
+  "lootProtectSec": 20,
+  "corpseSec": 40,
+
   "mobs": [
     {
       "id": "mob_crow",

@@ -614,5 +614,51 @@ console.log("\n--- ganimet hakki ---");
     'baglantisi kopan oyuncunun ganimeti kimseye kalmasin diye');
 }
 
+
+/* --- Ganimet sureleri TUTARLI mi ---------------------------------------
+ * Ilk surumde koruma 120 sn, lesin omru 45-90 sn idi: koruma lesten hep
+ * uzundu, yani "sure dolunca herkese acilir" asamasi HIC yasanmiyordu.
+ * Sessizce yanlis calisiyordu - bu yuzden sira burada test ediliyor. */
+{
+  const L = JSON.parse(fs.readFileSync(`${ROOT}/data/mobs.json`, 'utf8'));
+  ok('51. Ganimet sureleri VERIDE (koddan ayarlanmiyor)',
+    typeof L.lootProtectSec === 'number' && typeof L.corpseSec === 'number',
+    `koruma ${L.lootProtectSec} sn / les ${L.corpseSec} sn`);
+
+  ok('52. Koruma lesin omrunden KISA (yoksa les kimseye acilmaz)',
+    L.lootProtectSec < L.corpseSec,
+    `${L.lootProtectSec} < ${L.corpseSec}`);
+
+  /* Les respawn'dan uzun yasayamaz: ayni entity yeniden doguyor. */
+  const enKisaRespawn = Math.min(...mobs.map((m) => (m.respawnMs ?? 60000) / 1000));
+  ok('53. Les omru en kisa respawn suresini asmiyor',
+    L.corpseSec <= enKisaRespawn,
+    `les ${L.corpseSec} sn / en kisa respawn ${enKisaRespawn} sn`);
+
+  /* Koruma, oldurenin lesi almasina yetecek kadar da olmali. */
+  ok('54. Koruma oldurenin lesi almasina yetiyor', L.lootProtectSec >= 15,
+    `${L.lootProtectSec} sn`);
+}
+
+/* Les KENDI omruyle cozulur - respawn'a bagli degil. */
+{
+  const L = JSON.parse(fs.readFileSync(`${ROOT}/data/mobs.json`, 'utf8'));
+  const s = sahteSahne();
+  s.content = { mobSettings: { corpseSec: L.corpseSec } };
+  const m = new Mob(MOB.mob_boar, 100, 100);
+  m.hp = 0; m.ai = 'dead';
+  m.deadUntil = Date.now() + 999999;          // respawn COK uzakta
+  m.corpseAt = Date.now() - (L.corpseSec + 1) * 1000;
+  m.corpseLoot = [{ item: 'meat_raw', qty: 2 }];
+  m.lootOwnerId = 7;
+  s.entities.set(m.id, m);
+
+  Scene.prototype._tickDeadMob.call(s, m, Date.now());
+  ok('55. Omru dolan lesin ganimeti cozuluyor (respawn beklenmiyor)',
+    m.corpseLoot.length === 0 && m.lootOwnerId === null);
+  ok('56. Les govdesi respawn saatine kadar yerde kaliyor (bos ama duruyor)',
+    m.hp === 0, 'hp=' + m.hp);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

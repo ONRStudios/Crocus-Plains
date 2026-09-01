@@ -112,7 +112,18 @@ export class Content {
     this.nodes = byId(this.nodeList);
     this.mobs = byId(this.mobList);
     /** Canli AYARLARI (tek tek canli degil): ganimet koruma penceresi vb. */
-    this.mobSettings = { lootProtectSec: mobsFile.lootProtectSec ?? 120 };
+this.mobSettings = {
+      lootProtectSec: mobsFile.lootProtectSec ?? 30,
+      corpseSec: mobsFile.corpseSec ?? 60,
+    };
+    /* SIRALAMA DOGRULANIR: koruma les omrunden uzun olursa "sure dolunca
+     * herkese acilir" asamasi hic yasanmaz. Ilk surumde tam olarak bu
+     * olmustu (120 sn koruma, 45-90 sn les) ve sessizce yanlis calisiyordu. */
+    if (this.mobSettings.lootProtectSec >= this.mobSettings.corpseSec) {
+      console.warn(`[icerik] UYARI: ganimet korumasi (${this.mobSettings.lootProtectSec} sn) `
+        + `lesin omrunden (${this.mobSettings.corpseSec} sn) kisa olmali - `
+        + 'yoksa les kimseye acilmadan cozulur.');
+    }
     this.stations = byId(this.stationList);
     this.npcs = byId(this.npcList);
     this.scenes = byId(this.sceneList);

@@ -689,6 +689,15 @@ export class Scene {
 
   /** Olu mob: sayac dolunca EVINDE, cani dolu olarak geri doner. */
   _tickDeadMob(e, now) {
+    /* LESIN KENDI OMRU. Once respawn'a bagliydi ve bu bir tesadüftu:
+     * bir mob'un respawn'ini uzatmak lesini de o kadar yerde yatiriyordu.
+     * Artik ganimet corpseSec dolunca cozulur; les govdesi respawn'a kadar
+     * yerde kalir ama bos ('l' bayragi duser, hedeflenmez). */
+    if (e.corpseLoot.length && e.corpseAt
+        && now >= e.corpseAt + (this.content.mobSettings?.corpseSec ?? 60) * 1000) {
+      e.corpseLoot = [];
+      e.lootOwnerId = null;
+    }
     if (now < e.deadUntil) return;
     /* Les cozuldu: uzerinde kalan ganimet de gider. Yagma icin bir sure
      * var ama sonsuz degil - yoksa dunya yagmalanmamis leslerle dolardi. */
