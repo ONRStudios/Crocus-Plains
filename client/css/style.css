@@ -600,3 +600,37 @@ canvas#game {
   pointer-events: none;
   z-index: 2;
 }
+
+/* ==========================================================================
+   MIKTAR SECICI
+   Yigin halindeki esyayi atarken/satarken/tasirken kac tane oldugunu sorar.
+   "Hepsi" varsayilani kazaya davetiyeydi.
+   ========================================================================== */
+.window.qty { min-width: min(360px, 92vw); z-index: 60; }
+.qty-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.qty-row { display: flex; align-items: center; gap: 8px; }
+.qty-row input[type="range"] { flex: 1; accent-color: var(--gold); }
+.qty-row input[type="number"] {
+  width: 84px; padding: 6px 8px; text-align: center;
+  background: var(--panel-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 4px;
+}
+.qty-max { color: var(--ink-dim); font-size: 12px; flex: 1; }
+.qty-step {
+  width: 30px; height: 30px; font-size: 18px; line-height: 1;
+  background: var(--panel-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.qty-step:hover, .qty-quick:hover { border-color: var(--gold); }
+.qty-quick {
+  padding: 5px 10px; font-size: 12px;
+  background: var(--panel-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.qty-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.qty-ok, .qty-cancel {
+  padding: 7px 16px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--line);
+}
+.qty-ok { background: var(--gold); color: #2a2118; border-color: var(--gold); font-weight: 600; }
+.qty-cancel { background: var(--panel-2); color: var(--ink); }

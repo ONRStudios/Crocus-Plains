@@ -23,7 +23,7 @@ import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
-  drawCharacter, drawNode, drawMob, drawMobDead, drawStation, drawBuild, buildSpriteFile,
+  drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
@@ -230,8 +230,12 @@ export class Renderer {
         return worldSpriteSize(stallSpriteFile(Data.stallDef, e.f ?? 0))?.h ?? 34;
       case ENTITY.RENTAL:
         return worldSpriteSize(Data.rentSign?.sprite)?.h ?? 30;
-      case ENTITY.MOB:
-        return mobFrameSize(Data.mobs[e.k])?.h ?? 16;
+      case ENTITY.MOB: {
+        const def = Data.mobs[e.k];
+        // Les YATIK ve alcaktir: halka canli olcusuyle cizilirse havada kalir
+        if (e.s === 'dead') return mobDeadSize(def)?.h ?? 12;
+        return mobFrameSize(def)?.h ?? 16;
+      }
       case ENTITY.PLAYER:
       case ENTITY.NPC:
         return characterFrameSize(e.ly?.[0] || 'base_light')?.h ?? 32;

@@ -141,5 +141,57 @@ takas.move(0, 1);
 ok('22. Farkli esyalar yer degistiriyor',
   takas.slots[0].item === 'stone' && takas.slots[1].item === 'plank');
 
+
+/* ==========================================================================
+ * MIKTAR SECICI - yigin kaza ile bitmemeli
+ *
+ * Hata neydi: yigin halindeki esyayi atarken, satarken, sandiga koyarken
+ * HEPSI gidiyordu. 200 tas tasiyan oyuncu bir tane atmak istedigi anda
+ * hepsini kaybediyordu.
+ *
+ * Tek pencere, her yerden kullanilir. Iki durumda hic sorulmaz: tek adet
+ * varsa (secilecek bir sey yok) ve Shift basiliysa (bilerek hepsi).
+ * ========================================================================== */
+console.log("\n--- miktar secici ---");
+
+const panelSrc = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+const htmlSrc = fs.readFileSync(`${ROOT}/client/index.html`, 'utf8');
+
+ok('23. Miktar penceresi arayuzde var',
+  htmlSrc.includes('id="qty-prompt"') && htmlSrc.includes('id="qty-range"'));
+
+/* HER yigin islemi soruyor mu? Biri unutulursa o yol hala hepsini goturur. */
+const yollar = [
+  ['yere atma', 'Kac tane atilsin?'],
+  ['sandik/lesten alma', 'Kac tane alinsin?'],
+  ['dukkandan satin alma', 'Kac tane alinsin?'],
+  ['dukkana satma', 'Kac tane satilsin?'],
+  ['sandiga/tezgaha koyma', 'Kac tane konsun?'],
+];
+for (const [ad, metin] of yollar) {
+  ok(`24. Miktar soruluyor - ${ad}`, panelSrc.includes(metin));
+}
+
+/* "qty: s.qty" kalmis bir yol, sessizce hepsini goturen bir yoldur. */
+const kalanlar = panelSrc.split("\n")
+  .map((l, i) => [i + 1, l])
+  .filter(([, l]) => l.includes("qty: s.qty") && !l.includes('miktarSor'));
+ok('25. Hicbir yol yigini SORMADAN gondermiyor', kalanlar.length === 0,
+  kalanlar.map(([n]) => 'satir ' + n).join(', ') || 'temiz');
+
+ok('26. Tek adette ve Shift ile sorulmuyor (kestirme korunuyor)',
+  panelSrc.includes('if (max === 1 || o.shift) { onay(max); return; }'));
+
+/* Ust sinir iki tarafta AYNI sayi olmali - istemci surguyu ona gore kirpiyor. */
+ok('27. Islem ust siniri paylasilan sabitte',
+  panelSrc.includes('MAX_TRADE_QTY')
+  && fs.readFileSync(`${ROOT}/server/game/shop.js`, 'utf8').includes('MAX_TRADE_QTY'));
+
+/* Sandik/les izgarasindan cantaya SURUKLEME de calismali. */
+ok('28. Sandik/les slotu suruklenebiliyor',
+  panelSrc.includes("kind: 'storage', index: i") && panelSrc.includes("d.dataset.storage"));
+ok('29. Lese esya SURUKLEYEREK de konulamiyor (tek yon)',
+  panelSrc.includes('!this.storage.readOnly'));
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -60,7 +60,11 @@ export class Hud {
     if (s.hp !== undefined) this.barHp.style.width = `${(s.hp / s.mhp) * 100}%`;
     if (s.st !== undefined) this.barSt.style.width = `${(s.st / s.mst) * 100}%`;
     if (s.hu !== undefined) this.barHu.style.width = `${(s.hu / s.mhu) * 100}%`;
-    if (s.coins !== undefined) this.coins.textContent = `${s.coins} akce`;
+    if (s.coins !== undefined) {
+      // Sayisi da saklanir: miktar secici "kac tane alabilirim"i bundan hesapliyor
+      this.coinCount = s.coins;
+      this.coins.textContent = `${s.coins} akce`;
+    }
   }
 
   /* --- Saat (BLOK H) -----------------------------------------------------

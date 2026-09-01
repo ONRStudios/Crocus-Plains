@@ -226,6 +226,31 @@
   <div id="build-list" class="shop-list"></div>
 </div>
 
+<!-- MIKTAR SECICI. Yigin halindeki esyayi atarken/satarken/tasirken
+     "hepsi" varsayilani kaza demekti: 200 tas atmak isteyen 1 atmak
+     isteyenle ayni tiklamayi yapiyordu. Tek pencere, her yerden kullanilir.
+     Shift ile tiklayinca hic acilmaz - hepsini alir. -->
+<div id="qty-prompt" class="panel window hidden qty">
+  <header><h2 id="qty-title">Ne kadar?</h2><button class="close">×</button></header>
+  <div class="qty-body">
+    <div class="qty-row">
+      <button id="qty-minus" class="qty-step" title="Azalt">-</button>
+      <input id="qty-range" type="range" min="1" value="1" step="1">
+      <button id="qty-plus" class="qty-step" title="Arttir">+</button>
+    </div>
+    <div class="qty-row">
+      <input id="qty-num" type="number" min="1" value="1">
+      <span id="qty-max" class="qty-max"></span>
+      <button id="qty-half" class="qty-quick">Yarisi</button>
+      <button id="qty-all" class="qty-quick">Hepsi</button>
+    </div>
+    <div class="qty-actions">
+      <button id="qty-cancel" class="qty-cancel">Vazgec</button>
+      <button id="qty-ok" class="qty-ok">Tamam</button>
+    </div>
+  </div>
+</div>
+
 <!-- Sandik: yagmanin hedefi. Ustte sandik, altta cantan. -->
 <div id="panel-storage" class="panel window hidden storage">
   <header><h2 id="storage-name">Sandik</h2><button class="close">×</button></header>

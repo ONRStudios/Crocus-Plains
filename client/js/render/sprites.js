@@ -178,6 +178,18 @@ export function mobFrameSize(def) {
   return frameSize(def?.sheet ? img(PATHS.sprite(def.sheet)) : null);
 }
 
+/**
+ * LESIN olcusu. Ayri bir PNG oldugu icin ayri olculur.
+ *
+ * Onemi: hedef halkasi ve etiket sprite'in YUKSEKLIGINE gore konuyor.
+ * Canli olcusu kullanilirsa halka yatan lesin epey USTUNDE kalir ve
+ * oyuncu neyi hedefledigini goremez.
+ */
+export function mobDeadSize(def) {
+  const im = def?.spriteDead ? img(PATHS.sprite(def.spriteDead)) : null;
+  return im ? { w: im.width, h: im.height } : null;
+}
+
 /* ==========================================================================
  * ITEM IKONU  (hem dunyada dusen esya hem UI icin)
  * ========================================================================== */

@@ -7,7 +7,7 @@
  * (kusan, kullan, tasi, uret) ve sunucudan gelen durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE } from '/shared/constants.js';
+import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE, MAX_TRADE_QTY } from '/shared/constants.js';
 import { TILE_NAMES, tileColor } from '/shared/tiles.js';
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
@@ -117,6 +117,70 @@ export class Panels {
     this._buildCharacter();
   }
 
+  /* ======================================================================
+   * MIKTAR SECICI
+   *
+   * Yigin halindeki esyayi atarken, satarken, sandiga koyarken kac tane
+   * oldugunu sorar. Eskiden hepsi gidiyordu: 200 tas tasiyan oyuncu bir
+   * tane atmak istedigi anda hepsini kaybediyordu.
+   *
+   * Iki durumda HIC SORULMAZ:
+   *   - tek adet varsa (secilecek bir sey yok)
+   *   - Shift basiliysa (bilerek hepsi - hizli oynayanin kestirmesi)
+   * ====================================================================== */
+
+  /**
+   * @param {object} o  { baslik, item, max, shift }
+   * @param {(n:number)=>void} onay  secilen adetle cagrilir
+   */
+  miktarSor(o, onay) {
+    const max = Math.max(1, o.max | 0);
+    if (max === 1 || o.shift) { onay(max); return; }
+
+    const p = $('#qty-prompt');
+    const range = $('#qty-range');
+    const num = $('#qty-num');
+
+    $('#qty-title').textContent = o.baslik || 'Ne kadar?';
+    $('#qty-max').textContent = `${itemName(o.item)} · en fazla ${max}`;
+    range.max = max; num.max = max;
+    const baslangic = Math.max(1, Math.min(max, o.varsayilan ?? max));
+    range.value = String(baslangic); num.value = String(baslangic);
+
+    const yaz = (v) => {
+      const n = Math.max(1, Math.min(max, Math.round(Number(v) || 1)));
+      range.value = String(n); num.value = String(n);
+    };
+    range.oninput = () => yaz(range.value);
+    num.oninput = () => yaz(num.value);
+    $('#qty-minus').onclick = () => yaz(Number(num.value) - 1);
+    $('#qty-plus').onclick = () => yaz(Number(num.value) + 1);
+    $('#qty-half').onclick = () => yaz(Math.max(1, Math.floor(max / 2)));
+    $('#qty-all').onclick = () => yaz(max);
+
+    const kapat = () => {
+      p.classList.add('hidden');
+      this.hud.input.setTextFocus(false);
+      document.removeEventListener('keydown', tus, true);
+    };
+    const tus = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); kapat(); }
+      else if (e.key === 'Enter') { e.stopPropagation(); const n = Number(num.value) | 0; kapat(); onay(n); }
+    };
+
+    $('#qty-cancel').onclick = kapat;
+    p.querySelector('.close').onclick = kapat;
+    $('#qty-ok').onclick = () => { const n = Number(num.value) | 0; kapat(); onay(n); };
+
+    /* Pencere aciklen tus girdisi OYUNA GITMEMELI - yoksa sayi yazarken
+     * karakter yuruyor, Esc paneli degil oyunu etkiliyor. */
+    this.hud.input.setTextFocus(true);
+    document.addEventListener('keydown', tus, true);
+    p.classList.remove('hidden');
+    num.focus();
+    num.select();
+  }
+
   /* --- Panel acma / kapama ----------------------------------------------- */
 
   _bindChrome() {
@@ -211,7 +275,10 @@ export class Panels {
       slot.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const s = this.inventory.slots[i];
-        if (s) this.net.send(C2S.DROP_ITEM, { slot: i, qty: s.qty });
+        if (!s) return;
+        // Kac tane atacagini SOR - "hepsi" varsayilani yigini kaza ile bitiriyordu
+        this.miktarSor({ baslik: 'Kac tane atilsin?', item: s.item, max: s.qty, shift: e.shiftKey },
+          (n) => this.net.send(C2S.DROP_ITEM, { slot: i, qty: n }));
       });
       this.invSlots.appendChild(slot);
     }
@@ -251,9 +318,10 @@ export class Panels {
 
   _itemAt(kaynak) {
     if (!kaynak) return null;
-    return kaynak.kind === 'inv'
-      ? (this.inventory.slots[kaynak.index] || null)
-      : (this.inventory.equip[kaynak.slot] || null);
+    if (kaynak.kind === 'inv') return this.inventory.slots[kaynak.index] || null;
+    // Sandik ve LES ayni izgarayi kullanir - kaynak listesi de ayni
+    if (kaynak.kind === 'storage') return this.storage?.slots?.[kaynak.index] || null;
+    return this.inventory.equip[kaynak.slot] || null;
   }
 
   _dragStart(e, kaynak) {
@@ -285,14 +353,50 @@ export class Panels {
     this._vurgula(null);
     d.hayalet?.remove();
 
-    // Surukleme olmadiysa bu bir TIKLAMADIR: kullan / kusan / cikar
-    if (!d.tasindi) return this._slotTikla(d.kaynak);
+    /* Surukleme olmadiysa bu bir TIKLAMADIR.
+     * Sandik/les slotunun KENDI onclick'i var (miktar sorar); burada bir
+     * de kullan/kusan calistirmak iki is birden yapardi. */
+    if (!d.tasindi) {
+      if (d.kaynak.kind !== 'storage') this._slotTikla(d.kaynak);
+      return;
+    }
 
     const hedef = this._hedefBul(e);
     if (!hedef) return;                          // bosluga birakildi: bir sey olmaz
 
     const hedefIndex = hedef.dataset.slot !== undefined ? Number(hedef.dataset.slot) : null;
     const hedefEquip = hedef.dataset.equip || null;
+
+    /* SANDIK/LES <-> CANTA SURUKLEME.
+     *
+     * Tiklamak da calisiyor ama surukleme daha dogal: oyuncu esyayi
+     * "cantasina cekiyor". Hedef hangi izgarada oldugundan anlasilir
+     * (data-storage / data-slot), yon de oradan cikar.
+     *
+     * Surukleyerek tasimada miktar SORULMAZ - surukleme zaten bilincli
+     * bir jest. Miktar secmek isteyen tiklar. */
+    const hedefStorage = hedef.dataset.storage !== undefined ? Number(hedef.dataset.storage) : null;
+
+    if (d.kaynak.kind === 'storage') {
+      // Lesten/sandiktan cantaya - hedef canta izgarasi olmali
+      if (hedefIndex !== null) {
+        const kay = this._itemAt(d.kaynak);
+        if (kay) this.net.send(C2S.STORAGE_MOVE, {
+          targetId: this.storage.targetId, dir: 'out', slot: d.kaynak.index, qty: kay.qty,
+        });
+      }
+      return;
+    }
+    if (d.kaynak.kind === 'inv' && hedefStorage !== null) {
+      // Cantadan sandiga. Les TEK YONLU - oraya birakilmaz.
+      if (this.storage && !this.storage.readOnly) {
+        const kay = this._itemAt(d.kaynak);
+        if (kay) this.net.send(C2S.STORAGE_MOVE, {
+          targetId: this.storage.targetId, dir: 'in', slot: d.kaynak.index, qty: kay.qty,
+        });
+      }
+      return;
+    }
 
     if (d.kaynak.kind === 'inv' && hedefIndex !== null) {
       if (hedefIndex !== d.kaynak.index) this.net.send(C2S.MOVE_ITEM, { from: d.kaynak.index, to: hedefIndex });
@@ -312,7 +416,7 @@ export class Panels {
 
   _hedefBul(e) {
     const alt = document.elementFromPoint(e.clientX, e.clientY);
-    const slot = alt?.closest('[data-slot], [data-equip]');
+    const slot = alt?.closest('[data-slot], [data-equip], [data-storage]');
     if (!slot) return null;
     if (slot.classList.contains('locked')) return null;    // kilitli slota birakilamaz
     return slot;
@@ -753,8 +857,13 @@ export class Panels {
 
     if (this.shopTab === 'sells') {
       for (const s of this.shop.sells || []) {
-        satir(s.item, s.price, 'Al', () => {
-          this.net.send(C2S.BUY, { npcId: this.shop.npcId, item: s.item, qty: 1 });
+        satir(s.item, s.price, 'Al', (e) => {
+          /* Kac tane alacagini sor. Ust sinir CANTANDAKI AKCE - alamayacagin
+           * bir sayiyi surgude gostermek bos umut olurdu. */
+          const akce = this.hud.coinCount ?? 0;
+          const alabilir = Math.max(1, Math.min(MAX_TRADE_QTY, Math.floor(akce / Math.max(1, s.price))));
+          this.miktarSor({ baslik: 'Kac tane alinsin?', item: s.item, max: alabilir, varsayilan: 1, shift: e?.shiftKey },
+            (n) => this.net.send(C2S.BUY, { npcId: this.shop.npcId, item: s.item, qty: n }));
         }, true);
       }
       if (!(this.shop.sells || []).length) list.appendChild(el('p', 'panel-hint', 'Satilik bir sey yok.'));
@@ -766,9 +875,10 @@ export class Panels {
         // Kaliteli mal daha cok eder - onizleme; kesin fiyati sunucu hesaplar
         const q = slot >= 0 ? this.inventory.slots[slot].q : null;
         const fiyat = Math.max(1, Math.floor(b.price * valueMultiplier(Data.qualityTiers, q)));
-        satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', () => {
+        satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', (e) => {
           if (slot < 0) return;
-          this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: adet });
+          this.miktarSor({ baslik: 'Kac tane satilsin?', item: b.item, max: adet, shift: e?.shiftKey },
+            (n) => this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: n }));
         }, adet > 0, q);
       }
       if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir sey alinmiyor.'));
@@ -1090,8 +1200,18 @@ export class Panels {
     ust.innerHTML = '';
     alt.innerHTML = '';
 
-    const slotYap = (s, onClick, baslik) => {
+    /**
+     * @param kaynak  { kind:'storage'|'inv', index } - surukleme icin
+     */
+    const slotYap = (s, onClick, baslik, kaynak = null) => {
       const d = el('div', 'slot');
+      /* HEDEF ISARETI hem dolu hem BOS slotta olmali: esyayi bos bir
+       * goze birakmak da gecerli bir hareket. */
+      if (kaynak?.kind === 'storage') d.dataset.storage = String(kaynak.index);
+      else if (kaynak?.kind === 'inv') d.dataset.slot = String(kaynak.index);
+      if (s && kaynak) {
+        d.addEventListener('pointerdown', (e) => this._dragStart(e, kaynak));
+      }
       if (s) {
         const ic = el('div', 'icon');
         applyItemIcon(ic, itemIcon(s.item), 32);
@@ -1115,22 +1235,24 @@ export class Panels {
     const dolu = m.slots || [];
     for (let i = 0; i < m.size; i++) {
       const s = dolu[i] || null;
-      ust.appendChild(slotYap(s, () => {
-        this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'out', slot: i, qty: s.qty });
-      }, 'bos'));
+      ust.appendChild(slotYap(s, (e) => {
+        this.miktarSor({ baslik: 'Kac tane alinsin?', item: s.item, max: s.qty, shift: e?.shiftKey },
+          (n) => this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'out', slot: i, qty: n }));
+      }, 'bos', { kind: 'storage', index: i }));
     }
 
     // Cantan
     const usable = this.inventory.usable ?? INVENTORY_SLOTS;
     for (let i = 0; i < usable; i++) {
       const s = this.inventory.slots[i] || null;
-      alt.appendChild(slotYap(s, () => {
+      alt.appendChild(slotYap(s, (e) => {
         /* TEK YONLU HEDEF (les): icine bir sey konmaz. Sunucu zaten
          * reddediyor ama tiklanabilir gorunmesi yanlis bir soz olurdu. */
         if (m.readOnly) return;
         // Yabancinin sandigina da koyabilirsin - hediye de birakabilirsin, cop de
-        this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: s.qty });
-      }, 'bos'));
+        this.miktarSor({ baslik: 'Kac tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
+          (n) => this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: n }));
+      }, 'bos', { kind: 'inv', index: i }));
     }
 
     $('#storage-hint').textContent = m.readOnly
@@ -1265,9 +1387,13 @@ export class Panels {
       row.appendChild(fiyat);
 
       const btn = el('button', 'shop-btn', 'Koy');
-      btn.onclick = () => this.net.send(C2S.STALL_LIST, {
-        stallId: m.stallId, slot: i, qty: s.qty, price: Number(fiyat.value) | 0,
-      });
+      btn.onclick = (e) => {
+        // Yiginin TAMAMINI koymak zorunda degilsin - elinde de kalsin
+        this.miktarSor({ baslik: 'Kac tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
+          (n) => this.net.send(C2S.STALL_LIST, {
+            stallId: m.stallId, slot: i, qty: n, price: Number(fiyat.value) | 0,
+          }));
+      };
       row.appendChild(btn);
       bag.appendChild(row);
     }

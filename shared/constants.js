@@ -64,6 +64,9 @@ export const HOTBAR_SLOTS = 8;
 export const MAX_EXTRA_SLOTS = 24;
 export const MAX_INVENTORY_SLOTS = INVENTORY_SLOTS + MAX_EXTRA_SLOTS;
 export const EQUIP_SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'mainhand', 'offhand', 'back', 'ring', 'neck'];
+/** Tek islemde en fazla kac adet alinip satilabilir (kaza ve spam korumasi). */
+export const MAX_TRADE_QTY = 999;
+
 export const BASE_CARRY_WEIGHT = 120;        // kg - asilirsa yavaslarsin
 
 /* --- Ilerleme ------------------------------------------------------------ */

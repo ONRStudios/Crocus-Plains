@@ -23,7 +23,7 @@
  * der; fiyat, mesafe, envanter yeri ve akce kontrolu burada yapilir.
  * ---------------------------------------------------------------------------
  */
-import { INTERACT_RANGE } from '../../shared/constants.js';
+import { INTERACT_RANGE, MAX_TRADE_QTY } from '../../shared/constants.js';
 import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Npc } from './entities.js';
@@ -42,8 +42,8 @@ export const NPC_BUY_RATE = 0.6;
  */
 export const NPC_TIER_DECAY = 0.75;
 
-/** En fazla kac adet tek islemde alinip satilabilir (kaza ve spam koruması). */
-const MAX_QTY = 999;
+/* Ust sinir shared/constants.js'te: istemci surguyu ayni sayiyla kirpiyor. */
+const MAX_QTY = MAX_TRADE_QTY;
 
 function fail(player, code) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code });
