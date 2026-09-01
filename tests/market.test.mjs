@@ -19,12 +19,15 @@ import { ENTITY, TILE_SIZE } from '../shared/constants.js';
 import { collisionBoxFor } from '../shared/collision.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readMapStalls, validateStalls, stallMode, TENANT_RANGE } from '../server/game/market.js';
+import { ERR, ERR_TEXT } from '../shared/protocol.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readData = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
 const readMap = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 
 const MARKET = readData('market.json');
+const BUILDINGS = readData('buildings.json');
+const marketSrc = fs.readFileSync(`${ROOT}/server/game/market.js`, 'utf8');
 const STALL = MARKET.stall;
 const ITEMS = readData('items.json').items;
 const HUB_REL = 'assets/maps/meadowbrook.tmj';
@@ -160,5 +163,30 @@ ok('24. "Basinda durmak" makul bir mesafe',
   `${TENANT_RANGE} px (~${(TENANT_RANGE / TILE_SIZE).toFixed(1)} tile)`);
 
 /* --- Ozet ---------------------------------------------------------------- */
+
+/* ==========================================================================
+ * BIR KISI BIR STAND
+ *
+ * Sinirsiz olsaydi erken davranan oyuncu pazarin yarisini tutar, yeni
+ * gelene yer kalmazdi - pazarin degeri KIT olmasindan geliyor. Kiralik
+ * binalarda zaten ayni kural vardi (maxPerCharacter).
+ * ========================================================================== */
+console.log("\n--- stand limiti ---");
+
+ok('25. Kisi basi stand limiti VERIDE', (MARKET.maxPerCharacter ?? 0) >= 1,
+  MARKET.maxPerCharacter + ' stand');
+
+ok('26. Limit kurali sunucuda uygulaniyor',
+  marketSrc.includes('stallsOwnedBy(player.characterId).length >= enCok'));
+
+ok('27. Reddin kendi hata kodu var (oyuncu sebebi anlasin)',
+  marketSrc.includes('ERR.STALL_LIMIT') && !!ERR_TEXT[ERR.STALL_LIMIT],
+  ERR_TEXT[ERR.STALL_LIMIT] || 'metin yok');
+
+/* Bina limitiyle AYNI olcude olmali - iki farkli sayi kafa karistirir. */
+ok('28. Bina limitiyle tutarli',
+  (MARKET.maxPerCharacter ?? 1) === (BUILDINGS.maxPerCharacter ?? 1),
+  `stand ${MARKET.maxPerCharacter} / bina ${BUILDINGS.maxPerCharacter}`);
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

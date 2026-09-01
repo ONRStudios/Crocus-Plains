@@ -151,7 +151,20 @@ export class Panels {
     else if (name === 'shop') this.renderShop();
     else if (name === 'travel') this.renderTravel();
     else if (name === 'land') this.renderLandOffice();
-    else if (name === 'build') this.renderBuild();
+    else if (name === 'build') {
+      /* INSA MENUSU HER ACILISTA SUNUCUDAN ISTENIR.
+       *
+       * Icerigi ANLIK duruma bagli: hangi parselin uzerinde duruyorsun,
+       * cantanda malzeme var mi, ugras seviyen yetiyor mu. Onbellege
+       * alinamaz.
+       *
+       * Hata buydu: menu SADECE B tusuna basilinca isteniyordu. HUD'daki
+       * "Insa" dugmesi paneli aciyor ama veri istemiyordu, panel de veri
+       * yoksa hicbir sey cizmeden donuyordu - arazisi olan oyuncu bos bir
+       * pencere goruyordu. */
+      this.net.send(C2S.BUILD_OPEN, {});
+      this.renderBuild();
+    }
     else if (name === 'storage') this.renderStorage();
     else if (name === 'stall') this.renderStall();
     else if (name === 'rental') this.renderRental();
@@ -960,7 +973,14 @@ export class Panels {
 
   renderBuild() {
     const m = this.build;
-    if (!m) return;
+    if (!m) {
+      // Sunucudan cevap gelmeden: bos pencere yerine ne bekledigimizi soyle
+      $('#build-status').innerHTML = '';
+      $('#build-tabs').innerHTML = '';
+      $('#build-list').innerHTML = '';
+      $('#build-list').appendChild(el('p', 'panel-hint', 'Insa listesi aliniyor...'));
+      return;
+    }
     const durum = $('#build-status');
     const tabs = $('#build-tabs');
     const list = $('#build-list');

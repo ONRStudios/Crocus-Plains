@@ -33,7 +33,7 @@
       "id": "npc_merchant", "name": "Tuccar Sabri",
       "layers": ["base_tan", "pants_leather", "boots_leather", "shirt_red", "hair_short_black"],
       "facing": "down", "interactRange": 26,
-      "shop": {
+      "shop": { "buysAnyTier": true,
         "buys": ["log_oak", "log_pine", "stone", "copper_ore", "fiber", "berry", "herb"],
         "sells": [
           { "item": "torch",       "price": 22 },

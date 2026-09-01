@@ -694,6 +694,8 @@ export class Scene {
      * var ama sonsuz degil - yoksa dunya yagmalanmamis leslerle dolardi. */
     e.corpseLoot = [];
     e.lootOwnerId = null;
+    e.firstHitBy = null;
+    e.corpseAt = 0;
     e.hp = e.maxHp;
     e.x = e.homeX; e.y = e.homeY;
     e.ai = 'idle';

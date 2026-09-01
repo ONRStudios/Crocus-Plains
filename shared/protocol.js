@@ -31,6 +31,15 @@ export const C2S = {
   PLOT_CLAIM:   'plotClaim',    // { plotKey }         -> tapu memurundan arazi al
   PLOT_UPKEEP:  'plotUpkeep',   // {}                  -> arazi aidatini ode (tapu memurunda)
   PLOT_REPAIR:  'plotRepair',   // { targetId }        -> yikik yapiyi onar
+  /* SALDIRI, ETKILESIMDEN AYRI BIR NIYET.
+   *
+   * Ikisi ayni mesajdi ve sunucu hedefin durumuna gore karar veriyordu.
+   * Sonuc: son vurusla olen canliya Bosluk'a tekrar basinca (istemci
+   * daha "oldu" haberini almadan) yagma penceresi aciliyordu. Oyuncu
+   * saldirmak istemisti, yagmalamak degil.
+   *
+   * Artik niyet istemciden gelir: Bosluk = vur, E = etkilesim. */
+  ATTACK:       'attack',       // { targetId }         -> canliya vur
   BUILD_OPEN:   'buildOpen',    // {}                   -> insa menusunu ac
   PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
   PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok
@@ -111,6 +120,7 @@ export const ERR = {
   LOCKED:         'locked',
   NOT_EMPTY:      'not_empty',
   STALL_TAKEN:    'stall_taken',
+  STALL_LIMIT:    'stall_limit',
   STALL_FULL:     'stall_full',
   SELLER_AWAY:    'seller_away',
   BAD_PRICE:      'bad_price',
@@ -144,6 +154,7 @@ export const ERR_TEXT = {
   [ERR.LOCKED]:       'Kapi kilitli.',
   [ERR.NOT_EMPTY]:    'Once icini bosalt.',
   [ERR.STALL_TAKEN]:  'Bu standin kiracisi var.',
+  [ERR.STALL_LIMIT]:  'Zaten bir standin var. Once onu birak.',
   [ERR.STALL_FULL]:   'Tezgahta yer kalmadi.',
   [ERR.SELLER_AWAY]:  'Satici tezgahin basinda degil.',
   [ERR.BAD_PRICE]:    'Gecersiz fiyat.',

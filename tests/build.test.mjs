@@ -206,5 +206,41 @@ ok('29. Dayanikligi olmayan esya normalde yiginlaniyor',
   tahta.length === 1 && tahta[0].qty === 8, `${tahta.length} yigin, ${tahta[0]?.qty} adet`);
 
 /* --- Ozet ---------------------------------------------------------------- */
+
+/* ==========================================================================
+ * INSA PANELI VERISIZ ACILMAMALI
+ *
+ * Hata neydi: menu SADECE B tusuna basilinca sunucudan isteniyordu.
+ * HUD'daki "Insa" dugmesi paneli aciyor ama veri istemiyordu; panel de
+ * veri yoksa hicbir sey cizmeden donuyordu. Arazisi olan oyuncu bos bir
+ * pencere goruyor ve hicbir sey insa edemiyordu.
+ *
+ * Online testler bunu goremezdi: onlar plotBuild mesajini DOGRUDAN
+ * yolluyor, panelden gecmiyor.
+ * ========================================================================== */
+console.log("\n--- insa paneli ---");
+
+const panelSrc = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+const mainSrc = fs.readFileSync(`${ROOT}/client/js/main.js`, 'utf8');
+
+/* Panel her acilista sunucudan istemeli: icerik ANLIK duruma bagli
+ * (hangi parseldesin, cantanda malzeme var mi, seviyen yetiyor mu). */
+ok('30. Panel acilirken menu sunucudan isteniyor',
+  panelSrc.includes("this.net.send(C2S.BUILD_OPEN, {})"));
+
+/* Tus ve HUD dugmesi AYNI yoldan gecmeli - biri calisip obiru calismasin. */
+ok('31. B tusu da ayni yoldan geciyor (panels.open)',
+  mainSrc.includes("if (input.pressed('KeyB')) panels.open('build');"),
+  'tus artik dogrudan mesaj yollamiyor');
+
+/* Veri gelmeden panel BOS kalmamali - kullanici neyi bekledigini bilsin. */
+ok('32. Veri gelmeden bilgilendirme ciziliyor (sessiz bos pencere yok)',
+  panelSrc.includes("Insa listesi aliniyor..."));
+
+/* Sunucu tarafi: menu her cagrildiginda listeyi TAZE kuruyor mu? */
+const buildSrc = fs.readFileSync(`${ROOT}/server/game/build.js`, 'utf8');
+ok('33. Sunucu listeyi her istekte tazeliyor (afford/level anlik)',
+  buildSrc.includes('afford: player.inventory.hasAll') && buildSrc.includes('level: player.skills.level'));
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

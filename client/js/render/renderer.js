@@ -510,9 +510,16 @@ export class Renderer {
     const pus = karisim?.fog ?? 0;
     if (pus > 0.002) {
       if (this._pusW !== W || this._pusH !== H || Math.abs((this._pusY ?? -1) - pus) > 0.004) {
-        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.10,
-                                           W / 2, H / 2, Math.max(W, H) * 0.60);
-        g.addColorStop(0, 'rgba(202, 210, 220, 0)');
+        /* Sisin ORTASI DA PUSLU olmali - sadece kenari kapatmak "her yer
+         * goruluyor" hissi veriyordu. Merkez temiz kalinca oyuncu cevresini
+         * net goruyor ve sis bir cerceve suslemesine donusuyordu.
+         *
+         * Merkezde puslu ama secilebilir (0.35), yariyolda belirgin (0.72),
+         * kenarda tam. Kapanan alan da genisledi: 0.60 -> 0.42. */
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.04,
+                                           W / 2, H / 2, Math.max(W, H) * 0.42);
+        g.addColorStop(0, `rgba(202, 210, 220, ${pus * 0.35})`);
+        g.addColorStop(0.55, `rgba(202, 210, 220, ${pus * 0.72})`);
         g.addColorStop(1, `rgba(202, 210, 220, ${pus})`);
         this._pusGrad = g; this._pusW = W; this._pusH = H; this._pusY = pus;
       }

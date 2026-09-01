@@ -9,6 +9,9 @@
  */
 import fs from 'node:fs';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+// Fiyat GERCEK sunucu kodundan okunur - testte ikinci bir formul olmasin
+import { sellPriceOf } from '../server/game/shop.js';
+import { Content } from '../server/content/content.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -199,16 +202,35 @@ ws.onopen = async () => {
     satSlot >= 0 && coins === oncekiAkce + beklenenKazanc,
     `${oncekiAkce} -> ${coins} (beklenen +${beklenenKazanc})`);
 
+  /* GENEL DUKKAN HER SEYI ALIR, HER KADEMEDE.
+   *
+   * Kural degisti: master prompt "idare sadece T1 alip satar" diyordu ama
+   * ust kademe bir esyayi hicbir yere satamamak oyuncuyu pazar acilana
+   * kadar kilitliyordu. Simdi idare bir cikis kapisi - ama KOTU bir kapi:
+   * kademe yukseldikce odedigi oran duser (shop.js -> NPC_TIER_DECAY), o
+   * yuzden oyuncu pazarinda satmak hep daha karli.
+   *
+   * SATMA tarafi degismedi: idare hala sadece T1 satar. */
   errors.length = 0;
-  // Baltanin GERCEK slot'unu bul - satistan sonra slotlar degismis olabilir
-  // Ekmek: cantada durur ve tuccarin "aliniyor" listesinde YOK.
-  // (Balta kullanilamaz: agac keserken otomatik ele alinip ekipmana gecti.)
-  const baltaSlot = inv.findIndex((s) => s && s.item === 'bread');
-  send('sell', { npcId: tuccar.id, slot: baltaSlot, qty: 1 });
-  await sleep(400);
-  ok('8. NPC listede olmayani ALMIYOR (idare sadece T1)',
-    baltaSlot >= 0 && errors.includes('not_sold'),
-    `slot ${baltaSlot} -> ${errors.join(', ') || 'hata gelmedi'}`);
+  const ekmekSlot = inv.findIndex((s) => s && s.item === 'bread');
+  const ekmekOnce = coins;
+  send('sell', { npcId: tuccar.id, slot: ekmekSlot, qty: 1 });
+  await sleep(500);
+  ok('8. Genel dukkan listesinde olmayani da ALIR (her kademe)',
+    ekmekSlot >= 0 && !errors.includes('not_sold') && coins > ekmekOnce,
+    `slot ${ekmekSlot}: ${ekmekOnce} -> ${coins} akce${errors.length ? ' / ' + errors.join(', ') : ''}`);
+
+  /* Ust kademe DAHA UCUZA alinir - oyuncu pazarinin degeri korunsun. */
+  const icerik = new Content(ROOT);
+  const oran = (id) => {
+    const d = ITEMS[id];
+    return d ? sellPriceOf(icerik, id) / (d.value || 1) : 0;
+  };
+  const t1 = Object.values(ITEMS).find((d) => (d.tier ?? 1) === 1 && d.value > 5);
+  const t2 = Object.values(ITEMS).find((d) => (d.tier ?? 1) >= 2 && d.value > 5);
+  ok('8b. Ust kademede idarenin odedigi ORAN daha dusuk',
+    !t1 || !t2 || oran(t2.id) < oran(t1.id),
+    t1 && t2 ? `T${t1.tier} %${Math.round(oran(t1.id) * 100)} / T${t2.tier} %${Math.round(oran(t2.id) * 100)}` : 'esya bulunamadi');
 
   /* --- 4) Disari cik, istasyona git ---------------------------------- */
   const cikis = readMap('assets/maps/indoor_general_shop.tmj').layers.find((l) => l.name === 'zones')

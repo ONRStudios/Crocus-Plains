@@ -575,5 +575,44 @@ const sahneIle = (m) => ({ entities: new Map([[m.id, m]]) });
     eksik.length ? eksik.map((m) => m.spriteDead).join(', ') : mobs.filter((m) => m.spriteDead).length + ' cizim');
 }
 
+
+/* ==========================================================================
+ * GANIMET HAKKI ILK VURANIN  (kill steal'e karsi)
+ *
+ * Oldurucu darbeyi kim indirdiginin degil, kim ILK saldirdiginin hakki.
+ * Yoksa birinin yipratip cani bitirdigi canliya son anda vurup ganimeti
+ * almak serbest olur; riski ustlenen taraf cezalandirilir.
+ *
+ * Kayit tutmak yetmezdi - kayit hirsizligi ONLEMEZ, sonradan gorunur
+ * kilar. Bu yuzden koruma penceresi boyunca les baskasina KAPALI.
+ * ========================================================================== */
+console.log("\n--- ganimet hakki ---");
+
+{
+  const m = new Mob(MOB.mob_boar, 100, 100);
+  m.provoke(11, 1000);          // A ilk vurdu
+  m.provoke(22, 2000);          // B sonra vurdu
+  m.provoke(22, 3000);
+  ok('46. Ilk vuran YALNIZ BIR KERE yazilir', m.firstHitBy === 11, 'firstHitBy=' + m.firstHitBy);
+  ok('47. Son vuran ayri tutuluyor (mob kimi kovalayacagini bilsin)',
+    m.lastHitBy === 22, 'lastHitBy=' + m.lastHitBy);
+}
+
+{
+  const simdi = Date.now();
+  const m = lesKur();
+  m.lootOwnerId = 7;            // hak sahibi
+  m.corpseAt = simdi;
+  const sahne = { entities: new Map([[m.id, m]]), content: { mobSettings: { lootProtectSec: 120 } } };
+
+  ok('48. Hak sahibi lesi acabiliyor',
+    canLoot(sahne, lesOyuncusu(7), m, simdi) === true);
+  ok('49. YABANCI koruma suresinde acamiyor (kill steal engellendi)',
+    canLoot(sahne, lesOyuncusu(99), m, simdi) === false);
+  ok('50. Sure dolunca les herkese aciliyor',
+    canLoot(sahne, lesOyuncusu(99), m, simdi + 121000) === true,
+    'baglantisi kopan oyuncunun ganimeti kimseye kalmasin diye');
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

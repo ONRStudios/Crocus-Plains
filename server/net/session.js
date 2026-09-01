@@ -135,6 +135,7 @@ export class Session {
       }
 
       case C2S.INTERACT:  return actions.handleInteract(scene, p, { targetId: m.targetId });
+      case C2S.ATTACK:    return actions.handleAttack(scene, p, { targetId: m.targetId });
       case C2S.CANCEL:    return scene.cancelAction(p, 'user');
       case C2S.CRAFT:     return actions.handleCraft(scene, p, { recipeId: m.recipeId });
       case C2S.USE_ITEM:  return actions.handleUseItem(scene, p, { slot: m.slot });

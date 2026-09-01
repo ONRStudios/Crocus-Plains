@@ -131,22 +131,58 @@ export function dayPhase(t, phases) {
   return phases[phases.length - 1];
 }
 
-/** Yumusak isik gecisi (fazlar arasi lineer harmanlama). */
-export function ambientLight(t, phases) {
+/**
+ * FAZLAR ARASI GECIS - tek yerden.
+ *
+ * SAFAK VE AKSAM GECISIN KENDISIDIR; gunduz ve gece sabit durur.
+ *
+ * Eskiden her faz kendi son %28'inde bir sonrakine geciyordu. Gunduz ve
+ * gece 10'ar saat surdugu icin bu cok erken basliyordu: aksamin kizili
+ * 15:12'de, safagin rengi 03:12'de. Ortada gunduz diye bir sey kalmiyordu.
+ *
+ * Yeni kural fazin ADIYLA tutarli:
+ *   gece (20:00-06:00)  sabit karanlik
+ *   safak (06:00-08:00) geceden -> KENDI degerine -> gunduze
+ *   gunduz (08:00-18:00) sabit aydinlik
+ *   aksam (18:00-20:00) gunduzden -> KENDI degerine -> geceye
+ *
+ * Gecis fazinin kendi degeri ORTA NOKTADIR, ucu degil. Boylece safak
+ * "karanliktan sariya, sonra normale" gider - duz bir lerp'te o ara renk
+ * hic gorunmezdi.
+ *
+ * steady: true olan faz harmanlanmaz (data/daycycle.json).
+ *
+ * @param pick  fazdan okunacak deger: (faz) => sayi ya da dizi
+ * @param lerp  iki degeri karistiran fonksiyon
+ */
+function phaseBlend(t, phases, pick, lerp) {
   const x = ((t % 1) + 1) % 1;
   for (let i = 0; i < phases.length; i++) {
     const p = phases[i];
-    if (x >= p.from && x < p.to) {
-      const next = phases[(i + 1) % phases.length];
-      const span = p.to - p.from;
-      const k = span > 0 ? (x - p.from) / span : 0;
-      const blendStart = 0.72;                     // son %28'de bir sonrakine gec
-      if (k < blendStart) return p.light;
-      const u = (k - blendStart) / (1 - blendStart);
-      return p.light + (next.light - p.light) * u;
-    }
+    if (x < p.from || x >= p.to) continue;
+    const kendi = pick(p);
+    if (p.steady) return kendi;
+
+    const onceki = pick(phases[(i - 1 + phases.length) % phases.length]);
+    const sonraki = pick(phases[(i + 1) % phases.length]);
+    const span = p.to - p.from;
+    const k = span > 0 ? (x - p.from) / span : 0;
+
+    // Ilk yari: onceki fazdan bu fazin rengine. Ikinci yari: oradan sonrakine.
+    return k < 0.5
+      ? lerp(onceki, kendi, k * 2)
+      : lerp(kendi, sonraki, (k - 0.5) * 2);
   }
-  return 1;
+  return pick(phases[phases.length - 1]);
+}
+
+const lerpSayi = (a, b, u) => a + (b - a) * u;
+const lerpRenk = (a, b, u) => [0, 1, 2].map((j) => Math.round(a[j] + (b[j] - a[j]) * u));
+
+/** Gunun o anki parlakligi. */
+export function ambientLight(t, phases) {
+  if (!phases?.length) return 1;
+  return phaseBlend(t, phases, (p) => p.light ?? 1, lerpSayi);
 }
 
 /**
@@ -169,22 +205,10 @@ export function ambientLight(t, phases) {
  */
 export function ambientTint(t, phases) {
   const VARSAYILAN = [10, 16, 40];
+  if (!phases?.length) return VARSAYILAN;
   const renk = (p) => (Array.isArray(p?.tint) && p.tint.length === 3 ? p.tint : VARSAYILAN);
-  const x = ((t % 1) + 1) % 1;
-  for (let i = 0; i < phases.length; i++) {
-    const p = phases[i];
-    if (x < p.from || x >= p.to) continue;
-    const next = phases[(i + 1) % phases.length];
-    const span = p.to - p.from;
-    const k = span > 0 ? (x - p.from) / span : 0;
-    const blendStart = 0.72;
-    const a = renk(p);
-    if (k < blendStart) return a;
-    const b = renk(next);
-    const u = (k - blendStart) / (1 - blendStart);
-    return [0, 1, 2].map((j) => Math.round(a[j] + (b[j] - a[j]) * u));
-  }
-  return VARSAYILAN;
+  // Parlaklikla AYNI egri - ikisi ayri hizda kayarsa iki olay gibi gorunur
+  return phaseBlend(t, phases, renk, lerpRenk);
 }
 
 /* ==========================================================================

@@ -71,20 +71,20 @@
       "id": "rain", "name": "Yagmur", "icon": 1,
       "lightMult": 0.92,
       "radiusMult": 0.85,
-      "fog": 0.10,
+      "fog": 0.20,
       "effect": "weather_rain"
     },
     {
       "id": "fog", "name": "Sis", "icon": 2,
       "lightMult": 0.86,
       "radiusMult": 0.78,
-      "fog": 0.62
+      "fog": 0.88
     },
     {
       "id": "storm", "name": "Firtina", "icon": 3,
       "lightMult": 0.70,
       "radiusMult": 0.62,
-      "fog": 0.28,
+      "fog": 0.46,
       "effect": "weather_storm",
       "lightning": {
         "everySec": [9, 22],

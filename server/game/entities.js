@@ -105,6 +105,19 @@ export class Mob extends Entity {
      */
     this.corpseLoot = [];
     this.lootOwnerId = null;
+    /**
+     * ILK VURAN. Ganimet hakki bunundur - oldurucu darbeyi kim indirdiginin
+     * degil.
+     *
+     * Yoksa "kill steal" serbest olur: birinin yipratip cani bitirdigi
+     * canliya son anda vurup ganimeti almak, dogru oynayani cezalandirir.
+     * Ilk vuran riski ustlenen taraftir.
+     *
+     * Mob canina donunce (yeniden dogunca) sifirlanir.
+     */
+    this.firstHitBy = null;
+    /** Lesin olustugu an - ganimet koruma penceresi buradan sayilir. */
+    this.corpseAt = 0;
     this.lastHitBy = null;
 
     /* --- BLOK F: mizac, tasma (leash), kacis ---------------------------- */
@@ -135,6 +148,8 @@ export class Mob extends Entity {
    * gerekmez, yoksa her yeni huy icin actions.js'i de degistirmek gerekirdi.
    */
   provoke(attackerId, now) {
+    // Ilk vuran YALNIZ BIR KERE yazilir - ganimet hakki onundur
+    if (this.firstHitBy === null) this.firstHitBy = attackerId;
     this.lastHitBy = attackerId;
     this.angryUntil = now + MOB_ANGER_MS;
     this.nextThinkAt = 0;                 // hemen yeniden dusun

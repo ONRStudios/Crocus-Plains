@@ -9,9 +9,15 @@
  * Bu dosya girisin NPC ayagi. Olmadan oyuncunun hic akcesi olmaz ve butun
  * para cikislari (ulasim dahil) kullanilamaz hale gelir.
  *
- * IDARE SADECE TIER 1 ALIP SATAR. Ust tier tamamen oyuncu ekonomisine
- * birakilir - amac oyuncu pazarinin TABANINI kurmak, tavanini degil.
- * Bu yuzden NPC alis fiyati items.json'daki "value"nun altindadir.
+ * IDARE SADECE TIER 1 SATAR - ama HER KADEMEYI ALIR.
+ *
+ * (Master prompt "sadece T1 alip satar" diyordu; alis tarafi kullanicinin
+ * karariyla acildi. Sebep: ust kademe bir esyayi hicbir yere satamamak
+ * oyuncuyu pazar acilana kadar kilitliyordu.)
+ *
+ * Ust kademede alis orani DUSER (tierRate): idare bir cikis kapisi olur
+ * ama KOTU bir kapi. Oyuncu pazarinda satmak hep daha karlidir - amac
+ * pazarin tabanini kurmak, tavanini degil.
  *
  * YETKILI SUNUCU: fiyati istemci soylemez. Istemci "sunu almak istiyorum"
  * der; fiyat, mesafe, envanter yeri ve akce kontrolu burada yapilir.
@@ -26,6 +32,15 @@ import { valueMultiplier, qualityOf, qualifiedName } from '../../shared/quality.
 
 /** NPC alis carpani: value'nun bu kadarini oder. Oyuncu pazarinin tabani. */
 export const NPC_BUY_RATE = 0.6;
+
+/**
+ * KADEME CEZASI. Her kademede alis orani bununla carpilir.
+ *
+ * T1 %60, T2 %45, T3 %34, T4 %25... Idare ust kademeyi alir ama ucuza;
+ * boylece "hic satamiyorum" sikintisi kalkar, oyuncu pazarinin degeri
+ * korunur. Kademe yukseldikce oyuncuya satmak belirgin sekilde karlidir.
+ */
+export const NPC_TIER_DECAY = 0.75;
 
 /** En fazla kac adet tek islemde alinip satilabilir (kaza ve spam koruması). */
 const MAX_QTY = 999;
@@ -45,7 +60,8 @@ export function sellPriceOf(content, itemId, meta = null) {
   const def = content.item(itemId);
   if (!def) return 0;
   const k = valueMultiplier(content.qualityTiers || [], qualityOf(meta));
-  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * k));
+  const kademe = NPC_TIER_DECAY ** Math.max(0, (def.tier ?? 1) - 1);
+  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * kademe * k));
 }
 
 /** Etkilesim menzilinde, dukkani olan NPC'yi bul. */
@@ -99,8 +115,16 @@ export function sellToNpc(scene, player, { npcId, slot, qty }) {
   const s = player.inventory.slots[slot | 0];
   if (!s) return fail(player, ERR.NOT_FOUND);
 
-  // NPC her seyi almaz: sadece "buys" listesindekileri (idare = TIER 1)
-  if (!(npc.def.shop.buys || []).includes(s.item)) return fail(player, ERR.NOT_SOLD);
+  /* NE ALINIR:
+   *   buysAnyTier ise  -> her sey, her kademe (bakkal / genel dukkan)
+   *   degilse          -> sadece "buys" listesi (uzman dukkanlar kendi ali)
+   *
+   * Uzman dukkanin listesi kimligidir: kasap cevher almaz. Ama listesindeki
+   * bir esyanin UST KADEMESINI de alir - fiyati kademeye gore duser. */
+  const shop = npc.def.shop;
+  if (!shop.buysAnyTier && !(shop.buys || []).includes(s.item)) {
+    return fail(player, ERR.NOT_SOLD);
+  }
 
   const n = Math.min(s.qty, Math.max(1, qty | 0));
   const birim = sellPriceOf(scene.content, s.item, s.meta);

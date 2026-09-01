@@ -573,7 +573,8 @@ function handleActions() {
   if (input.pressed('KeyK')) panels.toggle('skills');
   if (input.pressed('KeyC')) panels.toggle('craft');
   if (input.pressed('KeyM')) panels.toggle('map');
-  if (input.pressed('KeyB')) { net.send(C2S.BUILD_OPEN, {}); panels.open('build'); }
+  // Menuyu panels.refresh('build') istiyor - tus ve HUD dugmesi ayni yoldan gecsin
+  if (input.pressed('KeyB')) panels.open('build');
   if (input.pressed('F3')) renderer.showCollision = !renderer.showCollision;
   if (input.pressed('Equal') || input.pressed('NumpadAdd')) renderer.setZoom(renderer.zoom + 1);
   if (input.pressed('Minus') || input.pressed('NumpadSubtract')) renderer.setZoom(renderer.zoom - 1);
@@ -591,7 +592,9 @@ function handleActions() {
   // Saldiri
   if (input.pressed('Space')) {
     const mob = world.nearestMob(local.renderX(), local.renderY(), INTERACT_RANGE + 8);
-    if (mob) net.send(C2S.INTERACT, { targetId: mob.id });
+    // Bosluk SALDIRIDIR. Yagma icin E var - yoksa oldurdugun anda
+    // yagma penceresi acilirdi (istemci mob'un oldugunu henuz bilmiyor).
+    if (mob) net.send(C2S.ATTACK, { targetId: mob.id });
   }
 
   // Fare ile hedefe tikla

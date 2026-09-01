@@ -18,6 +18,7 @@
     "Denge ayari icin KOD DEGIL bu dosya duzenlenir."
   ],
 
+  "maxPerCharacter": 1,
   "rent": 8,
   "leaseMin": 30,
   "maxListings": 10,

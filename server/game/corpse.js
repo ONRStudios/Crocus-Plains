@@ -26,11 +26,35 @@ function fail(player, code) {
   return false;
 }
 
-/** Les yagmalanabilir mi - olu, menzilde ve icinde bir sey var mi. */
-export function canLoot(scene, player, e) {
+/** Ganimet koruma penceresi bitti mi? */
+function korumaBitti(scene, e, now) {
+  const sn = scene.content?.mobSettings?.lootProtectSec ?? 120;
+  return now >= (e.corpseAt || 0) + sn * 1000;
+}
+
+/**
+ * Les yagmalanabilir mi - olu, menzilde, dolu ve HAKKI VAR MI.
+ *
+ * KILL STEAL'E KARSI: ilk vuran bir sure boyunca tek basina yagmalar.
+ * Sadece kayit tutmak yetmezdi - kayit hirsizligi ONLEMEZ, sonradan
+ * gorunur kilar. Sure dolunca les herkese acilir: oyuncunun baglantisi
+ * koparsa ganimet kimseye nasip olmadan cozulmesin.
+ */
+export function canLoot(scene, player, e, now = Date.now()) {
   if (!(e instanceof Mob)) return false;
   if (e.isAlive() || !e.corpseLoot.length) return false;
-  return dist(player.x, player.y, e.x, e.y) <= INTERACT_RANGE + 8;
+  if (dist(player.x, player.y, e.x, e.y) > INTERACT_RANGE + 8) return false;
+  if (e.lootOwnerId != null && e.lootOwnerId !== player.characterId && !korumaBitti(scene, e, now)) {
+    return false;
+  }
+  return true;
+}
+
+/** Reddin SEBEBI: menzil mi, yoksa baskasinin hakki mi? Ikisi ayri mesaj. */
+function lootRet(scene, player, e, now = Date.now()) {
+  if (!(e instanceof Mob) || e.isAlive() || !e.corpseLoot.length) return ERR.NOT_FOUND;
+  if (dist(player.x, player.y, e.x, e.y) > INTERACT_RANGE + 8) return ERR.TOO_FAR;
+  return ERR.NOT_OWNER;
 }
 
 /**
@@ -51,7 +75,7 @@ export function corpseNet(e, oldurenMi) {
 }
 
 export function openCorpse(scene, player, e) {
-  if (!canLoot(scene, player, e)) return fail(player, ERR.TOO_FAR);
+  if (!canLoot(scene, player, e)) return fail(player, lootRet(scene, player, e));
   player.openStorageId = e.id;
   player.session.send(S2C.STORAGE, corpseNet(e, e.lootOwnerId === player.characterId));
   return true;
@@ -66,7 +90,7 @@ export function openCorpse(scene, player, e) {
 export function requestCorpseLoot(scene, player, { targetId, slot, qty }) {
   const e = scene.entities.get(targetId | 0);
   if (!(e instanceof Mob)) return fail(player, ERR.NOT_FOUND);
-  if (!canLoot(scene, player, e)) return fail(player, ERR.TOO_FAR);
+  if (!canLoot(scene, player, e)) return fail(player, lootRet(scene, player, e));
 
   const i = slot | 0;
   const kaynak = e.corpseLoot[i];

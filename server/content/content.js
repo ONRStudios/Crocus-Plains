@@ -111,6 +111,8 @@ export class Content {
     this.skills = byId(this.skillList);
     this.nodes = byId(this.nodeList);
     this.mobs = byId(this.mobList);
+    /** Canli AYARLARI (tek tek canli degil): ganimet koruma penceresi vb. */
+    this.mobSettings = { lootProtectSec: mobsFile.lootProtectSec ?? 120 };
     this.stations = byId(this.stationList);
     this.npcs = byId(this.npcList);
     this.scenes = byId(this.sceneList);

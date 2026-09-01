@@ -34,7 +34,7 @@ import { dist } from '../../shared/movement.js';
 import { MarketStall } from './entities.js';
 import { qualityOf } from '../../shared/quality.js';
 import {
-  syncStallDefs, stallsOfScene, rentStall, releaseStall,
+  syncStallDefs, stallsOfScene, rentStall, releaseStall, stallsOwnedBy,
   listingsOfStall, insertListing, takeFromListing, countListings, logTransaction,
 } from '../db/repositories.js';
 
@@ -246,6 +246,15 @@ export function requestRent(world, scene, player, { stallId }) {
   if (stall.ownerId) return fail(player, ERR.STALL_TAKEN);
 
   const cfg = world.content.market;
+
+  /* BIR KISI BIR STAND. Sinirsiz olsaydi erken davranan oyuncu pazarin
+   * yarisini tutar, yeni gelene yer kalmazdi - pazarin degeri kit
+   * olmasindan geliyor. Kiralik binalarda da ayni kural var. */
+  const enCok = cfg.maxPerCharacter ?? 1;
+  if (stallsOwnedBy(player.characterId).length >= enCok) {
+    return fail(player, ERR.STALL_LIMIT, { max: enCok });
+  }
+
   if (player.coins < cfg.rent) return fail(player, ERR.NO_COINS);
 
   const biter = Date.now() + cfg.leaseMin * 60000;

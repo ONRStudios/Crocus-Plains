@@ -39,6 +39,19 @@ function inRange(player, target, extra = 0) {
 /* ==========================================================================
  * ETKILESIM DAGITICI
  * ========================================================================== */
+/**
+ * SALDIRI - sadece vurur, baska hicbir sey yapmaz.
+ *
+ * Olu canliya vurmak sessizce yok sayilir: oyuncu son vurusu yapmis ve
+ * tusa bir kez fazla basmistir. Hata mesaji vermek gurultu olurdu.
+ */
+export function handleAttack(scene, player, { targetId }) {
+  const target = scene.entities.get(targetId | 0);
+  if (!(target instanceof Mob)) return fail(player, ERR.NOT_FOUND);
+  if (!target.isAlive()) return true;
+  return attackMob(scene, player, target);
+}
+
 export function handleInteract(scene, player, { targetId }) {
   const target = scene.entities.get(targetId | 0);
   if (!target) return fail(player, ERR.NOT_FOUND);
@@ -238,7 +251,12 @@ export function attackMob(scene, player, mob) {
      * Sans hesabi degismedi: her satir kendi %sansi ve min-max adediyle
      * ayri ayri atilir - ayni canliyi iki kez oldurup ayni seyi almazsin. */
     mob.corpseLoot = [];
-    mob.lootOwnerId = player.characterId;
+    /* GANIMET HAKKI ILK VURANIN - oldurucu darbeyi indirenin degil.
+     * Ilk vuran ayrilmissa (sahneden cikmis) hak oldurene kalir; ganimet
+     * kimsenin olmamasindansa birinin olsun. */
+    const ilkVuran = mob.firstHitBy != null ? scene.entities.get(mob.firstHitBy) : null;
+    mob.lootOwnerId = ilkVuran?.characterId ?? player.characterId;
+    mob.corpseAt = now;
     for (const l of mob.def.loot || []) {
       if (l.skill && player.skills.level(l.skill) < 1) continue;
       if (Math.random() > (l.chance ?? 1)) continue;
