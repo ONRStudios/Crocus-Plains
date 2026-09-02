@@ -45,7 +45,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, daycycle] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, daycycle, crops] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -63,6 +63,7 @@ export async function loadContentData() {
     getJson('/data/scenes.json'),
     getJson('/data/lights.json'),
     getJson('/data/daycycle.json'),
+    getJson('/data/crops.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -81,6 +82,9 @@ export async function loadContentData() {
    * 5 saniyede bir dogru parlakligi yollayip bizi hizalar. Ama iki paket
    * ARASINI istemci doldurmazsa isik ve renk 5 saniyelik basamaklarla
    * atlar - safakta ve aksamda bu gozle gorulur. */
+  /* EKINLER - cizim icin. Asama sayisini ve serit dosyasini buradan okur;
+   * hangi asamada oldugunu SUNUCU soyler (istemci saatten turetmez). */
+  Data.crops = byId(crops.crops || []);
   Data.dayPhases = daycycle.phases || [];
   Data.clockOffset = daycycle.clockOffset ?? 0.25;
   /* STATIK HARITA ISIKLARI: haritanin 'lights' katmanindaki noktalar olcusunu
@@ -192,6 +196,7 @@ export function buildImageManifest(appearanceOptions) {
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
+  for (const c of Object.values(Data.crops)) if (c.sprite) urls.push(PATHS.sprite(c.sprite));
   for (const m of Object.values(Data.mobs)) {
     if (m.sheet) urls.push(PATHS.sprite(m.sheet));
     // Olu hali AYRI dosya (node ve yikik yapilardaki gibi)

@@ -23,7 +23,7 @@ import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
-  drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
+  drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
@@ -330,7 +330,15 @@ export class Renderer {
       case ENTITY.BUILD: {
         // Arazi yapisi (BLOK E2). Kapinin acik hali AYRI PNG - durumu e.s tasir.
         const def = Data.buildables[e.k];
-        if (def) drawBuild(ctx, def, e.s, x, y, e.d === 1);
+        if (!def) break;
+        // Tarla: toprak sulanmisliga, ekin asamaya gore cizilir
+        if (def.kind === 'farm') {
+          drawFarm(ctx, def, x, y, {
+            crop: e.c ? Data.crops?.[e.c] : null, stage: e.g ?? 0, wet: e.w === 1, damaged: e.d === 1,
+          });
+          break;
+        }
+        drawBuild(ctx, def, e.s, x, y, e.d === 1);
         break;
       }
       case ENTITY.STALL: {

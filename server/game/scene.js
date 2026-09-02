@@ -22,7 +22,7 @@ import { collisionBoxFor } from '../../shared/collision.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
-import { ResourceNode, Mob, Npc, Station, Drop } from './entities.js';
+import { ResourceNode, Mob, Npc, Station, Drop, PlotObject } from './entities.js';
 import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
 import { tickEffects } from './effects.js';
@@ -31,6 +31,7 @@ import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
 import { tickUpkeep } from './upkeep.js';
+import { farmState } from './farm.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -248,6 +249,7 @@ export class Scene {
     this._tickNodes(now);
     this._tickMobs(dtMs, now);
     this._tickDrops(now);
+    this._tickFarms(now);
     // Pazar: kiraci tezgahin basinda mi, kira doldu mu? (BLOK E3)
     tickStalls(this, now);
     // Kiralik bina: kira odenmediyse yeniden kiraya cikar (BLOK E4)
@@ -276,6 +278,20 @@ export class Scene {
       });
     }
   }
+
+  /**
+   * KACINCI OYUN GUNU. Tarim sulamasi "gunde bir kere" derken bunu sayar.
+   *
+   * Sahnenin gorunen saatinden (timeOfDay) BAGIMSIZ, duvar saatinden
+   * turetilir. Sebep: bu sayi veritabaninda saklaniyor (tarlanin hangi gun
+   * sulandigi) ve sunucu yeniden baslayinca ayni kalmali. Sahne saati
+   * acilista sifirlaniyor; ona baglasaydik restart sonrasi oyuncu ayni
+   * tarlayi ikinci kez sulayabilirdi.
+   *
+   * Bedeli: gun sinirinin ekrandaki saatle tam ortusmemesi. Kural yine de
+   * kesin - iki sulama arasi TAM bir oyun gunu geciyor.
+   */
+  dayNumber(now = Date.now()) { return Math.floor(now / this.dayLengthMs); }
 
   phaseId() { return dayPhase(this.timeOfDay, this.phases).id; }
   isNight() { return this.phaseId() === 'night'; }
@@ -688,6 +704,26 @@ export class Scene {
   }
 
   /** Olu mob: sayac dolunca EVINDE, cani dolu olarak geri doner. */
+  /**
+   * TARLALAR. Buyume SAKLANMAZ, hesaplanir - burada sadece sonucu ag
+   * durumuna yaziyoruz ki istemci ekini dogru asamada cizsin.
+   *
+   * Bes saniyede bir yeter: en hizli ekin bile 26 dakikada dort asama
+   * geciyor, yani bir asama ~6 dakika. Her tick gezmek bosuna is olurdu.
+   */
+  _tickFarms(now) {
+    if (now < (this._nextFarmTick || 0)) return;
+    this._nextFarmTick = now + 5000;
+
+    for (const e of this.entities.values()) {
+      if (!(e instanceof PlotObject) || e.def.kind !== 'farm') continue;
+      const d = farmState(this.content, e, now);
+      e.farmCrop = d.crop ? d.crop.id : undefined;
+      e.farmStage = d.crop ? d.stage : undefined;
+      e.farmWet = (e.state?.wetUntil ?? 0) > now;
+    }
+  }
+
   _tickDeadMob(e, now) {
     /* LESIN KENDI OMRU. Once respawn'a bagliydi ve bu bir tesadüftu:
      * bir mob'un respawn'ini uzatmak lesini de o kadar yerde yatiriyordu.

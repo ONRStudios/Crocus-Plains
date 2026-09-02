@@ -1586,3 +1586,77 @@ dosyasi degismedi.
 Cizimde animasyonlu tile'lar chunk onbellegine **pisirilir** (ilk kare) ama
 yerleri not edilir; her karede sadece o birkac tile yeniden cizilir. Butun
 chunk'i her karede cizmek 32x32 tile demekti.
+
+---
+
+## 34. Tarim: toprak isle, tohum ek, sula, topla
+
+**TARLA BIR ARAZI YAPISIDIR** (`PlotObject`, kind `farm`). Ayri bir sistem
+kurulmadi: sahiplik, kayit, sokme ve yikinti kurallarini oldugu gibi miras
+aliyor. Tek farki insa panelinden degil **capayla** acilmasi.
+
+### Dongu
+
+| Adim | Nasil |
+|---|---|
+| Toprak isle | Capa elde, kendi arazinde, onundeki kare YESILSE `E` |
+| Tarlayi kaldir | Bos tarlaya `E` (capa gerekir) |
+| Tohum ek | Cantanda tohum varken tarlaya `E` |
+| Sula | Kovada su varken ekili tarlaya `E` |
+| Topla | Olgun tarlaya `E` |
+
+Tek tus, duruma gore anlam. Ayri tuslar ogrenilmesi gereken bir liste
+olurdu; oyuncu zaten "buraya bir sey yapacagim" diye basiyor.
+
+### Sure GERCEK zaman
+
+`data/crops.json` → `growMin` **gercek dakika**. Oyuncu ciktiginda da ekin
+buyur - tarlanin basinda beklemek gerekmez. Bu bilincli: "oyunu acik birak"
+oyunu olmasin. Bir oyun gunu 48 gercek dakikadir, yani bugday yaklasik bir
+gunde olgunlasir.
+
+### Sulama ZORUNLU DEGIL, hizlandirir
+
+Sulanmayan ekin de olgunlasir, sadece daha gec. Maceraya giden oyuncu
+cezalandirilmaz ama tarlasiyla ilgilenen odullendirilir.
+
+- `waterBonus` : bir sulama TOPLAM sureyi bu oranda kisaltir
+- `waterPerDay`: bir OYUN gununde en fazla kac sulama sayilir
+- En fazla %75 indirim - sulama sureyi sifirlayamaz
+
+Gun sinirlari `scene.dayNumber()` ile sayilir ve bu **duvar saatinden**
+turetilir, sahnenin gorunen saatinden degil. Sebep: hangi gun sulandigi
+veritabaninda duruyor ve sunucu yeniden baslayinca ayni kalmali. Sahne
+saati acilista sifirlaniyor; ona baglansaydi restart sonrasi ayni tarla
+ikinci kez sulanabilirdi.
+
+### Buyume SAKLANMAZ, hesaplanir
+
+Tarlada sadece "ne zaman ekildi" ve "kac kere sulandi" durur; asama her
+soruldugunda zamandan cikarilir (`farmState`). Tick basina butun tarlalari
+gezmek gerekmiyor ve sunucu kapaliyken de zaman islemis oluyor.
+
+Asama yine de **sunucudan** yollanir (netState `c`/`g`/`w`), istemci
+zamandan turetmez: ekilme ani istemcide olsaydi oyuncu kendi saatini
+oynatarak ekini olgun gosterebilirdi.
+
+### Cizimler
+
+- Toprak ve ekin **AYRI** cizilir: toprak sulanmisligina gore, ekin
+  asamasina gore. Tek sprite olsaydi her ekin icin (asama x sulu/kuru)
+  kadar PNG gerekirdi.
+- Ekin cizimi tek **SERITTIR** (`crop_<id>.png`), asamalar yan yana.
+  Hucre genisligi = PNG genisligi / `stages`, yani asama sayisi veriden
+  gelir ve kodda tekrar yazilmaz.
+
+### Kova
+
+`data/items.json` → `bucket`, sol elde tasinir. Suyu `durability`
+alaninda tutar (mesalenin yanma sayaci gibi): bir dolum **8 sulama**.
+Bosalinca kova YOK OLMAZ - kuyuya `E` ile tekrar doldurulur.
+
+Sol el mesaleyle ortak: gece tarla sulamak isteyen isiktan vazgecer.
+Bilincli bir secim.
+
+Kova **marangoz** isidir (tahta + halat), demirci degil - tarim demire
+bagimli olmasin, oduncu de kendi kovasini yapabilsin.

@@ -35,6 +35,7 @@ import {
   plotObjectsOfScene, countPlotObjects, insertPlotObject,
   updatePlotObjectState, deletePlotObject, logTransaction,
 } from '../db/repositories.js';
+import { hasHoe } from './farm.js';
 
 function fail(player, code, extra = {}) {
   player.session.send(S2C.ERROR, { code, message: ERR_TEXT[code] || code, ...extra });
@@ -130,7 +131,9 @@ export function openBuildMenu(world, scene, player) {
   const benim = parsel && parsel.ownerId === player.characterId;
   const cfg = world.content.buildSettings;
 
-  const liste = world.content.buildableList.map((def) => ({
+  /* GIZLI YAPILAR menude cikmaz: tarla capayla acilir, dugmeyle degil.
+   * Yine de bir arazi yapisi - sokme ve tamir onu da kapsar. */
+  const liste = world.content.buildableList.filter((def) => !def.hidden).map((def) => ({
     id: def.id,
     name: def.name,
     kind: def.kind,
@@ -163,6 +166,17 @@ export function openBuildMenu(world, scene, player) {
 export function requestBuild(world, scene, player, { objectId, tx, ty }) {
   const def = world.content.buildable(String(objectId || ''));
   if (!def) return fail(player, ERR.NOT_FOUND);
+
+  /* TARLA CAPAYLA ACILIR, DUGMEYLE DEGIL.
+   *
+   * Yerlestirme dogrulamasi (kendi arazin mi, sinirlarin icinde mi, yer bos
+   * mu, sinir asildi mi) tarla icin de aynen gecerli - o yuzden ayri bir
+   * mesaj yazmak yerine buraya tek sart eklendi. Yeni bir "alet gerektiren
+   * yapi" turu cikarsa ayni satir onu da karsilar. */
+  if (def.kind === 'farm' && !hasHoe(world.content, player)) {
+    player.session.send(S2C.TOAST, { text: 'Toprak islemek icin capa gerek.', kind: 'warn' });
+    return false;
+  }
 
   tx |= 0; ty |= 0;
   const f = footprintOf(def);

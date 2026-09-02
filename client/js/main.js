@@ -493,8 +493,41 @@ function occupiedTiles() {
 }
 
 /** Fare nerede duruyorsa oraya hayalet koy ve kabaca gecerli mi diye bak. */
+/**
+ * CAPA ELDEYSE onundeki tile'a yesil/kirmizi kare koyar.
+ *
+ * Insaat hayaletinden farki NISAN ALMA: insaatta fareyle yer secersin,
+ * capada onunde durdugun kareye bakarsin. Toprak islemek bir yer secme
+ * isi degil, bulundugun yerde yaptigin bir is.
+ *
+ * @returns {boolean} kare yesil mi (E ile islenebilir mi)
+ */
+function updateHoeGhost() {
+  const def = Data.buildables?.farm_plot;
+  const el = panels.inventory?.equip?.mainhand;
+  const capaVar = !!el && Data.items[el.item]?.tool?.type === 'hoe';
+  if (!def || !capaVar) return false;
+
+  // Onundeki tile - baktigin yon neresiyse orasi
+  const yon = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[local.state.facing] || [0, 1];
+  const tx = Math.floor(local.renderX() / TILE_SIZE) + yon[0];
+  const ty = Math.floor(local.renderY() / TILE_SIZE) + yon[1];
+
+  const merkezX = (tx + 0.5) * TILE_SIZE;
+  const merkezY = (ty + 1) * TILE_SIZE;
+  const parsel = world.plotAt(merkezX, merkezY - 1);
+
+  let ok = !!parsel && parsel.oid === world.selfCharacterId;
+  if (ok && occupiedTiles().has(`${tx},${ty}`)) ok = false;      // zaten bir sey var
+  if (ok && world.map?.isSolidTile?.(tx, ty)) ok = false;         // kaya, su, duvar
+
+  renderer.ghost = { def, tx, ty, ok };
+  return ok;
+}
+
 function updateGhost() {
-  if (buildMode?.kind !== 'place') { renderer.ghost = null; return; }
+  // Insaat modu yoksa capa hayaleti devreye girer (ikisi ayni kareyi kullanir)
+  if (buildMode?.kind !== 'place') { if (!updateHoeGhost()) renderer.ghost = null; return; }
   const def = buildMode.def;
   const fw = def.tiles?.w ?? 1, fh = def.tiles?.h ?? 1;
   const w = renderer.toWorld(input.mouse.x, input.mouse.y);
@@ -589,6 +622,11 @@ function handleActions() {
   if (input.pressed('KeyE')) {
     if (portalTarget) net.send(C2S.USE_PORTAL, { id: portalTarget.id });
     else if (target) net.send(C2S.INTERACT, { targetId: target.id });
+    else if (renderer.ghost?.ok && renderer.ghost.def?.kind === 'farm') {
+      // Onundeki bos kare yesil: toprak isle. Hedef varsa o oncelikli -
+      // tarlanin yaninda duran sandigi acmak isteyen sasirmasin.
+      net.send(C2S.PLOT_BUILD, { objectId: renderer.ghost.def.id, tx: renderer.ghost.tx, ty: renderer.ghost.ty });
+    }
   }
 
   // Saldiri

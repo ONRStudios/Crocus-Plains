@@ -75,6 +75,7 @@
     { "id": "arrow_wood",   "name": "Ahsap Ok",        "icon": 42, "tier": 1, "stack": 200, "category": "ammo",  "value": 1,   "weight": 0.05, "equip": "offhand" },
     { "id": "staff_apprentice", "name": "Cirak Asasi", "icon": 43, "tier": 1, "stack": 1, "category": "weapon", "value": 110, "weight": 2.0, "equip": "mainhand", "paperdoll": null,         "skill": "magic",      "stats": { "damage": 8, "attackMs": 1200, "range": 112 } },
     { "id": "shield_wood",  "name": "Ahsap Kalkan",    "icon": 44, "tier": 1, "stack": 1, "category": "armor",  "value": 70,  "weight": 3.0, "equip": "offhand", "paperdoll": null,          "skill": "defense",    "stats": { "armor": 4, "block": 12 } },
+    { "id": "bucket",       "name": "Kova",            "icon": 65, "tier": 1, "stack": 1, "category": "tool",  "value": 24,  "weight": 1.2, "equip": "offhand", "paperdoll": null,          "water": { "uses": 8 } },
     { "id": "torch",        "name": "Mesale",          "icon": 64, "tier": 1, "stack": 10, "category": "tool",  "value": 12,  "weight": 0.6, "equip": "offhand", "paperdoll": "held_torch",  "light": { "radius": 76, "color": "#ffb45a", "burnSec": 600, "warnSec": 60 } },
 
     { "id": "hat_linen",    "name": "Keten Sapka",     "icon": 45, "tier": 1, "stack": 1, "category": "armor", "value": 40,  "weight": 0.4, "equip": "head",  "paperdoll": null,          "stats": { "armor": 1 } },

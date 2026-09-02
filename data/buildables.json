@@ -33,6 +33,26 @@
 
   "objects": [
     {
+      "_note": [
+        "TARLA. Insa panelinde GORUNMEZ (hidden): capa ile acilir, dugmeyle degil.",
+        "Yine de bir arazi yapisidir - ayni sahiplik, ayni kayit, ayni sokme yolu.",
+        "Malzemesi yok: toprak isleme emek ister, malzeme degil."
+      ],
+      "id": "farm_plot",
+      "name": "Tarla",
+      "kind": "farm", "interact": true, "shadow": false,
+      "hidden": true,
+      "category": "uretim",
+      "sprite": "resources/farmland.png", "spriteWet": "resources/farmland_wet.png",
+      "spriteRuined": "resources/farmland_ruined.png",
+      "tiles": { "w": 1, "h": 1 },
+      "collision": null,
+      "cost": [],
+      "skill": "farming",
+      "reqLevel": 1,
+      "xp": 3
+    },
+    {
       "id": "fence_wood",
       "name": "Ahsap Cit",
       "kind": "barrier", "interact": false, "shadow": false,

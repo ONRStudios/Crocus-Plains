@@ -1,0 +1,61 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - EKINLER",
+    "",
+    "Tohum ekilir, sure gecer, olgunlasinca toplanir. Her ekinin kendi",
+    "buyume deseni (kac asama) ve kendi suresi vardir.",
+    "",
+    "SURE GERCEK DAKIKA - oyun gunu degil. Oyuncu ciktiginda da ekin buyur;",
+    "tarlanin basinda beklemek gerekmez. Bir oyun gunu 48 gercek dakikadir,",
+    "yani bugday yaklasik bir gunde olgunlasir.",
+    "",
+    "SULAMA ZORUNLU DEGIL, HIZLANDIRIR. Sulanmayan ekin de olgunlasir -",
+    "sadece daha gec. Boylece oyundan cikan oyuncu cezalandirilmaz ama",
+    "tarlasiyla ilgilenen odullendirilir.",
+    "  waterBonus : bir sulama kalan sureyi bu oranda kisaltir",
+    "  waterPerDay: bir OYUN gununde en fazla kac kere sulanabilir",
+    "",
+    "stages : buyume asamasi sayisi. Cizim tek bir seritte yan yana durur",
+    "         (crop_<id>.png), hucre genisligi = PNG genisligi / stages.",
+    "         Son asama OLGUN demektir.",
+    "",
+    "Yeni ekin eklemek: buraya bir satir, bir de serit PNG. Kod degismez."
+  ],
+
+  "crops": [
+    {
+      "id": "wheat",
+      "name": "Bugday",
+      "seed": "seed_wheat",
+      "sprite": "resources/crop_wheat.png",
+      "stages": 4,
+      "growMin": 40,
+      "waterBonus": 0.2,
+      "waterPerDay": 1,
+      "skill": "farming",
+      "reqLevel": 1,
+      "xp": 12,
+      "yields": [
+        { "item": "wheat", "min": 2, "max": 4, "chance": 1 },
+        { "item": "seed_wheat", "min": 1, "max": 2, "chance": 0.6 }
+      ]
+    },
+    {
+      "id": "carrot",
+      "name": "Havuc",
+      "seed": "seed_carrot",
+      "sprite": "resources/crop_carrot.png",
+      "stages": 4,
+      "growMin": 26,
+      "waterBonus": 0.2,
+      "waterPerDay": 1,
+      "skill": "farming",
+      "reqLevel": 2,
+      "xp": 9,
+      "yields": [
+        { "item": "carrot", "min": 1, "max": 3, "chance": 1 },
+        { "item": "seed_carrot", "min": 1, "max": 2, "chance": 0.5 }
+      ]
+    }
+  ]
+}

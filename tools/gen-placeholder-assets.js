@@ -397,6 +397,52 @@ function genWeatherIcons() {
  * yeter. Boylece yapinin ayak izi degismez: yikik da ayni yere oturur.
  * Yukseklik bilerek kisa: "cokmus" hissi silueti kisaltmaktan gelir.
  */
+
+/* ==========================================================================
+ * EKIN BUYUME SERITLERI  ->  assets/sprites/resources/crop_<id>.png
+ *
+ * Tek serit, asamalar yan yana. Hucre genisligi = PNG genisligi / stages,
+ * yani asama sayisi VERIDEN gelir ve burada tekrar yazilmaz.
+ *
+ * Asamalar birbirinden UZAKTAN ayirt edilebilmeli: oyuncu tarlasina
+ * bakinca hangi ekinin olgunlastigini yaklasmadan gormeli. O yuzden hem
+ * boy hem renk degisiyor, sadece boy degil.
+ * ========================================================================== */
+function genCrops() {
+  const defs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/crops.json'), 'utf8')).crops;
+  const HUCRE = 16;
+
+  for (const c of defs) {
+    const n = c.stages ?? 4;
+    const cv = new Canvas(HUCRE * n, HUCRE);
+    const olgunRenk = c.id === 'carrot' ? [226, 132, 52] : [214, 186, 96];
+
+    for (let i = 0; i < n; i++) {
+      const ox = i * HUCRE;
+      const k = i / (n - 1);                       // 0 = filiz, 1 = olgun
+      const boy = Math.round(3 + k * 10);
+      const yesil = [Math.round(72 + k * 40), Math.round(140 - k * 30), Math.round(76 - k * 20)];
+
+      // Sap(lar): asama ilerledikce hem uzuyor hem cogaliyor
+      const sapSayisi = 1 + Math.round(k * 2);
+      for (let s = 0; s < sapSayisi; s++) {
+        const sx = ox + 8 - (sapSayisi - 1) * 2 + s * 4;
+        cv.rect(sx, HUCRE - boy, 1, boy, yesil);
+        if (boy > 6) cv.rect(sx - 1, HUCRE - boy + 2, 3, 1, yesil);
+      }
+
+      // OLGUN asama: basak / kok rengi belirsin
+      if (i === n - 1) {
+        for (let s = 0; s < sapSayisi; s++) {
+          const sx = ox + 8 - (sapSayisi - 1) * 2 + s * 4;
+          cv.rect(sx - 1, HUCRE - boy, 3, 3, olgunRenk);
+        }
+      }
+    }
+    save(`assets/sprites/resources/crop_${c.id}.png`, cv);
+  }
+}
+
 function genRuins() {
   const defs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/buildables.json'), 'utf8')).objects;
   const tas = [96, 92, 88], tasK = [64, 61, 58], tasA = [124, 118, 112];
@@ -640,6 +686,9 @@ const NODE_ART = [
   { file: 'herb_patch',         w: 32, h: 16 },
   { file: 'herb_patch_empty',   w: 32, h: 8 },
   // SADECE GECE biten mantar - gece disari cikmanin odulu
+  // TARLA: islenmis toprak. Bir tile - uzerinde yurunur, engel degil.
+  { file: 'farmland',           w: 16, h: 16 },
+  { file: 'farmland_wet',       w: 16, h: 16 },
   { file: 'glowcap',            w: 32, h: 16 },
   { file: 'glowcap_empty',      w: 32, h: 8 },
 ];
@@ -750,6 +799,21 @@ function drawNodeSprite(cv, name) {
      * Sapi solgun, sapkasi soguk mavi-yesil. Gece cikan bir sey oldugu
      * icin bilerek OTLARDAN FARKLI bir renkte: karanlikta mesale isiginda
      * bakip "bu baska bir sey" diyebilmelisin. */
+    /* --- Tarla: 16x16 --------------------------------------------------
+     * Surulmus toprak: yatay karikler. Sulanmisi KOYU - oyuncu hangi
+     * tarlayi suladigini bir bakista gormeli. */
+    case 'farmland':
+    case 'farmland_wet': {
+      const islak = name === 'farmland_wet';
+      const toprak = islak ? [86, 62, 42] : [132, 104, 70];
+      const karik = islak ? [64, 46, 32] : [108, 84, 56];
+      cv.rect(0, 0, W, H, toprak);
+      for (let y = 2; y < H; y += 4) cv.rect(1, y, W - 2, 1, karik);
+      cv.rect(0, 0, W, 1, karik);
+      cv.rect(0, H - 1, W, 1, karik);
+      break;
+    }
+
     case 'glowcap': {
       const sapka = [126, 214, 198], sap = [214, 222, 216], koyu = [72, 150, 142];
       for (const [dx, boy] of [[-5, 5], [0, 7], [5, 4]]) {
@@ -1344,6 +1408,7 @@ genMobs();
 genUI();
 genWeatherIcons();
 genMapIcons();
+genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

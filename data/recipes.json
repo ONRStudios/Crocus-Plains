@@ -34,6 +34,8 @@
       "inputs": [{ "item": "copper_ingot", "qty": 3 }, { "item": "stick", "qty": 2 }], "outputs": [{ "item": "axe_copper", "qty": 1 }] },
     { "id": "pick_copper", "name": "Bakir Kazma",  "station": "anvil", "skill": "smithing", "reqLevel": 2, "timeMs": 4000, "xp": 30,
       "inputs": [{ "item": "copper_ingot", "qty": 3 }, { "item": "stick", "qty": 2 }], "outputs": [{ "item": "pick_copper", "qty": 1 }] },
+    { "id": "bucket",      "name": "Kova",         "station": "workbench", "skill": "carpentry", "reqLevel": 2, "timeMs": 2800, "xp": 18,
+      "inputs": [{ "item": "plank", "qty": 3 }, { "item": "rope", "qty": 1 }], "outputs": [{ "item": "bucket", "qty": 1 }] },
     { "id": "hoe_copper",  "name": "Bakir Capa",   "station": "anvil", "skill": "smithing", "reqLevel": 2, "timeMs": 3600, "xp": 26,
       "inputs": [{ "item": "copper_ingot", "qty": 2 }, { "item": "stick", "qty": 2 }], "outputs": [{ "item": "hoe_copper", "qty": 1 }] },
     { "id": "sword_copper","name": "Bakir Kilic",  "station": "anvil", "skill": "smithing", "reqLevel": 5, "timeMs": 5200, "xp": 48,

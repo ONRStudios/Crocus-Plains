@@ -42,6 +42,7 @@ export class Content {
     const skillsFile = readJson(R, 'data/skills.json');
     const nodesFile = readJson(R, 'data/resource_nodes.json');
     const mobsFile = readJson(R, 'data/mobs.json');
+    const cropsFile = readJson(R, 'data/crops.json');
     const stationsFile = readJson(R, 'data/stations.json');
     const npcsFile = readJson(R, 'data/npcs.json');
     const scenesFile = readJson(R, 'data/scenes.json');
@@ -111,6 +112,11 @@ export class Content {
     this.skills = byId(this.skillList);
     this.nodes = byId(this.nodeList);
     this.mobs = byId(this.mobList);
+    /* EKINLER. Tohumdan da aranabilmeli: oyuncu tarlaya basinca "cantasindaki
+     * hangi tohum ekilebilir" diye bakiyoruz, ekin adiyla degil. */
+    this.cropList = cropsFile.crops || [];
+    this.crops = byId(this.cropList);
+    this.cropsBySeed = Object.fromEntries(this.cropList.map((c2) => [c2.seed, c2]));
     /** Canli AYARLARI (tek tek canli degil): ganimet koruma penceresi vb. */
 this.mobSettings = {
       lootProtectSec: mobsFile.lootProtectSec ?? 30,
@@ -407,7 +413,7 @@ this.mobSettings = {
      * Yanlis yazilmis bir sprite ya da malzeme, yapiyi oyunun icinde
      * gorunmez/kurulamaz yapar - sebebini bulmak zordur. Acilista yakala. */
     // 'sign': okunacak metni olan yapi - dekordan farki E ile bir sey ACMASI
-    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign'];
+    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign', 'farm'];
     for (const b of this.buildableList) {
       const yer = `buildables/${b.id}`;
       if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" su olmali: ${KINDS.join(' | ')}`);
@@ -503,6 +509,8 @@ this.mobSettings = {
   recipe(id) { return this.recipes[id] || null; }
   node(id) { return this.nodes[id] || null; }
   mob(id) { return this.mobs[id] || null; }
+  crop(id) { return this.crops[id] || null; }
+  cropBySeed(seedId) { return this.cropsBySeed[seedId] || null; }
   weatherType(id) { return this.weatherTypes[id] || null; }
 
   /**

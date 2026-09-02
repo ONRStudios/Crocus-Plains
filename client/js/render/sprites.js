@@ -129,6 +129,32 @@ export function drawBuild(ctx, def, state, x, y, damaged = false) {
 }
 
 /**
+ * TARLA + UZERINDEKI EKIN.
+ *
+ * Toprak ve ekin AYRI cizilir: toprak sulanmisligina gore degisir, ekin
+ * asamasina gore. Ikisini tek sprite'a gomseydik her ekin icin (asama x
+ * sulu/kuru) kadar PNG gerekirdi.
+ *
+ * Ekin cizimi tek SERITTIR - asamalar yan yana. Hucre genisligi PNG
+ * genisligi / asama sayisi; yani asama sayisi veriden gelir, burada
+ * tekrar yazilmaz.
+ */
+export function drawFarm(ctx, def, x, y, { crop, stage, wet, damaged } = {}) {
+  const toprak = damaged ? def.spriteRuined
+    : (wet && def.spriteWet ? def.spriteWet : def.sprite);
+  drawWorldSprite(ctx, toprak, x, y);
+  if (!crop) return;
+
+  const image = img(PATHS.sprite(crop.sprite));
+  if (!image) return;
+  const n = Math.max(1, crop.stages ?? 4);
+  const hucre = Math.floor(image.width / n);
+  const i = Math.max(0, Math.min(n - 1, stage | 0));
+  ctx.drawImage(image, i * hucre, 0, hucre, image.height,
+    Math.round(x - hucre / 2), Math.round(y - image.height), hucre, image.height);
+}
+
+/**
  * Kapinin acik hali AYRI PNG. Yikik hali de oyle (aidat odenmemis arazi).
  * Yikik once bakilir: yikik bir kapi hem acik hem yikiktir, ikisinden
  * gorunmesi gereken YIKIK olandir.

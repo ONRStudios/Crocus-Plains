@@ -51,7 +51,7 @@ console.log('=== BLOK E2 - ARAZI ICI SANDBOX ===\n');
  * 1) TANIMLAR TUTARLI MI?
  * ========================================================================== */
 // 'sign': okunacak metni olan yapi - dekordan farki E ile bir sey ACMASI
-const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign'];
+const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign', 'farm'];
 
 ok('1. Yapilar veride tanimli, kodda degil',
   OBJ.length >= 6, `${OBJ.length} yapi`);

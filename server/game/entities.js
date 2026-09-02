@@ -279,6 +279,17 @@ export class PlotObject extends Entity {
       s: this.def.kind === 'gate' ? (this.open ? 'open' : 'locked') : 'set',
       // Yikik hali AYRI cizilir (data/buildables.json -> spriteRuined)
       d: this.damaged ? 1 : 0,
+      /* TARLA: ekin ve asamasi. Yalnizca tarlada dolu - baska yapilarda
+       * undefined kalir ve delta'ya girmez.
+       *
+       * Asama SUNUCUDA hesaplanip yollanir, istemci zamandan turetmez:
+       * ekilme ani ve sulama sayisi istemcide olsaydi oyuncu kendi
+       * saatini oynatarak ekini olgun gosterebilirdi. Cizim yanlis olurdu,
+       * toplama yine reddedilirdi - ama oyuncuyu bosuna kosturmak da bir
+       * hata. Tek dogru burada. */
+      c: this.farmCrop ?? undefined,
+      g: this.farmStage ?? undefined,
+      w: this.farmWet ? 1 : undefined,
     };
   }
 }

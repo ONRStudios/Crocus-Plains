@@ -21,6 +21,7 @@ import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
 import { interactBuild } from './build.js';
 import { openCorpse } from './corpse.js';
+import { interactFarm, fillBucket } from './farm.js';
 import { interactStall } from './market.js';
 import { interactRental } from './rentals.js';
 import {
@@ -71,6 +72,8 @@ export function handleInteract(scene, player, { targetId }) {
    * dekor) build.js'in isi. */
   if (target instanceof PlotObject) {
     if (target.def.kind === 'station') return openStation(scene, player, target);
+    // TARLA: ne olacagi tarlanin haline bagli (ek / sula / topla / kaldir)
+    if (target.def.kind === 'farm') return interactFarm(scene.world, scene, player, target);
     return interactBuild(scene.world, scene, player, target);
   }
   // PAZAR STANDI (BLOK E3): bos ise kiralik, doluysa satis ya da yagma
@@ -375,6 +378,9 @@ export function openStation(scene, player, station) {
 
   // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
   if (station.def.travel) return openTravel(scene.world, scene, player, station);
+
+  // KUYU: elindeki kovayi doldurur. Tarim suyunun tek kaynagi.
+  if (station.def.station === 'well') return fillBucket(scene.world, player);
 
   /* DUNYA TABELASI: metni VERIDE, degismez. Arazi tabelasindan tek farki
    * bu - orada metni sahibi yazar (build.js -> requestSignSet). Ikisi de
