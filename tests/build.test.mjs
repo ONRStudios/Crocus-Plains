@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 import { ENTITY } from '../shared/constants.js';
 import { collisionBoxFor } from '../shared/collision.js';
+import { SIGN_MAX_CHARS } from '../shared/constants.js';
+import { signTemizle } from '../server/game/build.js';
 import { Inventory } from '../server/game/inventory.js';
 import { footprintOf, anchorOf, tileOf } from '../server/game/build.js';
 import { stationFee } from '../server/game/economy.js';
@@ -48,7 +50,8 @@ console.log('=== BLOK E2 - ARAZI ICI SANDBOX ===\n');
 /* ==========================================================================
  * 1) TANIMLAR TUTARLI MI?
  * ========================================================================== */
-const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor'];
+// 'sign': okunacak metni olan yapi - dekordan farki E ile bir sey ACMASI
+const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign'];
 
 ok('1. Yapilar veride tanimli, kodda degil',
   OBJ.length >= 6, `${OBJ.length} yapi`);
@@ -238,9 +241,74 @@ ok('32. Veri gelmeden bilgilendirme ciziliyor (sessiz bos pencere yok)',
   panelSrc.includes("Insa listesi aliniyor..."));
 
 /* Sunucu tarafi: menu her cagrildiginda listeyi TAZE kuruyor mu? */
+const OBJECTS = BUILD.objects;
 const buildSrc = fs.readFileSync(`${ROOT}/server/game/build.js`, 'utf8');
 ok('33. Sunucu listeyi her istekte tazeliyor (afford/level anlik)',
   buildSrc.includes('afford: player.inventory.hasAll') && buildSrc.includes('level: player.skills.level'));
+
+
+/* ==========================================================================
+ * TABELA VE ETKILESIM
+ *
+ * Uc sikayet, tek yerden: "tabelaya E'ye basiyorum bir sey olmuyor",
+ * "citin golgesine ve etkilesim noduna gerek yok".
+ *
+ * Kural artik VERIDE: her yapi "interact" ve "shadow" alanini tasiyor.
+ * Kodda "kind barrier ise" diye varsayilmiyor - yeni bir yapi turu
+ * eklendiginde kodu degil veriyi yazacaksin.
+ * ========================================================================== */
+console.log("\n--- tabela ve etkilesim ---");
+
+
+const worldSrc = fs.readFileSync(`${ROOT}/client/js/world.js`, 'utf8');
+const rendererSrc = fs.readFileSync(`${ROOT}/client/js/render/renderer.js`, 'utf8');
+
+/* --- Hangi yapi etkilesir --- */
+const tCit = OBJECTS.find((o) => o.id === 'fence_wood');
+const tTabela = OBJECTS.find((o) => o.id === 'build_signpost');
+const tSandik = OBJECTS.find((o) => o.id === 'chest_wood');
+
+ok('34. Cit ETKILESMEZ (sari halka ve E ipucu cikmasin)', tCit.interact === false);
+ok('35. Citin golgesi yok (yassi yapinin altinda leke gibi duruyordu)', tCit.shadow === false);
+ok('36. Tabela etkilesir ve kendi turu var', tTabela.interact === true && tTabela.kind === 'sign');
+ok('37. Sandik hala etkilesir (gerilemedik)', tSandik.interact === true);
+
+/* Her yapi bir karar TASIMALI - eksik kalan sessizce etkilesmez olur. */
+const tKararsiz = OBJECTS.filter((o) => typeof o.interact !== 'boolean');
+ok('38. Her yapinin etkilesim karari veride', tKararsiz.length === 0,
+  tKararsiz.map((o) => o.id).join(', ') || 'hepsi tanimli');
+
+/* --- Istemci ve sunucu ayni bayragi okuyor mu --- */
+ok('39. Istemci etkilesmeyeni HEDEFLEMIYOR',
+  worldSrc.includes('Data.buildables[e.k]?.interact'));
+ok('40. Istemci golgesizi CIZMIYOR',
+  rendererSrc.includes("Data.buildables[e.k]?.shadow === false"));
+
+/* --- Tabela --- */
+ok('41. Tabela E ile aciliyor (sunucu tarafi)',
+  buildSrc.includes("if (e.def.kind === 'sign') return openSign"));
+ok('42. Arazi tabelasini SADECE SAHIBI yazabiliyor',
+  buildSrc.includes('if (e.ownerId !== player.characterId) return fail(player, ERR.NOT_OWNER);')
+  && buildSrc.includes('requestSignSet'));
+
+/* Metin SUNUCUDA kirpilir - istemci ne yazdigina karar veremez. */
+const kontrolLu = 'Merhaba' + String.fromCharCode(0) + String.fromCharCode(7) + '\ndunya';
+ok('43. Gorunmez kontrol karakterleri atiliyor, satir sonu KALIYOR',
+  signTemizle(kontrolLu) === 'Merhaba\ndunya',
+  JSON.stringify(signTemizle(kontrolLu)));
+
+ok('44. Metin ust sinirla kirpiliyor',
+  signTemizle('a'.repeat(SIGN_MAX_CHARS + 200)).length === SIGN_MAX_CHARS,
+  `${SIGN_MAX_CHARS} karakter`);
+
+ok('45. Bos/eksik metin cokme yapmiyor', signTemizle(null) === '' && signTemizle(undefined) === '');
+
+/* Dunya tabelasinin metni VERIDE ve degismez. */
+const dunyaTabela = STATIONS.find((s) => s.id === 'station_signpost');
+ok('46. Dunya tabelasinin metni veride', typeof dunyaTabela.sign === 'string' && dunyaTabela.sign.length > 0,
+  dunyaTabela.sign?.split('\n')[0]);
+ok('47. Dunya tabelasi DUZENLENEMEZ (canEdit false)',
+  fs.readFileSync(`${ROOT}/server/game/actions.js`, 'utf8').includes('canEdit: false'));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -40,6 +40,10 @@ export const C2S = {
    *
    * Artik niyet istemciden gelir: Bosluk = vur, E = etkilesim. */
   ATTACK:       'attack',       // { targetId }         -> canliya vur
+  /* TABELA. Dunyadaki tabelalar SABIT yazar (veride); arazidekinin
+   * metnini SADECE SAHIBI degistirir. Metin sunucuda kirpilir ve
+   * saklanir - istemci ne yazdigina karar veremez. */
+  SIGN_SET:     'signSet',      // { targetId, text }   -> arazi tabelasina yaz
   BUILD_OPEN:   'buildOpen',    // {}                   -> insa menusunu ac
   PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
   PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok
@@ -76,6 +80,7 @@ export const S2C = {
   PLOTS:        'plots',        // { sceneId, patch[] } -> bir parselin sahibi degisti
                                 //   (TAM liste ayri mesaj degil, sahne bilgisinin icinde gelir)
   LAND_OFFICE:  'landOffice',   // { price, requires, eligible, mine, free[] } -> tapu masasi
+  SIGN:         'sign',         // { targetId, title, text, canEdit } -> tabela okundu
   BUILD_MENU:   'buildMenu',    // { onPlot, plotKey, used, max, objects[] } -> insa paneli
   STORAGE:      'storage',      // { targetId, name, slots[], mine } -> sandik acildi
   STALL:        'stall',        // { stallId, mode, listings[], ... } -> pazar standi

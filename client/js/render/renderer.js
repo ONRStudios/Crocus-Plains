@@ -248,6 +248,8 @@ export class Renderer {
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP) return;
+    // Yassi yapilarin (cit) golgesi altlarinda leke gibi duruyor - veride kapali
+    if (e.t === ENTITY.BUILD && Data.buildables[e.k]?.shadow === false) return;
     let rx = 5;
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;

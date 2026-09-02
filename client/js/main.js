@@ -427,6 +427,8 @@ function wireNet() {
 
   // Insa menusu ve sandik (BLOK E2)
   net.on(S2C.BUILD_MENU, (m) => panels.showBuildMenu(m));
+  // Tabela: dunyadaki sabit yazar, arazidekini sahibi duzenler
+  net.on(S2C.SIGN, (m) => panels.showSign(m));
   net.on(S2C.STORAGE, (m) => panels.showStorage(m));
 
   // Pazar standi (BLOK E3) - bos/kiralik, benim, satista ya da sahipsiz

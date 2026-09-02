@@ -262,6 +262,11 @@ export class ClientWorld {
        * 'l' bayragi lesin dolu oldugunu soyler (server entities.js). Bos
        * lese E'ye basmak hicbir sey yapmazdi, o yuzden o hala elenir. */
       if (e.t === ENTITY.MOB && e.s === 'dead' && !e.l) continue;
+      /* ETKILESMEYEN YAPI HEDEF DEGILDIR. Cit ve mesale direginde yapacak
+       * bir sey yok; sari halka ve "E" ipucu cikmasi oyuncuya olmayan bir
+       * sey vaat ediyordu. Karar VERIDE (data/buildables.json -> interact),
+       * kodda "kind barrier ise" diye varsayilmiyor. */
+      if (e.t === ENTITY.BUILD && !Data.buildables[e.k]?.interact) continue;
       const d = Math.hypot(x - e.rx, y - e.ry);
       if (d < bestD) { best = e; bestD = d; }
     }

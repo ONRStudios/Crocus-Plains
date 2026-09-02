@@ -634,3 +634,27 @@ canvas#game {
 }
 .qty-ok { background: var(--gold); color: #2a2118; border-color: var(--gold); font-weight: 600; }
 .qty-cancel { background: var(--panel-2); color: var(--ink); }
+
+/* ==========================================================================
+   TABELA
+   Dunyadakiler sabit yazar; arazidekini sahibi duzenler.
+   ========================================================================== */
+.window.sign { min-width: min(420px, 92vw); }
+.sign-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.sign-text {
+  margin: 0; padding: 12px 14px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; min-height: 48px;
+}
+.sign-text.bos { color: var(--ink-dim); font-style: italic; }
+.sign-edit { display: flex; flex-direction: column; gap: 8px; }
+.sign-edit textarea {
+  width: 100%; padding: 8px 10px; resize: vertical;
+  background: var(--panel-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 4px;
+  font-family: inherit; font-size: 13px; line-height: 1.5;
+}
+.sign-edit textarea:focus { outline: none; border-color: var(--gold); }
+.sign-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.sign-count { color: var(--ink-dim); font-size: 12px; margin-right: auto; }

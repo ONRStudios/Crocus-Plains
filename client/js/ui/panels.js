@@ -7,7 +7,7 @@
  * (kusan, kullan, tasi, uret) ve sunucudan gelen durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE, MAX_TRADE_QTY } from '/shared/constants.js';
+import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE, MAX_TRADE_QTY, SIGN_MAX_CHARS } from '/shared/constants.js';
 import { TILE_NAMES, tileColor } from '/shared/tiles.js';
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
@@ -74,6 +74,7 @@ export class Panels {
     this.elTravel = $('#panel-travel');
     this.elLand = $('#panel-land');
     this.elBuild = $('#panel-build');
+    this.elSign = $('#panel-sign');
     this.elStorage = $('#panel-storage');
     this.elStall = $('#panel-stall');
     this.elRental = $('#panel-rental');
@@ -115,6 +116,55 @@ export class Panels {
     this._bindChrome();
     this._buildSkills();
     this._buildCharacter();
+  }
+
+  /* ======================================================================
+   * TABELA
+   *
+   * Dunyadaki tabelalar SABIT yazar (metni veride); arazidekinin metnini
+   * SADECE SAHIBI degistirir. Duzenleme alani sunucu "canEdit" derse
+   * acilir - istemci bunu kendi kararlastirmaz.
+   * ====================================================================== */
+
+  showSign(m) {
+    this.sign = m;
+    $('#sign-title').textContent = m.owner && !m.canEdit ? `${m.title} - ${m.owner}` : m.title;
+
+    const gosterge = $('#sign-text');
+    const bos = !m.text?.trim();
+    gosterge.textContent = bos
+      ? (m.canEdit ? 'Tabela bos. Asagiya yazabilirsin.' : 'Tabela bos.')
+      : m.text;
+    gosterge.classList.toggle('bos', bos);
+
+    const duzen = $('#sign-edit');
+    duzen.classList.toggle('hidden', !m.canEdit);
+    if (m.canEdit) {
+      const kutu = $('#sign-input');
+      kutu.value = m.text || '';
+      kutu.maxLength = SIGN_MAX_CHARS;
+      this._signSayac();
+    }
+    this.open('sign');
+  }
+
+  _signSayac() {
+    const kutu = $('#sign-input');
+    $('#sign-count').textContent = `${kutu.value.length} / ${SIGN_MAX_CHARS}`;
+  }
+
+  _bindSign() {
+    const kutu = $('#sign-input');
+    /* Yazarken tuslar OYUNA GITMEMELI - yoksa metin yazarken karakter
+     * yuruyor ve bosluk saldiriya donuyor. */
+    kutu.addEventListener('focus', () => this.hud.input.setTextFocus(true));
+    kutu.addEventListener('blur', () => this.hud.input.setTextFocus(false));
+    kutu.addEventListener('keydown', (e) => e.stopPropagation());
+    kutu.addEventListener('input', () => this._signSayac());
+    $('#sign-save').addEventListener('click', () => {
+      if (!this.sign) return;
+      this.net.send(C2S.SIGN_SET, { targetId: this.sign.targetId, text: kutu.value });
+    });
   }
 
   /* ======================================================================
@@ -190,6 +240,7 @@ export class Panels {
     for (const btn of document.querySelectorAll('#menu-buttons button')) {
       btn.addEventListener('click', () => this.toggle(btn.dataset.panel));
     }
+    this._bindSign();
     this.craftSearch.addEventListener('focus', () => this.hud.input.setTextFocus(true));
     this.craftSearch.addEventListener('blur', () => this.hud.input.setTextFocus(false));
     this.craftSearch.addEventListener('input', () => this.renderRecipes());
@@ -202,7 +253,7 @@ export class Panels {
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
       land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall, rental: this.elRental,
-      map: this.elMap,
+      map: this.elMap, sign: this.elSign,
     }[name];
   }
 

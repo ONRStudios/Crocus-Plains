@@ -406,7 +406,8 @@ this.mobSettings = {
     /* --- Ariziye kurulabilen yapilar (BLOK E2) --------------------------
      * Yanlis yazilmis bir sprite ya da malzeme, yapiyi oyunun icinde
      * gorunmez/kurulamaz yapar - sebebini bulmak zordur. Acilista yakala. */
-    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor'];
+    // 'sign': okunacak metni olan yapi - dekordan farki E ile bir sey ACMASI
+    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign'];
     for (const b of this.buildableList) {
       const yer = `buildables/${b.id}`;
       if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" su olmali: ${KINDS.join(' | ')}`);

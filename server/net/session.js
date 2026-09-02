@@ -175,6 +175,7 @@ export class Session {
       case C2S.PLOT_BUILD:   return build.requestBuild(this.ctx.world, scene, p, {
         objectId: String(m.objectId || ''), tx: m.tx | 0, ty: m.ty | 0,
       });
+      case C2S.SIGN_SET:     return build.requestSignSet(scene, p, { targetId: m.targetId | 0, text: m.text });
       case C2S.PLOT_REMOVE:  return build.requestRemove(this.ctx.world, scene, p, { targetId: m.targetId | 0 });
       /* Ayni mesaj iki hedefe gider: arazi sandigi ve LES. Istemci icin
        * ikisi de ayni pencere, o yuzden ayri bir mesaj tanimlamak yerine

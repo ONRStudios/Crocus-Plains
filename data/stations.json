@@ -103,6 +103,7 @@
       "id": "station_signpost",
       "station": null,
       "name": "Tabela",
+      "sign": "MEADOWBROOK\n\nKale ve tapu masasi kuzeyde.\nPazar guneyde.\nSehrin disina cikarken mesale al.",
       "sprite": "resources/signpost.png",
       "collision": null,
       "interactRange": 24

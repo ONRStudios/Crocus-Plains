@@ -376,6 +376,20 @@ export function openStation(scene, player, station) {
   // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
   if (station.def.travel) return openTravel(scene.world, scene, player, station);
 
+  /* DUNYA TABELASI: metni VERIDE, degismez. Arazi tabelasindan tek farki
+   * bu - orada metni sahibi yazar (build.js -> requestSignSet). Ikisi de
+   * ayni pencereyi acar, oyuncu icin fark yok. */
+  if (station.def.sign) {
+    player.session.send(S2C.SIGN, {
+      targetId: station.id,
+      title: station.def.name,
+      text: station.def.sign,
+      canEdit: false,
+      owner: null,
+    });
+    return true;
+  }
+
   // Anahtar haritadaki Station'dan da, arazine kurdugun yapidan da gelebilir
   const stationKey = stationKeyOf(station);
   if (!stationKey) {

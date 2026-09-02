@@ -35,7 +35,7 @@
     {
       "id": "fence_wood",
       "name": "Ahsap Cit",
-      "kind": "barrier",
+      "kind": "barrier", "interact": false, "shadow": false,
       "category": "sinir",
       "sprite": "resources/fence_wood.png", "spriteRuined": "resources/fence_wood_ruined.png",
       "tiles": { "w": 1, "h": 1 },
@@ -48,7 +48,7 @@
     {
       "id": "gate_wood",
       "name": "Ahsap Kapi",
-      "kind": "gate",
+      "kind": "gate", "interact": true,
       "category": "sinir",
       "sprite": "resources/gate_wood.png", "spriteRuined": "resources/gate_wood_ruined.png",
       "spriteOpen": "resources/gate_wood_open.png",
@@ -67,7 +67,7 @@
     {
       "id": "chest_wood",
       "name": "Sandik",
-      "kind": "storage",
+      "kind": "storage", "interact": true,
       "category": "depo",
       "sprite": "resources/chest_wood.png", "spriteRuined": "resources/chest_wood_ruined.png",
       "tiles": { "w": 1, "h": 1 },
@@ -86,7 +86,7 @@
     {
       "id": "build_workbench",
       "name": "Tezgah",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_workbench",
       "fee": 0,
@@ -100,7 +100,7 @@
     {
       "id": "build_campfire",
       "name": "Kamp Atesi",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_campfire",
       "fee": 0,
@@ -114,7 +114,7 @@
     {
       "id": "build_cauldron",
       "name": "Kazan",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_cauldron",
       "fee": 0,
@@ -128,7 +128,7 @@
     {
       "id": "build_loom",
       "name": "Dokuma Tezgahi",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_loom",
       "fee": 0,
@@ -142,7 +142,7 @@
     {
       "id": "build_anvil",
       "name": "Ors",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_anvil",
       "fee": 0,
@@ -156,7 +156,7 @@
     {
       "id": "build_forge",
       "name": "Ocak",
-      "kind": "station",
+      "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_forge",
       "fee": 0,
@@ -171,7 +171,7 @@
     {
       "id": "build_torch",
       "name": "Mesale Diregi",
-      "kind": "decor",
+      "kind": "decor", "interact": false,
       "category": "susleme",
       "sprite": "resources/torch_post.png", "spriteRuined": "resources/torch_post_ruined.png",
       "tiles": { "w": 1, "h": 1 },
@@ -185,7 +185,7 @@
     {
       "id": "build_signpost",
       "name": "Tabela",
-      "kind": "decor",
+      "kind": "sign", "interact": true,
       "category": "susleme",
       "sprite": "resources/signpost.png", "spriteRuined": "resources/signpost_ruined.png",
       "tiles": { "w": 1, "h": 1 },

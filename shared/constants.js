@@ -67,6 +67,9 @@ export const EQUIP_SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'mainhand'
 /** Tek islemde en fazla kac adet alinip satilabilir (kaza ve spam korumasi). */
 export const MAX_TRADE_QTY = 999;
 
+/** Tabelaya en fazla kac karakter yazilabilir - istemci de sunucu da bunu kirpar. */
+export const SIGN_MAX_CHARS = 240;
+
 export const BASE_CARRY_WEIGHT = 120;        // kg - asilirsa yavaslarsin
 
 /* --- Ilerleme ------------------------------------------------------------ */

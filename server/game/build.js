@@ -26,7 +26,7 @@
  *   kapi acik mi? Sahibi E ile acar. (bkz. shared/collision.js)
  * ---------------------------------------------------------------------------
  */
-import { TILE_SIZE, INTERACT_RANGE } from '../../shared/constants.js';
+import { TILE_SIZE, INTERACT_RANGE, SIGN_MAX_CHARS } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
 import { PlotObject } from './entities.js';
@@ -288,7 +288,65 @@ export function interactBuild(world, scene, player, e) {
   }
   if (e.def.kind === 'gate') return toggleGate(scene, player, e);
   if (e.def.kind === 'storage') return openStorage(scene, player, e);
-  player.session.send(S2C.TOAST, { text: e.def.name, kind: 'info' });
+  if (e.def.kind === 'sign') return openSign(scene, player, e);
+  /* Etkilesmeyen yapi (cit, mesale diregi): sessizce hicbir sey. Eskiden
+   * adini yazan bir bildirim ciliyordu - hicbir ise yaramayan bir cevap
+   * oyuncuya "bir sey oldu" hissi veriyordu. */
+  return true;
+}
+
+/* ==========================================================================
+ * TABELA
+ *
+ * Iki tur tabela var ve FARKI SAHIPLIKTIR:
+ *   dunya tabelasi  - haritada duran istasyon, metni VERIDE, degismez
+ *   arazi tabelasi  - oyuncunun kurdugu yapi, metnini SADECE SAHIBI yazar
+ *
+ * Metin sunucuda kirpilir ve saklanir; istemci ne yazdigina karar veremez.
+ * Yoksa bir oyuncu baskasinin arazisine istedigini yazdirabilirdi.
+ * ========================================================================== */
+export function openSign(scene, player, e) {
+  player.session.send(S2C.SIGN, {
+    targetId: e.id,
+    title: e.def.name,
+    text: e.state?.text || '',
+    canEdit: e.ownerId === player.characterId,
+    owner: e.ownerName || null,
+  });
+  return true;
+}
+
+/**
+ * Metni temizler.
+ *
+ * Satir sonu KORUNUR (tabela cok satirli olabilir), gorunmez kontrol
+ * karakterleri atilir. Kod noktasiyla suzuluyor - kacis dizili bir regex
+ * yazmaktansa niyeti dogrudan soylemek daha okunakli.
+ */
+export function signTemizle(text) {
+  const SATIR_SONU = 10;
+  return [...String(text ?? '')]
+    .filter((ch) => { const c = ch.codePointAt(0); return c === SATIR_SONU || c >= 32; })
+    .join('')
+    .slice(0, SIGN_MAX_CHARS);
+}
+
+/** Arazi tabelasina yazar. SADECE SAHIBI - tabela arazinin sesidir. */
+export function requestSignSet(scene, player, { targetId, text }) {
+  const e = scene.entities.get(targetId | 0);
+  if (!(e instanceof PlotObject) || e.def.kind !== 'sign') return fail(player, ERR.NOT_FOUND);
+  if (dist(player.x, player.y, e.x, e.y) > INTERACT_RANGE + (e.def.interactRange ?? 8)) {
+    return fail(player, ERR.TOO_FAR);
+  }
+  if (e.ownerId !== player.characterId) return fail(player, ERR.NOT_OWNER);
+
+  const temiz = signTemizle(text);
+  e.state = { ...e.state, text: temiz };
+  updatePlotObjectState(e.rowId, e.state);
+  player.session.send(S2C.SIGN, {
+    targetId: e.id, title: e.def.name, text: temiz, canEdit: true, owner: e.ownerName || null,
+  });
+  player.session.send(S2C.TOAST, { text: 'Tabela yazildi.', kind: 'info' });
   return true;
 }
 
