@@ -32,6 +32,7 @@ import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
 import { tickUpkeep } from './upkeep.js';
 import { farmState } from './farm.js';
+import { wornArmorSkill } from '../../shared/armor.js';
 
 const chunkKey = (x, y) => `${Math.floor(x / CHUNK_PX)},${Math.floor(y / CHUNK_PX)}`;
 
@@ -411,6 +412,9 @@ export class Scene {
     p.weatherEffect = this.weatherEffectId;
     // Once etkiler: suresi dolan buff'lar dusmeli, aclik esigi degistiyse
     // cezasi bu tick'in hareketine ve toplamasina yansimali.
+    /* Pasif deger etkiden ONCE yazilir: karanlik cezasi kurulurken
+     * madencinin alisikligini bilmesi gerekiyor (server/game/effects.js). */
+    p.passiveDarkGather = p.passiveOf('dark_gather_speed');
     tickEffects(p, this.content, now);
     this._processInputs(p, dtMs);
     this._tickSurvival(p, dtMs);
@@ -544,7 +548,12 @@ export class Scene {
 
     if (e.durability == null) e.durability = isik.burnSec;
     const once = e.durability;
-    e.durability -= dtMs / 1000;
+    /* MADENCILIK PASIFI: idareli mesale. Yanma suresini uzatmanin iki yolu
+     * var - sayaci buyutmek ya da DAHA YAVAS TUKETMEK. Ikincisi secildi:
+     * sayac buyutulseydi seviye atlayinca elindeki mesale birden uzardi,
+     * yavas tuketimde ise pasif dogal olarak "bundan sonrasi" icin isler. */
+    const idare = p.passiveOf('torch_burn_time');
+    e.durability -= (dtMs / 1000) / (1 + idare / 100);
 
     const uyari = isik.warnSec ?? 60;
     if (once > uyari && e.durability <= uyari) {
@@ -918,6 +927,22 @@ export class Scene {
     this.refreshBlocker(e);
   }
 
+  /**
+   * ZIRH XP'SI - dayak yiyerek ogrenilir.
+   * Ciplaksan hicbir sey ogrenmezsin: XP giydigin sinifin ugrasina gider.
+   */
+  _grantArmorXp(player, hasar) {
+    const ugras = wornArmorSkill(Object.values(player.inventory.equippedDefs()));
+    if (!ugras) return;
+    const xp = player.skills.grant(ugras, Math.max(1, Math.round(hasar)));
+    if (xp) {
+      player.session?.send(S2C.XP, xp);
+      player.dirtySkills = true;
+      // Seviye can havuzunu degistirebilir (en yuksek ugras degistiyse)
+      if (xp.levelUp) player.refreshVitals();
+    }
+  }
+
   _mobAttack(mob, now, buff) {
     const target = this.entities.get(mob.targetId);
     if (!target || target.type !== ENTITY.PLAYER) return;
@@ -926,9 +951,32 @@ export class Scene {
 
     const dmg = Math.max(1, Math.round((mob.def.damage || 1) * (buff?.damage ?? 1)));
     // Zirh: ekipman + aktif etkiler (BLOK C)
-    const applied = attackDamage(dmg, 1, target.cachedStats.armor);
+    let applied = attackDamage(dmg, 1, target.cachedStats.armor);
+
+    /* ZIRH SINIFI PASIFLERI - burada, hasar dusmeden HEMEN once.
+     *
+     * dodge : darbe TAMAMEN savusturulur (orta zirhin kimligi)
+     * kirma : hasar bir oranda azalir    (agir zirhin kimligi)
+     * Hafif zirh burada bir sey yapmaz; onun bonusu hiz ve takatte. */
+    const kacinma = target.passiveOf('dodge_chance');
+    if (kacinma > 0 && Math.random() * 100 < kacinma) {
+      applied = 0;
+      target.session?.send(S2C.TOAST, { text: 'Savusturdun!', kind: 'info', x: target.x, y: target.y });
+    } else {
+      const kirma = target.passiveOf('damage_reduction');
+      if (kirma > 0) applied = Math.max(1, Math.round(applied * (1 - kirma / 100)));
+    }
+
     target.hp = Math.max(0, target.hp - applied);
     this.markCombat(target, now);
+
+    /* DAYAK YIYEREK OGRENILIR. XP giydigin zirh sinifinin ugrasina gider;
+     * ciplaksan hicbir sey ogrenmezsin.
+     *
+     * Miktar YENEN hasarla orantili: hafif zirh daha cok yer, yani daha
+     * hizli ogretir; agir korur ama yavas ogretir. Denge kendiliginden
+     * kuruluyor, ayrica bir katsayi gerekmiyor. */
+    if (applied > 0) this._grantArmorXp(target, applied);
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
 
     const dx = target.x - mob.x, dy = target.y - mob.y;

@@ -722,9 +722,14 @@ export class Panels {
         track.appendChild(fill);
         const xp = el('span', 'xp', '0 / 0');
         row.append(nm, lv, track, xp);
-        row.title = def.desc || '';
         g.appendChild(row);
-        this.skillRows[def.id] = { lv, fill, xp };
+        /* IPUCU KUTUSU - 'title' yerine kendi kutumuz. Pasiflerin degerini
+         * ve tavanini yazmak icin bicimlenmis bir alan gerekiyor; tarayici
+         * ipucu metni tek satirlik duz yazidir. */
+        row.addEventListener('mouseenter', (ev) => this._skillTipShow(def, ev));
+        row.addEventListener('mousemove', (ev) => this._skillTipMove(ev));
+        row.addEventListener('mouseleave', () => this._skillTipHide());
+        this.skillRows[def.id] = { lv, fill, xp, row };
       }
       this.skillList.appendChild(g);
     }
@@ -745,6 +750,47 @@ export class Panels {
       row.xp.textContent = s.need ? `${s.into} / ${s.need}` : 'ustat';
     }
   }
+
+  /* --- Ugras ipucu ------------------------------------------------------ */
+
+  _skillTipShow(def, ev) {
+    const tip = $('#skill-tip');
+    const s = this.skills[def.id];
+    tip.innerHTML = '';
+    tip.appendChild(el('h4', null, def.name));
+    if (def.desc) tip.appendChild(el('div', 'tip-desc', def.desc));
+
+    const pasifler = s?.passives || [];
+    if (!pasifler.length) {
+      tip.appendChild(el('div', 'tip-none', 'Bu ugrasin pasifi yok.'));
+    } else {
+      for (const p of pasifler) {
+        const satir = el('div', 'tip-passive');
+        satir.appendChild(el('span', null, p.name));
+        /* Su anki deger VE tavani birlikte: oyuncu "daha ne kazanacagim"
+         * sorusunun cevabini gormeli, yoksa seviye atlamanin degeri
+         * gorunmez kalir. */
+        satir.appendChild(el('b', null, `${p.display} / %${p.max}`));
+        tip.appendChild(satir);
+        if (p.desc) tip.appendChild(el('div', 'tip-passive-desc', p.desc));
+      }
+    }
+    tip.classList.remove('hidden');
+    this._skillTipMove(ev);
+  }
+
+  _skillTipMove(ev) {
+    const tip = $('#skill-tip');
+    if (tip.classList.contains('hidden')) return;
+    // Ekran disina tasmasin - sag ve alt kenarda tarafi degistirir
+    const r = tip.getBoundingClientRect();
+    const x = Math.min(ev.clientX + 14, innerWidth - r.width - 8);
+    const y = Math.min(ev.clientY + 14, innerHeight - r.height - 8);
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  }
+
+  _skillTipHide() { $('#skill-tip').classList.add('hidden'); }
 
   /* ======================================================================
    * URETIM

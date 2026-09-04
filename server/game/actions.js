@@ -228,7 +228,16 @@ export function attackMob(scene, player, mob) {
    * o silahin ugras seviyesi + aktif etkiler. Buradaki tek fark hedefin zirhi.
    * Boylece "pencerede 9 yaziyor ama 4 vuruyor" durumu olmaz. */
   const buyuSilahi = mainDef?.skill === 'magic';
-  const ham = buyuSilahi ? player.cachedStats.magicDamage : player.cachedStats.physicalDamage;
+  let ham = buyuSilahi ? player.cachedStats.magicDamage : player.cachedStats.physicalDamage;
+
+  /* DEMIRCILIK PASIFI: kendi dovdugun celigi tanirsin. Sadece YAKIN
+   * DOVUSTE - yay ve asa demircinin isi degil. Pasif hasarin USTUNE
+   * biner, karakter penceresindeki sayiyi degistirmez (pasifler etki
+   * listesine girmez; ugras menusunde gorunur). */
+  if (!buyuSilahi && mainDef?.skill !== 'archery') {
+    const zam = player.passiveOf('melee_damage');
+    if (zam > 0) ham = ham * (1 + zam / 100);
+  }
   const dmg = mitigate(ham, mob.def.armor ?? 0);
   mob.hp -= dmg;
   /* Tepki MIZACA gore degisir (BLOK F): agresif ve notr karsilik verir,
@@ -273,7 +282,12 @@ export function attackMob(scene, player, mob) {
         player.session.send(S2C.TOAST, { text: `NADIR BULUS: ${ad} x${qty}`, kind: 'rare' });
       }
     }
-    const xp = player.skills.grantScaled(mob.def.xpSkill || skillId, mob.def.xp, 1);
+    /* XP'YI SILAH BELIRLER, MOB DEGIL.
+     *
+     * Once "mob.def.xpSkill || skillId" idi: kargayi kilicla oldurunce
+     * OKCULUK kazaniyordun, cunku karganin tanimi oyle diyordu. Salladigin
+     * seyde ustalasirsin - mob'un ne oldugu bunu degistirmez. */
+    const xp = player.skills.grantScaled(skillId, mob.def.xp, 1);
     if (xp) { player.session.send(S2C.XP, xp); player.dirtySkills = true; }
   }
   return true;

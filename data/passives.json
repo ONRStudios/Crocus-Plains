@@ -1,0 +1,89 @@
+{
+  "_comment": [
+    "CROCUS PLAINS - UGRAS PASIFLERI",
+    "",
+    "Her ugras, seviyesi arttikca kendi alaninda kucuk bir avantaj verir.",
+    "'Kucuk' onemli: pasif oyunu KAZANDIRMAZ, tarzini belli eder.",
+    "",
+    "HESAP (shared/passives.js):",
+    "  deger = max x (seviye - 1) / 49",
+    "  1. seviyede SIFIR, 50. seviyede tam 'max'. Arasi duz.",
+    "",
+    "  Sifirdan baslar cunku pasif bir ODULDUR, baslangic hakki degil.",
+    "  Tavanli cunku 'asiri major fark olmasin' - sinir veride, kodda degil.",
+    "  Dogrusal cunku XP egrisi zaten sona yigilmis; ustune azalan getiri",
+    "  koymak ayni freni iki kere cekmek olurdu.",
+    "",
+    "ALANLAR:",
+    "  skill  : hangi ugras",
+    "  effect : kodun aradigi anahtar. AYNI effect'i birden fazla ugras",
+    "           besleyebilir - degerler TOPLANIR.",
+    "  max    : 50. seviyedeki deger",
+    "  unit   : '%' | 'x' | '' (arayuzde nasil yazilacagi)",
+    "  name/desc: ugras menusunde ugrasin uzerine gelince gorunen metin",
+    "",
+    "TAVAN SECERKEN: %10-25 arasi 'hissedilir ama belirleyici degil'",
+    "bandidir. %40+ bir pasif, bir seviye farkinin yerini tutmaya baslar.",
+    "",
+    "PASIFLER ETKI DEGILDIR: karakter penceresindeki buff/debuff listesine",
+    "girmezler. Orasi 'su an basima gelen sey' listesi; pasif kalicidir."
+  ],
+
+  "passives": [
+    {
+      "skill": "mining",
+      "id": "dark_worker",
+      "effect": "dark_gather_speed",
+      "max": 20,
+      "unit": "%",
+      "name": "Karanlik Alisikligi",
+      "desc": "Karanlikta toplama hizin daha az duser."
+    },
+    {
+      "skill": "mining",
+      "id": "torch_thrift",
+      "effect": "torch_burn_time",
+      "max": 25,
+      "unit": "%",
+      "name": "Idareli Mesale",
+      "desc": "Mesalelerin daha uzun yanar."
+    },
+    {
+      "skill": "smithing",
+      "id": "keen_edge",
+      "effect": "melee_damage",
+      "max": 12,
+      "unit": "%",
+      "name": "Keskin Agiz",
+      "desc": "Kendi dovdugun celigi tanirsin: yakin dovus hasarin artar."
+    },
+
+    {
+      "skill": "light_armor",
+      "id": "unburdened",
+      "effect": "light_move_speed",
+      "max": 12,
+      "unit": "%",
+      "name": "Yuksuz",
+      "desc": "Hafif zirhla hizini korursun."
+    },
+    {
+      "skill": "medium_armor",
+      "id": "deflect",
+      "effect": "dodge_chance",
+      "max": 15,
+      "unit": "%",
+      "name": "Savusturma",
+      "desc": "Orta zirhla gelen darbeyi savusturma sansin."
+    },
+    {
+      "skill": "heavy_armor",
+      "id": "bulwark",
+      "effect": "damage_reduction",
+      "max": 18,
+      "unit": "%",
+      "name": "Siper",
+      "desc": "Agir zirhla yedigin hasar kirilir."
+    }
+  ]
+}

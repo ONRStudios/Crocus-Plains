@@ -6,6 +6,7 @@
  * (cubuk, tahmini sure) ayni formulu cagirir. Sonuc her zaman sunucununkidir.
  * ---------------------------------------------------------------------------
  */
+import { HP_PER_LEVEL } from './constants.js';
 import { MAX_SKILL_LEVEL, BASE_CARRY_WEIGHT } from './constants.js';
 
 /* ==========================================================================
@@ -116,8 +117,31 @@ export function mitigate(rawDamage, targetArmor) {
   return Math.max(1, Math.round(rawDamage * (100 / (100 + Math.max(0, targetArmor) * 6))));
 }
 
-export function maxHp(baseHp, defenseLevel) {
-  return Math.round(baseHp + (defenseLevel - 1) * 4);
+/**
+ * CAN - EN YUKSEK UGRAS SEVIYENDEN gelir, savunmadan degil.
+ *
+ * Neden en yuksek ugras: canin bir kismi savas becerisi degil TECRUBEDIR.
+ * Kirk yillik oduncu bir kurda yem olmamali. Savasin kendi ustunlugu
+ * hasarda, zirhta ve zirh sinifi pasiflerinde - orada ciftci savascidan
+ * geri kalir, kural bozulmaz.
+ *
+ * NEDEN DOGRUSAL: XP egrisi zaten agir sekilde sona yigilmis (25. seviye,
+ * 50. seviyenin XP'sinin ~%16'si). Ustune karekok gibi one yigilmis bir
+ * can egrisi koymak ayni seyi iki kere yapmak olurdu. Dogrusal can +
+ * back-loaded XP = duzgun hissedilen ilerleme.
+ *
+ * OLCU: 100 -> 218 (2.2 kat). Eskiden uyuyan formul 3 kattaydi; artik can
+ * HER ugrastan geldigi icin daha yumusak. Uzerine zirh indirimi ve sinif
+ * pasifi binince savunma odakli karakter tazesinden ~4 kat dayanikli olur.
+ *
+ * Esyalarin ve pasiflerin verdigi can BUNUN USTUNE eklenir (shared/stats.js).
+ *
+ * @param baseHp        taban can (shared/constants.js -> BASE_MAX_HP)
+ * @param highestLevel  oyuncunun EN YUKSEK ugras seviyesi
+ */
+export function maxHp(baseHp, highestLevel = 1) {
+  const seviye = Math.max(1, highestLevel);
+  return Math.round(baseHp + (seviye - 1) * HP_PER_LEVEL);
 }
 
 /* ==========================================================================

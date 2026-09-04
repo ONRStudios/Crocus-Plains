@@ -658,3 +658,23 @@ canvas#game {
 .sign-edit textarea:focus { outline: none; border-color: var(--gold); }
 .sign-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
 .sign-count { color: var(--ink-dim); font-size: 12px; margin-right: auto; }
+
+/* ==========================================================================
+   UGRAS IPUCU
+   Ugrasin uzerine gelince ne verdigini gosterir. Pasifler ETKI listesine
+   girmedigi icin gorunur tek yer burasi.
+   ========================================================================== */
+.skill-tip {
+  position: fixed; z-index: 80; pointer-events: none;
+  max-width: 280px; padding: 10px 12px;
+  background: var(--panel-2); color: var(--ink);
+  border: 1px solid var(--gold); border-radius: 5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  font-size: 12px; line-height: 1.5;
+}
+.skill-tip h4 { margin: 0 0 2px; font-size: 13px; color: var(--gold); }
+.skill-tip .tip-desc { color: var(--ink-dim); margin-bottom: 8px; }
+.skill-tip .tip-passive { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.skill-tip .tip-passive b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.skill-tip .tip-passive-desc { color: var(--ink-dim); font-size: 11px; margin-top: 1px; }
+.skill-tip .tip-none { color: var(--ink-dim); font-style: italic; }

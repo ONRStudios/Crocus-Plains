@@ -61,7 +61,6 @@
       "attackType": "melee",
       "attackMs": 0,
       "xp": 3,
-      "xpSkill": "archery",
       "respawnMs": 60000,
       "collision": null,
       "loot": [
@@ -85,7 +84,6 @@
       "attackMs": 1400,
       "leashRange": 180,
       "xp": 9,
-      "xpSkill": "one_handed",
       "respawnMs": 45000,
       "collision": { "w": 10, "h": 6 },
       "nightBuff": {
@@ -116,7 +114,6 @@
       "attackMs": 1100,
       "leashRange": 240,
       "xp": 26,
-      "xpSkill": "one_handed",
       "respawnMs": 90000,
       "collision": { "w": 18, "h": 8 },
       "nightBuff": {
@@ -149,7 +146,6 @@
       "projectile": "thorn",
       "leashRange": 140,
       "xp": 14,
-      "xpSkill": "archery",
       "respawnMs": 75000,
       "collision": { "w": 10, "h": 6 },
       "loot": [
@@ -176,7 +172,6 @@
       "attackMs": 1000,
       "leashRange": 260,
       "xp": 22,
-      "xpSkill": "one_handed",
       "respawnMs": 50000,
       "collision": { "w": 10, "h": 6 },
       "loot": [

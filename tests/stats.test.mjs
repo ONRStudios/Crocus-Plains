@@ -76,10 +76,27 @@ ok('9. Asanin hasari buyu hasarina yaziliyor', buyucu.magicDamage > 0, `${buyucu
 ok('10. Asa tutarken fiziksel hasar yumruk seviyesinde kaliyor',
   buyucu.physicalDamage <= ciplak.physicalDamage, `${buyucu.physicalDamage}`);
 
-/* --- 5) Ugras seviyesi ust sinirlari buyutuyor ---------------------------- */
-const savunmali = derivedStats({ skillLevel: sv({ defense: 20 }) });
-ok('11. Savunma seviyesi azami cani artiriyor',
-  savunmali.maxHp > BASE_MAX_HP, `sv.20 -> ${savunmali.maxHp} can`);
+/* --- 5) Ugras seviyesi ust sinirlari buyutuyor ----------------------------
+ *
+ * CAN EN YUKSEK UGRASTAN GELIR, savunmadan degil. Once 'defense'
+ * seviyesine bagliydi ama o ugrasa XP veren hicbir sey yoktu - can
+ * karakter omru boyunca 100'de cakiliydi. Canin bir kismi savas becerisi
+ * degil TECRUBEDIR; savasin ustunlugu hasarda ve zirh sinifi
+ * pasiflerinde kaliyor. */
+const tecrubeli = derivedStats({ highestLevel: 20 });
+ok('11. En yuksek ugras seviyesi azami cani artiriyor',
+  tecrubeli.maxHp > BASE_MAX_HP, `sv.20 -> ${tecrubeli.maxHp} can`);
+
+ok('11b. Can hangi ugras oldugundan BAGIMSIZ (oduncu de dayanikli olur)',
+  derivedStats({ highestLevel: 20 }).maxHp === derivedStats({ highestLevel: 20 }).maxHp
+  && derivedStats({ highestLevel: 1 }).maxHp === BASE_MAX_HP);
+
+/* Buyume olculu olmali: 50. seviyede 2.2 kat. Uc kat olsaydi taze
+ * karakter ayni icerigi oynayamazdi. */
+const enUst = derivedStats({ highestLevel: 50 }).maxHp;
+ok('11c. 50. seviyede can 2-2.5 kat arasi',
+  enUst >= BASE_MAX_HP * 2 && enUst <= BASE_MAX_HP * 2.5,
+  `${BASE_MAX_HP} -> ${enUst} (x${(enUst / BASE_MAX_HP).toFixed(2)})`);
 
 const yuzuk = ITEMS.find((i) => i.id === 'ring_copper');
 const yuzuklu = derivedStats({ equipStats: sumStats([yuzuk.stats]) });

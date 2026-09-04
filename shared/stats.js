@@ -88,6 +88,7 @@ const yuvarla = (v) => Math.round(v * 10) / 10;
  * @param weight      cantadaki agirlik
  * @param maxWeight   tasima kapasitesi (sirt cantasi vb. dahil)
  * @param effects     aktif buff/debuff listesi: [{ id, name, kind, stats, endsAt, source }]
+ * @param highestLevel EN YUKSEK ugras seviyesi - can bundan gelir
  */
 export function derivedStats({
   skillLevel = () => 1,
@@ -96,6 +97,8 @@ export function derivedStats({
   weight = 0,
   maxWeight = 0,
   effects = [],
+  highestLevel = 1,
+  passiveMoveSpeed = 0,
 } = {}) {
   const bonus = sumStats([equipStats, ...effects.map((e) => e.stats)]);
 
@@ -120,7 +123,11 @@ export function derivedStats({
 
   return {
     /* Ust sinirlar */
-    maxHp: maxHpFor(BASE_MAX_HP, skillLevel('defense')) + bonus.hpMax,
+    /* CAN EN YUKSEK UGRASTAN. Once 'defense' seviyesinden geliyordu ama o
+     * ugrasa XP veren hicbir sey yoktu - can karakter omru boyunca 100'de
+     * cakiliydi. Artik tecrube canin bir parcasi; savasin ustunlugu
+     * hasarda, zirhta ve zirh sinifi pasiflerinde kaliyor. */
+    maxHp: maxHpFor(BASE_MAX_HP, highestLevel) + bonus.hpMax,
     maxStamina: BASE_MAX_STAMINA + bonus.staminaMax,
     maxHunger: BASE_MAX_HUNGER,
 
@@ -139,7 +146,9 @@ export function derivedStats({
     gatherSpeed: bonus.gatherSpeed,
     craftSpeed: bonus.craftSpeed,
     craftQuality: bonus.craftQuality,
-    moveSpeed: bonus.moveSpeed,
+    /* Pasif hiz bonusu buraya girer: SAYI olarak, etki olarak degil.
+     * Boylece istemci de ayni hizi tahmin eder. */
+    moveSpeed: bonus.moveSpeed + passiveMoveSpeed,
 
     /* Kaynak dokumu - pencerede "nereden geliyor" diye gostermek icin */
     equip: equipStats,

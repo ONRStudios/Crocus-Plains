@@ -48,6 +48,7 @@ const CEVRIMDISI = [
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],
+  ['passives', 'ugras pasifleri ve zirh siniflari - egri, olcu, kurallar'],
 ];
 
 const CEVRIMICI = [

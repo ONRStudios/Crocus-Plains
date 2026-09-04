@@ -99,7 +99,23 @@ export function hungerTierFor(content, hunger) {
  */
 export function darkEffectFor(content, player) {
   if (!content.nightPenalty || !player.inDark) return null;
-  return content.effect(content.nightPenalty.effect);
+  const def = content.effect(content.nightPenalty.effect);
+  if (!def) return null;
+
+  /* MADENCILIK PASIFI: karanlik alisikligi.
+   *
+   * Pasif ayri bir bonus VERMEZ, karanligin CEZASINI kucultur. Boylece
+   * "karanlikta aydinliktan hizli toplama" gibi tuhaf bir sonuc cikmaz -
+   * en iyi ihtimalle ceza sifira yaklasir.
+   *
+   * Sadece TOPLAMA hizina dokunur: madencinin karanliga alisik olmasi
+   * onu daha iyi dovusturmez. */
+  const alisiklik = player.passiveDarkGather || 0;
+  if (alisiklik <= 0 || !def.stats?.gatherSpeed) return def;
+  return {
+    ...def,
+    stats: { ...def.stats, gatherSpeed: def.stats.gatherSpeed * (1 - Math.min(1, alisiklik / 100)) },
+  };
 }
 
 /**

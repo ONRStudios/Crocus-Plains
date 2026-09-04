@@ -43,6 +43,7 @@ export class Content {
     const nodesFile = readJson(R, 'data/resource_nodes.json');
     const mobsFile = readJson(R, 'data/mobs.json');
     const cropsFile = readJson(R, 'data/crops.json');
+    const passivesFile = readJson(R, 'data/passives.json');
     const stationsFile = readJson(R, 'data/stations.json');
     const npcsFile = readJson(R, 'data/npcs.json');
     const scenesFile = readJson(R, 'data/scenes.json');
@@ -117,6 +118,14 @@ export class Content {
     this.cropList = cropsFile.crops || [];
     this.crops = byId(this.cropList);
     this.cropsBySeed = Object.fromEntries(this.cropList.map((c2) => [c2.seed, c2]));
+
+    /* UGRAS PASIFLERI. Iki turlu aranir:
+     *   ugrasa gore  - ugras menusunde "bu ugras ne veriyor" icin
+     *   etkiye gore  - kodda "yakin dovus hasari kac artti" icin
+     * Ayni etkiyi birden fazla ugras besleyebilir, degerler toplanir. */
+    this.passiveList = passivesFile.passives || [];
+    this.passivesBySkill = {};
+    for (const p of this.passiveList) (this.passivesBySkill[p.skill] ||= []).push(p);
     /** Canli AYARLARI (tek tek canli degil): ganimet koruma penceresi vb. */
 this.mobSettings = {
       lootProtectSec: mobsFile.lootProtectSec ?? 30,
@@ -510,6 +519,7 @@ this.mobSettings = {
   node(id) { return this.nodes[id] || null; }
   mob(id) { return this.mobs[id] || null; }
   crop(id) { return this.crops[id] || null; }
+  passivesOf(skillId) { return this.passivesBySkill[skillId] || []; }
   cropBySeed(seedId) { return this.cropsBySeed[seedId] || null; }
   weatherType(id) { return this.weatherTypes[id] || null; }
 

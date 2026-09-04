@@ -16,6 +16,11 @@ import {
 } from '../../shared/constants.js';
 import { resolveLayers } from '../../shared/paperdoll.js';
 import { derivedStats } from '../../shared/stats.js';
+import { wornArmorSkill, ARMOR_SKILL } from '../../shared/armor.js';
+import { passiveTotal } from '../../shared/passives.js';
+
+/** Zirh ugraslari - pasif sayilirken 'o sinifi giyiyor mu' diye bakilir. */
+const ARMOR_SKILLS = new Set(Object.values(ARMOR_SKILL));
 
 let _nextId = 1;
 export function newEntityId() { return _nextId++; }
@@ -542,6 +547,28 @@ export class Player extends Entity {
    * Hesap shared/stats.js'te; burada sadece kaynaklar toplanip verilir.
    * ------------------------------------------------------------------ */
 
+  /**
+   * Bir pasif etkinin toplam degeri.
+   *
+   * SAHNENIN DEGIL KARAKTERIN ozelligi: stat hattina da giriyor ve o hat
+   * istemciye gidiyor. Sahnede kalsaydi istemci hareket pasifini bilmez,
+   * sunucudan farkli hiz tahmin eder, lastik bantlanma olurdu.
+   *
+   * Zirh sinifi pasifleri SADECE o sinifi giyiyorken sayilir - agir zirh
+   * ugrasini yukseltip kumas giyerek hasar kirmak olmaz.
+   */
+  passiveOf(effect) {
+    const content = this.skills?.content;
+    if (!content?.passiveList?.length) return 0;
+    const giyili = Object.values(this.inventory.equippedDefs());
+    const sinifUgrasi = wornArmorSkill(giyili);
+    const seviye = (id) => {
+      if (ARMOR_SKILLS.has(id) && id !== sinifUgrasi) return 1;
+      return this.skills.level(id);
+    };
+    return passiveTotal(content.passiveList, seviye, effect);
+  }
+
   statBlock() {
     return derivedStats({
       skillLevel: (id) => this.skills.level(id),
@@ -550,6 +577,12 @@ export class Player extends Entity {
       weight: this.inventory.weight(),
       maxWeight: this.inventory.maxWeight(),
       effects: this.effects,
+      // Can EN YUKSEK ugrastan gelir (shared/formulas.js -> maxHp)
+      highestLevel: this.skills.highestLevel(),
+      /* HAREKETI ETKILEYEN PASIF stat hattina girer ki ISTEMCI DE BILSIN.
+       * Pasifler etki listesine girmez ama bu bir etki degil, bir SAYI -
+       * ve o sayi iki tarafta ayni olmak zorunda (yoksa lastik bantlanma). */
+      passiveMoveSpeed: this.passiveOf('light_move_speed'),
     });
   }
 

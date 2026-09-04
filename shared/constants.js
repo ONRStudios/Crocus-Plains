@@ -79,6 +79,12 @@ export const GLOBAL_LEVEL_EXISTS = false;
 
 /* --- Hayatta kalma ------------------------------------------------------- */
 export const BASE_MAX_HP = 100;
+
+/**
+ * Seviye basina can. EN YUKSEK ugras seviyesiyle carpilir (shared/formulas.js).
+ * 50. seviyede 218 can eder - taze karakterin 2.2 kati.
+ */
+export const HP_PER_LEVEL = 2.4;
 export const BASE_MAX_STAMINA = 100;
 export const BASE_MAX_HUNGER = 100;
 export const HUNGER_DRAIN_PER_MIN = 1.1;

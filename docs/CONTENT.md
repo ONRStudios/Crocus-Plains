@@ -1660,3 +1660,96 @@ Bilincli bir secim.
 
 Kova **marangoz** isidir (tahta + halat), demirci degil - tarim demire
 bagimli olmasin, oduncu de kendi kovasini yapabilsin.
+
+---
+
+## 35. Can, ugras pasifleri ve zirh siniflari
+
+### CAN: en yuksek ugrastan
+
+```
+maxHp = 100 + (enYuksekUgrasSeviyesi - 1) x 2.4
+```
+
+| Seviye | Can | Yaban domuzu (11 hasar) |
+|---|---|---|
+| 1 | 100 | 10 vurus |
+| 25 | 158 | 15 vurus |
+| 50 | **218** | 20 vurus |
+
+Once `defense` seviyesine bagliydi ama o ugrasa **XP veren hicbir sey
+yoktu** - can karakter omru boyunca 100'de cakiliydi. Formul kodda
+duruyordu ve hic calismamisti.
+
+**Neden en yuksek ugras:** canin bir kismi savas becerisi degil
+TECRUBEDIR. Kirk yillik oduncu bir kurda yem olmamali. Savasin kendi
+ustunlugu hasarda, zirhta ve zirh sinifi pasiflerinde - orada ciftci
+savasciyi yenmez, master prompt'un kurali bozulmaz.
+
+**Neden dogrusal:** XP egrisi zaten agir sekilde sona yigilmis (25.
+seviye, 50'nin XP'sinin ~%16'si). Ustune karekok gibi one yigilmis bir
+can egrisi koymak ayni seyi iki kere yapmak olurdu.
+
+**Neden 2.2 kat:** eski uyuyan formul 3 kattaydi (296 can). Can artik HER
+ugrastan geldigi icin daha yumusak; uzerine zirh indirimi ve sinif pasifi
+binince savunma odakli karakter tazesinden ~4 kat dayanikli olur.
+
+### PASIFLER
+
+```
+deger = tavan x (seviye - 1) / 49
+```
+
+1. seviyede **sifir**, 50. seviyede tam tavan, arasi duz.
+
+- **Sifirdan baslar** cunku pasif bir ODULDUR, baslangic hakki degil.
+- **Tavanli** cunku "asiri major fark olmasin" - sinir `data/passives.json`
+  icinde, kodda degil.
+- **Dogrusal** cunku XP egrisi zaten sona yigilmis; ustune azalan getiri
+  koymak ayni freni iki kere cekmek olurdu.
+
+Tavan secerken **%10-25** bandi "hissedilir ama belirleyici degil"dir.
+%40+ bir pasif, bir seviye farkinin yerini tutmaya baslar.
+
+Ayni etkiyi birden fazla ugras besleyebilir - degerler **toplanir**,
+carpilmaz. Carpim olsaydi iki kucuk bonus beklenmedik sekilde buyurdu.
+
+**PASIFLER ETKI DEGILDIR.** Karakter penceresindeki buff/debuff listesine
+girmezler - orasi "su an basima gelen sey" listesi. Pasif kalicidir ve
+ugrasin bir ozelligidir; **ugras menusunde ugrasin uzerine gelince**
+gorunur, su anki degeri ve tavaniyla birlikte ("%7 / %20").
+
+Istisna: hareketi etkileyen pasif **stat hattina** girer (`moveSpeed`
+sayisina eklenir). Etki olarak degil SAYI olarak - cunku istemci de ayni
+hizi tahmin etmek zorunda, yoksa lastik bantlanma olur.
+
+### ZIRH SINIFLARI
+
+`defense` ugrasi **uce bolundu**. Tek bir savunma seviyesi ne giydiginden
+bagimsiz ayni seyi veriyordu; oysa zirhin agirligi bir SECIM olmali.
+
+| Sinif | Kimlik | Ugras |
+|---|---|---|
+| **hafif** | hizini ve takatini korursun | `light_armor` |
+| **orta** | darbe savusturma sansi (dodge) | `medium_armor` |
+| **agir** | gelen hasar kirilir, agirsin | `heavy_armor` |
+
+Ucu de AYNI yoldan kazanilir: **DAYAK YIYEREK**. XP miktari yenen hasarla
+orantili, yani hafif zirh daha cok yer ve daha hizli ogretir; agir korur
+ama yavas ogretir. Denge kendiliginden kuruluyor.
+
+Ciplakken hicbir sey ogrenilmez.
+
+**Sinif, giydigin takimin COGUNLUGUDUR** (`shared/armor.js`). Karisik
+giyeni cezalandirmak yerine "neye yakinsan osun"; esitlikte HAFIF sayilir
+cunku oyuncunun lehinedir (hafifin bonusu en kucugu).
+
+Zirh sinifi pasifi **sadece o sinifi giyiyorken** sayilir - agir zirh
+ugrasini yukseltip kumas giyerek hasar kirmak olmaz.
+
+### Savas XP'sini SILAH belirler
+
+Once `mob.def.xpSkill || skillId` idi: kargayi kilicla oldurunce
+**okculuk** kazaniyordun, cunku karganin tanimi oyle diyordu. Salladigin
+seyde ustalasirsin; mob'un ne oldugu bunu degistirmez. `xpSkill` alani
+veriden tamamen kaldirildi.

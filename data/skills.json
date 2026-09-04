@@ -26,7 +26,9 @@
     { "id": "two_handed",  "name": "Cift El",       "category": "combat",    "icon": 38, "desc": "Agir silahlar, yavas ama sert." },
     { "id": "archery",     "name": "Okculuk",       "category": "combat",    "icon": 41, "desc": "Yay ve ok. Mesafe senin dostun." },
     { "id": "magic",       "name": "Buyu",          "category": "combat",    "icon": 43, "desc": "Asa ve buyu kitaplari." },
-    { "id": "defense",     "name": "Savunma",       "category": "combat",    "icon": 46, "desc": "Zirh tasima ve darbe emme." },
+    { "id": "light_armor",  "name": "Hafif Zirh",    "category": "combat",    "icon": 46, "desc": "Deri ve kumas. Hizini ve takatini korursun." },
+    { "id": "medium_armor", "name": "Orta Zirh",     "category": "combat",    "icon": 46, "desc": "Takviyeli deri. Darbe savusturma sansi." },
+    { "id": "heavy_armor",  "name": "Agir Zirh",     "category": "combat",    "icon": 46, "desc": "Demir ve plaka. Gelen hasari kirar, agirdir." },
 
     { "id": "construction","name": "Insaat",        "category": "life",      "icon": 38, "desc": "Arazi uzerine bina kur, gelistir." },
     { "id": "trading",     "name": "Ticaret",       "category": "life",      "icon": 51, "desc": "Pazar tezgahi, fiyat, kar." },

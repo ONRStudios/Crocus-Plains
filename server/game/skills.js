@@ -8,6 +8,7 @@
  * SADECE savas ugraslarindan gelir (bkz shared/formulas.js: attackDamage).
  * ---------------------------------------------------------------------------
  */
+import { passivesFor } from '../../shared/passives.js';
 import { levelFromXp, xpGain } from '../../shared/formulas.js';
 
 export class Skills {
@@ -22,6 +23,31 @@ export class Skills {
   }
 
   level(skillId) { return this.lines[skillId]?.level ?? 1; }
+
+  /**
+   * EN YUKSEK UGRAS SEVIYESI - can bundan geliyor.
+   * Hangi ugras oldugu onemli degil: canin bir kismi savas becerisi degil
+   * TECRUBEDIR. Kirk yillik oduncu bir kurda yem olmamali.
+   */
+  highestLevel() {
+    let en = 1;
+    for (const l of Object.values(this.lines)) if (l.level > en) en = l.level;
+    return en;
+  }
+
+  /**
+   * Bir KATEGORIDEKI en yuksek seviye ve hangi ugras oldugu.
+   * Kategori pasifleri bunu kullanir: "en iyi oldugun sey ne veriyor".
+   */
+  highestIn(category) {
+    let en = { id: null, level: 0 };
+    for (const def of this.content.skillList) {
+      if (def.category !== category) continue;
+      const lv = this.lines[def.id]?.level ?? 1;
+      if (lv > en.level) en = { id: def.id, level: lv };
+    }
+    return en.id ? en : { id: null, level: 1 };
+  }
   xp(skillId) { return this.lines[skillId]?.xp ?? 0; }
 
   /**
@@ -59,7 +85,14 @@ export class Skills {
   toNet() {
     const out = {};
     for (const [id, l] of Object.entries(this.lines)) {
-      out[id] = { xp: l.xp, level: l.level, into: l.xpIntoLevel, need: l.xpNeeded };
+      out[id] = {
+        xp: l.xp, level: l.level, into: l.xpIntoLevel, need: l.xpNeeded,
+        /* PASIFLER O ANKI DEGERIYLE gider. Istemci hesaplamaz: pasifin
+         * tavani veride ve sunucu otoritesinde; istemcinin isi yazmak.
+         * Ugras menusunde ugrasin uzerine gelince gorunur - karakter
+         * penceresindeki etki listesine GIRMEZ, orasi gecici seyler icin. */
+        passives: passivesFor(this.content.passivesOf(id), l.level),
+      };
     }
     return out;
   }
