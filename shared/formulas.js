@@ -130,8 +130,9 @@ export function mitigate(rawDamage, targetArmor) {
  * can egrisi koymak ayni seyi iki kere yapmak olurdu. Dogrusal can +
  * back-loaded XP = duzgun hissedilen ilerleme.
  *
- * OLCU: 100 -> 218 (2.2 kat). Eskiden uyuyan formul 3 kattaydi; artik can
- * HER ugrastan geldigi icin daha yumusak. Uzerine zirh indirimi ve sinif
+ * OLCU: 100 -> 247 (2.5 kat), her seviye tam +3. Eskiden uyuyan formul 3
+ * kattaydi (296); artik can
+ * HER ugrastan geldigi icin biraz daha yumusak. Uzerine zirh indirimi ve sinif
  * pasifi binince savunma odakli karakter tazesinden ~4 kat dayanikli olur.
  *
  * Esyalarin ve pasiflerin verdigi can BUNUN USTUNE eklenir (shared/stats.js).

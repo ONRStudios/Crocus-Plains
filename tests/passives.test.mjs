@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { passiveValue, passiveDisplay, passiveTotal, PASSIVE_MAX_LEVEL } from '../shared/passives.js';
+import { passiveValue, passiveDisplay, passiveTotal, passivesFor, PASSIVE_MAX_LEVEL } from '../shared/passives.js';
 import { wornArmorClass, wornArmorSkill, ARMOR_SKILL } from '../shared/armor.js';
 import { maxHp } from '../shared/formulas.js';
 import { BASE_MAX_HP } from '../shared/constants.js';
@@ -120,10 +120,15 @@ ok('15. Savunma ugrasi UCE bolundu',
   ugrasIds.has('light_armor') && ugrasIds.has('medium_armor') && ugrasIds.has('heavy_armor')
   && !ugrasIds.has('defense'));
 
-const zirhlar = ITEMS.filter((i) => i.stats?.armor);
+/* KALKAN ZIRH DEGIL SILAHTIR (ESO'da da "Tek El ve Kalkan" hattidir):
+ * giydigin takimin sinifini belirlemeye karismaz. */
+const zirhlar = ITEMS.filter((i) => i.stats?.armor && i.equip !== 'offhand');
 const sinifsiz = zirhlar.filter((i) => !i.armorClass);
 ok('16. Her zirh parcasinin sinifi var', sinifsiz.length === 0,
   sinifsiz.map((i) => i.id).join(', ') || `${zirhlar.length} parca`);
+
+ok('16b. Kalkan sinif belirlemeye karismiyor',
+  !it('shield_wood').armorClass && wornArmorClass([it('shield_wood')]) === null);
 
 ok('17. Ciplakken sinif YOK (XP de yok)', wornArmorClass([]) === null);
 
@@ -131,16 +136,17 @@ ok('18. Tek parca giyen o sinifi sayilir',
   wornArmorClass([it('shirt_linen')]) === 'light');
 
 ok('19. Cogunluk kazanir',
-  wornArmorClass([it('shirt_linen'), it('boots_leather'), it('pants_leather')]) === 'light',
-  '2 hafif / 1 orta -> hafif');
+  wornArmorClass([it('shirt_linen'), it('hat_linen'), it('boots_leather')]) === 'light',
+  '2 kumas / 1 deri -> hafif');
 
 /* Esitlikte HAFIF - oyuncunun lehine, cunku hafifin bonusu en kucugu. */
 ok('20. Esitlikte hafif sayilir (oyuncunun lehine)',
   wornArmorClass([it('shirt_linen'), it('pants_leather')]) === 'light',
-  '1 hafif / 1 orta -> hafif');
+  '1 kumas / 1 deri -> hafif');
 
 ok('21. Sinif dogru ugrasa baglaniyor',
-  wornArmorSkill([it('shield_wood')]) === ARMOR_SKILL.medium);
+  wornArmorSkill([it('pants_leather'), it('boots_leather')]) === ARMOR_SKILL.medium,
+  'iki deri parca -> orta zirh');
 
 /* ORTA VE AGIR SINIFIN ICI HENUZ BOS: kalkan disinda orta parca yok,
  * agir hic yok. Cerceve dogru ama iceriği eksik - demir zirh serisi
@@ -148,9 +154,9 @@ ok('21. Sinif dogru ugrasa baglaniyor',
  * SESSIZ birakmamak. */
 const ortaParca = ITEMS.filter((i) => i.armorClass === 'medium');
 const agirParca = ITEMS.filter((i) => i.armorClass === 'heavy');
-ok('21b. ACIK EKSIK: orta ve agir zirh icerigi yazilmayi bekliyor',
+ok('21b. ACIK EKSIK: AGIR zirh (celik) icerigi yazilmayi bekliyor',
   ortaParca.length > 0,
-  `orta ${ortaParca.length} parca (${ortaParca.map((i) => i.id).join(', ')}), agir ${agirParca.length} parca`);
+  `orta ${ortaParca.length} parca, agir ${agirParca.length} parca - celik serisi eksik`);
 
 ok('22. Zirh olmayan esya sinifi bozmuyor',
   wornArmorSkill([it('sword_copper'), it('shirt_linen')]) === ARMOR_SKILL.light);
@@ -167,6 +173,18 @@ ok('23. Can EN YUKSEK ugrastan geliyor',
 ok('24. Can buyumesi olculu (2-2.5 kat)',
   maxHp(BASE_MAX_HP, 50) / BASE_MAX_HP >= 2 && maxHp(BASE_MAX_HP, 50) / BASE_MAX_HP <= 2.5,
   `x${(maxHp(BASE_MAX_HP, 50) / BASE_MAX_HP).toFixed(2)}`);
+
+/* CAN ONDALIKLI OLMAMALI. Once seviye basina 2.4 idi: ekranda
+ * yuvarlaniyordu ama artislar 2/3/2/3 diye dalgalaniyordu. */
+{
+  const artislar = [];
+  for (let lv = 2; lv <= 50; lv++) artislar.push(maxHp(BASE_MAX_HP, lv) - maxHp(BASE_MAX_HP, lv - 1));
+  const hepsiAyni = artislar.every((a) => a === artislar[0]);
+  ok('24b. Her seviye AYNI kadar can veriyor (ondalik yok)', hepsiAyni,
+    `her seviye +${artislar[0]}`);
+  ok('24c. Can hep tam sayi',
+    [1, 2, 7, 23, 50].every((lv) => Number.isInteger(maxHp(BASE_MAX_HP, lv))));
+}
 
 /* Savas XP'sini SILAH belirler, mob degil: kargayi kilicla oldurunce
  * okculuk kazanmak yanlisti. */
@@ -199,6 +217,18 @@ ok('29. Hareket pasifi stat hattinda (istemci de biliyor)',
   && fs.readFileSync(`${ROOT}/shared/stats.js`, 'utf8').includes('passiveMoveSpeed'));
 
 /* Pasifler ETKI listesine girmemeli - orasi gecici seyler icin. */
+/* TAVAN OYUNCUYA GOSTERILMEZ ve YOLLANMAZ. Gosterilmeyen bir sayiyi
+ * yollamak "aslinda ogrenilebilir" bir sizinti olurdu. */
+{
+  const paket = passivesFor([{ id: 'x', name: 'X', effect: 'e', max: 20, unit: '%' }], 25);
+  ok('29b. Tavan istemciye YOLLANMIYOR', paket[0].max === undefined && paket[0].unit === undefined,
+    Object.keys(paket[0]).join(', '));
+  ok('29c. Su anki deger yollaniyor', paket[0].display === '%10', paket[0].display);
+}
+
+const panelSrc = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+ok('29d. Arayuz tavani yazmiyor', !panelSrc.includes('/ %${p.max}'));
+
 ok('30. Pasifler etki listesine girmiyor',
   !fs.readFileSync(`${ROOT}/server/game/effects.js`, 'utf8').includes('passiveList'));
 
@@ -225,10 +255,16 @@ ok('34. Deri gercekten moblardan dusuyor',
   mobLoot.some((l) => l.item === 'leather'),
   `%${(mobLoot.find((l) => l.item === 'leather')?.chance ?? 0) * 100} sansla`);
 
-/* Dericilik HAFIF zirh yapar - kullanicinin karari. */
+/* ESO MODELI: kumas hafif, DERI ORTA, celik agir. */
 const deriParcalar = ITEMS.filter((i) => i.id.includes('leather') && i.armorClass);
-ok('35. Deri zirhlar HAFIF sinifta', deriParcalar.every((i) => i.armorClass === 'light'),
+ok('35. Deri zirhlar ORTA sinifta (ESO modeli)',
+  deriParcalar.every((i) => i.armorClass === 'medium'),
   deriParcalar.map((i) => `${i.id}=${i.armorClass}`).join(', '));
+
+const kumasParcalar = ITEMS.filter((i) => /linen|wool|shirt_/.test(i.id) && i.armorClass);
+ok('35b. Kumas zirhlar HAFIF sinifta',
+  kumasParcalar.length > 0 && kumasParcalar.every((i) => i.armorClass === 'light'),
+  kumasParcalar.map((i) => i.id).join(', '));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

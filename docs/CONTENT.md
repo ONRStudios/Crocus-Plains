@@ -1668,14 +1668,19 @@ bagimli olmasin, oduncu de kendi kovasini yapabilsin.
 ### CAN: en yuksek ugrastan
 
 ```
-maxHp = 100 + (enYuksekUgrasSeviyesi - 1) x 2.4
+maxHp = 100 + (enYuksekUgrasSeviyesi - 1) x 3
 ```
 
 | Seviye | Can | Yaban domuzu (11 hasar) |
 |---|---|---|
 | 1 | 100 | 10 vurus |
-| 25 | 158 | 15 vurus |
-| 50 | **218** | 20 vurus |
+| 2 | 103 | |
+| 25 | 172 | 16 vurus |
+| 50 | **247** | 23 vurus |
+
+Seviye basina **tam sayi** (+3). Once 2.4 idi: ekranda yuvarlaniyordu ama
+artislar 2/3/2/3 diye dalgalaniyordu - oyuncu "bu seviye neden 2, obur
+seviye neden 3 verdi" diye sorardi.
 
 Once `defense` seviyesine bagliydi ama o ugrasa **XP veren hicbir sey
 yoktu** - can karakter omru boyunca 100'de cakiliydi. Formul kodda
@@ -1690,7 +1695,7 @@ savasciyi yenmez, master prompt'un kurali bozulmaz.
 seviye, 50'nin XP'sinin ~%16'si). Ustune karekok gibi one yigilmis bir
 can egrisi koymak ayni seyi iki kere yapmak olurdu.
 
-**Neden 2.2 kat:** eski uyuyan formul 3 kattaydi (296 can). Can artik HER
+**Neden ~2.5 kat:** eski uyuyan formul 3 kattaydi (296 can). Can artik HER
 ugrastan geldigi icin daha yumusak; uzerine zirh indirimi ve sinif pasifi
 binince savunma odakli karakter tazesinden ~4 kat dayanikli olur.
 
@@ -1717,7 +1722,11 @@ carpilmaz. Carpim olsaydi iki kucuk bonus beklenmedik sekilde buyurdu.
 **PASIFLER ETKI DEGILDIR.** Karakter penceresindeki buff/debuff listesine
 girmezler - orasi "su an basima gelen sey" listesi. Pasif kalicidir ve
 ugrasin bir ozelligidir; **ugras menusunde ugrasin uzerine gelince**
-gorunur, su anki degeri ve tavaniyla birlikte ("%7 / %20").
+gorunur - **sadece su anki degeriyle** ("%7").
+
+**Tavan oyuncuya gosterilmez ve yollanmaz.** Pasifin nereye varacagini
+bilmeden yukselmeli; gosterilmeyen bir sayiyi yollamak da "aslinda
+ogrenilebilir" bir sizinti olurdu.
 
 Istisna: hareketi etkileyen pasif **stat hattina** girer (`moveSpeed`
 sayisina eklenir). Etki olarak degil SAYI olarak - cunku istemci de ayni
@@ -1728,11 +1737,16 @@ hizi tahmin etmek zorunda, yoksa lastik bantlanma olur.
 `defense` ugrasi **uce bolundu**. Tek bir savunma seviyesi ne giydiginden
 bagimsiz ayni seyi veriyordu; oysa zirhin agirligi bir SECIM olmali.
 
-| Sinif | Kimlik | Ugras |
-|---|---|---|
-| **hafif** | hizini ve takatini korursun | `light_armor` |
-| **orta** | darbe savusturma sansi (dodge) | `medium_armor` |
-| **agir** | gelen hasar kirilir, agirsin | `heavy_armor` |
+ESO modeli: **hafif = kumas, orta = deri, agir = celik.**
+
+| Sinif | Malzeme | Kimlik | Ugras |
+|---|---|---|---|
+| **hafif** | keten, yun, kumas | hizini ve takatini korursun | `light_armor` |
+| **orta** | deri | darbe savusturma sansi (dodge) | `medium_armor` |
+| **agir** | demir, celik, plaka | gelen hasar kirilir, agirsin | `heavy_armor` |
+
+**Kalkan zirh degil silahtir** (ESO'da da "Tek El ve Kalkan" hattidir):
+sinifi yoktur, giydigin takimin sinifini belirlemeye karismaz.
 
 Ucu de AYNI yoldan kazanilir: **DAYAK YIYEREK**. XP miktari yenen hasarla
 orantili, yani hafif zirh daha cok yer ve daha hizli ogretir; agir korur

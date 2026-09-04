@@ -767,10 +767,10 @@ export class Panels {
       for (const p of pasifler) {
         const satir = el('div', 'tip-passive');
         satir.appendChild(el('span', null, p.name));
-        /* Su anki deger VE tavani birlikte: oyuncu "daha ne kazanacagim"
-         * sorusunun cevabini gormeli, yoksa seviye atlamanin degeri
-         * gorunmez kalir. */
-        satir.appendChild(el('b', null, `${p.display} / %${p.max}`));
+        /* SADECE SU ANKI DEGER. Tavani gostermek "daha ne kazanacagim"i
+         * soylerdi ama oyunun sirrini da acardi: oyuncu pasifin nereye
+         * varacagini bilmeden yukselmeli. */
+        satir.appendChild(el('b', null, p.display));
         tip.appendChild(satir);
         if (p.desc) tip.appendChild(el('div', 'tip-passive-desc', p.desc));
       }

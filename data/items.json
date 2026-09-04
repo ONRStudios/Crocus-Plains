@@ -74,7 +74,7 @@
     { "id": "bow_simple",   "name": "Basit Yay",       "icon": 41, "tier": 1, "stack": 1, "category": "weapon", "value": 85,  "weight": 1.6, "equip": "mainhand", "paperdoll": null,         "skill": "archery",    "stats": { "damage": 6, "attackMs": 1100, "range": 128 } },
     { "id": "arrow_wood",   "name": "Ahsap Ok",        "icon": 42, "tier": 1, "stack": 200, "category": "ammo",  "value": 1,   "weight": 0.05, "equip": "offhand" },
     { "id": "staff_apprentice", "name": "Cirak Asasi", "icon": 43, "tier": 1, "stack": 1, "category": "weapon", "value": 110, "weight": 2.0, "equip": "mainhand", "paperdoll": null,         "skill": "magic",      "stats": { "damage": 8, "attackMs": 1200, "range": 112 } },
-    { "id": "shield_wood", "armorClass": "medium",  "name": "Ahsap Kalkan",    "icon": 44, "tier": 1, "stack": 1, "category": "armor",  "value": 70,  "weight": 3.0, "equip": "offhand", "paperdoll": null,          "skill": "medium_armor",    "stats": { "armor": 4, "block": 12 } },
+    { "id": "shield_wood",  "name": "Ahsap Kalkan",    "icon": 44, "tier": 1, "stack": 1, "category": "armor",  "value": 70,  "weight": 3.0, "equip": "offhand", "paperdoll": null,          "skill": "one_handed",    "stats": { "armor": 4, "block": 12 } },
     { "id": "bucket",       "name": "Kova",            "icon": 65, "tier": 1, "stack": 1, "category": "tool",  "value": 24,  "weight": 1.2, "equip": "offhand", "paperdoll": null,          "water": { "uses": 8 } },
     { "id": "torch",        "name": "Mesale",          "icon": 64, "tier": 1, "stack": 10, "category": "tool",  "value": 12,  "weight": 0.6, "equip": "offhand", "paperdoll": "held_torch",  "light": { "radius": 76, "color": "#ffb45a", "burnSec": 600, "warnSec": 60 } },
 
@@ -83,9 +83,9 @@
     { "id": "shirt_red", "armorClass": "light",    "name": "Kirmizi Gomlek",  "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 75,  "weight": 0.8, "equip": "chest", "paperdoll": "shirt_red",   "stats": { "armor": 2 } },
     { "id": "shirt_blue", "armorClass": "light",   "name": "Mavi Gomlek",     "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 75,  "weight": 0.8, "equip": "chest", "paperdoll": "shirt_blue",  "stats": { "armor": 2 } },
     { "id": "pants_wool", "armorClass": "light",   "name": "Yun Pantolon",    "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 45,  "weight": 0.7, "equip": "legs",  "paperdoll": "pants_wool",  "stats": { "armor": 2 } },
-    { "id": "pants_leather", "armorClass": "light","name": "Deri Pantolon",   "icon": 46, "tier": 2, "stack": 1, "category": "armor", "value": 120, "weight": 1.2, "equip": "legs",  "paperdoll": "pants_leather","stats": { "armor": 5 } },
-    { "id": "boots_leather", "armorClass": "light","name": "Deri Cizme",      "icon": 47, "tier": 1, "stack": 1, "category": "armor", "value": 60,  "weight": 0.9, "equip": "feet",  "paperdoll": "boots_leather","stats": { "armor": 2, "moveSpeed": 3 } },
-    { "id": "gloves_leather", "armorClass": "light","name": "Deri Eldiven",   "icon": 48, "tier": 1, "stack": 1, "category": "armor", "value": 50,  "weight": 0.4, "equip": "hands", "paperdoll": null,          "stats": { "armor": 1, "gatherSpeed": 4 } },
+    { "id": "pants_leather", "armorClass": "medium","name": "Deri Pantolon",   "icon": 46, "tier": 2, "stack": 1, "category": "armor", "value": 120, "weight": 1.2, "equip": "legs",  "paperdoll": "pants_leather","stats": { "armor": 5 } },
+    { "id": "boots_leather", "armorClass": "medium","name": "Deri Cizme",      "icon": 47, "tier": 1, "stack": 1, "category": "armor", "value": 60,  "weight": 0.9, "equip": "feet",  "paperdoll": "boots_leather","stats": { "armor": 2, "moveSpeed": 3 } },
+    { "id": "gloves_leather", "armorClass": "medium","name": "Deri Eldiven",   "icon": 48, "tier": 1, "stack": 1, "category": "armor", "value": 50,  "weight": 0.4, "equip": "hands", "paperdoll": null,          "stats": { "armor": 1, "gatherSpeed": 4 } },
 
     { "id": "ring_copper",  "name": "Bakir Yuzuk",     "icon": 49, "tier": 1, "stack": 1, "category": "trinket", "value": 80,  "weight": 0.1, "equip": "ring", "stats": { "staminaMax": 10 } },
     { "id": "amulet_herb",  "name": "Ot Muskasi",      "icon": 50, "tier": 1, "stack": 1, "category": "trinket", "value": 95,  "weight": 0.1, "equip": "neck", "stats": { "gatherSpeed": 6 } },

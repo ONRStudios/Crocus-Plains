@@ -62,14 +62,15 @@ export function passiveDisplay(level, def, maxLevel = PASSIVE_MAX_LEVEL) {
  * @param {number} level
  */
 export function passivesFor(tanimlar, level, maxLevel = PASSIVE_MAX_LEVEL) {
+  /* TAVAN YOLLANMAZ. Oyuncu sadece su anki degeri gorur - pasifin nereye
+   * varacagini bilmeden yukselmeli. Gosterilmeyen bir sayiyi yollamak da
+   * bosuna bant genisligi ve "aslinda ogrenilebilir" bir sizinti olurdu. */
   return (tanimlar || []).map((d) => ({
     id: d.id,
     name: d.name,
     desc: d.desc,
     value: passiveValue(level, d.max ?? 0, maxLevel),
     display: passiveDisplay(level, d, maxLevel),
-    max: d.max,
-    unit: d.unit,
   }));
 }
 
