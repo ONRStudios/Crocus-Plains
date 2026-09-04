@@ -335,7 +335,7 @@ const kidemliSkill = SKILLS[0].id;
 let xp = 0;
 while (levelFromXp(xp).level < REQ.anySkillLevel) xp += 25;
 
-const db = new DatabaseSync(path.join(ROOT, CONFIG.db.file));
+const db = new DatabaseSync(path.join(ROOT, process.env.DB_FILE || CONFIG.db.file));
 db.prepare('UPDATE characters SET coins = ?, playtime_ms = ? WHERE id = ?')
   .run(PLOTS_CFG.price + 40, (REQ.playtimeMin + 5) * 60000, characterId);
 db.prepare(`INSERT INTO skill_lines (character_id, skill_id, xp, level) VALUES (?, ?, ?, ?)

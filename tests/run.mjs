@@ -12,21 +12,37 @@
  *                yapar. Once sunucu ayakta olmali.
  *
  * Kullanim:
- *   npm test              butun testler (sunucu ayakta olmali)
+ *   npm test              butun testler - KENDI sunucusunu kurar ve kapatir
  *   npm run test:offline  sadece sunucu gerektirmeyenler
+ *   npm test -- --running ZATEN ayakta olan sunucuya baglanir (varsayilan 8080)
  *
- * Cevrimici testler benzersiz isimli karakter olusturur; her kosuda
- * veritabaninda birkac test karakteri birikir. Rahatsiz ederse:
- *   npm run db:reset -- --yes
+ * KENDI SUNUCUSU NEDEN?
+ *   1. Testler HER ZAMAN diskteki guncel kodu olcer. Elle baslatilmis bir
+ *      sunucu son degisiklikten once kalkmis olabilir - o zaman testler eski
+ *      kodu olcer ve "gecti" der.
+ *   2. Test karakterleri artik senin kayitli oyununa karismaz: ayri port,
+ *      ayri veritabani (data/db/test.sqlite), her kosuda sifirdan.
+ *   3. Sunucunun ayakta olup olmadigini hatirlamak gerekmez.
+ *
+ * --running senin oynadigin sunucuyu olcmek istedigin zaman icindir; o
+ * durumda testler GERCEK veritabanina yazar.
  * ---------------------------------------------------------------------------
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PORT = process.env.PORT || 8080;
+const ROOT = path.resolve(HERE, '..');
 const SADECE_CEVRIMDISI = process.argv.includes('--offline');
+const AYAKTAKINI_KULLAN = process.argv.includes('--running');
+
+/* Kendi sunucumuz AYRI portta durur: sen oynarken de test kosulabilsin. */
+const PORT = Number(process.env.PORT || (AYAKTAKINI_KULLAN ? 8080 : 8099));
+const TEST_DB = 'data/db/test.sqlite';
+/** Sunucuyu biz mi kaldiriyoruz? Oyleyse veritabani da bizim. */
+const kendiSunucumuz = !SADECE_CEVRIMDISI && !AYAKTAKINI_KULLAN;
 
 const CEVRIMDISI = [
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
@@ -81,9 +97,21 @@ function testAdi(ad) {
 
 function kosuVer(ad) {
   return new Promise((resolve) => {
+    /**
+     * DB_FILE testlere de gecmeli. Dort paket (homestead, sandbox, bazaar,
+     * landlord) veritabanina DOGRUDAN yaziyor - kendilerine akce, oynama
+     * suresi ve ugras seviyesi veriyorlar, cunku arazi/bina almak bunlari
+     * sart kosuyor. Sunucu bir dosyada, testler baska dosyada olursa hibe
+     * yanlis yere gider ve testler "yeterli degil" diye kalir.
+     */
     const p = spawn(process.execPath, [path.join(HERE, `${ad}.test.mjs`)], {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: String(PORT), NAME: testAdi(ad) },
+      env: {
+        ...process.env,
+        PORT: String(PORT),
+        NAME: testAdi(ad),
+        ...(kendiSunucumuz ? { DB_FILE: TEST_DB } : {}),
+      },
     });
     let cikti = '';
     p.stdout.on('data', (d) => { cikti += d; });
@@ -103,14 +131,79 @@ async function sunucuAyaktaMi() {
   } catch { return false; }
 }
 
+/* ==========================================================================
+ * TESTLERIN KENDI SUNUCUSU
+ * ========================================================================== */
+
+/** Onceki kosudan kalan test veritabanini siler - her kosu TEMIZ baslasin. */
+function testVeritabaniniSil() {
+  for (const ek of ['', '-wal', '-shm']) {
+    try { fs.rmSync(path.join(ROOT, TEST_DB + ek)); } catch { /* yoktu */ }
+  }
+}
+
+/**
+ * Sunucuyu baslatir ve hazir olmasini bekler.
+ * HOST 127.0.0.1: test sunucusunun aga acilmasina gerek yok.
+ */
+async function sunucuKur() {
+  testVeritabaniniSil();
+  const p = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_FILE: TEST_DB },
+  });
+  /* Cikti biriktirilir ama basilmaz: sunucu KALKMAZSA sebebini gosterecegiz. */
+  let log = '';
+  p.stdout.on('data', (d) => { log += d; });
+  p.stderr.on('data', (d) => { log += d; });
+
+  let cikti = false;
+  p.on('exit', () => { cikti = true; });
+
+  for (let i = 0; i < 80; i++) {                 // 80 x 250ms = 20 sn
+    if (cikti) break;
+    if (await sunucuAyaktaMi()) return { p, log: () => log };
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  console.log(`\nSunucu ${PORT} portunda kalkmadi. Sunucu ciktisi:\n`);
+  console.log(log.trim() || '(cikti yok)');
+  await sunucuKapat(p);
+  process.exit(1);
+}
+
+/** SIGTERM ile duzgun kapatir; takilirsa zorla oldurur (orphan birakma). */
+function sunucuKapat(p) {
+  return new Promise((resolve) => {
+    if (!p || p.exitCode !== null) return resolve();
+    const zorla = setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* gitti */ } resolve(); }, 5000);
+    p.once('close', () => { clearTimeout(zorla); resolve(); });
+    p.kill();
+  });
+}
+
+let sunucu = null;
 const liste = [...CEVRIMDISI];
 if (!SADECE_CEVRIMDISI) {
-  if (await sunucuAyaktaMi()) {
-    liste.push(...CEVRIMICI);
+  if (AYAKTAKINI_KULLAN) {
+    if (await sunucuAyaktaMi()) {
+      liste.push(...CEVRIMICI);
+      console.log(`\nAyaktaki sunucu kullanilacak (port ${PORT}) - GERCEK veritabanina yazilir.`);
+    } else {
+      console.log(`\nSunucu ${PORT} portunda yok - cevrimici testler ATLANIYOR.`);
+      console.log('Once baska bir terminalde:  npm start');
+      console.log('Ya da --running olmadan kos: kosucu kendi sunucusunu kurar.\n');
+    }
   } else {
-    console.log(`\nSunucu ${PORT} portunda yok - cevrimici testler ATLANIYOR.`);
-    console.log('Once baska bir terminalde:  npm start\n');
+    sunucu = await sunucuKur();
+    liste.push(...CEVRIMICI);
+    console.log(`\nTest sunucusu kuruldu (port ${PORT}, ${TEST_DB}) - kayitli oyunun ETKILENMEZ.`);
   }
+}
+
+/* Ctrl+C ya da beklenmedik hata sunucuyu ARDA BIRAKMASIN: arkada kalan bir
+ * node sureci portu ve veritabanini tutar, sonraki kosuyu bozar. */
+for (const sinyal of ['SIGINT', 'SIGTERM']) {
+  process.on(sinyal, async () => { await sunucuKapat(sunucu?.p); process.exit(130); });
 }
 
 console.log('\nCROCUS PLAINS - testler\n');
@@ -121,6 +214,8 @@ for (const [ad, aciklama] of liste) {
   sonuclar.push(r);
   console.log(r.kod === 0 ? r.ozet : `KALDI  (${r.ozet})`);
 }
+
+await sunucuKapat(sunucu?.p);
 
 const kalan = sonuclar.filter((r) => r.kod !== 0);
 if (kalan.length) {

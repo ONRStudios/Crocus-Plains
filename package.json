@@ -28,6 +28,7 @@
     "gen:rentals:force": "node tools/gen-rentals.js --force",
     "test": "node tests/run.mjs",
     "test:offline": "node tests/run.mjs --offline",
+    "test:running": "node tests/run.mjs --running",
     "map:preview": "node tools/map-preview.js",
     "db:reset": "node tools/db-reset.js"
   },

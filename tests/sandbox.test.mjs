@@ -39,7 +39,7 @@ const PLOTS_CFG = readData('plots.json');
 const BUILDS = readData('buildables.json');
 const BUILD_BY_ID = Object.fromEntries(BUILDS.objects.map((b) => [b.id, b]));
 const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
-const DB_PATH = path.join(ROOT, CONFIG.db.file);
+const DB_PATH = path.join(ROOT, process.env.DB_FILE || CONFIG.db.file);
 
 let pass = 0, fail = 0;
 const ok = (l, c, d = '') => {

@@ -33,7 +33,7 @@ const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name,
 const MARKET = readData('market.json');
 const ITEMS = Object.fromEntries(readData('items.json').items.map((i) => [i.id, i]));
 const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
-const DB_PATH = path.join(ROOT, CONFIG.db.file);
+const DB_PATH = path.join(ROOT, process.env.DB_FILE || CONFIG.db.file);
 
 let pass = 0, fail = 0;
 const ok = (l, c, d = '') => {

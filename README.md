@@ -334,10 +334,27 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` yirmi dort paketi kosar (686 kontrol). Cevrimici olanlar gercek bir
+`npm test` yirmi sekiz paketi kosar. Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
-yolculuk yapar. Sunucu ayakta degilse onlari atlar.
+yolculuk yapar.
+
+**Kosucu kendi sunucusunu kurar** (port 8099) ve kendi veritabaniyla
+(`data/db/test.sqlite`) calisir, bitince ikisini de temizler. Bunun uc
+sebebi var:
+
+1. Testler her zaman **diskteki guncel kodu** olcer. Elle baslatilmis bir
+   sunucu son degisiklikten once kalkmis olabilir - o zaman testler eski
+   kodu olcup "gecti" der.
+2. **Kayitli oyunun etkilenmez.** Dort paket (homestead, sandbox, bazaar,
+   landlord) veritabanina dogrudan yaziyor: arazi/bina alabilmek icin
+   kendilerine akce, oynama suresi ve ugras seviyesi veriyorlar. Bunlar
+   artik ayri bir dosyaya gidiyor.
+3. Sunucunun ayakta olup olmadigini hatirlamak gerekmez; sen oynarken de
+   test kosulabilir (ayri port).
+
+Kendi oynadigin sunucuyu olcmek istersen `npm run test:running` - o zaman
+testler GERCEK veritabanina yazar.
 
 ## 6. Yol haritasi (sonraki adimlar)
 
@@ -365,8 +382,9 @@ npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
 npm run gen:market         # pazar meydanina stant tohumla
 npm run gen:rentals        # kiralik binalari tabelalariyla kur
 npm run gen:lights         # sehre statik isik noktalarini tohumla
-npm test                   # butun testler (sunucu ayakta olmali)
+npm test                   # butun testler (kendi sunucusunu kurar, port 8099)
 npm run test:offline       # sadece sunucu gerektirmeyenler
+npm run test:running       # ayakta olan sunucuya bagla (gercek veritabani)
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```

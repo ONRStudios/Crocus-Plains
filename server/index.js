@@ -42,6 +42,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/server.config.json'), 'utf8'));
 const HOST = process.env.HOST || config.host || '0.0.0.0';
 const PORT = Number(process.env.PORT || config.port || 8080);
+/**
+ * VERITABANI DOSYASI cevre degiskeniyle degistirilebilir.
+ *
+ * Buna testler icin ihtiyac var: test kosucusu kendi sunucusunu kendi
+ * veritabaniyla kaldirir, boylece testler senin kayitli oyununa dokunmaz -
+ * her kosuda birikip duran test karakterleri de artik ayri bir dosyada.
+ * Gunluk kullanimda bos birakilir, config'teki dosya kullanilir.
+ */
+const DB_FILE = process.env.DB_FILE || config.db.file;
 
 /* ==========================================================================
  * 2) STATIK DOSYA SUNUCUSU
@@ -151,7 +160,7 @@ console.log('\n=========================================');
 console.log('  CROCUS PLAINS - sunucu baslatiliyor');
 console.log('=========================================\n');
 
-openDatabase(config.db.file, ROOT);
+openDatabase(DB_FILE, ROOT);
 
 let content;
 try {

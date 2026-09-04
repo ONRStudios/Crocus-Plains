@@ -34,7 +34,7 @@ const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name,
 
 const CFG = readData('buildings.json');
 const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
-const DB_PATH = path.join(ROOT, CONFIG.db.file);
+const DB_PATH = path.join(ROOT, process.env.DB_FILE || CONFIG.db.file);
 
 /**
  * Hedef bina KOSARKEN secilir.
