@@ -105,6 +105,17 @@ export function requestCorpseLoot(scene, player, { targetId, slot, qty }) {
   if (kaynak.qty <= 0) e.corpseLoot.splice(i, 1);
   player.dirtyInventory = true;
 
+  /* DERI TOPLAMAK DERICILIK OGRETIR.
+   *
+   * Ayri bir "yuz" eylemi yok: lesten deri almak zaten o istir. Hangi
+   * esyanin ne ogrettigi VERIDE (items.json -> gather), boylece yarin
+   * kemik ya da post eklenince kod degismez. */
+  const ogretir = scene.content?.item(kaynak.item)?.gather;
+  if (ogretir?.skill && alinan > 0) {
+    const xp = player.skills.grantScaled(ogretir.skill, (ogretir.xp ?? 1) * alinan, 1);
+    if (xp) { player.session?.send(S2C.XP, xp); player.dirtySkills = true; }
+  }
+
   /* Baskasinin avini almak KAYDA GECER. Yasak degil - dunyada bir sey
    * bulmak serbest olmali - ama izi kalsin. */
   if (e.lootOwnerId != null && e.lootOwnerId !== player.characterId) {

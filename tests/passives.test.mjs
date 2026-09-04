@@ -140,7 +140,17 @@ ok('20. Esitlikte hafif sayilir (oyuncunun lehine)',
   '1 hafif / 1 orta -> hafif');
 
 ok('21. Sinif dogru ugrasa baglaniyor',
-  wornArmorSkill([it('pants_leather'), it('shield_wood')]) === ARMOR_SKILL.medium);
+  wornArmorSkill([it('shield_wood')]) === ARMOR_SKILL.medium);
+
+/* ORTA VE AGIR SINIFIN ICI HENUZ BOS: kalkan disinda orta parca yok,
+ * agir hic yok. Cerceve dogru ama iceriği eksik - demir zirh serisi
+ * yazilana kadar bu iki ugras pratikte ogrenilemez. Testin isi bunu
+ * SESSIZ birakmamak. */
+const ortaParca = ITEMS.filter((i) => i.armorClass === 'medium');
+const agirParca = ITEMS.filter((i) => i.armorClass === 'heavy');
+ok('21b. ACIK EKSIK: orta ve agir zirh icerigi yazilmayi bekliyor',
+  ortaParca.length > 0,
+  `orta ${ortaParca.length} parca (${ortaParca.map((i) => i.id).join(', ')}), agir ${agirParca.length} parca`);
 
 ok('22. Zirh olmayan esya sinifi bozmuyor',
   wornArmorSkill([it('sword_copper'), it('shirt_linen')]) === ARMOR_SKILL.light);
@@ -191,6 +201,34 @@ ok('29. Hareket pasifi stat hattinda (istemci de biliyor)',
 /* Pasifler ETKI listesine girmemeli - orasi gecici seyler icin. */
 ok('30. Pasifler etki listesine girmiyor',
   !fs.readFileSync(`${ROOT}/server/game/effects.js`, 'utf8').includes('passiveList'));
+
+
+/* --- Dericilik: deri toplamak ogretir --------------------------------- */
+console.log("\n--- dericilik ---");
+
+const deri = it('leather');
+ok('31. Deri toplamak DERICILIK ogretiyor',
+  deri?.gather?.skill === 'skinning' && (deri.gather.xp ?? 0) > 0,
+  deri?.gather ? `${deri.gather.xp} xp` : 'tanimsiz');
+
+const corpseSrc = fs.readFileSync(`${ROOT}/server/game/corpse.js`, 'utf8');
+ok('32. Lesten alirken XP veriliyor',
+  corpseSrc.includes('ogretir?.skill') && corpseSrc.includes('grantScaled(ogretir.skill'));
+
+/* Kural VERIDE olmali: yarin kemik/post eklenince kod degismesin. */
+ok('33. Ne ogrettigi VERIDE, kodda degil',
+  !corpseSrc.includes("'leather'") && !corpseSrc.includes("'skinning'"));
+
+/* Deri gercekten dusen bir sey olmali - yoksa dericilik yine ogrenilemez. */
+const mobLoot = oku('data/mobs.json').mobs.flatMap((m) => m.loot || []);
+ok('34. Deri gercekten moblardan dusuyor',
+  mobLoot.some((l) => l.item === 'leather'),
+  `%${(mobLoot.find((l) => l.item === 'leather')?.chance ?? 0) * 100} sansla`);
+
+/* Dericilik HAFIF zirh yapar - kullanicinin karari. */
+const deriParcalar = ITEMS.filter((i) => i.id.includes('leather') && i.armorClass);
+ok('35. Deri zirhlar HAFIF sinifta', deriParcalar.every((i) => i.armorClass === 'light'),
+  deriParcalar.map((i) => `${i.id}=${i.armorClass}`).join(', '));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

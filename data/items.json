@@ -20,7 +20,7 @@
     { "id": "cloth",        "name": "Kumas",           "icon": 57, "tier": 1, "stack": 100, "category": "material", "value": 12, "weight": 0.3, "tags": ["refined"] },
     { "id": "thread",       "name": "Iplik",           "icon": 58, "tier": 1, "stack": 200, "category": "material", "value": 4,  "weight": 0.1, "tags": ["refined"] },
     { "id": "wool",         "name": "Yun",             "icon": 59, "tier": 1, "stack": 100, "category": "material", "value": 5,  "weight": 0.4, "tags": ["animal"] },
-    { "id": "leather",      "name": "Deri",            "icon": 56, "tier": 1, "stack": 100, "category": "material", "value": 9,  "weight": 0.6, "tags": ["animal", "refined"] },
+    { "id": "leather", "gather": { "skill": "skinning", "xp": 6 },      "name": "Deri",            "icon": 56, "tier": 1, "stack": 100, "category": "material", "value": 9,  "weight": 0.6, "tags": ["animal", "refined"] },
 
     { "id": "stone",        "name": "Tas",             "icon": 8,  "tier": 1, "stack": 200, "category": "material", "value": 2,  "weight": 3.0, "tags": ["stone"] },
     { "id": "copper_ore",   "name": "Bakir Cevheri",   "icon": 9,  "tier": 1, "stack": 200, "category": "material", "value": 6,  "weight": 3.5, "tags": ["ore"] },
@@ -83,7 +83,7 @@
     { "id": "shirt_red", "armorClass": "light",    "name": "Kirmizi Gomlek",  "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 75,  "weight": 0.8, "equip": "chest", "paperdoll": "shirt_red",   "stats": { "armor": 2 } },
     { "id": "shirt_blue", "armorClass": "light",   "name": "Mavi Gomlek",     "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 75,  "weight": 0.8, "equip": "chest", "paperdoll": "shirt_blue",  "stats": { "armor": 2 } },
     { "id": "pants_wool", "armorClass": "light",   "name": "Yun Pantolon",    "icon": 46, "tier": 1, "stack": 1, "category": "armor", "value": 45,  "weight": 0.7, "equip": "legs",  "paperdoll": "pants_wool",  "stats": { "armor": 2 } },
-    { "id": "pants_leather", "armorClass": "medium","name": "Deri Pantolon",   "icon": 46, "tier": 2, "stack": 1, "category": "armor", "value": 120, "weight": 1.2, "equip": "legs",  "paperdoll": "pants_leather","stats": { "armor": 5 } },
+    { "id": "pants_leather", "armorClass": "light","name": "Deri Pantolon",   "icon": 46, "tier": 2, "stack": 1, "category": "armor", "value": 120, "weight": 1.2, "equip": "legs",  "paperdoll": "pants_leather","stats": { "armor": 5 } },
     { "id": "boots_leather", "armorClass": "light","name": "Deri Cizme",      "icon": 47, "tier": 1, "stack": 1, "category": "armor", "value": 60,  "weight": 0.9, "equip": "feet",  "paperdoll": "boots_leather","stats": { "armor": 2, "moveSpeed": 3 } },
     { "id": "gloves_leather", "armorClass": "light","name": "Deri Eldiven",   "icon": 48, "tier": 1, "stack": 1, "category": "armor", "value": 50,  "weight": 0.4, "equip": "hands", "paperdoll": null,          "stats": { "armor": 1, "gatherSpeed": 4 } },
 
