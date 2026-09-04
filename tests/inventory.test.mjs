@@ -252,5 +252,56 @@ ok('38. Tavani olmayan esyada cubuk cizilmiyor',
 ok('39. Cubuk rengi doluluktan surekli turetiliyor',
   tipCommonSrc.includes('Math.round(oran * 120)'));
 
+/* ==========================================================================
+ * BLOK O1 - YIGINDAN TEK PARCA KUSANMAK
+ *
+ * Eskiden kusanma slotu komple bosaltiyordu: bes mesalenin birini takinca
+ * kalan dordu sessizce yok oluyordu. Kusanma bir "tasi" degil "cikar"
+ * islemidir - mesaleYigini yerinde kalir.
+ * ========================================================================== */
+console.log('\n--- yigindan tek parca kusanmak ---');
+
+const mesaleYigini = new Inventory(content);
+mesaleYigini.add('torch', 5);
+const mesaleSlot = mesaleYigini.slots.findIndex((s) => s?.item === 'torch');
+ok('40. Bes mesale tek yiginda duruyor', mesaleYigini.slots[mesaleSlot]?.qty === 5);
+
+ok('41. Yigindan bir mesale takildi', mesaleYigini.equipFromSlot(mesaleSlot) === 'offhand'
+  && mesaleYigini.equip.offhand?.item === 'torch');
+ok('42. Geri kalan yigin CANTADA DURUYOR', mesaleYigini.countOf('torch') === 4,
+  `cantada ${mesaleYigini.countOf('torch')} tane`);
+ok('43. Hicbir mesale kaybolmadi', mesaleYigini.countOf('torch') + 1 === 5,
+  `${mesaleYigini.countOf('torch')} cantada + 1 elde`);
+
+/* Elde mesale varken yigindan bir tane daha takmak: eldeki geri doner,
+ * yigin bir azalir, toplam yine ayni kalir. */
+mesaleYigini.equipFromSlot(mesaleYigini.slots.findIndex((s) => s?.item === 'torch'));
+ok('44. Yigindan takas da kayipsiz', mesaleYigini.countOf('torch') + 1 === 5,
+  `${mesaleYigini.countOf('torch')} cantada + 1 elde`);
+
+/* Cikan esyayi koyacak yer yoksa: kusanma HIC olmamali. Esyayi ucurmaktansa
+ * "yer yok" demek dogru. */
+const tikaBasa = new Inventory(content);
+tikaBasa.add('torch', 1);
+tikaBasa.equipFromSlot(tikaBasa.slots.findIndex((s) => s?.item === 'torch'));
+tikaBasa.add('torch', 5);
+const yiginSlot = tikaBasa.slots.findIndex((s) => s?.item === 'torch');
+for (let i = 0; i < tikaBasa.usableSlots(); i++) {
+  if (i !== yiginSlot && tikaBasa.slots[i] === null) tikaBasa.slots[i] = { item: 'stone', qty: 1, durability: null, meta: null };
+}
+const oncekiMesale = tikaBasa.countOf('torch');
+ok('45. Yer yokken kusanma REDDEDILIR', tikaBasa.equipFromSlot(yiginSlot) === null);
+ok('46. Reddedilince hicbir sey degismedi',
+  tikaBasa.countOf('torch') === oncekiMesale && tikaBasa.equip.offhand?.item === 'torch',
+  `${tikaBasa.countOf('torch')} cantada + 1 elde`);
+
+/* Yiginlanmayan esyada eski davranis aynen surmeli: slot bosalir. */
+const tek = new Inventory(content);
+tek.add('axe_copper', 1);
+const baltaSlot = tek.slots.findIndex((s) => s?.item === 'axe_copper');
+tek.equipFromSlot(baltaSlot);
+ok('47. Tek parca esyada slot bosaliyor (eski davranis korundu)',
+  tek.slots[baltaSlot] === null && tek.equip.mainhand?.item === 'axe_copper');
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

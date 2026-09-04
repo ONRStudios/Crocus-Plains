@@ -555,6 +555,19 @@ export class Scene {
     const idare = p.passiveOf('torch_burn_time');
     e.durability -= (dtMs / 1000) / (1 + idare / 100);
 
+    /**
+     * SAYAC ISLIYOR AMA GORUNMUYORDU. Envanter paketi sadece "degisince"
+     * gidiyor (dirtyInventory) ve burasi onu yalnizca mesale BITTIGINDE
+     * isaretliyordu. Sonuc: takiliyken sayi donuyor, cikarinca (o eylem
+     * paketi tetikledigi icin) birden dusmus geliyordu.
+     *
+     * Her tick isaretlemek de yanlis olurdu - saniyede 10 envanter paketi
+     * demek. Istemci sayiyi TAM SAYI goruyor (toNet -> Math.ceil), o yuzden
+     * olcut de tam sayi: paket ancak GORUNEN sayi degisince gider,
+     * yani saniyede bir kere.
+     */
+    if (Math.ceil(once) !== Math.ceil(e.durability)) p.dirtyInventoryView = true;
+
     const uyari = isik.warnSec ?? 60;
     if (once > uyari && e.durability <= uyari) {
       p.session?.send(S2C.TOAST, { text: 'Mesalen bitmek uzere.', kind: 'warn' });
@@ -1112,7 +1125,14 @@ export class Scene {
       if (p.dirtyInventory) {
         p.session.send(S2C.INVENTORY, p.inventory.toNet());
         p.dirtyInventory = false;
+        p.dirtyInventoryView = false;
         p.refreshVitals();
+      } else if (p.dirtyInventoryView) {
+        /* SADECE GORUNUM: bir sayac ilerledi, ust sinirlari degistiren bir
+         * sey olmadi. Burada refreshVitals cagirmak saniyede bir, icinde
+         * hicbir sey degismemis bir STATS paketi dogururdu. */
+        p.session.send(S2C.INVENTORY, p.inventory.toNet());
+        p.dirtyInventoryView = false;
       }
       if (p.dirtySkills) {
         p.session.send(S2C.SKILLS, { lines: p.skills.toNet() });

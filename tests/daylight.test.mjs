@@ -492,6 +492,71 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
   ok('65. Acik havada yildirim dusmez', agac.state === 'full' && !s.yayinlar.some((y) => y.t === 'bolt'));
 }
 
+/* ==========================================================================
+ * BLOK O2 - YANMA SAYACI EKRANA YANSIYOR MU
+ *
+ * Sayac hep isliyordu ama envanter paketi sadece "degisince" gidiyor ve
+ * _tickTorch onu yalnizca mesale BITTIGINDE isaretliyordu. Sonuc: takiliyken
+ * sayi donuyor, cikarinca (o eylem paketi tetikledigi icin) birden dusmus
+ * geliyordu. Asagidaki testler hem yansimayi hem de yansimanin ag trafigini
+ * sismemesini olcer.
+ * ========================================================================== */
+console.log('\n--- mesale sayaci ekrana yansiyor mu ---');
+{
+  const mesaleliOyuncu = () => ({
+    inventory: { equip: { offhand: { item: 'torch', durability: null, meta: null } } },
+    passiveOf: () => 0,
+    refreshVitals() {}, session: { send() {} },
+    dirtyInventory: false, dirtyInventoryView: false, darkCheckAt: 0,
+  });
+  const tikla = (p, ms) => Scene.prototype._tickTorch.call({ content }, p, ms);
+
+  const p = mesaleliOyuncu();
+  tikla(p, 100);
+  ok('66. Sayac tembel baslatiliyor (kusanma anini beklemeden)',
+    p.inventory.equip.offhand.durability > 0, `${mesale.light.burnSec} sn tavan`);
+
+  /* Yarim saniye: GORUNEN sayi (tam sayi) degismedi -> paket gitmemeli */
+  const yarim = mesaleliOyuncu();
+  yarim.inventory.equip.offhand.durability = 100.0;
+  tikla(yarim, 400);
+  ok('67. Gorunen sayi degismediyse paket YOK',
+    yarim.dirtyInventoryView === false && yarim.dirtyInventory === false,
+    `${yarim.inventory.equip.offhand.durability.toFixed(2)} sn`);
+
+  /* Bir saniye: tam sayi degisti -> istemci tazelenmeli */
+  const birSn = mesaleliOyuncu();
+  birSn.inventory.equip.offhand.durability = 100.0;
+  tikla(birSn, 1000);
+  ok('68. Gorunen sayi degisince istemci tazeleniyor', birSn.dirtyInventoryView === true,
+    `${birSn.inventory.equip.offhand.durability.toFixed(2)} sn`);
+
+  /* Tazeleme SADECE GORUNUM olmali: ust sinirlari degistiren bir sey
+   * olmadigi icin stat hesabi (dirtyInventory -> refreshVitals) tetiklenmemeli. */
+  ok('69. Tazeleme stat hesabi tetiklemiyor', birSn.dirtyInventory === false);
+
+  /* Olcunun asil sebebi: paket sayisi TICK ile degil SANIYE ile buyusun.
+   * On saniyede yaklasik on paket bekleriz - kayan noktali sayac tam
+   * sinirda bir eksik/fazla dusebilir, o yuzden tam esitlik aranmiyor. */
+  const sayac = mesaleliOyuncu();
+  sayac.inventory.equip.offhand.durability = 100.0;
+  let paket = 0;
+  for (let i = 0; i < 100; i++) {                 // 100 tick x 100 ms = 10 sn
+    tikla(sayac, 100);
+    if (sayac.dirtyInventoryView) { paket++; sayac.dirtyInventoryView = false; }
+  }
+  ok('70. Paket sayisi tick ile degil SANIYE ile buyuyor', paket >= 9 && paket <= 11,
+    `${paket} paket / 100 tick (10 sn)`);
+
+  /* Bitince eski yol aynen islemeli: mesale sonuyor, stat hesabi yapiliyor. */
+  const biten = mesaleliOyuncu();
+  biten.inventory.equip.offhand.durability = 0.5;
+  tikla(biten, 1000);
+  ok('71. Sayac bitince mesale sonuyor', !biten.inventory.equip.offhand);
+  ok('72. Sonunce stat hesabi yapiliyor (karanlik cezasi geri gelsin)',
+    biten.dirtyInventory === true && biten.darkCheckAt === 0);
+}
+
 /* ========================================================================== */
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

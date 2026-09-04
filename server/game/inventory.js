@@ -104,7 +104,9 @@ export class Inventory {
     });
     if (bestSlot < 0) return { power: -1, equipped: false };
 
-    this.equipFromSlot(bestSlot);
+    /* Kusanma yer yoklugundan reddedilebilir (elindeki aleti koyacak bos slot
+     * yoksa). O zaman "taktim" demek yanlis olur - is de yapilamaz. */
+    if (!this.equipFromSlot(bestSlot)) return { power: -1, equipped: false };
     return { power: this.toolPower(toolType), equipped: true };
   }
 
@@ -272,7 +274,13 @@ export class Inventory {
 
   /* --- Ekipman ----------------------------------------------------------- */
 
-  /** Slottaki esyayi kusanir. Basarisizsa null, basarili ise takilan slot adi. */
+  /**
+   * Slottaki esyayi kusanir. Basarisizsa null, basarili ise takilan slot adi.
+   *
+   * YIGINDAN TEK PARCA ALINIR. Eskiden slot butunuyle bosaltiliyordu
+   * (`this.slots[slot] = null`) ve `qty` hic okunmuyordu: bes mesalenin
+   * birini takinca digerleri sessizce yok oluyordu.
+   */
   equipFromSlot(slot) {
     const s = this.slots[slot];
     if (!s) return null;
@@ -280,21 +288,49 @@ export class Inventory {
     if (!def?.equip || !EQUIP_SLOTS.includes(def.equip)) return null;
 
     const prev = this.equip[def.equip] || null;
+    const kalan = s.qty - 1;                 // takdiktan sonra slotta ne kalir
+
+    /**
+     * Kusandiktan SONRA kac slot kullanilabilir olacak? Sirt cantasi
+     * degistiriyorsak bu sayi degisir - cikan esyayi kilitlenecek bir slota
+     * koymak onu erisilemez yapardi.
+     */
+    const sonraki = def.equip === 'back'
+      ? Math.min(this.size, INVENTORY_SLOTS + Math.min(MAX_EXTRA_SLOTS, def.stats?.carrySlots ?? 0))
+      : this.usableSlots();
+
     /**
      * Kucuk cantayi cikarip buyugunu takmak: once kucugu cikarmak gerekmesin
      * diye takas serbest, AMA kucultme yapiyorsa acilmis slotlar bos olmali.
+     * Cantanin durdugu slot ancak yigin bitiyorsa bosalmis sayilir.
      */
     if (def.equip === 'back' && prev) {
-      const yeniSlot = INVENTORY_SLOTS + Math.min(MAX_EXTRA_SLOTS, def.stats?.carrySlots ?? 0);
-      for (let i = yeniSlot; i < this.slots.length; i++) {
-        if (i !== slot && this.slots[i]) return null;      // kucuk cantaya sigmaz
+      for (let i = sonraki; i < this.slots.length; i++) {
+        if (this.slots[i] && (i !== slot || kalan > 0)) return null;   // kucuk cantaya sigmaz
       }
     }
-    this.equip[def.equip] = { item: s.item, durability: s.durability, meta: s.meta };
-    this.slots[slot] = null;
+
+    /**
+     * Cikan esya nereye donecek? Yigin bitiyorsa ayni slota; bitmiyorsa
+     * ayri bir bos slota. Yer yoksa kusanma HIC olmaz - esyayi ucurmaktansa
+     * "yer yok" demek dogru.
+     */
+    let geriSlot = -1;
     if (prev) {
-      // Onceki esyayi ayni slota geri koy
-      this.slots[slot] = { item: prev.item, qty: 1, durability: prev.durability, meta: prev.meta };
+      if (kalan > 0) {
+        for (let i = 0; i < sonraki; i++) if (this.slots[i] === null) { geriSlot = i; break; }
+      } else if (slot < sonraki) {
+        geriSlot = slot;
+      }
+      if (geriSlot < 0) return null;
+    }
+
+    this.equip[def.equip] = { item: s.item, durability: s.durability, meta: s.meta };
+    this.slots[slot] = kalan > 0
+      ? { item: s.item, qty: kalan, durability: s.durability, meta: s.meta }
+      : null;
+    if (prev) {
+      this.slots[geriSlot] = { item: prev.item, qty: 1, durability: prev.durability, meta: prev.meta };
     }
     return def.equip;
   }

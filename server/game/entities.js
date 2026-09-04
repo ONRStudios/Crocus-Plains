@@ -520,6 +520,13 @@ export class Player extends Entity {
     this.attackReadyAt = 0;
     this.dirtyInventory = true;
     this.dirtySkills = true;
+    /**
+     * SADECE GORUNUM degisti: envanterin ekranda gorunen hali guncel degil,
+     * ama ust sinirlari (can, takat, tasima) etkileyecek bir sey olmadi.
+     * Mesalenin yanma sayaci boyle ilerler - saniyede bir tazelenmesi lazim
+     * ama her saniye stat hesabi yaptirmasi gereksiz.
+     */
+    this.dirtyInventoryView = false;
     this.playtimeMs = character.playtime_ms ?? 0;
     this.joinedAt = Date.now();
 
