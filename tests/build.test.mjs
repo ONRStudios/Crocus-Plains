@@ -310,5 +310,55 @@ ok('46. Dunya tabelasinin metni veride', typeof dunyaTabela.sign === 'string' &&
 ok('47. Dunya tabelasi DUZENLENEMEZ (canEdit false)',
   fs.readFileSync(`${ROOT}/server/game/actions.js`, 'utf8').includes('canEdit: false'));
 
+/* ==========================================================================
+ * BLOK P1 - INSA PANELI KAPANMIYORDU
+ *
+ * Kok sebep bir ISTEK/CEVAP DONGUSU idi: paneli acmak sunucudan menuyu
+ * istiyor (refresh -> BUILD_OPEN), gelen cevap ise paneli yeniden ACIYORDU
+ * (showBuildMenu -> open) - bu da yeni bir istek dogurunca dongu hic
+ * durmuyordu. Kapatma dugmesi calisiyordu ama panel bir sonraki cevapta
+ * hemen geri aciliyordu; ustelik istemci saniyelik mesaj butcesini asip
+ * "Cok fazla istek" hatasi aliyordu.
+ *
+ * Testler METIN degil YAPI olcuyor: ilgili metodun govdesini kesip icinde
+ * ne CAGRILDIGINA bakiyor. Boyle bir dongu bir daha kurulursa yakalanir.
+ * ========================================================================== */
+console.log('\n--- insa paneli: istek/cevap dongusu ---');
+
+/** Kaynaktan bir metodun govdesini keser (suslu parantez sayarak). */
+function metotGovdesi(src, ad) {
+  const bas = src.indexOf(`\n  ${ad}(`);
+  if (bas < 0) return null;
+  const acilis = src.indexOf('{', bas);
+  let derinlik = 0;
+  for (let i = acilis; i < src.length; i++) {
+    if (src[i] === '{') derinlik++;
+    else if (src[i] === '}' && --derinlik === 0) return src.slice(acilis, i + 1);
+  }
+  return null;
+}
+
+const govdeShow = metotGovdesi(panelSrc, 'showBuildMenu');
+const govdeRefresh = metotGovdesi(panelSrc, 'refresh');
+ok('48. showBuildMenu ve refresh kaynakta bulundu', !!govdeShow && !!govdeRefresh);
+
+/* Dongunun kirildigi yer: CEVAP yeniden ISTEK dogurmamali. */
+ok('49. Sunucunun cevabi paneli yeniden ACMIYOR',
+  !!govdeShow && !/\bthis\.open\(/.test(govdeShow) && !/BUILD_OPEN/.test(govdeShow));
+
+/* Istegi yalnizca kullanicinin ACMA eylemi baslatir - tek cikis noktasi. */
+ok('50. BUILD_OPEN istegi SADECE acma yolundan gidiyor',
+  (panelSrc.match(/C2S\.BUILD_OPEN/g) || []).length === 1 && /BUILD_OPEN/.test(govdeRefresh || ''));
+
+/* Cevap yoldayken panel kapatildiysa geri acilmamali - cizim gorunurluge bagli. */
+ok('51. Kapali panel cevapla geri acilmiyor',
+  !!govdeShow && /elBuild\.classList\.contains\('hidden'\)/.test(govdeShow));
+
+/* Sunucu tarafinda da tek tetikleyici olmali: menuyu kendiliginden itmiyor. */
+const buildSunucuSrc = fs.readFileSync(`${ROOT}/server/game/build.js`, 'utf8');
+ok('52. Sunucu insa menusunu kendiliginden ITMIYOR',
+  (buildSunucuSrc.match(/S2C\.BUILD_MENU/g) || []).length === 1,
+  'sadece istege cevap olarak');
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

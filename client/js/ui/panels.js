@@ -512,6 +512,11 @@ export class Panels {
     this.inventory = inv;
     if (!this.elInv.classList.contains('hidden')) this.renderInventory();
     if (!this.elCraft.classList.contains('hidden')) this.renderRecipes();
+    /* DUKKAN da cantaya bakiyor: "Sat (5)" dugmesindeki sayi, satirin
+     * tiklanabilir olup olmadigi ve kalite rengi envanterden okunuyor.
+     * Bu listede olmadigi icin satistan sonra sayi oldugu gibi kaliyordu -
+     * panel kapanip acilinca duzeliyordu, yani veri degil GORUNUM eskiydi. */
+    if (this.shop && !this.elShop.classList.contains('hidden')) this.renderShop();
   }
 
   renderInventory() {
@@ -1172,12 +1177,30 @@ export class Panels {
    * yerlestirme modu), kurulup kurulamayacagina SUNUCU karar verir.
    * ====================================================================== */
 
+  /**
+   * Sunucunun CEVABI geldi - paneli ciz.
+   *
+   * BURADA open('build') CAGIRILAMAZ. refresh('build') menuyu sunucudan
+   * ISTIYOR ve cevap buraya donuyor; cevap yeniden acmaya kalkinca istek ile
+   * cevap birbirini besliyor ve dongu hic durmuyordu. Iki ayri sikayet ayni
+   * kokten geliyordu:
+   *   - kapatma dugmesi ise yaramiyor gorunuyordu (panel bir sonraki cevapta
+   *     hemen geri aciliyordu),
+   *   - istemci saniyede 60 mesaj butcesini asip "Cok fazla istek" yiyordu.
+   *
+   * ISTEMEK ile CIZMEK ayri isler: istegi kullanicinin acma eylemi baslatir
+   * (B tusu, HUD dugmesi) ve panel o anda zaten gorunur olur; cevabin isi
+   * sadece icini doldurmak.
+   *
+   * Gorunurluk kontrolu bir seyi daha halleder: cevap yoldayken kullanici
+   * paneli kapattiysa cevap onu geri ACMAZ.
+   */
   showBuildMenu(m) {
     this.build = m;
     if (!this.buildTab || !(m.objects || []).some((o) => o.category === this.buildTab)) {
       this.buildTab = m.objects?.[0]?.category ?? null;
     }
-    this.open('build');
+    if (!this.elBuild.classList.contains('hidden')) this.renderBuild();
   }
 
   /** Yerlestirme/sokme modunu main.js kurar; panel sadece gosterir. */

@@ -149,5 +149,54 @@ ok('14. Banka ve Postane henuz yok - bilerek (BLOK E / BLOK I bekliyor)',
   !SCENES.some((s) => s.id === 'indoor_bank' || s.id === 'indoor_post'),
   'sistemleri gelince eklenecek');
 
+/* ==========================================================================
+ * BLOK P2 - SATISTAN SONRA ADET GUNCELLENMIYORDU
+ *
+ * Dukkan penceresindeki "Sat (5)" yazisi CANTADAN okunuyor. Yeni envanter
+ * paketi geldiginde tazelenen paneller tek tek sayiliyordu (canta, uretim,
+ * sandik, stant) ve DUKKAN o listede yoktu: satis oluyordu, akce geliyordu,
+ * ama sayi ekranda oldugu gibi kaliyordu. Panel kapanip acilinca duzelmesi
+ * verinin degil GORUNUMUN eski oldugunu soyluyordu.
+ * ========================================================================== */
+console.log('\n--- satistan sonra adet tazeleniyor mu ---');
+
+const panelSrc = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+
+/** Kaynaktan bir metodun govdesini keser (suslu parantez sayarak). */
+function metotGovdesi(src, ad) {
+  const bas = src.indexOf(`\n  ${ad}(`);
+  if (bas < 0) return null;
+  const acilis = src.indexOf('{', bas);
+  let derinlik = 0;
+  for (let i = acilis; i < src.length; i++) {
+    if (src[i] === '{') derinlik++;
+    else if (src[i] === '}' && --derinlik === 0) return src.slice(acilis, i + 1);
+  }
+  return null;
+}
+
+const govdeSetInv = metotGovdesi(panelSrc, 'setInventory');
+ok('15. setInventory kaynakta bulundu', !!govdeSetInv);
+
+/* Sayi CANTADAN geliyor - yoksa tazelemenin bir anlami olmazdi. */
+ok('16. "Sat (n)" sayisi cantadan okunuyor',
+  /Sat \(\$\{adet\}\)/.test(panelSrc) && /this\.inventory\.slots\[slot\]\.qty/.test(panelSrc));
+
+/* Asil duzeltme: yeni envanter gelince acik dukkan da yeniden ciziliyor. */
+ok('17. Yeni envanter gelince ACIK dukkan yeniden ciziliyor',
+  !!govdeSetInv && /renderShop\(\)/.test(govdeSetInv));
+
+/* Kapali panel bosuna cizilmemeli - her paket icin dort panel cizmek gereksiz. */
+ok('18. Kapali dukkan bosuna cizilmiyor',
+  !!govdeSetInv && /elShop\.classList\.contains\('hidden'\)/.test(govdeSetInv));
+
+/* Cantaya bakan butun acik paneller tazelenmeli - biri unutulursa ayni hata
+ * baska bir pencerede tekrar eder. */
+for (const [ad, cagri] of [['canta', 'renderInventory'], ['uretim', 'renderRecipes'],
+  ['sandik', 'renderStorage'], ['stant', 'renderStall'], ['dukkan', 'renderShop']]) {
+  ok(`19. Envanter degisince ${ad} paneli tazeleniyor`,
+    !!govdeSetInv && govdeSetInv.includes(`${cagri}()`));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
