@@ -1041,6 +1041,11 @@ export class Scene {
    * ====================================================================== */
 
   buildAndSendSnapshots(tick) {
+    /* IZLEYENI OLMAYAN SAHNE PAKET KURMAZ. On bes sahne var ve cogu bos;
+     * her biri saniyede 10 kere butun entity'lerini gezip fark hesapliyordu.
+     * Kimse gormuyorsa o farkin alicisi da yok. */
+    if (!this.players.size) return;
+
     // 1) Her entity icin guncel ag durumu ve bir oncekine gore fark
     const cur = new Map();
     const delta = new Map();
@@ -1085,8 +1090,21 @@ export class Scene {
         p.session.send(S2C.SNAPSHOT, { tick, add, upd, del });
       }
 
-      // Sadece bu oyuncuya ozel durum (uzlastirma icin her snapshot'ta)
-      p.session.send(S2C.SELF, p.selfState());
+      /* KENDI DURUMU - sadece DEGISINCE.
+       *
+       * Once her snapshot'ta gidiyordu: dururken hicbir alani degismeyen
+       * bir paket saniyede 10 kere yollaniyordu. Uzlastirma icin gereken
+       * sey "her tick bir paket" degil, "degisince haber". Degismediginde
+       * istemcinin duzeltecegi bir sey de yok.
+       *
+       * Karsilastirma metin uzerinden: alanlari tek tek gezmek yerine tek
+       * bir string kiyaslamak hem kisa hem de yeni alan eklenince
+       * kendiliginden dogru calisir. */
+      const kendi = JSON.stringify(p.selfState());
+      if (kendi !== p._lastSelf) {
+        p._lastSelf = kendi;
+        p.session.sendRaw(msg(S2C.SELF, JSON.parse(kendi)));
+      }
 
       // Envanter/ugras degistiyse UST SINIRLAR da degismis olabilir (zirh
       // kusandin, savunma seviyen atladi). Tek cikis noktasi burasi olsun ki

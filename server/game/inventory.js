@@ -332,13 +332,38 @@ export class Inventory {
 
   /* --- Ag / kayit -------------------------------------------------------- */
 
+  /**
+   * Bir esyanin sayacinin TAVANI - arayuzdeki cubugun paydasi.
+   *
+   * Uc ayri kaynak ayni alani (durability) kullaniyor:
+   *   alet   -> tool.durability, ISCILIGE gore buyur (kaliteli alet dayanikli)
+   *   mesale -> light.burnSec
+   *   kova   -> water.uses
+   *
+   * Tavani SUNUCU soyler cunku iscilik carpani burada hesaplaniyor; istemci
+   * "usta isi baltanin tavani ne" sorusunu kendi cevaplayamaz.
+   */
+  _durMax(entry) {
+    const def = this.content.item(entry.item);
+    if (!def) return null;
+    if (def.tool?.durability) {
+      return Math.round(def.tool.durability * statMultiplier(this.content.qualityTiers || [], qualityOf(entry.meta)));
+    }
+    if (def.light?.burnSec) return def.light.burnSec;
+    if (def.water?.uses) return def.water.uses;
+    return null;
+  }
+
   toNet() {
     const yuvarla = (d) => (d == null ? null : Math.max(0, Math.ceil(d)));
+    const paket = (v) => ({
+      item: v.item, dur: yuvarla(v.durability), durMax: this._durMax(v), q: qualityOf(v.meta),
+    });
     return {
       /* dur TAM SAYI gider: mesalenin yanma sayaci saniyenin kesriyle azaliyor,
        * ama arayuze "599.85" yazmanin bir anlami yok. */
-      slots: this.slots.map((s) => (s ? { item: s.item, qty: s.qty, dur: yuvarla(s.durability), q: qualityOf(s.meta) } : null)),
-      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, { item: v.item, dur: yuvarla(v.durability), q: qualityOf(v.meta) }])),
+      slots: this.slots.map((s) => (s ? { ...paket(s), qty: s.qty } : null)),
+      equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, paket(v)])),
       weight: this.weight(),
       maxWeight: this.maxWeight(),
       /** Sirt cantasi ile acilan slotlar: bunun otesi istemcide KILITLI cizilir. */

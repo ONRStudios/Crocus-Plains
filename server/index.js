@@ -15,6 +15,7 @@
  * Disaridan baglanti icin: docs/DEPLOYMENT.md
  * ---------------------------------------------------------------------------
  */
+import { Session } from './net/session.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,6 +104,24 @@ function serveStatic(req, res) {
       players: world.playerCount(),
       uptimeSec: Math.round(process.uptime()),
       perf: world.perf,
+      /* GIDEN TRAFIK. Oyuncu basina saniyede kac bayt - tick suresi kadar
+       * onemli: tick 0.5 ms olsa da her oyuncuya 50 KB/sn yolluyorsan yuz
+       * oyuncuyu tasiyamazsin. Tur bazinda ayrim nerede israf oldugunu
+       * gosterir. */
+      net: (() => {
+        const sn = Math.max(1, process.uptime());
+        const o = Session.out;
+        const tur = Object.entries(o.byType)
+          .sort((a, b) => b[1] - a[1]).slice(0, 6)
+          .map(([k, v]) => [k, Math.round(v / sn)]);
+        return {
+          bytesPerSec: Math.round(o.bytes / sn),
+          msgsPerSec: Math.round(o.msgs / sn),
+          perPlayerBytesPerSec: world.playerCount()
+            ? Math.round(o.bytes / sn / world.playerCount()) : 0,
+          topTypesBytesPerSec: Object.fromEntries(tur),
+        };
+      })(),
       content: content.summary(),
       db: stats(),
     }, null, 2);

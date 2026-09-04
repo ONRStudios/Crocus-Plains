@@ -1767,3 +1767,64 @@ Once `mob.def.xpSkill || skillId` idi: kargayi kilicla oldurunce
 **okculuk** kazaniyordun, cunku karganin tanimi oyle diyordu. Salladigin
 seyde ustalasirsin; mob'un ne oldugu bunu degistirmez. `xpSkill` alani
 veriden tamamen kaldirildi.
+
+---
+
+## 36. Esya ipucu kutusu ve ag trafigi
+
+### ESYA IPUCU
+
+Slotun uzerine gelince kutu cikar: kalite renginde ad, kademe, kusanma
+yeri, zirh sinifi, statlar, deger - ve en altta **SURE CUBUGU**.
+
+Tarayicinin kendi `title` ipucu tek satirlik duz yazidir: kalite rengi
+gosteremez, statlari ayiramaz ve en onemlisi cubuk cizemez. "Mesalem daha
+ne kadar yanar" sorusuna en hizli cevap bir cubuktur, bir satir metin
+degil.
+
+**Cubuk rengi dolulukten SUREKLI turetilir** (`hsl(oran x 120, ...)`):
+dolu yesil, yarida sari, bosalirken kirmizi. Basamakli olsaydi
+(yesil/sari/kirmizi) oyuncu esigin hangi tarafinda oldugunu kestiremezdi.
+
+**Cubugun paydasi SUNUCUDAN gelir** (`durMax`). Uc ayri kaynak ayni
+`durability` alanini kullaniyor:
+
+| Esya | Tavan | Gosterim |
+|---|---|---|
+| alet | `tool.durability` x **iscilik carpani** | `Dayaniklilik 180 / 220` |
+| mesale | `light.burnSec` | `Yanma suresi 4:05` |
+| kova | `water.uses` | `Su 5 / 8 sulama` |
+
+Iscilik carpani sunucuda hesaplandigi icin istemci "usta isi baltanin
+tavani ne" sorusunu kendi cevaplayamaz. Tavan gelmiyorsa cubuk **hic
+cizilmez** - yanlis payda ile cizmektense cizmemek dogru.
+
+Dinleyici slot basina **bir kere** baglanir (`_tipBagli`): slotlar her
+tazelemede yeniden dolduruluyor, her seferinde eklenirse dinleyiciler
+yigilirdi.
+
+### AG TRAFIGI
+
+Oyuncu basina saniyede kac bayt, tick suresi kadar onemli bir sayidir:
+tick 0.25 ms olsa da her oyuncuya 50 KB/sn yolluyorsan yuz oyuncuyu
+tasiyamazsin. `/status` ucu artik bunu **tur bazinda** bildiriyor -
+olcemedigin seyi iyilestiremezsin.
+
+Uc israf bulundu ve kapatildi:
+
+| Israf | Cozum | Kazanc |
+|---|---|---|
+| Bos sahneler de snapshot kuruyordu | izleyeni olmayan sahne paket kurmaz | tick **0.54 -> 0.25 ms** |
+| `self` her snapshot'ta gidiyordu | sadece DEGISINCE | mesaj **20 -> 6 /sn** |
+| Uzak entity konumu ondalikti | tam sayi | bant **-%30** |
+
+Oyuncunun KENDI konumu ondalik kaldi (`rSelf`): tahmin uzlastirmasi ona
+bakiyor, tam sayiya yuvarlansaydi istemci her pakette yarim pikselllik bir
+"hata" gorup surekli duzeltirdi.
+
+**Kalan yuk mesaja degil MOB HAREKETINE ait** (~3.4 KB/sn, tek oyuncu).
+Ilgi alani 3x3 chunk = 1536x1536 px, ekranda gorunen ~400x225 px - alan
+olarak 26 kat fazla. Ama chunk yaricapi 1, buyuk ekranda entity'lerin
+kenardan "pat" diye belirmemesi icin gereken MINIMUM: 512 px'lik guvence,
+960 px genisligindeki bir gorusun yarisini ancak karsiliyor. Yani bu
+fazlalik israf degil, marj.

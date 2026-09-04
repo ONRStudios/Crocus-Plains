@@ -16,9 +16,17 @@ import { qualityChances, masteryScore, hasQuality, valueMultiplier } from '/shar
 import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
 import {
-  $, el, applyItemIcon, itemName, itemIcon, itemTooltip, sayacYazisi, qualityColor, qualityName,
+  $, el, applyItemIcon, itemName, itemIcon, qualityColor, qualityName, bindItemTip, hideItemTip,
   SKILL_CATEGORY_NAMES, $$,
 } from './common.js';
+/** Slota ipucu bagla - dinleyici BIR KERE, veri her tazelemede tazelenir. */
+function ipucuBagla(node, veri, ek = '') {
+  node._tipVeri = veri;
+  if (node._tipBagli) return;
+  node._tipBagli = true;
+  bindItemTip(node, () => node._tipVeri, ek);
+}
+
 
 /**
  * Slotun kalite rengi (BLOK D). Varsayilan kalitede cerceve yok - envanter
@@ -538,7 +546,7 @@ export class Panels {
       applyItemIcon(icon, itemIcon(s.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
-      slot.title = itemTooltip(s.item, sayacYazisi(s.item, s.dur), s.q);
+      ipucuBagla(slot, s);
       boyaKalite(slot, s.q);
     });
 
@@ -548,7 +556,7 @@ export class Panels {
       if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Bos'; boyaKalite(slot, null); return; }
       applyItemIcon(icon, itemIcon(e.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
-      slot.title = itemTooltip(e.item, sayacYazisi(e.item, e.dur), e.q);
+      ipucuBagla(slot, e);
       boyaKalite(slot, e.q);
     });
 
@@ -1318,7 +1326,7 @@ export class Panels {
         d.appendChild(ic);
         const q = el('span', 'qty', s.qty > 1 ? String(s.qty) : '');
         d.appendChild(q);
-        d.title = itemTooltip(s.item, sayacYazisi(s.item, s.dur), s.q);
+        ipucuBagla(d, s);
         boyaKalite(d, s.q);
         d.onclick = onClick;
         d.classList.add('clickable');

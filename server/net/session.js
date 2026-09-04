@@ -39,6 +39,12 @@ import {
 let _nextSessionId = 1;
 
 export class Session {
+  /**
+   * GIDEN TRAFIK - butun oturumlar icin ortak.
+   * /status ucundan okunur; sifirlanmaz, oran hesabi orada yapilir.
+   */
+  static out = { bytes: 0, msgs: 0, byType: {} };
+
   constructor(ws, ctx) {
     this.id = _nextSessionId++;
     this.ws = ws;
@@ -61,10 +67,20 @@ export class Session {
 
   sendRaw(str) {
     if (this.closed || this.ws.readyState !== 1) return;
+    /* BANT GENISLIGI SAYACI. Bir MMO'da "oyuncu basina saniyede kac bayt"
+     * tick suresi kadar onemli bir sayidir: tick 0.5 ms olsa da her
+     * oyuncuya saniyede 50 KB yolluyorsan yuz oyuncuyu tasiyamazsin.
+     * Tur bazinda ayirmak nerede israf oldugunu gosterir. */
+    Session.out.bytes += str.length;
+    Session.out.msgs++;
     this.ws.send(str);
   }
 
-  send(type, payload = {}) { this.sendRaw(msg(type, payload)); }
+  send(type, payload = {}) {
+    const str = msg(type, payload);
+    Session.out.byType[type] = (Session.out.byType[type] || 0) + str.length;
+    this.sendRaw(str);
+  }
 
   error(code, message) { this.send(S2C.ERROR, { code, message }); }
 

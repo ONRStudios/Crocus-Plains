@@ -9,7 +9,15 @@
  */
 import { HOTBAR_SLOTS } from '/shared/constants.js';
 import { C2S } from '/shared/protocol.js';
-import { $, el, applyItemIcon, itemIcon, itemTooltip, sayacYazisi, qualityColor } from './common.js';
+import { $, el, applyItemIcon, itemIcon, qualityColor, bindItemTip, hideItemTip } from './common.js';
+/** Slota ipucu bagla - dinleyici BIR KERE, veri her tazelemede tazelenir. */
+function ipucuBagla(node, veri, ek = '') {
+  node._tipVeri = veri;
+  if (node._tipBagli) return;
+  node._tipBagli = true;
+  bindItemTip(node, () => node._tipVeri, ek);
+}
+
 import { Data } from '../assets.js';
 import { nadirDrop } from './sfx.js';
 
@@ -247,7 +255,7 @@ export class Hud {
       icon.style.left = '6px';
       icon.style.top = '6px';
       qty.textContent = s.qty > 1 ? String(s.qty) : '';
-      slot.title = itemTooltip(s.item, sayacYazisi(s.item, s.dur), s.q);
+      ipucuBagla(slot, s);
       // Kalite cercevesi (BLOK D) - hotbarda da gorunsun
       slot.style.boxShadow = qualityColor(s.q) ? `inset 0 0 0 2px ${qualityColor(s.q)}` : '';
     });

@@ -193,5 +193,64 @@ ok('28. Sandik/les slotu suruklenebiliyor',
 ok('29. Lese esya SURUKLEYEREK de konulamiyor (tek yon)',
   panelSrc.includes('!this.storage.readOnly'));
 
+
+/* ==========================================================================
+ * ESYA IPUCU KUTUSU
+ *
+ * Tarayicinin kendi "title" ipucu tek satirlik duz yazidir: kalite rengi
+ * gosteremez, stat'lari ayiramaz ve en onemlisi SURE CUBUGU cizemez.
+ * "Mesalem daha ne kadar yanar" sorusuna en hizli cevap bir cubuktur.
+ * ========================================================================== */
+console.log("\n--- esya ipucu kutusu ---");
+
+const tipCommonSrc = fs.readFileSync(`${ROOT}/client/js/ui/common.js`, 'utf8');
+const tipHudSrc = fs.readFileSync(`${ROOT}/client/js/ui/hud.js`, 'utf8');
+const tipPanelSrc = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+const invSrc = fs.readFileSync(`${ROOT}/server/game/inventory.js`, 'utf8');
+
+ok('30. Esya ipucu kutusu var', tipCommonSrc.includes('export function showItemTip'));
+
+/* Tarayici ipucuna DONULMEMELI - donerse cubuk sessizce kaybolur. */
+ok('31. Hicbir slot "title" ipucuna donmemis',
+  !tipHudSrc.includes('slot.title = itemTooltip') && !tipPanelSrc.includes('.title = itemTooltip'));
+
+ok('32. Eski yardimcilar temizlenmis (olu kod yok)',
+  !tipCommonSrc.includes('export function itemTooltip')
+  && !tipCommonSrc.includes('export function sayacYazisi'));
+
+/* Dort slot turu de baglanmali: hotbar, canta, ekipman, sandik. */
+ok('33. Dort slot turu de kutuya bagli',
+  (tipHudSrc.match(/ipucuBagla\(/g) || []).length >= 1
+  && (tipPanelSrc.match(/ipucuBagla\(/g) || []).length >= 3,
+  `hotbar ${(tipHudSrc.match(/ipucuBagla\(/g) || []).length}, panel ${(tipPanelSrc.match(/ipucuBagla\(/g) || []).length}`);
+
+/* Dinleyici BIR KERE baglanmali: slotlar her tazelemede yeniden
+ * dolduruluyor, her seferinde eklenirse dinleyiciler yigilir. */
+ok('34. Dinleyici yigilmiyor (bir kere baglaniyor)',
+  tipHudSrc.includes('node._tipBagli') && tipPanelSrc.includes('node._tipBagli'));
+
+/* CUBUGUN PAYDASI SUNUCUDAN gelmeli: iscilik carpani orada hesaplaniyor,
+ * istemci "usta isi baltanin tavani ne" sorusunu kendi cevaplayamaz. */
+ok('35. Sayac tavani sunucudan yollaniyor',
+  invSrc.includes('_durMax(') && invSrc.includes('durMax: this._durMax(v)'));
+
+ok('36. Tavan ISCILIGE gore buyuyor (kaliteli alet dayanikli)',
+  invSrc.includes('statMultiplier(this.content.qualityTiers'));
+
+/* Uc ayri kaynak ayni alani kullaniyor - ucu de tavan verebilmeli. */
+for (const [ad, alan] of [['alet', 'tool.durability'], ['mesale', 'light.burnSec'], ['kova', 'water.uses']]) {
+  ok(`37. Tavan ${ad} icin de hesaplaniyor`, invSrc.includes(alan));
+}
+
+/* Tavan yoksa cubuk CIZILMEMELI - yanlis payda ile cizmektense hic
+ * cizmemek dogru (ekmegin dayanikliligi yok). */
+ok('38. Tavani olmayan esyada cubuk cizilmiyor',
+  tipCommonSrc.includes('s.dur != null && s.durMax > 0'));
+
+/* Renk DOLULUKTAN turetilmeli: basamakli olsaydi (yesil/sari/kirmizi)
+ * oyuncu esigin hangi tarafinda oldugunu kestiremezdi. */
+ok('39. Cubuk rengi doluluktan surekli turetiliyor',
+  tipCommonSrc.includes('Math.round(oran * 120)'));
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

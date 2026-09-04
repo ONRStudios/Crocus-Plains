@@ -8,6 +8,7 @@
  * Bu test 60 Hz'lik bir cizim dongusu simule eder ve her karedeki yer
  * degistirmeyi olcer. DONMUS KARE (yer degistirme = 0) olmamalidir.
  */
+import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -189,6 +190,48 @@ const gercekHiz = sunucuHizi(0, BASE_CARRY_WEIGHT * 2, BASE_CARRY_WEIGHT);
 ok('12. Agirligi yok saymak buyuk sapma yaratirdi (hatanin olcusu)',
   eskiTahmin / gercekHiz > 2,
   `eski tahmin ${eskiTahmin.toFixed(0)} px/sn, gercek ${gercekHiz.toFixed(0)} px/sn`);
+
+
+/* ==========================================================================
+ * AG TRAFIGI - israf etmeyen paketleme
+ *
+ * Bir MMO'da "oyuncu basina saniyede kac bayt" tick suresi kadar onemli:
+ * tick 0.25 ms olsa da her oyuncuya 50 KB/sn yolluyorsan yuz oyuncuyu
+ * tasiyamazsin.
+ * ========================================================================== */
+console.log("\n--- ag trafigi ---");
+
+const sceneSrc = fs.readFileSync(`${ROOT}/server/game/scene.js`, 'utf8');
+const entSrc = fs.readFileSync(`${ROOT}/server/game/entities.js`, 'utf8');
+const sessionSrc = fs.readFileSync(`${ROOT}/server/net/session.js`, 'utf8');
+
+/* IZLEYENI OLMAYAN SAHNE paket kurmamali: on bes sahne var, cogu bos ve
+ * her biri saniyede 10 kere butun entity'lerini geziyordu. */
+ok('40. Bos sahne snapshot kurmuyor',
+  sceneSrc.includes('if (!this.players.size) return;'));
+
+/* KENDI DURUMU sadece degisince: dururken hicbir alani degismeyen bir
+ * paket saniyede 10 kere yollaniyordu. */
+ok('41. Kendi durumu sadece DEGISINCE yollaniyor',
+  sceneSrc.includes("kendi !== p._lastSelf"));
+
+/* Uzak entity konumu TAM SAYI - istemci zaten interpolasyonla ciziyor,
+ * 0.1 px'in gorsel karsiligi yok ve ondalik her sayiyi uzatiyordu. */
+ok('42. Uzak entity konumu tam sayi', entSrc.includes('const r1 = (v) => Math.round(v);'));
+
+/* Oyuncunun KENDI konumu ondalik kalmali: tahmin uzlastirmasi ona bakiyor,
+ * tam sayiya yuvarlansaydi istemci her pakette yarim pikselllik bir "hata"
+ * gorup surekli duzeltirdi. */
+ok('43. Oyuncunun kendi konumu ONDALIK kaliyor (uzlastirma icin)',
+  entSrc.includes('const rSelf = (v) => Math.round(v * 10) / 10;')
+  && entSrc.includes('x: rSelf(this.x)'));
+
+/* Trafik OLCULEBILIR olmali - olcemedigin seyi iyilestiremezsin. */
+ok('44. Giden trafik sayaci var', sessionSrc.includes('static out = { bytes: 0'));
+ok('45. Trafik tur bazinda ayriliyor (nerede israf var)',
+  sessionSrc.includes('Session.out.byType[type]'));
+ok('46. /status trafigi bildiriyor',
+  fs.readFileSync(`${ROOT}/server/index.js`, 'utf8').includes('perPlayerBytesPerSec'));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

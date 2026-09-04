@@ -25,7 +25,21 @@ const ARMOR_SKILLS = new Set(Object.values(ARMOR_SKILL));
 let _nextId = 1;
 export function newEntityId() { return _nextId++; }
 
-const r1 = (v) => Math.round(v * 10) / 10;
+/**
+ * Ag icin konum yuvarlamasi.
+ *
+ * TAM SAYI: istemci uzak entity'leri zaten interpolasyonla ciziyor, yani
+ * 0.1 px'in gorsel karsiligi yok. Ondalik hem her sayiyi iki basamak
+ * uzatiyor hem de goze gorunmeyen kipirdanmalar icin delta uretiyordu.
+ *
+ * Oyuncunun KENDI konumu icin rSelf var - orada kesinlik onemli, cunku
+ * tahmin uzlastirmasi o sayiya bakiyor. Tam sayiya yuvarlansaydi istemci
+ * her pakette yarim pikselllik bir "hata" gorup surekli duzeltirdi.
+ */
+const r1 = (v) => Math.round(v);
+
+/** Oyuncunun KENDI konumu - uzlastirma icin ondalik korunur. */
+const rSelf = (v) => Math.round(v * 10) / 10;
 
 export class Entity {
   constructor(type, x, y) {
@@ -646,8 +660,8 @@ export class Player extends Entity {
   selfState() {
     return {
       seq: this.lastSeq,
-      x: r1(this.x),
-      y: r1(this.y),
+      x: rSelf(this.x),
+      y: rSelf(this.y),
       f: DIR_INDEX[this.facing] ?? 0,
       hp: Math.round(this.hp), mhp: this.maxHp,
       st: Math.round(this.stamina), mst: this.maxStamina,
