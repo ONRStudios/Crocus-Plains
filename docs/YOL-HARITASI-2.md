@@ -16,10 +16,10 @@ Isaretler:
 
 ## Oncelik sirasi ve dal zinciri
 
-| Blok | Ad | Madde | Neden bu sirada |
+| Blok | Ad | Madde | Durum |
 |---|---|---|---|
-| **O** | Envanter & Ekipman dogrulugu | 2 | **Veri kaybi var** — oyuncu esyasini kaybediyor |
-| **P** | Arayuz hatalari | 2 | Kucuk, hizli, her oturumda rahatsiz ediyor |
+| **O** | Envanter & Ekipman dogrulugu | 2 | ✅ **BITTI** — `blok-o-envanter-duzeltme`, 28 paketin hepsi gecti |
+| **P** | Arayuz hatalari | 2 | ✅ **BITTI** — `blok-p-arayuz-hatalari`, T2'yi de cozmus olabilir |
 | **Q** | Esya kutusu & karsilastirma | 6 | En buyuk blok, tek dosyada toplaniyor |
 | **R** | Ekonomi & deger dengesi | 2 | Karar gerekiyor, veri isi |
 | **S** | Gorsel eksikler | 3 | Bagimsiz, istenildigi zaman yapilabilir |
@@ -285,10 +285,19 @@ yedek yol var. Onu bulup kesecegiz.
 
 ### T2 — Sebepsiz "Cok fazla istek" hatasi
 
-`[✓bulgu]` Tek kaynak: `server/net/session.js:107` → `ERR.RATE_LIMIT`.
-Sinir cok dar ya da sayac yanlis pencerede sifirlaniyor. Once **hangi
-mesajin** sinira takildigi loglanacak, sonra sinir o mesaj turune gore
-ayarlanacak (hareket paketi ile dukkan istegi ayni kotada olmamali).
+**BLOK P1 BUNU COZMUS OLABILIR — once dogrula, gerekmiyorsa maddeyi kapat.**
+
+Insa panelindeki istek/cevap dongusu saniyede 60 mesaj butcesini
+(`config/server.config.json` → `limits.msgPerSec`) aninda asiyordu. Dongu
+kirildi; tarayicida olculdu: panel acikken 3 saniyede **1** `buildOpen`.
+"Bazen" olmasi da buna uyuyor — sadece insa panelini acinca oluyordu.
+
+Yine de sinir tek ve duz: hareket paketi ile dukkan istegi ayni kotada.
+Baska bir kaynak cikarsa yapilacak is:
+
+`[✓bulgu]` Tek cikis noktasi `server/net/session.js:107` → `ERR.RATE_LIMIT`.
+Once **hangi mesajin** sinira takildigi loglanacak, sonra sinir o mesaj
+turune gore ayarlanacak.
 **Kabul:** `tests/smoothness.test.mjs` benzeri bir olcum — normal oynayan
 bir istemci **hicbir zaman** sinira takilmamali.
 
