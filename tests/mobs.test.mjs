@@ -23,6 +23,7 @@ import {
 } from '../shared/constants.js';
 import { Mob } from '../server/game/entities.js';
 import { Scene } from '../server/game/scene.js';
+import { karanlikSahne, sahtePlayer } from './_sahne-stub.mjs';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 import { Content } from '../server/content/content.js';
 import { darkEffectFor, syncEffects } from '../server/game/effects.js';
@@ -404,10 +405,7 @@ const icMekanlar = JSON.parse(fs.readFileSync(`${ROOT}/data/scenes.json`, 'utf8'
 ok('36. Ic mekanda karanlik cezasi yok', icMekanlar.every((s) => s.indoorLight >= np.belowLight),
   icMekanlar.map((s) => `${s.id}=${s.indoorLight}`).slice(0, 3).join(', ') + ` / esik ${np.belowLight}`);
 
-const sahtePlayer = () => ({
-  timedEffects: [], effects: [], hunger: 100, inDark: false,
-  refreshVitals() {}, session: { send() {} },
-});
+
 
 {
   const p = sahtePlayer();
@@ -423,28 +421,11 @@ const sahtePlayer = () => ({
 /* Sahnenin karar mantigi: isik esigi + yakindaki mesale.
  * Gercek kod (Scene.prototype._refreshDarkness) sahte bir sahnede kosturulur.
  *
- * DIKKAT: _refreshDarkness'in okudugu her alan burada da olmali. Stub bir
- * alani tasimazsa test kodun sadece bir parcasini calistirir. Bu iki kere
- * yasandi: once statik isiklar (lights), sonra yildirim atesleri (fires)
- * eklenince patladi. Scene'e karanlikla ilgili yeni bir alan eklerken bu
- * stub'a ve tests/daylight.test.mjs icindeki esini de eklemeyi unutma. */
+ * Stub ORTAK: tests/_sahne-stub.mjs. Eskiden her dosya kendi kopyasini
+ * yaziyordu ve Scene'e karanlikla ilgili yeni bir alan eklenince biri
+ * sessizce eksik kaliyordu (once lights, sonra fires). Tek yer kaldi. */
 function sahteKaranlikSahne(isik, isiklar = [], faz = 'night', statik = []) {
-  return {
-    content,
-    weather: 'clear',
-    lights: statik,
-    fires: [],                    // BLOK S3 - yildirimin biraktigi atesler
-    /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
-     * yani karisim dogrudan mevcut havanin tanimidir. */
-    weatherPrev: 'clear',
-    weatherAt: 0,
-    weatherMix: Scene.prototype.weatherMix,
-    currentLight: () => isik,
-    entitiesNear: () => isiklar,
-    phaseId: () => faz,
-    lightRadiusOf: Scene.prototype.lightRadiusOf,
-    _refreshDarkness: Scene.prototype._refreshDarkness,
-  };
+  return karanlikSahne(content, { isik, faz, entityler: isiklar, statik });
 }
 const mesale = (x, y, radius = 84) => ({ x, y, def: { light: { radius } } });
 

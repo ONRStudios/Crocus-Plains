@@ -21,6 +21,7 @@ import { effectiveRadius, weatherRadiusMult, lightsFromMap } from '../shared/lig
 import { Content } from '../server/content/content.js';
 import { Scene } from '../server/game/scene.js';
 import { Player, ResourceNode } from '../server/game/entities.js';
+import { karanlikSahne as ortakKaranlikSahne, sahtePlayer, eksikAlanlar } from './_sahne-stub.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
@@ -96,30 +97,11 @@ ok('10. Ceza fazlari veride tanimli', Array.isArray(np.phases) && np.phases.leng
 ok('11. SADECE gece: safak, gunduz ve aksam stat degistirmez',
   np.phases.length === 1 && np.phases[0] === 'night', np.phases.join(', '));
 
-const sahtePlayer = (x = 500, y = 500) => ({
-  x, y, timedEffects: [], effects: [], hunger: 100, inDark: false, darkCheckAt: 0,
-  refreshVitals() {}, session: { send() {} },
-});
-const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = [], atesler = []) => ({
-  content,
-  /* BLOK S3: gercek Scene'de constructor'da kuruluyor - stub da tasimali,
-   * yoksa _refreshDarkness'in ates dongusu kodun yarisini kosturamaz. */
-  fires: atesler,
-  /* Hava ve statik isiklar gercek Scene'de constructor'da kuruluyor; stub
-   * da ayni alanlari tasimali yoksa test kodun yarisini calistirir. */
-  weather: hava,
-  lights: statik,
-  /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
-   * yani karisim dogrudan mevcut havanin tanimidir. */
-  weatherPrev: 'clear',
-  weatherAt: 0,
-  weatherMix: Scene.prototype.weatherMix,
-  currentLight: () => isik,
-  entitiesNear: () => isiklar,
-  phaseId: () => faz,
-  lightRadiusOf: Scene.prototype.lightRadiusOf,
-  _refreshDarkness: Scene.prototype._refreshDarkness,
-});
+/* Sahte sahne ve oyuncu ORTAK: tests/_sahne-stub.mjs.
+ * Eskiden bu dosyada iki, mobs.test.mjs'te bir kopya vardi; Scene'e
+ * karanlikla ilgili yeni bir alan eklenince biri sessizce eksik kaliyordu. */
+const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = [], atesler = []) =>
+  ortakKaranlikSahne(content, { isik, faz, entityler: isiklar, hava, statik, atesler });
 
 for (const faz of ['dawn', 'day', 'dusk']) {
   const p = sahtePlayer();
@@ -563,6 +545,28 @@ console.log('\n--- mesale sayaci ekrana yansiyor mu ---');
   ok('71. Sayac bitince mesale sonuyor', !biten.inventory.equip.offhand);
   ok('72. Sonunce stat hesabi yapiliyor (karanlik cezasi geri gelsin)',
     biten.dirtyInventory === true && biten.darkCheckAt === 0);
+}
+
+/* ==========================================================================
+ * SAHTE SAHNE GERCEGINI TAKIP EDIYOR MU?
+ *
+ * Testler gercek `_refreshDarkness`i sahte bir sahnede kosturuyor. Sahne'ye
+ * karanlikla ilgili yeni bir alan eklenip stub guncellenmezse test kodun
+ * bir parcasini HIC kosturmaz - ve bunu soylemez.
+ *
+ * Iki kere yasandi: once haritanin statik isiklari (`lights`), sonra
+ * yildirim atesleri (`fires`). Ikisi de cokme oldugu icin fark edildi;
+ * cokmeyen bir eksik sessizce gecerdi.
+ *
+ * Bu kontrol gercek fonksiyonun KAYNAGINI okuyup `this.X` diye ne
+ * okuduguna bakiyor - yani bir dahakine cokmeyi beklemeye gerek yok.
+ * ========================================================================== */
+console.log('\n--- sahte sahne gercegi takip ediyor mu ---');
+{
+  const eksik = eksikAlanlar(content);
+  ok('72b. Sahte sahne, gercek fonksiyonun okudugu her alani tasiyor',
+    eksik.length === 0,
+    eksik.length ? `EKSIK: ${eksik.join(', ')} - tests/_sahne-stub.mjs guncellenmeli` : 'tam');
 }
 
 /* ==========================================================================
