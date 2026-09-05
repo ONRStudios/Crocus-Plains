@@ -65,6 +65,23 @@ export class World {
     return n;
   }
 
+  /**
+   * Ada gore cevrimici oyuncu - BUTUN sahnelerde arar (BLOK U fisiltisi).
+   *
+   * Buyuk/kucuk harf ayirmaz: "/w ahmet" yazan oyuncu, adi "Ahmet" olan
+   * kisiye ulasmali. Isimler zaten benzersiz (characters.name UNIQUE).
+   */
+  playerByName(ad) {
+    const aranan = String(ad ?? '').trim().toLocaleLowerCase('tr');
+    if (!aranan) return null;
+    for (const s of this.scenes.values()) {
+      for (const p of s.players.values()) {
+        if (p.name.toLocaleLowerCase('tr') === aranan) return p;
+      }
+    }
+    return null;
+  }
+
   /* ======================================================================
    * DONGU
    * ====================================================================== */

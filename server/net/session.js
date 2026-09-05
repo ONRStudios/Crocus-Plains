@@ -15,6 +15,8 @@ import {
   MAX_MSG_BYTES, CLIENT_INPUT_BUDGET_PER_SEC, CLIENT_ACTION_BUDGET_PER_SEC, MAX_CHAT_LEN, PROTOCOL_VERSION,
 } from '../../shared/constants.js';
 import { C2S, S2C, ERR, safeParse, msg } from '../../shared/protocol.js';
+import { parseChat, PROXIMITY_RADIUS, WORLD_COOLDOWN_SEC } from '../../shared/chat.js';
+import { dist } from '../../shared/movement.js';
 import { authenticate } from '../auth/auth.js';
 import { sanitizeAppearance } from '../../shared/paperdoll.js';
 import { Player, Mob } from '../game/entities.js';
@@ -249,15 +251,72 @@ export class Session {
         stallId: m.stallId | 0, listingId: m.listingId | 0, qty: m.qty | 0,
       });
 
-      case C2S.CHAT: {
-        const text = String(m.text ?? '').slice(0, MAX_CHAT_LEN).trim();
-        if (!text) return;
-        scene.broadcast(S2C.CHAT, { from: p.name, text, channel: 'local' });
-        return;
-      }
+      case C2S.CHAT:
+        return this._chat(p, scene, String(m.text ?? '').slice(0, MAX_CHAT_LEN));
 
       default:
         return this.error(ERR.BAD_PROTOCOL, `Bilinmeyen mesaj: ${m.t}`);
+    }
+  }
+
+  /* --- Sohbet (BLOK U) --------------------------------------------------- */
+
+  /**
+   * Yazilan satiri kanalina gore yollar.
+   *
+   * Ayristirma PAYLASILAN kodda (shared/chat.js): istemci de ayni tabloyu
+   * okuyor, yani "komut hangi kanal" sorusunun tek bir cevabi var.
+   *
+   * Kanal ne olursa olsun gonderen KENDI mesajini gorur - yoksa fisildayan
+   * oyuncu ne yazdigini goremezdi.
+   */
+  _chat(p, scene, satir) {
+    const { channel, text, hedef, hata } = parseChat(satir);
+    if (hata) {
+      if (hata !== 'bos') this.send(S2C.CHAT, { from: '', text: hata, channel: 'system' });
+      return;
+    }
+
+    const paket = { from: p.name, text, channel };
+
+    if (channel === 'local') {
+      /* PROXIMITY: ayni sahnede ve yaricap icinde olanlar. broadcastNear
+       * chunk bazli calisir - chunk kaba bir izgara, o yuzden mesafeyi
+       * ayrica olcuyoruz; yoksa "duydum ama cok uzaktaydi" olurdu. */
+      for (const o of scene.players.values()) {
+        if (dist(p.x, p.y, o.x, o.y) <= PROXIMITY_RADIUS) o.session.send(S2C.CHAT, paket);
+      }
+      return;
+    }
+
+    if (channel === 'zone') { scene.broadcast(S2C.CHAT, paket); return; }
+
+    if (channel === 'world') {
+      /* SPAM KALKANI: dunya kanali herkesi rahatsiz eder, o yuzden tek
+       * bekleme suresi olan kanal bu. */
+      const now = Date.now();
+      if (now < (this.worldChatAt ?? 0)) {
+        const kalan = Math.ceil((this.worldChatAt - now) / 1000);
+        this.send(S2C.CHAT, { from: '', text: `Dunya kanali icin ${kalan} saniye daha bekle.`, channel: 'system' });
+        return;
+      }
+      this.worldChatAt = now + WORLD_COOLDOWN_SEC * 1000;
+      for (const s of this.ctx.world.scenes.values()) s.broadcast(S2C.CHAT, paket);
+      return;
+    }
+
+    if (channel === 'whisper') {
+      /* Hedef BASKA BIR SAHNEDE de olabilir - fisilti mesafe tanimaz. */
+      const alici = this.ctx.world.playerByName?.(hedef);
+      if (!alici) {
+        this.send(S2C.CHAT, { from: '', text: `"${hedef}" cevrimici degil.`, channel: 'system' });
+        return;
+      }
+      alici.session.send(S2C.CHAT, { ...paket, to: alici.name });
+      /* Gonderene de yollanir ama "kime" bilgisiyle: iki taraf da ayni
+       * satiri gorse kim kime yazdi belli olmazdi. */
+      if (alici.session !== this) this.send(S2C.CHAT, { ...paket, to: alici.name, giden: true });
+      return;
     }
   }
 

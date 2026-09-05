@@ -77,6 +77,7 @@ const CEVRIMICI = [
   ['sandbox', 'arazi ici sandbox - iki oyuncu: kur, kilitle, yagmala'],
   ['bazaar', 'pazar - iki oyuncu: kirala, sat, satici yokken cal'],
   ['landlord', 'kiralik bina - iki oyuncu: kirala, icini kur, devret'],
+  ['chat', 'sohbet kanallari - iki oyuncu: yakin, bolge, dunya, fisilti'],
 ];
 
 /**

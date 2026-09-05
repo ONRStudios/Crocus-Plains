@@ -292,6 +292,23 @@ canvas#game {
   mask-image: linear-gradient(to bottom, transparent, #000 24px);
 }
 #chat-log .from { color: var(--gold); }
+
+/* KANAL MENUSU (BLOK U) - sohbete sag tiklayinca acilir. Komut ezberlemek
+   zorunda kalmayasin diye: sec, komut kutuya yazilsin. */
+.chat-menu {
+  position: fixed; z-index: 90;
+  min-width: 150px; padding: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--border); border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+  display: flex; flex-direction: column;
+}
+.chat-menu button {
+  background: none; border: none; cursor: pointer;
+  padding: 6px 10px; text-align: left;
+  font: inherit; font-size: 12px; border-radius: 3px;
+}
+.chat-menu button:hover { background: rgba(255, 255, 255, .10); }
 #chat-log .system { color: var(--text-dim); font-style: italic; }
 #chat-input {
   width: 100%; padding: 6px 8px; font-size: 13px;

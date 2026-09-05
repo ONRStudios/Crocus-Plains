@@ -8,6 +8,7 @@
  * ---------------------------------------------------------------------------
  */
 import { HOTBAR_SLOTS } from '/shared/constants.js';
+import { CHANNELS, YAZILABILIR, parseChat } from '/shared/chat.js';
 import { C2S } from '/shared/protocol.js';
 import { $, el, applyItemIcon, itemIcon, qualityColor, bindItemTip, hideItemTip } from './common.js';
 /** Slota ipucu bagla - dinleyici BIR KERE, veri her tazelemede tazelenir. */
@@ -183,6 +184,53 @@ export class Hud {
         this.closeChat();
       }
     });
+
+    /**
+     * SAG TIK -> KANAL MENUSU.
+     *
+     * Komutlari ezberlemek zorunda kalmayasin diye: sag tikla, kanali sec,
+     * komut yazi kutusuna kendiliginden yazilsin. Hem sohbet kutusunda hem
+     * de sohbet kaydinda calisir - hangisine tikladigini dusunmeyesin.
+     */
+    for (const hedef of [this.chatInput, this.chatLog]) {
+      hedef.addEventListener('contextmenu', (e) => { e.preventDefault(); this._kanalMenusu(e); });
+    }
+    /* Menu disina tiklayinca kapansin - acik kalan bir menu ekrani kirletir. */
+    addEventListener('pointerdown', (e) => {
+      if (this._kanalMenu && !this._kanalMenu.contains(e.target)) this._kanalMenuKapat();
+    });
+  }
+
+  _kanalMenuKapat() {
+    this._kanalMenu?.remove();
+    this._kanalMenu = null;
+  }
+
+  _kanalMenusu(ev) {
+    this._kanalMenuKapat();
+    const menu = el('div', 'chat-menu');
+
+    for (const id of YAZILABILIR) {
+      const k = CHANNELS[id];
+      const satir = el('button', null, k.cmd ? `${k.ad}  ${k.cmd}` : `${k.ad}  (komutsuz)`);
+      satir.style.color = k.color;
+      satir.onclick = () => {
+        this._kanalMenuKapat();
+        this.openChat();
+        /* Fisiltida imlec isim yazilacak yere gelsin - "/w " yazip
+         * beklemek kullaniciya "simdi ismi yaz" demenin en kisa yolu. */
+        this.chatInput.value = k.cmd ? `${k.cmd} ` : '';
+        this.chatInput.selectionStart = this.chatInput.selectionEnd = this.chatInput.value.length;
+      };
+      menu.appendChild(satir);
+    }
+
+    document.body.appendChild(menu);
+    /* Ekran disina tasmasin - sohbet sol altta, menu de oraya yakin acilir. */
+    const r = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(4, Math.min(ev.clientX, innerWidth - r.width - 4))}px`;
+    menu.style.top = `${Math.max(4, Math.min(ev.clientY - r.height, innerHeight - r.height - 4))}px`;
+    this._kanalMenu = menu;
   }
 
   openChat() {
@@ -198,11 +246,23 @@ export class Hud {
 
   get chatOpen() { return !this.chatInput.classList.contains('hidden'); }
 
-  addChat({ from, text, channel }) {
+  addChat({ from, text, channel, to, giden }) {
     const line = el('div', channel === 'system' ? 'system' : '');
+    /* RENK KANALDAN gelir, paylasilan tablodan (shared/chat.js). Istemcide
+     * ikinci bir renk listesi olsaydi sunucu bir kanal ekleyince burasi
+     * sessizce eski rengi cizmeye devam ederdi. */
+    const kanal = CHANNELS[channel] || CHANNELS.local;
+    line.style.color = kanal.color;
+
     if (channel === 'system') line.textContent = text;
     else {
-      const f = el('span', 'from', `${from}: `);
+      /* FISILTININ YONU yazilir: iki taraf ayni satiri gorseydi kim kime
+       * yazdi belli olmazdi. */
+      const basi = channel === 'whisper'
+        ? (giden ? `[${to}'a] ` : `[${from} fisildiyor] `)
+        : (channel === 'local' ? `${from}: ` : `[${kanal.ad}] ${from}: `);
+      const f = el('span', 'from', basi);
+      f.style.color = kanal.color;
       line.appendChild(f);
       line.appendChild(document.createTextNode(text));
     }
