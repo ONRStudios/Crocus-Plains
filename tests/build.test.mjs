@@ -195,11 +195,11 @@ const envIcerik = {
   isCurrency: (id) => byId[id]?.category === 'currency',
 };
 const env = new Inventory(envIcerik);
-env.placeEntry({ item: 'axe_copper', qty: 1, durability: 7, meta: { q: 'fine' } });
+env.placeEntry({ item: 'axe_copper', qty: 1, durability: 7, meta: { q: 'uncommon' } });
 const konan = env.slots.find((s) => s && s.item === 'axe_copper');
 ok('27. Sandiktan alinan alet YIPRANMIS haliyle geliyor',
   konan?.durability === 7, `dayaniklilik ${konan?.durability}`);
-ok('28. Kalitesi de korunuyor', konan?.meta?.q === 'fine');
+ok('28. Kalitesi de korunuyor', konan?.meta?.q === 'uncommon');
 
 const env2 = new Inventory(envIcerik);
 env2.placeEntry({ item: 'plank', qty: 5, durability: null, meta: null });

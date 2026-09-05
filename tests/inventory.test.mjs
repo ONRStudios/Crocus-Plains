@@ -303,5 +303,87 @@ tek.equipFromSlot(baltaSlot);
 ok('47. Tek parca esyada slot bosaliyor (eski davranis korundu)',
   tek.slots[baltaSlot] === null && tek.equip.mainhand?.item === 'axe_copper');
 
+/* ==========================================================================
+ * BLOK Q - ESYA KUTUSU: OKUNAKLILIK VE KARSILASTIRMA
+ *
+ * Kutu artik ham alan adlarini dokmuyor. Buradaki testler iki turlu:
+ * bicimleme fonksiyonlari GERCEKTEN kosuluyor (shared/stats.js Node'da
+ * ice aktarilabiliyor), arayuz kismi ise kaynak uzerinden dogrulaniyor
+ * (client/js/ui/common.js tarayici yollari kullandigi icin ice aktarilamaz).
+ * ========================================================================== */
+console.log('\n--- esya kutusu ---');
+{
+  const kutuSrc = fs.readFileSync(`${ROOT}/client/js/ui/common.js`, 'utf8');
+  const htmlKaynak = fs.readFileSync(`${ROOT}/client/index.html`, 'utf8');
+  const cssSrc = fs.readFileSync(`${ROOT}/client/css/style.css`, 'utf8');
+
+  /* --- Q2: kademe (tier) gorunmuyor ------------------------------------- */
+  ok('49. Kutuda KADEME yazmiyor',
+    !kutuSrc.includes('Kademe ') && !kutuSrc.includes('d.tier'));
+
+  /* --- Q3/Q4: ham alan adlari yerine insan dili ------------------------- */
+  ok('50. Ekipman slotu Turkce yaziliyor ("mainhand" degil)',
+    kutuSrc.includes('EQUIP_SLOT_NAMES') && kutuSrc.includes("mainhand: 'Silah eli'")
+    && !kutuSrc.includes('`Kusanilir: ${d.equip}`'));
+  ok('51. Alet turu Turkce yaziliyor ("axe" degil)',
+    kutuSrc.includes('TOOL_NAMES') && kutuSrc.includes("axe: 'Balta'"));
+  ok('52. Statlar paylasilan sozlukten adlandiriliyor',
+    kutuSrc.includes('STAT_LABELS'), 'shared/stats.js tek kaynak');
+
+  /* --- Q5: karsilastirma ------------------------------------------------ */
+  ok('53. Karsilastirma kutusu arayuzde var', htmlKaynak.includes('id="item-tip-cmp"'));
+  ok('54. Iyi/kotu farkin rengi tanimli',
+    cssSrc.includes('.tip-fark.iyi') && cssSrc.includes('.tip-fark.kotu'));
+  ok('55. Karsilastirma kaynagi panelden veriliyor',
+    kutuSrc.includes('setEquippedSource')
+    && fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8').includes('setEquippedSource('));
+  /* Iki kutu BIRLIKTE gizlenmeli - biri ekranda unutulursa hayalet kalir. */
+  ok('56. Kutu gizlenince karsilastirma da gizleniyor',
+    /hideItemTip\(\)[\s\S]{0,200}item-tip-cmp[\s\S]{0,60}add\('hidden'\)/.test(kutuSrc));
+
+  /* --- Q6: agirlik ------------------------------------------------------ */
+  ok('57. Yigin toplam agirligi yaziliyor',
+    kutuSrc.includes("'Agirlik'") && kutuSrc.includes('yigin '));
+
+  /* --- Kalite kutuda dogru yansiyor ------------------------------------- */
+  ok('58. Kalitesiz esya NOTR renk aliyor (Efsanevi Kutuk yok)',
+    kutuSrc.includes('itemNameColor') && kutuSrc.includes('hasQuality(def)')
+    && kutuSrc.includes('--tip-notr'));
+}
+
+/* --- Bicimleme: gercek fonksiyonlar kosuluyor ---------------------------- */
+{
+  const { formatStat, STAT_LOWER_IS_BETTER, STAT_ABSOLUTE, STAT_LABELS: L } =
+    await import('../shared/stats.js');
+
+  ok('59. Bonus statlar ISARETLI yaziliyor', formatStat('armor', 4) === '+4', formatStat('armor', 4));
+  ok('60. Yuzde statlari yuzde isaretiyle', formatStat('moveSpeed', 3) === '+%3', formatStat('moveSpeed', 3));
+
+  /**
+   * "Vurus araligi +900 ms" YANLIS okunurdu: silahin kendi degeri, tabana
+   * eklenen bir bonus degil (actions.js tabanin yerine dogrudan onu koyuyor).
+   */
+  ok('61. Yerine gecen statlarda ARTI ISARETI YOK',
+    formatStat('attackMs', 900) === '900 ms' && formatStat('range', 128) === '128 px',
+    `${formatStat('attackMs', 900)} / ${formatStat('range', 128)}`);
+  ok('62. Yerine gecen statlar isaretlenmis', STAT_ABSOLUTE.has('attackMs') && STAT_ABSOLUTE.has('range'));
+
+  /**
+   * KUCUK OLANI IYI olan tek stat: vurus araligi. Duz "buyuk iyidir" kurali
+   * burada tam ters bilgi verir - 900'den 1100'e cikan bir silah YAVASLAR
+   * ama yesil gorunurdu.
+   */
+  ok('63. Vurus araliginda KUCUK olan iyi sayiliyor', STAT_LOWER_IS_BETTER.has('attackMs'));
+  ok('64. Hasarda buyuk olan iyi sayiliyor', !STAT_LOWER_IS_BETTER.has('damage'));
+
+  /* Esyalarda gecen HER stat anahtarinin bir adi olmali, yoksa kutuda ham
+   * anahtar gorunur ("carrySlots +2" gibi). */
+  const kullanilan = new Set();
+  ITEMS.forEach((i) => { if (i.stats) Object.keys(i.stats).forEach((k) => kullanilan.add(k)); });
+  const adsiz = [...kullanilan].filter((k) => !L[k]);
+  ok('65. Esyalarda gecen her statin Turkce adi var', adsiz.length === 0,
+    adsiz.length ? adsiz.join(', ') : `${kullanilan.size} stat`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

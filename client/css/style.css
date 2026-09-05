@@ -18,6 +18,7 @@
   --hu: #d6a955;
   --xp: #4c7ac8;
   --shadow: 0 4px 0 rgba(0,0,0,.45);
+  --tip-notr: #b9b2a6;
   --ui: url('/assets/sprites/ui/ui.png');
 }
 
@@ -686,25 +687,52 @@ canvas#game {
    ========================================================================== */
 .item-tip {
   position: fixed; z-index: 80; pointer-events: none;
-  max-width: 260px; padding: 9px 11px;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 5px;
+  min-width: 190px; max-width: 280px; padding: 9px 11px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border-dim); border-radius: 5px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
   font-size: 12px; line-height: 1.45;
 }
 .item-tip h4 { margin: 0 0 4px; font-size: 13px; }
-.item-tip .tip-line { color: var(--ink-dim); }
-.item-tip .tip-stat { color: #9fd8a4; }
-.item-tip .tip-value { color: var(--gold); margin-top: 3px; }
+
+/* Iki sutunlu satir: solda ne oldugu, sagda degeri. Tek cocuklu
+   kullanildiginda (duz bilgi satiri) dogal olarak sola yaslanir. */
+.item-tip .tip-line {
+  display: flex; justify-content: space-between; gap: 10px;
+  color: var(--text-dim);
+}
+.item-tip .tip-dim { opacity: .75; font-size: 11px; }
+
+/* Statlar kendi blogunda, ustunde ince bir ayrac. */
+.item-tip .tip-stats { margin: 6px 0 2px; padding-top: 5px; border-top: 1px solid var(--border-dim); }
+.item-tip .tip-stat-row { display: flex; justify-content: space-between; gap: 8px; color: #9fd8a4; }
+.item-tip .tip-stat-row > span:first-child { color: var(--text-dim); flex: 1; }
+
+/* KARSILASTIRMA ROZETI: yesil "takarsan iyilesir", kirmizi "kotulesir".
+   Sayinin SAGINDA durur ki once mevcut deger, sonra degisim okunsun. */
+.item-tip .tip-fark { min-width: 46px; text-align: right; font-weight: 700; }
+.item-tip .tip-fark.iyi { color: #6fd36f; }
+.item-tip .tip-fark.kotu { color: #e06f6f; }
+
+/* Agirlik / deger en altta, ince bir ayracin ardinda. */
+.item-tip .tip-alt { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--border-dim); }
+
+/* Takili esyanin kutusu: ayni bicim, biraz geride dursun ki hangisinin
+   uzerine gelindigi karismasin. */
+.item-tip-cmp { opacity: .92; border-color: var(--border); }
+.item-tip-cmp .tip-cmp-baslik {
+  font-size: 10px; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--gold); opacity: .8; margin-bottom: 3px;
+}
 
 /* Sure cubugu: dolu YESIL, bosaldikca KIRMIZI. Renk gecisi JS'te
    hesaplaniyor (dolulukla birlikte kayiyor), burasi sadece kabi cizer. */
 .item-tip .tip-bar-label {
   display: flex; justify-content: space-between; gap: 8px;
-  margin-top: 8px; font-size: 11px; color: var(--ink-dim);
+  margin-top: 8px; font-size: 11px; color: var(--text-dim);
 }
 .item-tip .tip-bar {
   height: 6px; margin-top: 3px; border-radius: 3px; overflow: hidden;
-  background: rgba(0, 0, 0, .45); border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .45); border: 1px solid var(--border-dim);
 }
 .item-tip .tip-bar i { display: block; height: 100%; transition: none; }

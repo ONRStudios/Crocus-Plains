@@ -124,6 +124,30 @@ function migrate(db, schema) {
     db.exec('ALTER TABLE buildings ADD COLUMN derelict_since INTEGER');
     console.log('[db] goc: buildings.derelict_since eklendi');
   }
+
+  /* --- BLOK Q1: kalite kademesi kimlikleri ---------------------------------
+   * Kademe adlari standart merdivene gecti (Siradan / Kaliteli / Ender /
+   * Kusursuz / Efsanevi) ve KIMLIKLER de onunla hizalandi. Kimlik esyanin
+   * meta'sinda JSON metni olarak duruyor: {"q":"fine"}.
+   *
+   * Goc olmasaydi eski esyalar sessizce varsayilana duserdi (tierOf bilinmeyen
+   * kimligi 'common' sayiyor) - yani usta isi bir balta "Siradan" olur,
+   * statlari da x1.35'ten x1.00'a inerdi. Sessiz kayip en kotusudur.
+   *
+   * Sadece kimligi DEGISEN uc kademe var; crude ve common oldugu gibi kaldi. */
+  const kaliteGocu = { fine: 'uncommon', master: 'rare', exquisite: 'epic' };
+  const metaTablolari = ['inventory', 'equipment', 'market_listings'];
+  let tasinan = 0;
+  for (const tablo of metaTablolari) {
+    for (const [eski, yeni] of Object.entries(kaliteGocu)) {
+      const r = db.prepare(
+        `UPDATE ${tablo} SET meta = replace(meta, '"q":"${eski}"', '"q":"${yeni}"')
+          WHERE meta LIKE '%"q":"${eski}"%'`
+      ).run();
+      tasinan += r.changes ?? 0;
+    }
+  }
+  if (tasinan) console.log(`[db] goc: ${tasinan} esyanin kalite kimligi yeni merdivene tasindi`);
 }
 
 export function getDb() {

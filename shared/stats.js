@@ -60,7 +60,44 @@ export const STAT_LABELS = {
   craftSpeed: 'Uretim hizi',
   craftQuality: 'Uretim kalitesi',
   block: 'Blok',
+  /* Asagidakiler items.json'da var ama karakter penceresinde toplanmiyor
+   * (silaha ozgu sayilar). Esya kutusu bunlari da yaziyor. */
+  attackMs: 'Vurus araligi',
+  range: 'Menzil',
+  carrySlots: 'Canta slotu',
 };
+
+/**
+ * KUCUK OLANI IYI olan statlar.
+ *
+ * Esya karsilastirmasinda fark yesil mi kirmizi mi olacak buna bakilir.
+ * `attackMs` iki vurus arasindaki bekleme: 900 -> 800 daha HIZLI vurmak
+ * demek, yani IYILESME. Duz "buyuk olan iyidir" kurali burada tersine
+ * calisir ve oyuncuya tam ters bilgi verirdi.
+ */
+export const STAT_LOWER_IS_BETTER = new Set(['attackMs']);
+
+/** Yuzde olarak yazilan statlar (deger 3 ise "%3"). */
+export const STAT_PERCENT = new Set(['moveSpeed', 'gatherSpeed', 'craftSpeed', 'craftQuality']);
+
+/**
+ * TOPLANMAYAN, YERINE GECEN statlar - bunlarin basina "+" konmaz.
+ *
+ * Zirh 2 ise toplamina 2 EKLENIR, o yuzden "+2" dogru okunur. Ama vurus
+ * araligi ve menzil silahin kendi degeridir, sunucu tabanin yerine dogrudan
+ * onu koyar (actions.js). "+900 ms" yazmak "900 ms daha yavas vuracaksin"
+ * gibi okunurdu - tam tersi bir anlam.
+ */
+export const STAT_ABSOLUTE = new Set(['attackMs', 'range']);
+
+/** Bir stat degerini okunakli yazar: gerekiyorsa isaretli, yuzdeli, birimli. */
+export function formatStat(key, v) {
+  const isaret = (v > 0 && !STAT_ABSOLUTE.has(key)) ? '+' : '';
+  if (STAT_PERCENT.has(key)) return `${isaret}%${Math.round(v)}`;
+  if (key === 'attackMs') return `${v} ms`;
+  if (key === 'range') return `${v} px`;
+  return `${isaret}${v}`;
+}
 
 /** Bos stat toplami. */
 export function emptyStats() {

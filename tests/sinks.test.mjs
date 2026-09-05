@@ -99,9 +99,9 @@ ok('9. Parasi yetmeyene onarim yapilmiyor',
 
 // Kaliteli alet daha pahaliya onarilir
 const ustaOyuncu = oyuncuYap(500);
-ustaOyuncu.inventory.add('axe_copper', 1, { q: 'master' });
+ustaOyuncu.inventory.add('axe_copper', 1, { q: 'rare' });
 ustaOyuncu.inventory.equipFromSlot(ustaOyuncu.inventory.slots.findIndex((s) => s?.item === 'axe_copper'));
-const ustaAzami = maxDurabilityOf(content, byId.axe_copper, { q: 'master' });
+const ustaAzami = maxDurabilityOf(content, byId.axe_copper, { q: 'rare' });
 ustaOyuncu.inventory.equip.mainhand.durability = Math.round(ustaAzami * 0.25);
 const ustaTeklif = repairQuote(content, ustaOyuncu.inventory.equip.mainhand);
 ok('10. Usta isi aletin onarimi daha pahali (kalite fiyata yansiyor)',

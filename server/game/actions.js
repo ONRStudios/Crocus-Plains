@@ -560,7 +560,18 @@ function completeCraft(scene, player, action) {
     const q = kaliteler[i];
     return `+${o.qty} ${q ? qualifiedName(tiers, ad, { q }) : ad}`;
   }).join(', ');
-  const enIyi = kaliteler.find((q) => q === 'master' || q === 'exquisite');
+  /**
+   * SEVINILECEK BIR SEY CIKTI MI? Bildirim o zaman "seviye atladin" tonunda
+   * gider. Eskiden kademe kimlikleri buraya YAZILIYDI ('master', 'exquisite');
+   * kademe merdiveni degisince kod sessizce yanlis calisirdi - hicbir test
+   * kalmaz, sadece kutlama kaybolurdu.
+   *
+   * Artik kimlik degil SIRA soruluyor: varsayilanin (Siradan) uzerinden iki
+   * basamak ve otesi. Yeni kademe eklense de kural kendiliginden dogru kalir.
+   */
+  const sira = tiers.map((t) => t.id);
+  const esik = sira.indexOf(scene.content.defaultQuality) + 2;
+  const enIyi = kaliteler.some((q) => q && sira.indexOf(q) >= esik);
   player.session.send(S2C.TOAST, { text: metin, kind: enIyi ? 'levelup' : 'craft' });
 }
 

@@ -6,6 +6,10 @@
  * ---------------------------------------------------------------------------
  */
 import { Data, PATHS } from '../assets.js';
+import {
+  EQUIP_STAT_KEYS, STAT_LABELS, STAT_LOWER_IS_BETTER, formatStat,
+} from '/shared/stats.js';
+import { hasQuality } from '/shared/quality.js';
 
 export const ITEM_SHEET_COLS = 8;
 export const ITEM_CELL = 16;
@@ -59,6 +63,52 @@ export function qualityColor(q) {
   return qualityTier(q)?.color ?? null;
 }
 
+/**
+ * ESYA ADININ RENGI.
+ *
+ * Kalitesi OLMAYAN esya (kutuk, cevher, lif) notr gri kalir - "Efsanevi
+ * Kutuk" diye bir sey yok. Kalitesi olanlar kademenin rengini alir;
+ * varsayilan kademe de artik bir renk tasiyor (kirik beyaz), o yuzden
+ * qualityColor'in null dondurdugu durumda kademeye dogrudan bakiyoruz.
+ */
+export function itemNameColor(def, q) {
+  if (!hasQuality(def)) return 'var(--tip-notr)';
+  return qualityColor(q) || qualityTier(Data.qualityDefault)?.color || 'var(--tip-notr)';
+}
+
+/**
+ * Esyanin KALITEYLE OLCEKLENMIS statlari.
+ *
+ * Kalite sadece EQUIP_STAT_KEYS'i olcekler - sunucu da oyle yapiyor
+ * (inventory.totalStats). attackMs, range ve carrySlots carpandan
+ * ETKILENMEZ, cunku sunucu onlari esya tanimindan HAM okuyor
+ * (actions.js). Hepsini carpsaydik kutu yalan soylerdi: "Ender" bir
+ * kilicin vurus araligi 900'den 1215'e cikmis, yani YAVASLAMIS gibi
+ * gorunurdu.
+ */
+export function scaledStats(def, q) {
+  const st = def?.stats;
+  if (!st) return null;
+  const k = qualityTier(q)?.stat ?? 1;
+  const out = {};
+  for (const [anahtar, v] of Object.entries(st)) {
+    out[anahtar] = (k !== 1 && EQUIP_STAT_KEYS.includes(anahtar) && typeof v === 'number')
+      ? Math.round(v * k * 10) / 10
+      : v;
+  }
+  return out;
+}
+
+/**
+ * KARSILASTIRMA icin takili esyalari veren kaynak.
+ *
+ * Kutu burada, envanter ise panellerin elinde. Kutunun paneli tanimasi
+ * yerine panel kutuya "takililer buradan okunur" diyor - boylece hotbar,
+ * canta, sandik ve dukkan ayni karsilastirmayi kendiliginden aliyor.
+ */
+let takiliKaynak = () => null;
+export function setEquippedSource(fn) { takiliKaynak = fn || (() => null); }
+
 /* ==========================================================================
  * ESYA IPUCU  (slot uzerine gelince)
  *
@@ -98,68 +148,209 @@ function sayacMetni(def, dur, durMax) {
  * @param {MouseEvent} ev
  * @param {string} [ek] panele ozel ek satir (fiyat, sahip vb.)
  */
-export function showItemTip(s, ev, ek = '') {
-  const d = Data.items[s?.item];
-  const tip = $('#item-tip');
-  if (!d) { hideItemTip(); return; }
+/** Ekipman slotunun insan dili karsiligi - "mainhand" kimseye bir sey demez. */
+const EQUIP_SLOT_NAMES = {
+  mainhand: 'Silah eli', offhand: 'Bos el', head: 'Bas', chest: 'Govde',
+  legs: 'Bacak', feet: 'Ayak', hands: 'El', ring: 'Yuzuk', neck: 'Boyun', back: 'Sirt',
+};
 
-  tip.innerHTML = '';
+/** Alet turleri. "Alet: chopping (guc 1)" yerine "Balta - guc 1". */
+const TOOL_NAMES = {
+  axe: 'Balta', pickaxe: 'Kazma', hoe: 'Capa', rod: 'Olta', knife: 'Bicak', hammer: 'Cekic',
+};
+
+const ARMOR_CLASS_NAMES = { light: 'Hafif', medium: 'Orta', heavy: 'Agir' };
+
+/** Ondaliksiz gosterilebiliyorsa ondaliksiz yaz (2.0 degil 2). */
+function sayi(v) { return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10); }
+
+/** "Ad ....... deger" seklinde iki sutunlu satir. */
+function ikiSutun(sinif, ad, deger) {
+  const row = el('div', sinif);
+  row.append(el('span', null, ad), el('span', null, deger));
+  return row;
+}
+
+/**
+ * Tek bir stat satiri. `fark` verilirse yanina renkli fark rozeti konur.
+ * Yesil "bu esyayi takarsan iyilesir", kirmizi "kotulesir" demek.
+ */
+function statSatiri(anahtar, deger, fark) {
+  const row = el('div', 'tip-stat-row');
+  row.append(
+    el('span', null, STAT_LABELS[anahtar] || anahtar),
+    el('span', null, deger === 0 ? '-' : formatStat(anahtar, deger)),
+  );
+  if (fark) {
+    const iyi = STAT_LOWER_IS_BETTER.has(anahtar) ? fark < 0 : fark > 0;
+    row.appendChild(el('span', `tip-fark ${iyi ? 'iyi' : 'kotu'}`,
+      `${fark > 0 ? '+' : '-'}${sayi(Math.abs(fark))}`));
+  }
+  return row;
+}
+
+/**
+ * Kutunun icini doldurur.
+ * @param {HTMLElement} kap
+ * @param {object} s     slot verisi { item, qty, dur, durMax, q }
+ * @param {object} d     item tanimi
+ * @param {string} ek    panele ozel ek satir (fiyat, sahip vb.)
+ * @param {object|null} karsi  karsilastirilacak statlar (fark rozetleri icin)
+ */
+function kutuyuDoldur(kap, s, d, ek, karsi) {
   const t = s.q && s.q !== Data.qualityDefault ? qualityTier(s.q) : null;
 
+  /* 1) BASLIK */
   const baslik = el('h4', null, t ? `${t.name} ${d.name}` : d.name);
-  baslik.style.color = qualityColor(s.q) || 'var(--gold)';
-  tip.appendChild(baslik);
+  baslik.style.color = itemNameColor(d, s.q);
+  kap.appendChild(baslik);
 
-  if (t) tip.appendChild(el('div', 'tip-line', `Iscilik: statlar x${t.stat}, deger x${t.value}`));
-  if (d.tier) tip.appendChild(el('div', 'tip-line', `Kademe ${d.tier}`));
-  if (d.equip) tip.appendChild(el('div', 'tip-line', `Kusanilir: ${d.equip}`));
+  /* 2) NE ISE YARAR - kademe (tier) YAZILMIYOR: oyuncuya bir sey soylemiyor,
+   *    kademe zaten hammaddesinden anlasiliyor. */
+  if (d.equip) kap.appendChild(el('div', 'tip-line', EQUIP_SLOT_NAMES[d.equip] || d.equip));
   if (d.armorClass) {
-    const ad = { light: 'Hafif', medium: 'Orta', heavy: 'Agir' }[d.armorClass] || d.armorClass;
-    tip.appendChild(el('div', 'tip-line', `${ad} zirh`));
+    kap.appendChild(el('div', 'tip-line', `${ARMOR_CLASS_NAMES[d.armorClass] || d.armorClass} zirh`));
   }
-  if (d.tool) tip.appendChild(el('div', 'tip-line', `Alet: ${d.tool.type} (guc ${d.tool.power})`));
-  if (d.stats) {
-    const metin = Object.entries(d.stats).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ');
-    if (metin) tip.appendChild(el('div', 'tip-stat', metin));
+  if (d.tool) {
+    kap.appendChild(el('div', 'tip-line',
+      `${TOOL_NAMES[d.tool.type] || d.tool.type} - guc ${d.tool.power ?? 1}`));
   }
-  if (d.food) tip.appendChild(el('div', 'tip-line', 'Yiyecek'));
-  if (ek) tip.appendChild(el('div', 'tip-line', ek));
-  if (d.value) tip.appendChild(el('div', 'tip-value', `~${d.value} akce`));
+  if (d.food) kap.appendChild(el('div', 'tip-line', 'Yiyecek'));
 
-  /* SURE CUBUGU en altta. Tavan sunucudan gelir (iscilik carpani orada
-   * hesaplaniyor); gelmiyorsa cubuk cizilmez - yanlis bir payda ile
-   * cizmektense hic cizmemek dogru. */
+  /* 3) SAYILAR. Karsilastirma varsa IKI esyanin anahtarlarinin BIRLESIMI
+   *    gezilir: takili esyada olup bunda olmayan bir stat (ornegin kalkanin
+   *    blogu) yoksa kaybi gorunmezdi. */
+  const st = scaledStats(d, s.q);
+  if (st || karsi) {
+    const anahtarlar = [...new Set([...Object.keys(st || {}), ...Object.keys(karsi || {})])];
+    if (anahtarlar.length) {
+      const blok = el('div', 'tip-stats');
+      for (const k of anahtarlar) {
+        const deger = st?.[k] ?? 0;
+        const fark = karsi ? Math.round((deger - (karsi[k] ?? 0)) * 10) / 10 : 0;
+        blok.appendChild(statSatiri(k, deger, fark));
+      }
+      kap.appendChild(blok);
+    }
+  }
+
+  /* 4) ISCILIK - kalitenin ne yaptigini acikca yaz. */
+  if (t) {
+    kap.appendChild(ikiSutun('tip-line tip-dim', 'Iscilik', `statlar x${t.stat}, deger x${t.value}`));
+  }
+
+  /* 5) AGIRLIK VE DEGER en altta, kendi satirlarinda. Yigin varsa toplami da:
+   *    "tek tas kac cekiyor" ile "cantamdaki yigin kac cekiyor" ayri sorular. */
+  const alt = el('div', 'tip-alt');
+  if (d.weight != null) {
+    const tek = sayi(d.weight);
+    const toplam = s.qty > 1 ? `  (yigin ${sayi(Math.round(d.weight * s.qty * 10) / 10)})` : '';
+    alt.appendChild(ikiSutun('tip-line', 'Agirlik', `${tek}${toplam}`));
+  }
+  if (d.value) {
+    const carpan = qualityTier(s.q)?.value ?? 1;
+    alt.appendChild(ikiSutun('tip-line', 'Deger', `~${Math.max(1, Math.round(d.value * carpan))} akce`));
+  }
+  if (alt.childElementCount) kap.appendChild(alt);
+
+  if (ek) kap.appendChild(el('div', 'tip-line', ek));
+
+  /* 6) SURE CUBUGU en altta. Tavan sunucudan gelir (iscilik carpani orada
+   *    hesaplaniyor); gelmiyorsa cubuk cizilmez - yanlis bir payda ile
+   *    cizmektense hic cizmemek dogru. */
   if (s.dur != null && s.durMax > 0) {
     const oran = Math.max(0, Math.min(1, s.dur / s.durMax));
     const { ad, deger } = sayacMetni(d, s.dur, s.durMax);
-    const etiket = el('div', 'tip-bar-label');
-    etiket.append(el('span', null, ad), el('span', null, deger));
-    tip.appendChild(etiket);
+    kap.appendChild(ikiSutun('tip-bar-label', ad, deger));
 
-    const kap = el('div', 'tip-bar');
+    const cubuk = el('div', 'tip-bar');
     const dolgu = el('i');
     dolgu.style.width = `${oran * 100}%`;
     dolgu.style.background = cubukRengi(oran);
-    kap.appendChild(dolgu);
-    tip.appendChild(kap);
+    cubuk.appendChild(dolgu);
+    kap.appendChild(cubuk);
+  }
+}
+
+/**
+ * Uzerine gelinen esyanin YERINE gececek takili esya (varsa).
+ *
+ * Kusanilamayan esyada, takili slot bossa ve esyanin KENDISININ uzerine
+ * gelindiginde karsilastirma yapilmaz - kendiyle kiyaslamak anlamsiz.
+ */
+function karsilastirilacak(s, d) {
+  if (!d?.equip) return null;
+  const takili = takiliKaynak()?.[d.equip];
+  if (!takili?.item) return null;
+  if (takili === s) return null;
+  const def = Data.items[takili.item];
+  return def ? { slot: takili, def } : null;
+}
+
+/**
+ * Esya ipucunu doldurup gosterir.
+ *
+ * @param {object} s   slot verisi { item, qty, dur, durMax, q }
+ * @param {MouseEvent} ev
+ * @param {string} [ek] panele ozel ek satir (fiyat, sahip vb.)
+ */
+export function showItemTip(s, ev, ek = '') {
+  const d = Data.items[s?.item];
+  const tip = $('#item-tip');
+  const cmp = $('#item-tip-cmp');
+  if (!d) { hideItemTip(); return; }
+
+  /* KARSILASTIRMA (BLOK Q5): ayni slotta takili baska bir esya varsa onun
+   * kutusu da acilir ve farklar ANA kutuda renklenir. Oyuncunun sorusu
+   * "bunu taksam ne olur", cevabi iki kutuyu yan yana koymak. */
+  const karsi = karsilastirilacak(s, d);
+
+  tip.innerHTML = '';
+  kutuyuDoldur(tip, s, d, ek, karsi ? scaledStats(karsi.def, karsi.slot.q) : null);
+  tip.classList.remove('hidden');
+
+  cmp.innerHTML = '';
+  if (karsi) {
+    cmp.appendChild(el('div', 'tip-cmp-baslik', 'Su an takili'));
+    kutuyuDoldur(cmp, karsi.slot, karsi.def, '', null);
+    cmp.classList.remove('hidden');
+  } else {
+    cmp.classList.add('hidden');
   }
 
-  tip.classList.remove('hidden');
   moveItemTip(ev);
 }
 
 /** Imleci izler, ekran disina tasmaz. */
 export function moveItemTip(ev) {
   const tip = $('#item-tip');
+  const cmp = $('#item-tip-cmp');
   if (tip.classList.contains('hidden') || !ev) return;
   const r = tip.getBoundingClientRect();
-  const x = Math.min(ev.clientX + 14, innerWidth - r.width - 8);
-  const y = Math.min(ev.clientY + 14, innerHeight - r.height - 8);
-  tip.style.left = `${Math.max(8, x)}px`;
-  tip.style.top = `${Math.max(8, y)}px`;
+  const acik = !cmp.classList.contains('hidden');
+  const kr = acik ? cmp.getBoundingClientRect() : { width: 0, height: 0 };
+
+  /* IKI KUTU ALT ALTA durur ve BIRLIKTE tasinir; ikisi birden ekrana
+   * sigmiyorsa yukari kayarlar. Ayri ayri kirpilsalardi karsilastirma
+   * kutusu ekran disinda kalabilirdi - yani tam da gorulmesi gereken sey. */
+  const bosluk = acik ? 6 : 0;
+  const toplamY = r.height + bosluk + kr.height;
+  const x = Math.min(ev.clientX + 14, innerWidth - Math.max(r.width, kr.width) - 8);
+  const y = Math.min(ev.clientY + 14, innerHeight - toplamY - 8);
+  const sol = Math.max(8, x), ust = Math.max(8, y);
+
+  tip.style.left = `${sol}px`;
+  tip.style.top = `${ust}px`;
+  if (acik) {
+    cmp.style.left = `${sol}px`;
+    cmp.style.top = `${ust + r.height + bosluk}px`;
+  }
 }
 
-export function hideItemTip() { $('#item-tip').classList.add('hidden'); }
+export function hideItemTip() {
+  $('#item-tip').classList.add('hidden');
+  $('#item-tip-cmp').classList.add('hidden');
+}
 
 /**
  * Bir slot elemanina ipucu baglar. Dort panel de bunu cagirir; ipucunun

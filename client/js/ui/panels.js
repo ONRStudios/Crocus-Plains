@@ -17,7 +17,7 @@ import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
 import {
   $, el, applyItemIcon, itemName, itemIcon, qualityColor, qualityName, bindItemTip, hideItemTip,
-  SKILL_CATEGORY_NAMES, $$,
+  SKILL_CATEGORY_NAMES, setEquippedSource, $$,
 } from './common.js';
 /** Slota ipucu bagla - dinleyici BIR KERE, veri her tazelemede tazelenir. */
 function ipucuBagla(node, veri, ek = '') {
@@ -119,6 +119,11 @@ export class Panels {
     this.recipeList = $('#recipe-list');
     this.craftSearch = $('#craft-search');
     this.craftStation = $('#craft-station');
+
+    /* KARSILASTIRMA KUTUSU (BLOK Q5) esya kutusuna "takililer buradan
+     * okunur" der. Tek yerden verilir: hotbar, canta, sandik ve dukkan
+     * slotlarinin hepsi ayni karsilastirmayi kendiliginden alir. */
+    setEquippedSource(() => this.inventory?.equip || null);
 
     this._buildInventory();
     this._bindChrome();
