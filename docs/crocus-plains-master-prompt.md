@@ -546,7 +546,9 @@ ANİMASYON KURALLARI:
 **IŞIK & ZAMAN**
 24. Gece çok aydınlık → şehir/arazi bölgesi dışında gece parlaklık = 1
 25. Tüm ışıklar meşale rengi + flicker + oyuncu ışıklarının paylaşılması
-26. Karanlık/ışık minimap'e yansımalı
+26. ~~Karanlık/ışık minimap'e yansımalı~~ — **İPTAL (2026-09-05).** Minimap
+    yapılmayacak; harita M tuşuyla açılan pencere olarak kalıyor. Karanlık
+    zaten oyun ekranında gerçek zamanlı görünüyor.
 27. UI'da "şafak/alacakaranlık" yerine sadece saat
 
 **ARAZİ & ŞEHİR PLANI**

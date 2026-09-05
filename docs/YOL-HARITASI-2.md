@@ -375,9 +375,24 @@ Bloklara baslamadan once sirasi gelince sorulacak:
 - **Agir zirh / iki elli silah / magic icerigi** ayri bir icerik isi —
   bu dalga hata ve cila dalgasi, o listeye karismiyor.
 - **PvP**, **posta (BLOK I)**, **D2 craft merdiveni** ertelenmis durumda.
-- **Minimap'e karanlik yansimasi** hala acik (BLOK H'nin tek acik maddesi).
 - **Agir zirh / iki elli silah / magic icerigi** hala eksik (bkz. BLOK P
   sonrasi not) - bu dalga hata ve cila dalgasiydi, icerik isine girmedi.
+
+## Kapatilan madde: minimap
+
+**MINIMAP YAPILMAYACAK** (kullanici karari, 2026-09-05): "ek mini map
+yapmayacagiz, suanki map olayimiz gayet iyi."
+
+Bu, BLOK H'nin son acik maddesini de kapatiyor: "karanlik/isik minimap'e
+yansimali". Madde master prompt'tan geliyordu (ISIK & ZAMAN #26) ve ESKI
+PROTOTIPTEKI bir minimap'i tarif ediyordu - bu yeniden yazimda minimap hic
+yapilmadi, yani madde olmayan bir yuzeye yansitma istiyordu.
+
+Oyunda harita M tusuyla acilan bir PENCERE: Bolge ve Dunya sekmeleri,
+kesif sisi, dunya isaretleri. Karanligi oraya islemenin faydasi az -
+"nereye gidersem karanlikta kalirim" sorusu ancak surekli gorunen bir
+minimap'te ise yarar; pencereyi acmak yerine oyun ekranina bakmak zaten
+karanligi gercek zamanli gosteriyor.
 
 ## Sonraya birakilanlar (bu dalga sirasinda dogdu)
 
