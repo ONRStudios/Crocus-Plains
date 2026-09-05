@@ -65,6 +65,7 @@ const CEVRIMDISI = [
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],
   ['passives', 'ugras pasifleri ve zirh siniflari - egri, olcu, kurallar'],
+  ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik'],
 ];
 
 const CEVRIMICI = [

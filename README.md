@@ -356,6 +356,32 @@ sebebi var:
 Kendi oynadigin sunucuyu olcmek istersen `npm run test:running` - o zaman
 testler GERCEK veritabanina yazar.
 
+### Yonetim araci
+
+```bash
+npm run admin
+```
+
+Menuden numara secersin: oyuncu ara, akce ver, ugras seviyesi ayarla, esya
+ver, arazi bosalt, ban at, karakter sil, test karakterlerini temizle.
+SQL yazmak ya da tablo adi bilmek gerekmez.
+
+Arac uc tehlikeyi kendisi halleder:
+
+1. **Sunucu acikken tehlikeli islemleri YAPTIRMAZ.** Sunucu oyuncularin
+   durumunu 30 saniyede bir bellekten diske yazar; sen SQL'den akce
+   verirsen o oyuncu oyundaysa degisiklik buharlasir. Araziler ise acilista
+   bellege yuklendigi icin sunucu acikken hic gorunmez. (Bakma, ban ve
+   yedek her zaman yapilabilir.)
+2. **Yabanci anahtarlari acar.** SQLite'ta bu ayar varsayilan olarak
+   KAPALI; acmadan karakter silersen envanteri ve ugraslari veritabaninda
+   oksuz satirlar olarak kalir.
+3. **Silme oncesi otomatik yedek alir** (`data/db/crocus.sqlite.*.bak`).
+
+Veriye dokunan kod `tools/admin-islemler.js` icinde ayri duruyor ve
+`tests/admin.test.mjs` ile test ediliyor - oyuncu verisi silen bir kodun
+elle denenerek dogrulanmasi yeterli degil.
+
 ## 6. Yol haritasi (sonraki adimlar)
 
 - Gorevler (`quests`, `quest_progress` hazir) ve posta (`mail` hazir)
@@ -385,6 +411,7 @@ npm run gen:lights         # sehre statik isik noktalarini tohumla
 npm test                   # butun testler (kendi sunucusunu kurar, port 8099)
 npm run test:offline       # sadece sunucu gerektirmeyenler
 npm run test:running       # ayakta olan sunucuya bagla (gercek veritabani)
+npm run admin              # yonetim araci (menuden secersin)
 npm run map:preview        # haritalarin 1px/tile onizlemesini uret
 npm run db:reset -- --yes  # veritabanini sifirla (once yedek alir)
 ```
