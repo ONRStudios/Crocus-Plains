@@ -22,12 +22,17 @@ Isaretler:
 | **P** | Arayuz hatalari | 2 | ✅ **BITTI** — `blok-p-arayuz-hatalari` (37e3811) |
 | **Q** | Esya kutusu & karsilastirma | 6 | ✅ **BITTI** — `blok-q-esya-kutusu` (8d71251) |
 | **S** | Gorsel eksikler | 3 | ✅ **BITTI** — `blok-s-gorsel-eksikler` (dc71f31) |
-| **R** | Ekonomi & deger dengesi | 2 | ⏳ **KALDI** — iki karar bekliyor |
-| **T** | Girdi & ag | 2 | ⏳ **KALDI** — T2 muhtemelen P1 ile cozuldu, dogrulanacak |
-| **U** | Sohbet kanallari | 1 | ⏳ **KALDI** — karar bekliyor, tek yeni sistem |
+| **R** | Ekonomi & deger dengesi | 2 | ✅ **BITTI** — `3159fbc` (komur) + `73d4307` (NPC fiyati) |
+| **T** | Girdi & ag | 2 | ✅ **BITTI** — `fb2e417` |
+| **U** | Sohbet kanallari | 1 | ✅ **BITTI** — `6e537e5` |
 
-**18 maddenin 14'u bitti.** Kalan dort madde: komur kaynagi (R1), deger
-tablosu (R2/R3), E ile saldirinin kapatilmasi (T1), sohbet kanallari (U).
+## ✅ DALGA KAPANDI — 18 maddenin 18'i bitti
+
+**Hepsi `main`'e merge edildi** (2026-09-05, fast-forward, 31 commit).
+Zincir tamamen duzdu: dokuz "dal" aslinda tek bir cizgi uzerindeki
+etiketlerdi, o yuzden birlestirme commit'i bile gerekmedi.
+
+Test durumu: **30 paket**, cevrimici dahil hepsi geciyor.
 
 Dal zinciri (gerceklesen sira):
 `blok-o-envanter-duzeltme` → `blok-p-arayuz-hatalari` →
@@ -353,10 +358,16 @@ Bloklara baslamadan once sirasi gelince sorulacak:
    Uyduruk kaliyor ("1den kotu stat mantikli"). Yiyecege de uygulaniyor.
 2. ~~**S3** — yildirim atesi hasar versin mi?~~ ✅ **CEVAPLANDI:** evet,
    "cok buyuk hasar". 26 dps, 13 saniye; icinde durursan dusersin.
-3. **R1** — komur icin **kendi damari** mi, **komur ocagi tarifi** mi?
-4. **R2** — isleme primi yuzde kac olsun? (su an 5 akcelik girdi 24 akcelik
-   mesale veriyor, yaklasik 5 kat)
-5. **U** — proximity yaricapi, `/world` bekleme suresi, kanal renkleri.
+3. ~~**R1** — komur kaynagi~~ ✅ **CEVAPLANDI:** kendi damari (`ore_coal`),
+   Tasli Gecit'te bol, sehrin tas ocaginda seyrek.
+4. ~~**R2** — isleme primi~~ ✅ **CEVAPLANDI ve YAKLASIM DEGISTI.** Ilk
+   onerim deger tablosunu bastan turetmekti; kullanici reddetti: "deger
+   tablosu dursun, herseyin fiyati NPC'ye satarken dusuk olsun". Cozum tek
+   sayi: NPC alis orani %60 -> %25. 1 akce tabani yeni oyuncuyu koruyor
+   (ucuz hammadde her oranda 1 akce eder), vuran taraf sadece islenmis mal.
+5. ~~**U** — sohbet ayarlari~~ ✅ **CEVAPLANDI:** proximity 1024 px
+   (ekranin ~1.6 kati, AoI icinde), `/world` 15 sn bekleme, renkler
+   beyaz / acik mavi / sari / mor.
 
 ## Bu dalgada YAPILMAYACAKLAR (onceki kararlar duruyor)
 
@@ -365,6 +376,8 @@ Bloklara baslamadan once sirasi gelince sorulacak:
   bu dalga hata ve cila dalgasi, o listeye karismiyor.
 - **PvP**, **posta (BLOK I)**, **D2 craft merdiveni** ertelenmis durumda.
 - **Minimap'e karanlik yansimasi** hala acik (BLOK H'nin tek acik maddesi).
+- **Agir zirh / iki elli silah / magic icerigi** hala eksik (bkz. BLOK P
+  sonrasi not) - bu dalga hata ve cila dalgasiydi, icerik isine girmedi.
 
 ## Sonraya birakilanlar (bu dalga sirasinda dogdu)
 
