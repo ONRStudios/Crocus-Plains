@@ -284,6 +284,33 @@
       ]
     },
     {
+      "_comment": [
+        "BLOK R1: KOMURUN KENDI DAMARI.",
+        "Eskiden komur SADECE bakir/demir damarindan yan urun olarak dusuyordu.",
+        "Ama komur uc tarifin girdisi (bakir kulce, demir kulce, tugla), yani",
+        "bakir islemek icin once bakir kazmak gerekiyordu - dongu kendi",
+        "kuyrugunu isiriyordu.",
+        "Seviye 3: tastan (1) zor, bakirdan (5) kolay. Yeni oyuncu erken",
+        "ulasabilmeli, cunku ilk kulceyi dokmenin sarti bu."
+      ],
+      "id": "ore_coal",
+      "name": "Komur Damari",
+      "sprite": "resources/ore_coal.png",
+      "spriteEmpty": "resources/ore_coal_empty.png",
+      "skill": "mining",
+      "reqLevel": 3,
+      "tool": "pickaxe",
+      "gatherMs": 2400,
+      "xp": 14,
+      "uses": 4,
+      "respawnMs": 150000,
+      "collision": { "w": 14, "h": 8 },
+      "yields": [
+        { "item": "coal", "min": 1, "max": 3, "chance": 1 },
+        { "item": "stone", "min": 1, "max": 1, "chance": 0.35 }
+      ]
+    },
+    {
       "id": "ore_iron",
       "name": "Demir Damari",
       "sprite": "resources/ore_iron.png",

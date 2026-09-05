@@ -277,7 +277,11 @@ scatter({ x0: 6, y0: 8, x1: 26, y1: 118 }, 6, 0.25, () => 'herb_patch');    // n
 // === /BUSH_AND_PLANT_SPAWNS ===
 
 // === ORE_SPAWNS ===
-scatter(QUARRY, 4, 0.5, () => (rnd() < 0.55 ? 'ore_stone' : rnd() < 0.8 ? 'ore_copper' : 'ore_iron'), 1);
+/* Komurun KENDI damari var (BLOK R1). Eskiden sadece bakir/demir damarindan
+ * yan urun olarak dusuyordu: komur uc tarifin girdisi oldugu icin (bakir
+ * kulce, demir kulce, tugla) "bakir islemek icin once bakir kazmak" gibi
+ * kendi kuyrugunu isiran bir dongu vardi. */
+scatter(QUARRY, 4, 0.5, () => (rnd() < 0.45 ? 'ore_stone' : rnd() < 0.68 ? 'ore_copper' : rnd() < 0.86 ? 'ore_coal' : 'ore_iron'), 1);
 scatter({ x0: 66, y0: 96, x1: 88, y1: 120 }, 6, 0.3, () => 'ore_stone');
 // === /ORE_SPAWNS ===
 

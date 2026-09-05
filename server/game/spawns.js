@@ -59,6 +59,15 @@ export const EXTRA_SPAWNS = {
     { kind: 'mob_nightshade', tx: 92, ty: 36 },
     { kind: 'mob_spitter', tx: 96, ty: 10 },
     { kind: 'mob_spitter', tx: 88, ty: 28 },
+
+    /* KOMUR DAMARLARI (BLOK R1) - sehrin tas ocaginda, SEYREK.
+     * Yeni oyuncu ilk kulcesini dokebilsin diye kasabaya yakin birkac tane
+     * var; bolu Tasli Gecit'te (stonepass). */
+    { kind: 'ore_coal', tx: 91, ty: 89 },
+    { kind: 'ore_coal', tx: 108, ty: 90 },
+    { kind: 'ore_coal', tx: 101, ty: 96 },
+    { kind: 'ore_coal', tx: 112, ty: 103 },
+    { kind: 'ore_coal', tx: 99, ty: 110 },
   ],
 
   /* KARANLIK ORMAN (BLOK B3 + F)
@@ -83,6 +92,35 @@ export const EXTRA_SPAWNS = {
     { kind: 'mob_spitter', tx: 24, ty: 12 },
     { kind: 'mob_spitter', tx: 68, ty: 6 },
     { kind: 'mob_spitter', tx: 78, ty: 6 },
+  ],
+
+  /* TASLI GECIT (BLOK B3) - KOMURUN ASIL EVI (BLOK R1)
+   *
+   * Komur artik kendi damarindan cikiyor. Damarlar buraya BOL kondu: cevher
+   * biyomu burasi, madencinin sefer duzenledigi yer. Sehrin tas ocaginda da
+   * var ama seyrek - komur icin yola cikmak bir sey ifade etsin.
+   *
+   * Noktalar harita uzerinde OLCULEREK secildi: her birinin sekiz komsusu
+   * bos, hicbiri mevcut bir spawn'in iki tile yakininda degil ve kenardan
+   * uzak. Kati bir obje (damarin carpisma kutusu var) yolun ortasina
+   * konursa testlerin yol bulmasi bozuluyor - BLOK H'nin birinci tuzagi. */
+  stonepass: [
+    { kind: 'ore_coal', tx: 18, ty: 18 },
+    { kind: 'ore_coal', tx: 34, ty: 17 },
+    { kind: 'ore_coal', tx: 58, ty: 18 },
+    { kind: 'ore_coal', tx: 74, ty: 20 },
+    { kind: 'ore_coal', tx: 21, ty: 37 },
+    { kind: 'ore_coal', tx: 38, ty: 38 },
+    { kind: 'ore_coal', tx: 58, ty: 38 },
+    { kind: 'ore_coal', tx: 78, ty: 38 },
+    { kind: 'ore_coal', tx: 18, ty: 58 },
+    { kind: 'ore_coal', tx: 38, ty: 58 },
+    { kind: 'ore_coal', tx: 59, ty: 59 },
+    { kind: 'ore_coal', tx: 77, ty: 54 },
+    { kind: 'ore_coal', tx: 18, ty: 78 },
+    { kind: 'ore_coal', tx: 34, ty: 74 },
+    { kind: 'ore_coal', tx: 58, ty: 78 },
+    { kind: 'ore_coal', tx: 78, ty: 78 },
   ],
 
   /* KALE'NIN ICI (BLOK E1)

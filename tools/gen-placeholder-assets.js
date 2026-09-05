@@ -683,6 +683,8 @@ const NODE_ART = [
   { file: 'ore_copper_empty',   w: 32, h: 8 },
   { file: 'ore_iron',           w: 32, h: 24 },
   { file: 'ore_iron_empty',     w: 32, h: 8 },
+  { file: 'ore_coal',           w: 32, h: 24 },   // BLOK R1 - komurun kendi damari
+  { file: 'ore_coal_empty',     w: 32, h: 8 },
   { file: 'herb_patch',         w: 32, h: 16 },
   { file: 'herb_patch_empty',   w: 32, h: 8 },
   // SADECE GECE biten mantar - gece disari cikmanin odulu
@@ -770,6 +772,18 @@ function drawNodeSprite(cv, name) {
     case 'ore_stone':
       cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
       cv.circle(cx - 4, B(12), 3, C.stoneL); break;
+    /* Komur damari (BLOK R1). Bakir/demirin kucuk PARLAK beneklerinden
+     * ayirt edilebilmeli: lekeler daha genis ve mat koyu. */
+    case 'ore_coal': {
+      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
+      [[-5, 12, 4], [1, 10, 5], [-2, 5, 4], [4, 7, 3]].forEach(([dx, y, w]) => {
+        cv.rect(cx + dx, B(y), w, 3, [44, 40, 46]);
+        cv.set(cx + dx + 1, B(y + 1), [74, 70, 80]);
+      });
+      break;
+    }
+    case 'ore_coal_empty':
+      R(cx - 6, 4, 12, 4, C.stoneD); R(cx - 3, 5, 5, 2, [44, 40, 46]); break;
     case 'ore_copper':
     case 'ore_iron': {
       const [ore, oreD] = name === 'ore_copper' ? [C.copper, C.copperD] : [C.iron, C.ironD];

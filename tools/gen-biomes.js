@@ -94,7 +94,9 @@ const BIOMES = [
     // Cevher biyomu: kaya kumeleri, seyrek cam agaci
     rock: true,
     scatter: [
-      { kind: () => (R() < 0.45 ? 'ore_stone' : R() < 0.78 ? 'ore_copper' : 'ore_iron'),
+      /* Komur burada BOL (BLOK R1): stonepass cevher biyomu, komurun asil
+       * evi orasi. Sehir tas ocaginda daha seyrek bulunur. */
+      { kind: () => (R() < 0.38 ? 'ore_stone' : R() < 0.60 ? 'ore_copper' : R() < 0.84 ? 'ore_coal' : 'ore_iron'),
         step: 5, chance: 0.7, clump: { scale: 10, below: 0.28, salt: 11 } },
       { kind: () => 'tree_pine', step: 10, chance: 0.35, foot: 2, clump: { scale: 14, below: 0.45, salt: 12 } },
       { kind: () => 'plant_fiber', step: 12, chance: 0.2 },
