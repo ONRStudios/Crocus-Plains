@@ -863,7 +863,7 @@ const ITEM_ICONS = [
   'sword', 'bow', 'arrow', 'staff', 'shield', 'helmet', 'chest', 'boots',
   'gloves', 'ring', 'amulet', 'coin', 'pouch', 'key', 'scroll', 'book',
   'leather', 'cloth', 'thread', 'wool', 'flower', 'honey', 'milk', 'cheese',
-  'torch',
+  'torch', 'bucket',
 ];
 // === /ITEM_ICON_TABLE ===
 
@@ -937,6 +937,18 @@ function drawItemIcon(cv, ox, oy, name) {
     case 'cheese':       for (let i = 0; i < 6; i++) R(3 + i, 5 + i, 11 - i, 1, C.wheat); R(3, 11, 11, 2, [186, 150, 62]); cv.set(ox + 7, oy + 8, [166, 130, 50]); break;
     case 'torch':        R(7, 6, 2, 9, C.woodD); R(6, 5, 4, 2, [96, 62, 38]);
                          R(6, 2, 4, 3, [238, 158, 62]); R(7, 1, 2, 2, [252, 214, 118]); break;
+    /* Kova: daralan ahsap govde + demir cember + sap. Icindeki su gorunsun
+     * ki "su tasima" oldugu bir bakista anlasilsin. */
+    case 'bucket':       /* Govde HAFIF daralir (uste yakin genis). Sert daralma
+                          * huni gibi gorunuyordu ve alt cember govdeden tasiyordu -
+                          * cemberin genisligi bulundugu satirin genisligiyle ayni
+                          * olmali. */
+                         for (let i = 0; i < 8; i++) { const d = (i / 4) | 0; R(3 + d, 6 + i, 10 - d * 2, 1, C.wood); }
+                         R(4, 7, 8, 2, [72, 128, 176]);                        // icindeki su
+                         R(3, 6, 10, 1, [150, 150, 158]);                      // ust cember
+                         R(4, 13, 8, 1, [150, 150, 158]);                      // alt cember
+                         R(3, 3, 1, 3, [150, 150, 158]); R(12, 3, 1, 3, [150, 150, 158]);
+                         R(4, 2, 8, 1, [150, 150, 158]); break;                // sap
     default:             R(3, 3, 10, 10, [255, 0, 255]); break;
   }
 }
@@ -985,6 +997,11 @@ const STATION_ART = [
   { file: 'stall_right', w: 32, h: 34 },
   // BLOK E4 - kiralik bina tabelasi
   { file: 'rent_sign',   w: 16, h: 30 },
+  /* BLOK S3 - yildirimin dustugu yerde kalan ates. Istasyon degil, gecici
+   * bir dunya objesi; ayni "tek parca PNG" kuralini kullandigi icin burada
+   * duruyor. Iki kare: cizim aralarinda gecis yaparak titrer. */
+  { file: 'wildfire_a',  w: 32, h: 32 },
+  { file: 'wildfire_b',  w: 32, h: 32 },
 ];
 // === /STATION_SPRITE_TABLE ===
 
@@ -1007,6 +1024,22 @@ function drawStation(cv, ox, oy, name) {
       R(9, 22, 14, 3, C.woodD); R(12, 19, 8, 3, C.wood);
       R(13, 12, 6, 8, [214, 108, 40]); R(14, 8, 4, 6, [246, 196, 86]); R(15, 6, 2, 3, [252, 236, 170]);
       break;
+    /* YABAN ATESI (BLOK S3): yildirimin dustugu yerde kalir. Kamp atesinden
+     * farki tas cemberinin OLMAMASI - bu kurulmus bir ocak degil, yanan bir
+     * agacin kalintisi. Iki kare arasinda gecis yaparak titrer. */
+    case 'wildfire_a':
+    case 'wildfire_b': {
+      const kaydir = name.endsWith('_b') ? 1 : 0;
+      R(10, 27, 12, 3, [42, 34, 30]);                       // kul
+      R(13, 24, 6, 4, [70, 44, 32]); R(11, 25, 3, 3, [58, 38, 28]);  // komurlesmis kutuk
+      R(11, 16, 10, 9, [206, 92, 34]);                      // alevin govdesi
+      R(12 + kaydir, 11, 8 - kaydir, 6, [238, 148, 48]);
+      R(14, 7 + kaydir, 5, 5, [250, 202, 92]);
+      R(15 + kaydir, 4, 2, 4, [254, 240, 186]);             // en sicak uc
+      R(8 - kaydir, 19, 3, 4, [230, 128, 44]);              // yandan sicrayan diller
+      R(21 + kaydir, 18, 3, 5, [230, 128, 44]);
+      break;
+    }
     case 'loom':
       R(5, 6, 3, 25, C.woodD); R(24, 6, 3, 25, C.woodD);
       R(5, 6, 22, 3, C.wood); R(5, 27, 22, 3, C.wood);

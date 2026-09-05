@@ -82,6 +82,12 @@ export class Scene {
     this.weatherEffectId = null;
     this.nextWeatherRoll = 0;
     this.nextBoltAt = 0;
+    /**
+     * YANAN ATESLER (BLOK S3): yildirimin dustugu yerde kalan gecici
+     * alevler. Entity DEGILLER - carpisma kutulari yok, sadece isik
+     * verirler ve icinde durani yakarlar.
+     */
+    this.fires = [];
 
     /**
      * GECE YARATIKLARI (BLOK F). data/mobs.json'da nightOnly:true olan canlilar
@@ -246,6 +252,9 @@ export class Scene {
     this._tickTime(dtMs, now);
     // Hava OYUNCULARDAN ONCE: bu tick'in hizi ve toplamasi guncel havaya gore
     this._tickWeather(now);
+    /* Atesler OYUNCULARDAN ONCE: bu tick'in karanlik kontrolu yeni yanan
+     * atesi gormeli, sonmus olani gormemeli. */
+    this._tickFires(now, dtMs);
     for (const p of this.players.values()) this._tickPlayer(p, dtMs, now);
     this._tickNodes(now);
     this._tickMobs(dtMs, now);
@@ -400,7 +409,63 @@ export class Scene {
       if (p.hp <= 0) this._playerDown(p);
     }
 
-    this.broadcastNear(agac.x, agac.y, S2C.BOLT, { x: Math.round(agac.x), y: Math.round(agac.y) });
+    /* ATES KALIR (BLOK S3). Carpma bir andir; yanan agac bir sure durur,
+     * isik verir ve icinde durani yakar.
+     *
+     * Ates bir ENTITY DEGIL, sahnenin kendi listesinde duruyor. Entity
+     * yapsaydik snapshot/carpisma/paperdoll yollarinin hepsine dokunmak
+     * gerekirdi; ustelik dunyaya kati obje koymak testlerin yol bulmasini
+     * bozuyor (BLOK H'nin birinci tuzagi). Atesin carpisma kutusu yok -
+     * icinden gecebilirsin, sadece canini yakar. */
+    const at = ly.fire;
+    if (at) {
+      this.fires.push({
+        x: agac.x, y: agac.y,
+        until: now + (at.durationSec ?? 12) * 1000,
+        radius: at.radius ?? 20,
+        dps: at.dps ?? 25,
+        lightRadius: at.lightRadius ?? 80,
+      });
+    }
+
+    /* Ates istemciye BURADA, bir kere bildirilir - her tick yollamak
+     * gereksiz trafik olurdu. Istemci sureyi kendi sayar ve kendi soner. */
+    this.broadcastNear(agac.x, agac.y, S2C.BOLT, {
+      x: Math.round(agac.x), y: Math.round(agac.y),
+      fire: at ? { ms: (at.durationSec ?? 12) * 1000, r: at.lightRadius ?? 80 } : null,
+    });
+  }
+
+  /**
+   * YANAN ATESLER (BLOK S3).
+   *
+   * Sureleri dolani siler, icinde durani yakar. Hasar SANIYE BASINA:
+   * tick basina sabit bir sayi verseydik hasar tick hizina baglanirdi -
+   * sunucu yavaslayinca ates zayiflardi.
+   */
+  _tickFires(now, dtMs) {
+    if (!this.fires.length) return;
+
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      if (this.fires[i].until <= now) this.fires.splice(i, 1);
+    }
+    if (!this.fires.length) return;
+
+    for (const p of this.players.values()) {
+      if (p.down) continue;
+      for (const f of this.fires) {
+        if (dist(p.x, p.y, f.x, f.y) > f.radius) continue;
+        p.hp = Math.max(0, p.hp - f.dps * (dtMs / 1000));
+        this.markCombat(p, now);
+        /* Uyari saniyede bir: her tick bildirim yollamak ekrani doldururdu. */
+        if (!p.atesUyariAt || now >= p.atesUyariAt) {
+          p.atesUyariAt = now + 1000;
+          p.session?.send(S2C.TOAST, { text: 'Alevlerin icindesin!', kind: 'damage' });
+        }
+        if (p.hp <= 0) this._playerDown(p);
+        break;                              // ic ice atesler iki kat yakmasin
+      }
+    }
   }
 
   /* --- Oyuncu -------------------------------------------------------- */
@@ -500,6 +565,13 @@ export class Scene {
     for (const l of this.lights) {
       const r = effectiveRadius(l.radius, l, hava);
       if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r) { p.inDark = false; return; }
+    }
+
+    /* Yanan atesler (BLOK S3): entity olmadiklari icin asagidaki taramada
+     * yoklar, ama isik kaynagidirlar - alevin dibinde karanlikta sayilmazsin. */
+    for (const f of this.fires) {
+      const r = effectiveRadius(f.lightRadius, null, hava);
+      if (r > 0 && dist(p.x, p.y, f.x, f.y) <= r) { p.inDark = false; return; }
     }
 
     // Sonra ENTITY isiklari: arazidekiler ve ELDE TUTULAN mesaleler.

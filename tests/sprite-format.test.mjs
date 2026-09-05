@@ -110,5 +110,96 @@ ok('11. Carpisma kutusu sprite buyudugunde buyumedi',
   meseDef.collision.w === 10 && meseDef.collision.h === 8,
   `sprite ${mese.w}x${mese.h}, collision ${meseDef.collision.w}x${meseDef.collision.h}`);
 
+/* ==========================================================================
+ * BLOK S1 - GORUNMEZ IKON OLMASIN
+ *
+ * `bucket` (Kova) sayfada VAR OLAN ama hic cizilmemis bir hucreyi
+ * gosteriyordu: envanterde bos bir kare gorunuyordu. Sayfa disina taseydi
+ * belki fark edilirdi, ama "var ama bos" sessizce geciyor.
+ *
+ * Bu test hucreyi GERCEKTEN aciyor: sayfayi cozup o karede bir tek dolu
+ * piksel olup olmadigina bakiyor.
+ * ========================================================================== */
+console.log('\n--- esya ikonlari ---');
+{
+  const zlib = await import('node:zlib');
+  const ITEM_CELL = 16, ITEM_COLS = 8;
+
+  /** PNG'yi cozup ham piksel dizisi dondurur (8-bit RGBA / palet). */
+  function pngPixels(abs) {
+    const b = fs.readFileSync(abs);
+    let p = 8, idat = [], w = 0, h = 0, ct = 0, trns = null;
+    while (p < b.length) {
+      const len = b.readUInt32BE(p);
+      const typ = b.toString('ascii', p + 4, p + 8);
+      const dat = b.subarray(p + 8, p + 8 + len);
+      if (typ === 'IHDR') { w = dat.readUInt32BE(0); h = dat.readUInt32BE(4); ct = dat[9]; }
+      if (typ === 'tRNS') trns = dat;
+      if (typ === 'IDAT') idat.push(dat);
+      p += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    const bpp = ct === 6 ? 4 : ct === 2 ? 3 : 1;
+    const stride = w * bpp;
+    const out = Buffer.alloc(h * stride);
+    let o = 0;
+    for (let y = 0; y < h; y++) {
+      const f = raw[o++];
+      const line = raw.subarray(o, o + stride); o += stride;
+      for (let x = 0; x < stride; x++) {
+        const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+        const bb = y > 0 ? out[(y - 1) * stride + x] : 0;
+        const c = (x >= bpp && y > 0) ? out[(y - 1) * stride + x - bpp] : 0;
+        let v = line[x];
+        if (f === 1) v += a;
+        else if (f === 2) v += bb;
+        else if (f === 3) v += (a + bb) >> 1;
+        else if (f === 4) {
+          const pp = a + bb - c;
+          const pa = Math.abs(pp - a), pb = Math.abs(pp - bb), pc = Math.abs(pp - c);
+          v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? bb : c);
+        }
+        out[y * stride + x] = v & 255;
+      }
+    }
+    return { w, h, bpp, stride, px: out, ct, trns };
+  }
+
+  const sayfa = path.join(SPR, 'items', 'items.png');
+  const im = pngPixels(sayfa);
+  const kapasite = (im.w / ITEM_CELL) * (im.h / ITEM_CELL);
+
+  /** Bir hucredeki GORUNUR (saydam olmayan) piksel sayisi. */
+  function doluPiksel(idx) {
+    const cx = (idx % ITEM_COLS) * ITEM_CELL, cy = ((idx / ITEM_COLS) | 0) * ITEM_CELL;
+    let n = 0;
+    for (let y = cy; y < cy + ITEM_CELL; y++) {
+      for (let x = cx; x < cx + ITEM_CELL; x++) {
+        if (im.ct === 6) { if (im.px[y * im.stride + x * im.bpp + 3] > 0) n++; }
+        else if (im.ct === 3) { const pi = im.px[y * im.stride + x]; if (!im.trns || pi >= im.trns.length || im.trns[pi] > 0) n++; }
+        else n++;
+      }
+    }
+    return n;
+  }
+
+  const disarda = items.filter((i) => (i.icon ?? 0) >= kapasite);
+  ok('12. Hicbir esya sayfanin DISINI gostermiyor', disarda.length === 0,
+    disarda.map((i) => `${i.id}=${i.icon}`).join(', ') || `kapasite ${kapasite} hucre`);
+
+  const bosBakan = items.filter((i) => (i.icon ?? 0) < kapasite && doluPiksel(i.icon ?? 0) === 0);
+  ok('13. Hicbir esya BOS hucreyi gostermiyor (gorunmez ikon yok)',
+    bosBakan.length === 0,
+    bosBakan.map((i) => `${i.id} -> hucre ${i.icon}`).join(', ') || `${items.length} esya`);
+
+  /* Duzen dosyasi sayfayla ayni sayida hucre anlatmali; yoksa ikon eklemek
+   * isteyen kisi yanlis indeksi kullanir. */
+  const duzen = fs.readFileSync(path.join(SPR, 'items', '_LAYOUT.txt'), 'utf8');
+  const enBuyukIndeks = Math.max(...items.map((i) => i.icon ?? 0));
+  ok('14. _LAYOUT.txt kullanilan en yuksek indeksi biliyor',
+    new RegExp(`^\\s*${enBuyukIndeks}\\s*:`, 'm').test(duzen),
+    `en yuksek indeks ${enBuyukIndeks}`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

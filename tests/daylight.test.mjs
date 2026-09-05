@@ -100,8 +100,11 @@ const sahtePlayer = (x = 500, y = 500) => ({
   x, y, timedEffects: [], effects: [], hunger: 100, inDark: false, darkCheckAt: 0,
   refreshVitals() {}, session: { send() {} },
 });
-const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = []) => ({
+const karanlikSahne = (isik, faz, isiklar = [], hava = 'clear', statik = [], atesler = []) => ({
   content,
+  /* BLOK S3: gercek Scene'de constructor'da kuruluyor - stub da tasimali,
+   * yoksa _refreshDarkness'in ates dongusu kodun yarisini kosturamaz. */
+  fires: atesler,
   /* Hava ve statik isiklar gercek Scene'de constructor'da kuruluyor; stub
    * da ayni alanlari tasimali yoksa test kodun yarisini calistirir. */
   weather: hava,
@@ -369,6 +372,7 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
     weatherAt: 0,
     weatherMix: Scene.prototype.weatherMix,
     nextWeatherRoll: 0, nextBoltAt: 0,
+    fires: [],                            // BLOK S3 - yildirimin biraktigi atesler
     yayinlar: [],
     broadcast(t, p) { this.yayinlar.push({ t, p }); },
     broadcastNear(x, y, t, p) { this.yayinlar.push({ t, p }); },
@@ -379,6 +383,10 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
     _rollWeather: Scene.prototype._rollWeather,
     _setWeather: Scene.prototype._setWeather,
     _tickLightning: Scene.prototype._tickLightning,
+    _tickFires: Scene.prototype._tickFires,
+    _refreshDarkness: Scene.prototype._refreshDarkness,
+    lightRadiusOf: Scene.prototype.lightRadiusOf,
+    lights: [],
     currentLight: Scene.prototype.currentLight,
     phaseId: Scene.prototype.phaseId,
   };
@@ -555,6 +563,138 @@ console.log('\n--- mesale sayaci ekrana yansiyor mu ---');
   ok('71. Sayac bitince mesale sonuyor', !biten.inventory.equip.offhand);
   ok('72. Sonunce stat hesabi yapiliyor (karanlik cezasi geri gelsin)',
     biten.dirtyInventory === true && biten.darkCheckAt === 0);
+}
+
+/* ==========================================================================
+ * BLOK S2 - SISIN VE KARANLIGIN KENARLARI
+ *
+ * Kullanicinin istegi: "sisin kenar taraflari %100 opak olsun merkez
+ * opakligi iyi. Benzer sekilde karanlik tam oldugunda kenarlar %100
+ * karanlik olsun isik kaynagi falan olmadikca orda."
+ * ========================================================================== */
+console.log('\n--- sisin ve karanligin kenarlari ---');
+{
+  const rendererSrc = fs.readFileSync(`${ROOT}/client/js/render/renderer.js`, 'utf8');
+
+  ok('73. Sisin kenari TAM kapali (veri)', TUR.fog.fog === 1, `fog: ${TUR.fog.fog}`);
+  /* Yagmur ve firtina sis DEGIL - onlarin kenari kapanmamali, yoksa her
+   * yagmurda ufuk kaybolur. */
+  ok('74. Yagmur ve firtinanin kenari kapali degil',
+    (TUR.rain.fog ?? 0) < 1 && (TUR.storm.fog ?? 0) < 1,
+    `yagmur ${TUR.rain.fog}, firtina ${TUR.storm.fog}`);
+  /* Merkez kenardan belirgin acik kalmali: kullanici "merkez opakligi iyi"
+   * dedi, yani sis bir perde degil bir huni. */
+  ok('75. Sisin merkezi kenardan acik kaliyor',
+    /addColorStop\(0,[^)]*pus \* 0\.[0-4]/.test(rendererSrc), 'merkez pus * 0.35');
+
+  ok('76. Karanlikta vinyet var', rendererSrc.includes('_vinyetGrad'));
+  /* Vinyet duz perdeden SONRA, isik delmesinden ONCE gelmeli. Sirasi
+   * bozulursa ya mesale vinyeti delemez ya da vinyet hic gorunmez. */
+  const iDuz = rendererSrc.indexOf('lc.fillRect(0, 0, W, H)');
+  const iVinyet = rendererSrc.indexOf('_vinyetGrad');
+  const iDelme = rendererSrc.indexOf("globalCompositeOperation = 'destination-out'");
+  ok('77. Vinyet perdeden SONRA, isik delmesinden ONCE',
+    iDuz > 0 && iVinyet > iDuz && iDelme > iVinyet);
+  /* Tam karanlikta dis halka 1.0 olmali - yoksa "kenar %100" olmaz. */
+  ok('78. Tam karanlikta vinyetin disi tamamen kapali',
+    rendererSrc.includes('karanlik / DUZ_PERDE_TAVANI'));
+}
+
+/* ==========================================================================
+ * BLOK S3 - YILDIRIM ATES BIRAKIYOR
+ *
+ * Kullanici: "dustugu yerde ates spritesi ve isik cikmasi eksik en azindan
+ * 10-15sn" + "ates alaninda olursa oyuncu cok buyuk hasar yer".
+ * ========================================================================== */
+console.log('\n--- yildirim atesi ---');
+{
+  const at = TUR.storm.lightning.fire;
+  ok('79. Ates ayarlari veride', !!at && at.durationSec > 0 && at.dps > 0,
+    at ? `${at.durationSec} sn, ${at.dps} dps, ${at.radius} px` : 'yok');
+  ok('80. Yanma suresi istenen araliği tutuyor (10-15 sn)',
+    at.durationSec >= 10 && at.durationSec <= 15, `${at.durationSec} sn`);
+  /* Atesin yakma alani carpmanin kendi alanindan KUCUK: alev govdesi kadar,
+   * yoksa "yanindan gectim yandim" olur. */
+  ok('81. Ates alani carpma alanindan kucuk',
+    at.radius < TUR.storm.lightning.radius, `${at.radius} < ${TUR.storm.lightning.radius}`);
+
+  /* Sprite'lar PNG olarak VAR olmali - kodda cizim yok (kati kural). */
+  for (const kare of ['wildfire_a', 'wildfire_b']) {
+    ok(`82. ${kare}.png uretilmis`,
+      fs.existsSync(`${ROOT}/assets/sprites/resources/${kare}.png`));
+  }
+
+  /* --- Gercek kod: carpma ates birakiyor mu? --- */
+  const s = sahteSahne();
+  s.weather = 'storm';
+  const agac = new ResourceNode(content.node('tree_oak'), 400, 400);
+  s.entities.set(agac.id, agac);
+  /* Oyuncular carpmadan ONCE sahnede olmali: yildirim adaylarini
+   * "oyuncularin yakinindaki agaclar" diye topluyor, bos sahnede dusmez. */
+  const icinde = { type: ENTITY.PLAYER, x: 405, y: 400, hp: 100, maxHp: 100, session: { send() {} } };
+  const uzakta = { type: ENTITY.PLAYER, x: 600, y: 400, hp: 100, maxHp: 100, session: { send() {} } };
+  s.players.set(1, icinde); s.players.set(2, uzakta);
+  const now = Date.now();
+  s.nextBoltAt = now - 1;
+  s._tickLightning(now);
+  /* Carpmanin KENDI hasari da var (42) - ates hasarini ondan ayirmak icin
+   * canlari geri dolduruyoruz. */
+  icinde.hp = 100; uzakta.hp = 100;
+
+  ok('83. Carpma yere ATES birakti', s.fires.length === 1,
+    s.fires.length ? `(${s.fires[0].x}, ${s.fires[0].y})` : 'birakmadi');
+  ok('84. Ates istemciye de bildirildi',
+    s.yayinlar.some((y) => y.t === 'bolt' && y.p?.fire?.ms > 0),
+    `${s.yayinlar.find((y) => y.t === 'bolt')?.p?.fire?.ms} ms`);
+
+  /* --- Icinde duran yanar --- */
+  s._tickFires(now, 1000);                                  // bir saniye
+  ok('85. Alevin icindeki yandi', icinde.hp < 100, `${Math.round(icinde.hp)}/100`);
+  ok('86. Uzaktaki etkilenmedi', uzakta.hp === 100, `${uzakta.hp}/100`);
+
+  /* "Cok buyuk hasar" ama kacacak vakit: bir saniyede olmemeli, birkac
+   * saniyede dusmeli. Ikisi de kullanicinin istegi. */
+  ok('87. Bir saniye oldurmuyor (kacacak vakit var)', icinde.hp > 0,
+    `1 sn sonra ${Math.round(icinde.hp)}/100`);
+  const saniye = Math.ceil(100 / at.dps);
+  ok('88. Icinde durursan birkac saniyede dusersin', saniye >= 2 && saniye <= 6,
+    `100 can ~${saniye} saniyede biter`);
+
+  /* --- Hasar TICK HIZINA degil zamana bagli --- */
+  const a = { type: ENTITY.PLAYER, x: 400, y: 400, hp: 100, maxHp: 100, session: { send() {} } };
+  const b = { type: ENTITY.PLAYER, x: 400, y: 400, hp: 100, maxHp: 100, session: { send() {} } };
+  const s2 = sahteSahne();
+  s2.fires = [{ x: 400, y: 400, until: now + 9000, radius: at.radius, dps: at.dps, lightRadius: at.lightRadius }];
+  s2.players.set(1, a);
+  s2._tickFires(now, 1000);                                 // tek 1000 ms tick
+  const s3 = sahteSahne();
+  s3.fires = [{ x: 400, y: 400, until: now + 9000, radius: at.radius, dps: at.dps, lightRadius: at.lightRadius }];
+  s3.players.set(1, b);
+  for (let i = 0; i < 20; i++) s3._tickFires(now, 50);       // 20 x 50 ms = ayni sure
+  ok('89. Hasar SANIYEYE bagli, tick sayisina degil',
+    Math.abs(a.hp - b.hp) < 0.01, `tek tick ${a.hp.toFixed(1)} / yirmi tick ${b.hp.toFixed(1)}`);
+
+  /* --- Suresi dolan ates soner --- */
+  const s4 = sahteSahne();
+  const c = { type: ENTITY.PLAYER, x: 400, y: 400, hp: 100, maxHp: 100, session: { send() {} } };
+  s4.fires = [{ x: 400, y: 400, until: now + 500, radius: at.radius, dps: at.dps, lightRadius: at.lightRadius }];
+  s4.players.set(1, c);
+  s4._tickFires(now + 600, 100);
+  ok('90. Suresi dolan ates sondu', s4.fires.length === 0 && c.hp === 100,
+    `${s4.fires.length} ates kaldi`);
+
+  /* --- Ates ISIK veriyor: alevin dibinde karanlikta sayilmazsin --- */
+  const s5 = sahteSahne();
+  s5.currentLight = () => 0.05;
+  s5.phaseId = () => 'night';
+  s5.fires = [{ x: 500, y: 500, until: now + 9000, radius: at.radius, dps: at.dps, lightRadius: at.lightRadius }];
+  const yakin = sahtePlayer(520, 500);
+  s5._refreshDarkness(yakin, now);
+  ok('91. Atesin isigi karanliktan cikariyor', yakin.inDark === false);
+
+  const uzak = sahtePlayer(500 + at.lightRadius + 60, 500);
+  s5._refreshDarkness(uzak, now);
+  ok('92. Menzil disinda hala karanlik', uzak.inDark === true);
 }
 
 /* ========================================================================== */

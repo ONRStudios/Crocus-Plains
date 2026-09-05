@@ -24,10 +24,19 @@ import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
-  drawStall, stallSpriteFile, drawItemIcon,
+  drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
 } from './sprites.js';
+
+/**
+ * Gecenin duz karartma perdesinin TAVANI.
+ *
+ * Tam 1.0 olsaydi isiksiz bir yerde ekran simsiyah olurdu - oyuncu kendi
+ * karakterini bile goremezdi. Kenarlarin tamamen kararmasini vinyet
+ * saglar (bkz. _drawLight), duz perde degil.
+ */
+const DUZ_PERDE_TAVANI = 0.92;
 
 export class Renderer {
   constructor(canvas, world) {
@@ -68,6 +77,9 @@ export class Renderer {
 
     /** Dusen yildirimlar (BLOK H): kisa omurlu, sadece cizim. */
     this.bolts = [];
+    /** BLOK S3: yildirimin biraktigi atesler. Sunucu bir kere haber
+     *  verir, sureyi istemci sayar - her tick paket yollamaya gerek yok. */
+    this.fires = [];
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
@@ -185,6 +197,10 @@ export class Renderer {
 
     // 3c) Hata ayiklama: carpisma katmani
     if (this.showCollision) this._drawCollisionDebug(ctx);
+
+    // 3d) Yildirim atesleri - isiktan ONCE cizilir ki kendi isiklari
+    //     karanligi onlarin uzerinde de delsin
+    this._drawFires(timeMs);
 
     // 4) Isik / karanlik
     this._drawLight(list, timeMs);
@@ -462,8 +478,37 @@ export class Renderer {
      * amber, aksam kizil. Sabit lacivertle gun dogumu ile gun batimi ayni
      * gorunuyordu - oysa ikisi gunun iki ayri hissi. */
     const [tr, tg, tb] = this.world.currentTint();
-    lc.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${Math.min(0.92, 1 - light)})`;
+    const karanlik = Math.min(DUZ_PERDE_TAVANI, 1 - light);
+    lc.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${karanlik})`;
     lc.fillRect(0, 0, W, H);
+
+    /* VINYET: karanlik bastirdiginda ekranin KENARLARI tamamen kararsin.
+     *
+     * Duz perde her yeri esit karartiyordu: oyuncu ekranin kosesinde de tam
+     * ortasinda da ayni kadar goruyordu. Vinyet "isigin ulastigi yer" ile
+     * "ulasmadigi yer" ayrimini geri getiriyor - merkezde mevcut karanlik,
+     * kenarda tam.
+     *
+     * Isik kaynaklari bunu da DELER: delme (destination-out) bundan sonra
+     * geliyor, yani mesalenin cevresi vinyetin icinden de acilir. Kural
+     * boylece "kenar karanlik" degil, "isigin olmadigi kenar karanlik".
+     *
+     * Gradyan her karede yeniden kurulmaz - sadece pencere, karanlik ya da
+     * fazin rengi degisince (sisde de ayni kalip kullaniliyor). */
+    if (karanlik > 0.02) {
+      const anahtar = `${W}x${H}|${karanlik.toFixed(3)}|${tr},${tg},${tb}`;
+      if (this._vinyetAnahtar !== anahtar) {
+        /* Kenar tam kapansin diye: tavandaki karanlikta dis halka 1.0 olur.
+         * Merkez saydam kalir, yani ortadaki parlaklik degismez. */
+        const g = lc.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.30,
+                                          W / 2, H / 2, Math.max(W, H) * 0.62);
+        g.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+        g.addColorStop(1, `rgba(${tr}, ${tg}, ${tb}, ${(karanlik / DUZ_PERDE_TAVANI).toFixed(3)})`);
+        this._vinyetGrad = g; this._vinyetAnahtar = anahtar;
+      }
+      lc.fillStyle = this._vinyetGrad;
+      lc.fillRect(0, 0, W, H);
+    }
 
     lc.globalCompositeOperation = 'destination-out';
     lc.globalAlpha = LIGHT_BAND_ALPHA;
@@ -480,6 +525,19 @@ export class Renderer {
       const sx = l.x - this.cam.x, sy = l.y - this.cam.y;
       if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
       this._punchLight(lc, sx, sy, r, timeMs, l.id);
+    }
+
+    /* a2) YILDIRIM ATESLERI (BLOK S3). Entity degiller, harita isigi da
+     *     degiller - kendi listelerinde duruyorlar. Sunucu da ayni
+     *     effectiveRadius'u kullaniyor, yani "isikta miyim" sorusuna
+     *     iki taraf ayni cevabi veriyor. */
+    for (const f of this.fires) {
+      if (timeMs < f.t0 || timeMs >= f.until) continue;
+      const r = effectiveRadius(f.r, null, hava);
+      if (!r) continue;
+      const sx = f.x - this.cam.x, sy = f.y - this.cam.y;
+      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
+      this._punchLight(lc, sx, sy - 8, r, timeMs, `fire${(f.t0 | 0)}`);
     }
 
     // b) ENTITY ISIKLARI - arazi yapilari, istasyonlar, oyuncularin mesaleleri
@@ -594,9 +652,38 @@ export class Renderer {
    * parlama ve gokten inen zikzak.
    */
   addBolt(m) {
-    this.bolts.push({ x: m.x, y: m.y, t0: performance.now(), seed: Math.random() * 1000 });
+    const simdi = performance.now();
+    this.bolts.push({ x: m.x, y: m.y, t0: simdi, seed: Math.random() * 1000 });
     if (this.bolts.length > 6) this.bolts.shift();
+    /* Ates carpmadan biraz SONRA gorunur: once simsek, sonra tutusma. */
+    if (m.fire) {
+      this.fires.push({ x: m.x, y: m.y, t0: simdi + 180, until: simdi + m.fire.ms, r: m.fire.r });
+      if (this.fires.length > 8) this.fires.shift();
+    }
     gokGurultusu();
+  }
+
+  /**
+   * YANAN ATES (BLOK S3). Sureleri dolani atar, kalanlari cizer.
+   *
+   * Iki kare arasinda gecis yaparak titrer; kare secimi ZAMANDAN
+   * hesaplanir, saklanan bir sayac yok. Son saniyede sonuyormus gibi
+   * solar ki pat diye kaybolmasin.
+   */
+  _drawFires(timeMs) {
+    if (!this.fires.length) return;
+    const ctx = this.ctx;
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const f = this.fires[i];
+      if (timeMs >= f.until) { this.fires.splice(i, 1); continue; }
+      if (timeMs < f.t0) continue;
+      const kalan = f.until - timeMs;
+      ctx.save();
+      if (kalan < 900) ctx.globalAlpha = kalan / 900;
+      const kare = ((timeMs / 110) | 0) % 2 ? 'wildfire_b' : 'wildfire_a';
+      drawWorldSprite(ctx, kare, f.x - this.cam.x, f.y - this.cam.y);
+      ctx.restore();
+    }
   }
 
   _drawBolts() {

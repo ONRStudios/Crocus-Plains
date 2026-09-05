@@ -78,7 +78,12 @@
       "id": "fog", "name": "Sis", "icon": 2,
       "lightMult": 0.86,
       "radiusMult": 0.78,
-      "fog": 0.88
+      "_fog": [
+        "fog = EKRANIN KENARINDAKI opaklik (merkez bunun bir kesri kalir).",
+        "1.0 = kenar tamamen kapali. 0.88'de kenardan hala secilebiliyordu;",
+        "sisin isi ufku ALMAK, o yuzden uzak taraf tam kapanmali."
+      ],
+      "fog": 1
     },
     {
       "id": "storm", "name": "Firtina", "icon": 3,
@@ -90,7 +95,24 @@
         "everySec": [9, 22],
         "radius": 24,
         "damage": 42,
-        "treeRespawnMult": 3
+        "treeRespawnMult": 3,
+        "_fire": [
+          "Yildirim dustugu yerde ATES BIRAKIR (BLOK S3).",
+          "durationSec : ates kac saniye yanar",
+          "radius      : icinde durani yakan alan (px) - alev govdesi kadar,",
+          "              carpmanin kendi yaricapindan kucuk",
+          "dps         : saniyedeki hasar. 26 ile 100 canli yeni bir oyuncu",
+          "              dort saniyede duser: 'cok hasar' ama kacacak vakti",
+          "              var. Icinde durup beklersen dusersin - bilerek.",
+          "lightRadius : yaydigi isik. Havadan etkilenir (firtinada kisilir)",
+          "              cunku sunucu ve istemci ayni effectiveRadius'u kullanir."
+        ],
+        "fire": {
+          "durationSec": 13,
+          "radius": 20,
+          "dps": 26,
+          "lightRadius": 88
+        }
       }
     }
   ]

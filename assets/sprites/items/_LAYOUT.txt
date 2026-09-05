@@ -67,5 +67,6 @@ Dosya: items.png   Hucre: 16x16   Sutun: 8
    62 : milk
    63 : cheese
    64 : torch
+   65 : bucket
 
 Indeks, data/items.json icindeki "icon" alanidir.

@@ -423,14 +423,17 @@ const sahtePlayer = () => ({
 /* Sahnenin karar mantigi: isik esigi + yakindaki mesale.
  * Gercek kod (Scene.prototype._refreshDarkness) sahte bir sahnede kosturulur.
  *
- * weather ve lights alanlari gercek Scene'de constructor'da kuruluyor. Stub
- * onlari tasimazsa test kodun sadece bir parcasini calistirir - burada da
- * tam oyle oldu ve statik isiklar eklenince patladi. */
+ * DIKKAT: _refreshDarkness'in okudugu her alan burada da olmali. Stub bir
+ * alani tasimazsa test kodun sadece bir parcasini calistirir. Bu iki kere
+ * yasandi: once statik isiklar (lights), sonra yildirim atesleri (fires)
+ * eklenince patladi. Scene'e karanlikla ilgili yeni bir alan eklerken bu
+ * stub'a ve tests/daylight.test.mjs icindeki esini de eklemeyi unutma. */
 function sahteKaranlikSahne(isik, isiklar = [], faz = 'night', statik = []) {
   return {
     content,
     weather: 'clear',
     lights: statik,
+    fires: [],                    // BLOK S3 - yildirimin biraktigi atesler
     /* Hava GECISI de gercek kodla kossun: weatherAt=0 "gecis bitti" demek,
      * yani karisim dogrudan mevcut havanin tanimidir. */
     weatherPrev: 'clear',
