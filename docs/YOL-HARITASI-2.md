@@ -18,17 +18,25 @@ Isaretler:
 
 | Blok | Ad | Madde | Durum |
 |---|---|---|---|
-| **O** | Envanter & Ekipman dogrulugu | 2 | ✅ **BITTI** — `blok-o-envanter-duzeltme`, 28 paketin hepsi gecti |
-| **P** | Arayuz hatalari | 2 | ✅ **BITTI** — `blok-p-arayuz-hatalari`, T2'yi de cozmus olabilir |
-| **Q** | Esya kutusu & karsilastirma | 6 | En buyuk blok, tek dosyada toplaniyor |
-| **R** | Ekonomi & deger dengesi | 2 | Karar gerekiyor, veri isi |
-| **S** | Gorsel eksikler | 3 | Bagimsiz, istenildigi zaman yapilabilir |
-| **T** | Girdi & ag | 2 | Kucuk ama olcum gerektiriyor |
-| **U** | Sohbet kanallari | 1 | Tek yeni sistem, en sona |
+| **O** | Envanter & Ekipman dogrulugu | 2 | ✅ **BITTI** — `blok-o-envanter-duzeltme` (f35f352) |
+| **P** | Arayuz hatalari | 2 | ✅ **BITTI** — `blok-p-arayuz-hatalari` (37e3811) |
+| **Q** | Esya kutusu & karsilastirma | 6 | ✅ **BITTI** — `blok-q-esya-kutusu` (8d71251) |
+| **S** | Gorsel eksikler | 3 | ✅ **BITTI** — `blok-s-gorsel-eksikler` (dc71f31) |
+| **R** | Ekonomi & deger dengesi | 2 | ⏳ **KALDI** — iki karar bekliyor |
+| **T** | Girdi & ag | 2 | ⏳ **KALDI** — T2 muhtemelen P1 ile cozuldu, dogrulanacak |
+| **U** | Sohbet kanallari | 1 | ⏳ **KALDI** — karar bekliyor, tek yeni sistem |
 
-Dallar: `blok-o-envanter-duzeltme` → `blok-p-arayuz-hatalari` →
-`blok-q-esya-kutusu` → `blok-r-ekonomi-dengesi` → `blok-s-gorsel-eksikler` →
-`blok-t-girdi-ve-ag` → `blok-u-sohbet-kanallari`
+**18 maddenin 14'u bitti.** Kalan dort madde: komur kaynagi (R1), deger
+tablosu (R2/R3), E ile saldirinin kapatilmasi (T1), sohbet kanallari (U).
+
+Dal zinciri (gerceklesen sira):
+`blok-o-envanter-duzeltme` → `blok-p-arayuz-hatalari` →
+`test-kendi-sunucusunu-kursun` → `blok-q-esya-kutusu` →
+`blok-s-gorsel-eksikler` → `yonetim-araci` → (siradaki buradan turer)
+
+Yol ustunde plana girmeyen iki is yapildi: **test altyapisi** (npm test artik
+kendi sunucusunu ve veritabanini kuruyor) ve **yonetim araci**
+(`npm run admin`). Ikisi de kullanicinin istegiyle geldi.
 
 ---
 
@@ -340,10 +348,14 @@ hedefe gitmeli.
 
 Bloklara baslamadan once sirasi gelince sorulacak:
 
-1. **Q1** — kalite sifatlari ne olsun, kac kademe? (kaba / iyi / usta isi …)
-2. **R1** — komur icin **kendi damari** mi, **komur ocagi tarifi** mi?
-3. **R2** — isleme primi yuzde kac olsun?
-4. **S3** — yildirim atesi hasar versin mi?
+1. ~~**Q1** — kalite sifatlari~~ ✅ **CEVAPLANDI:** Uyduruk < Siradan <
+   Kaliteli < Ender < Kusursuz < Efsanevi. Taban Siradan, ama altinda
+   Uyduruk kaliyor ("1den kotu stat mantikli"). Yiyecege de uygulaniyor.
+2. ~~**S3** — yildirim atesi hasar versin mi?~~ ✅ **CEVAPLANDI:** evet,
+   "cok buyuk hasar". 26 dps, 13 saniye; icinde durursan dusersin.
+3. **R1** — komur icin **kendi damari** mi, **komur ocagi tarifi** mi?
+4. **R2** — isleme primi yuzde kac olsun? (su an 5 akcelik girdi 24 akcelik
+   mesale veriyor, yaklasik 5 kat)
 5. **U** — proximity yaricapi, `/world` bekleme suresi, kanal renkleri.
 
 ## Bu dalgada YAPILMAYACAKLAR (onceki kararlar duruyor)
@@ -353,3 +365,15 @@ Bloklara baslamadan once sirasi gelince sorulacak:
   bu dalga hata ve cila dalgasi, o listeye karismiyor.
 - **PvP**, **posta (BLOK I)**, **D2 craft merdiveni** ertelenmis durumda.
 - **Minimap'e karanlik yansimasi** hala acik (BLOK H'nin tek acik maddesi).
+
+## Sonraya birakilanlar (bu dalga sirasinda dogdu)
+
+- **Canli yonetim**: `npm run admin` su an ban disinda sunucu KAPALIYKEN
+  calisiyor. Cok oyuncu olunca sunucuyu her seferinde durdurmak sikinti
+  olur; cozumu sunucuya bir yonetici kanali eklemek (oyun ici komut, canli
+  kick, canli akce). Kendi basina bir blok.
+- **Karanlik testlerinin ortak stub'i**: uc test dosyasi
+  `_refreshDarkness` icin ayri ayri sahte sahne kuruyor. Scene'e karanlikla
+  ilgili her yeni alan eklendiginde biri bozuluyor - iki kere yasandi
+  (statik isiklar, sonra yildirim atesleri). Tek bir ortak yardimciya
+  cikarmak tekrari bitirir.
