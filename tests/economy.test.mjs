@@ -8,6 +8,7 @@
  * Ayrica ANTI-CHEAT: uzaktan yolculuk, fiyat uydurma, parasiz yolculuk.
  */
 import fs from 'node:fs';
+import { npcBuyPrice } from '../shared/formulas.js';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 // Fiyat GERCEK sunucu kodundan okunur - testte ikinci bir formul olmasin
 import { sellPriceOf } from '../server/game/shop.js';
@@ -194,8 +195,11 @@ ws.onopen = async () => {
   const oncekiAkce = coins;
   const satSlot = inv.findIndex((s) => s && s.item.startsWith('log_'));
   const satAdet = satSlot >= 0 ? inv[satSlot].qty : 0;
+  /* Oran SABIT YAZILMAZ - paylasilan fonksiyondan gelir. Eskiden burada
+   * 0.6 yaziliydi; oran degisince test "sunucu yanlis hesapladi" der ve
+   * sucu yanlis yere atardi. */
   const beklenenKazanc = satSlot >= 0
-    ? Math.max(1, Math.floor((ITEMS[inv[satSlot].item].value ?? 0) * 0.6)) * satAdet : 0;
+    ? npcBuyPrice(ITEMS[inv[satSlot].item].value ?? 0) * satAdet : 0;
 
   if (satSlot >= 0) { send('sell', { npcId: tuccar.id, slot: satSlot, qty: satAdet }); await sleep(700); }
   ok('7. PARA GIRISI: kutuk satildi, akce arttı',

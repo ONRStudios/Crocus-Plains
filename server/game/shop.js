@@ -29,9 +29,16 @@ import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Npc } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { valueMultiplier, qualityOf, qualifiedName } from '../../shared/quality.js';
+import { NPC_BUY_RATE } from '../../shared/formulas.js';
 
-/** NPC alis carpani: value'nun bu kadarini oder. Oyuncu pazarinin tabani. */
-export const NPC_BUY_RATE = 0.6;
+/**
+ * NPC alis carpani ARTIK BURADA TANIMLI DEGIL - shared/formulas.js'te.
+ *
+ * Ayni sayi iki dosyada durunca biri degisip digeri kalabiliyordu: sunucu
+ * bir fiyat hesaplar, istemci/test baskasini beklerdi. Tek kaynak, buradan
+ * yeniden disa aciliyor ki bu dosyayi okuyanin izini kaybetmesin.
+ */
+export { NPC_BUY_RATE };
 
 /**
  * KADEME CEZASI. Her kademede alis orani bununla carpilir.

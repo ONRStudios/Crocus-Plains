@@ -240,8 +240,23 @@ export function ambientTint(t, phases) {
  * EKONOMI
  * ========================================================================== */
 
+/**
+ * NPC ALIS ORANI - idare esyanin degerinin bu kadarini oder.
+ *
+ * TEK YERDE durur. Eskiden ayni sayi UC yerde yaziliydi (burada, shop.js'te
+ * ve economy testinde); biri degisip digerleri kalsa sunucu bir fiyat
+ * hesaplar, test baska bir fiyat bekler, oyuncu ucuncusunu gorurdu.
+ *
+ * NEDEN DUSUK (0.60 -> 0.25): idare bir "cop kutusu" olmali, kazanc kapisi
+ * degil. Kar oyuncu pazarindan gelsin. Bu degisiklik YENI OYUNCUYU
+ * ETKILEMEZ: asagidaki 1 akce tabani yuzunden ucuz hammadde (kutuk, dal,
+ * lif, tas) hangi oranda olursa olsun 1 akce eder. Vuran taraf DEGERLI
+ * ve ISLENMIS mal: bakir kilic 54 -> 22, sirt cantasi 144 -> 60.
+ */
+export const NPC_BUY_RATE = 0.25;
+
 /** NPC alis fiyati - oyuncu pazarinin TABANI, tavani degil. */
-export function npcBuyPrice(itemValue) { return Math.max(1, Math.floor(itemValue * 0.6)); }
+export function npcBuyPrice(itemValue) { return Math.max(1, Math.floor(itemValue * NPC_BUY_RATE)); }
 /** NPC satis fiyati - oyuncu pazarindan pahali olmali ki oyuncular kazansin. */
 export function npcSellPrice(itemValue) { return Math.max(1, Math.ceil(itemValue * 1.8)); }
 /** Pazar tezgahi komisyonu. */

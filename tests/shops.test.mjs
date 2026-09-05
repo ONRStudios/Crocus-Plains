@@ -198,5 +198,53 @@ for (const [ad, cagri] of [['canta', 'renderInventory'], ['uretim', 'renderRecip
     !!govdeSetInv && govdeSetInv.includes(`${cagri}()`));
 }
 
+/* ==========================================================================
+ * BLOK R2 - IDARE UCUZA ALIR
+ *
+ * Kullanicinin kurali: "herseyin fiyati NPC'ye satarken dusuk olsun."
+ * Idare bir cop kutusu, kazanc kapisi degil - kar oyuncu pazarindan gelir.
+ * ========================================================================== */
+console.log('\n--- idare ucuza alir ---');
+{
+  const { NPC_BUY_RATE, npcBuyPrice, npcSellPrice } = await import('../shared/formulas.js');
+  const shopSrc = fs.readFileSync(`${ROOT}/server/game/shop.js`, 'utf8');
+  const ekoSrc = fs.readFileSync(`${ROOT}/tests/economy.test.mjs`, 'utf8');
+
+  ok('20. Idare degerin yarisindan azini oduyor', NPC_BUY_RATE <= 0.35,
+    `%${Math.round(NPC_BUY_RATE * 100)}`);
+
+  /**
+   * ORAN TEK YERDE. Ayni sayi eskiden UC yerde yaziliydi: shop.js, formulas.js
+   * ve economy testi. Biri degisip digerleri kalsa sunucu bir fiyat hesaplar,
+   * test baska bir fiyat bekler, oyuncu ucuncusunu gorurdu - ve testin
+   * sucladigi yer yanlis olurdu.
+   */
+  /* Yorumlari at: aciklama satirindaki bir sayi "gomulu sabit" degildir.
+   * (Ilk halinde bu testi kendi yorumum kaldirmisti.) */
+  const koduAyikla = (src) => src.split('\n')
+    .filter((l) => { const t = l.trim(); return !t.startsWith('*') && !t.startsWith('//') && !t.startsWith('/*'); })
+    .join('\n');
+
+  const gomulu = [];
+  if (/NPC_BUY_RATE\s*=\s*[\d.]/.test(koduAyikla(shopSrc))) gomulu.push('shop.js kendi oranini tanimliyor');
+  if (/\*\s*0\.\d+\b/.test(koduAyikla(ekoSrc))) gomulu.push('economy testi sabit carpan kullaniyor');
+  ok('21. Alis orani TEK YERDE tanimli', gomulu.length === 0, gomulu.join(', '));
+
+  /**
+   * 1 AKCE TABANI YENI OYUNCUYU KORUYOR: ucuz hammadde hangi oranda olursa
+   * olsun 1 akce eder. Oran dusurmek sadece DEGERLI mali vurur - ilk
+   * saatteki oduncu bundan etkilenmez.
+   */
+  for (const id of ['log_oak', 'stick', 'fiber', 'stone']) {
+    ok(`22. ${id} hala 1 akce ediyor (baslangic ekonomisi korunuyor)`,
+      npcBuyPrice(ITEMS[id].value) >= 1, `${ITEMS[id].value} -> ${npcBuyPrice(ITEMS[id].value)} akce`);
+  }
+
+  /* Idareden alip idareye satmak HER ZAMAN zarar - yoksa sonsuz para. */
+  const arbitraj = Object.values(ITEMS).filter((i) => npcBuyPrice(i.value) >= npcSellPrice(i.value));
+  ok('23. Idareden alip idareye satmak zarar ettiriyor', arbitraj.length === 0,
+    arbitraj.map((i) => i.id).join(', ') || `${Object.keys(ITEMS).length} esya kontrol edildi`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
