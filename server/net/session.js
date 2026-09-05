@@ -12,7 +12,7 @@
  * ---------------------------------------------------------------------------
  */
 import {
-  MAX_MSG_BYTES, CLIENT_MSG_BUDGET_PER_SEC, MAX_CHAT_LEN, PROTOCOL_VERSION,
+  MAX_MSG_BYTES, CLIENT_INPUT_BUDGET_PER_SEC, CLIENT_ACTION_BUDGET_PER_SEC, MAX_CHAT_LEN, PROTOCOL_VERSION,
 } from '../../shared/constants.js';
 import { C2S, S2C, ERR, safeParse, msg } from '../../shared/protocol.js';
 import { authenticate } from '../auth/auth.js';
@@ -55,7 +55,10 @@ export class Session {
     this.closed = false;
     this.ip = ctx.ip || '?';
 
-    this.budget = CLIENT_MSG_BUDGET_PER_SEC;
+    /* Iki ayri kota: hareket ile eylem birbirinin butcesini yemesin
+     * (bkz. shared/constants.js). */
+    this.inputBudget = CLIENT_INPUT_BUDGET_PER_SEC;
+    this.actionBudget = CLIENT_ACTION_BUDGET_PER_SEC;
     this.budgetResetAt = Date.now() + 1000;
 
     ws.on('message', (data, isBinary) => this._onMessage(data, isBinary));
@@ -100,16 +103,32 @@ export class Session {
       return this.close('bad packet');
     }
 
-    // Saniyelik butce
+    /**
+     * Once COZ, sonra butceden dus.
+     *
+     * Butce mesaj TURUNE gore isliyor (hareket ayri, eylem ayri), o yuzden
+     * turu bilmeden dusemeyiz. Cozmek guvenli: boyut siniri yukarida zaten
+     * uygulandi, yani en fazla MAX_MSG_BYTES'lik bir metin ayristiriliyor.
+     */
+    const m = safeParse(data.toString());
+    if (!m || typeof m.t !== 'string') return this.error(ERR.BAD_PROTOCOL, 'Bozuk mesaj.');
+
+    // Saniyelik butce - iki ayri kota (bkz. shared/constants.js)
     const now = Date.now();
-    if (now >= this.budgetResetAt) { this.budget = CLIENT_MSG_BUDGET_PER_SEC; this.budgetResetAt = now + 1000; }
-    if (--this.budget < 0) {
+    if (now >= this.budgetResetAt) {
+      this.inputBudget = CLIENT_INPUT_BUDGET_PER_SEC;
+      this.actionBudget = CLIENT_ACTION_BUDGET_PER_SEC;
+      this.budgetResetAt = now + 1000;
+    }
+    if (m.t === C2S.INPUT) {
+      /* Hareket seli SESSIZCE dusurulur: hata yollamak seli iki katina
+       * cikarirdi (her fazla pakete bir cevap). Sunucu zaten tick basina
+       * MAX_INPUTS_PER_TICK isliyor. */
+      if (--this.inputBudget < 0) return;
+    } else if (--this.actionBudget < 0) {
       this.error(ERR.RATE_LIMIT, 'Cok fazla istek.');
       return;
     }
-
-    const m = safeParse(data.toString());
-    if (!m || typeof m.t !== 'string') return this.error(ERR.BAD_PROTOCOL, 'Bozuk mesaj.');
 
     // HELLO ve PING giris oncesi serbest; digerleri icin once kimlik gerekir.
     if (!this.authed && m.t !== C2S.HELLO && m.t !== C2S.PING) {

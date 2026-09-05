@@ -663,5 +663,87 @@ console.log("\n--- ganimet hakki ---");
     m.hp === 0, 'hp=' + m.hp);
 }
 
+/* ==========================================================================
+ * BLOK T1 - SALDIRININ TEK TUSU VAR
+ *
+ * Kullanicinin istegi: "hala e ile saldiri var bunu kapat, saldiri sadece
+ * space ile olmali."
+ *
+ * Sebep istemcide degil SUNUCUDAYDI: handleInteract canli bir yaratiga
+ * denk gelince attackMob'a dusuyordu. E de, fare tiklamasi da INTERACT
+ * yolluyor - yani saldirinin uc ayri yolu vardi.
+ * ========================================================================== */
+console.log('\n--- saldirinin tek tusu ---');
+{
+  const actionsSrc = fs.readFileSync(`${ROOT}/server/game/actions.js`, 'utf8');
+  const worldSrc = fs.readFileSync(`${ROOT}/client/js/world.js`, 'utf8');
+  const mainSrc = fs.readFileSync(`${ROOT}/client/js/main.js`, 'utf8');
+
+  /* handleInteract'in govdesini ayikla ve icinde saldiri var mi bak. */
+  const bas = actionsSrc.indexOf('export function handleInteract');
+  const govde = actionsSrc.slice(bas, actionsSrc.indexOf('\n}', bas));
+  ok('57. Sunucu: etkilesim canli yaratiga SALDIRMIYOR',
+    !/attackMob\(/.test(govde), 'handleInteract icinde attackMob yok');
+  ok('58. Olu yaratik hala yagmalanabiliyor', /openCorpse\(/.test(govde));
+
+  /* Saldiri hala TEK yerden gidiyor: Bosluk tusu. */
+  ok('59. Istemci: saldiri sadece Bosluk tusundan',
+    /input\.pressed\('Space'\)[\s\S]{0,400}C2S\.ATTACK/.test(mainSrc));
+  ok('60. E tusu ATTACK yollamıyor',
+    !/input\.pressed\('KeyE'\)[\s\S]{0,400}C2S\.ATTACK/.test(mainSrc));
+
+  /* Canli yaratik ETKILESIM HEDEFI olmamali: olsaydi HUD "E ile ..." diye
+   * soz verir, oyuncu da olmayan bir seyi dener. */
+  ok('61. Canli yaratik etkilesim hedefi degil',
+    /ENTITY\.MOB && \(e\.s !== 'dead'/.test(worldSrc));
+  ok('62. Canli yaratiga TIKLAMAK da saldiri degil',
+    /pickEntityAt[\s\S]{0,400}ENTITY\.MOB && e\.s !== 'dead'/.test(mainSrc));
+}
+
+/* ==========================================================================
+ * BLOK T2 - "COK FAZLA ISTEK" HATASI
+ *
+ * Belirti: oyuncu anlamsiz sekilde "Cok fazla istek" yiyordu.
+ *
+ * IKI SEBEP VARDI. Birincisi BLOK P1'de cozuldu: insa paneli acilisi
+ * sonsuz istek/cevap dongusune giriyordu. Ikincisi burada: hareket paketi
+ * tick basina gidiyor, yani DURAN bir oyuncu bile saniyede 20 mesaj
+ * yolluyor - tek bir 60'lik butcede bu, kotanin ucte biri.
+ * ========================================================================== */
+console.log('\n--- mesaj butcesi ---');
+{
+  const { CLIENT_INPUT_BUDGET_PER_SEC, CLIENT_ACTION_BUDGET_PER_SEC,
+    TICK_RATE, MAX_INPUTS_PER_TICK } = await import('../shared/constants.js');
+  const sessionSrc = fs.readFileSync(`${ROOT}/server/net/session.js`, 'utf8');
+
+  /* Mesru hareket hizi = tick hizi. Butce bunun ALTINDA olamaz, yoksa
+   * yurumek tek basina hata dogurur. */
+  ok('63. Hareket butcesi mesru hizin uzerinde',
+    CLIENT_INPUT_BUDGET_PER_SEC > TICK_RATE,
+    `${TICK_RATE}/sn yolluyor, butce ${CLIENT_INPUT_BUDGET_PER_SEC}`);
+  ok('64. Hareket butcesi sunucunun isleyebilecegini asmiyor',
+    CLIENT_INPUT_BUDGET_PER_SEC <= TICK_RATE * MAX_INPUTS_PER_TICK,
+    `tavan ${TICK_RATE * MAX_INPUTS_PER_TICK}/sn`);
+
+  /* Eylem kotasi hareketten AYRI olmali - asil duzeltme bu. */
+  ok('65. Hareket ve eylem AYRI kotada',
+    /inputBudget/.test(sessionSrc) && /actionBudget/.test(sessionSrc)
+    && !/CLIENT_MSG_BUDGET_PER_SEC/.test(sessionSrc));
+
+  /* Yurumek eylem kotasindan HIC yemiyor: bir saniye boyunca yuruyen
+   * oyuncunun eylem kotasi tam kalmali. */
+  const inputSatiri = sessionSrc.slice(sessionSrc.indexOf('m.t === C2S.INPUT'));
+  ok('66. Hareket paketi eylem kotasindan dusmuyor',
+    /if \(--this\.inputBudget < 0\) return;/.test(inputSatiri.slice(0, 400)));
+
+  /* Sel HATA YOLLAMADAN dusurulmeli: her fazla pakete bir hata cevabi
+   * yollamak seli iki katina cikarir. */
+  ok('67. Hareket seli sessizce dusuruluyor (hata seli dogurmuyor)',
+    /inputBudget < 0\) return;/.test(sessionSrc));
+
+  ok('68. Eylem kotasi insan eli icin yeterli', CLIENT_ACTION_BUDGET_PER_SEC >= 20,
+    `${CLIENT_ACTION_BUDGET_PER_SEC}/sn`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -58,12 +58,19 @@ export function handleInteract(scene, player, { targetId }) {
   if (!target) return fail(player, ERR.NOT_FOUND);
 
   if (target instanceof ResourceNode) return startGather(scene, player, target);
-  /* OLU CANLI: vurmak degil YAGMALAMAK. Ayni tus, hedefin durumuna gore
-   * baska is - oyuncu "artik olduyse ustune bak" diye dusunur, ayri bir
-   * tusa gerek yok. */
+  /**
+   * CANLI YARATIGA ETKILESIM YOK - SALDIRI AYRI TUSTA (BLOK T1).
+   *
+   * Eskiden E (ve fareyle tiklama) canli bir yaratiga denk gelince
+   * attackMob'a dusuyordu: yani saldirinin IKI ayri tusu vardi. Sandigi
+   * acmak isteyen oyuncu yanindaki domuza vuruyordu.
+   *
+   * Olu yaratik hala etkilesimdir: vurmak degil YAGMALAMAK. Ayni tus,
+   * hedefin durumuna gore baska is degil - artik tek is.
+   */
   if (target instanceof Mob) {
     if (!target.isAlive()) return openCorpse(scene, player, target);
-    return attackMob(scene, player, target);
+    return fail(player, ERR.INVALID, { message: 'Saldirmak icin Bosluk tusu.' });
   }
   if (target instanceof Npc) return talkToNpc(scene, player, target);
   if (target instanceof Station) return openStation(scene, player, target);

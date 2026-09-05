@@ -669,6 +669,10 @@ function pickEntityAt(wx, wy) {
   let best = null, bestD = Infinity;
   for (const e of world.entities.values()) {
     if (e.id === world.selfId) continue;
+    /* Canli yaratiga TIKLAMAK da saldiri degildir (BLOK T1): bu fonksiyonun
+     * tek isi etkilesim hedefi secmek ve saldirinin tek tusu Bosluk.
+     * Dokunmatikte de sorun degil - orada ayri bir saldiri dugmesi var. */
+    if (e.t === ENTITY.MOB && e.s !== 'dead') continue;
     let cell = 16;
     if (e.t === ENTITY.NODE) cell = Data.nodes[e.k]?.cell ?? 32;
     else if (e.t === ENTITY.STATION) cell = Data.stations[e.k]?.cell ?? 32;

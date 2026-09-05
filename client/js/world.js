@@ -258,10 +258,18 @@ export class ClientWorld {
       if (e.id === this.selfId) continue;
       if (e.t === ENTITY.PLAYER) continue;
       if (e.t === ENTITY.NODE && e.s === 'empty') continue;
-      /* Olu mob normalde hedeflenmez ama UZERINDE GANIMET VARSA hedeftir:
-       * 'l' bayragi lesin dolu oldugunu soyler (server entities.js). Bos
-       * lese E'ye basmak hicbir sey yapmazdi, o yuzden o hala elenir. */
-      if (e.t === ENTITY.MOB && e.s === 'dead' && !e.l) continue;
+      /**
+       * CANLI YARATIK ETKILESIM HEDEFI DEGILDIR (BLOK T1).
+       *
+       * Saldiri BOSLUK tusunun isi. Canli yaratik burada kalinca E onu
+       * hedefliyor, HUD "E ile ..." diye soz veriyor ve sunucu bunu
+       * saldiriya ceviriyordu - yani saldirinin iki tusu vardi.
+       *
+       * Olu yaratik UZERINDE GANIMET VARSA hedeftir: 'l' bayragi lesin
+       * dolu oldugunu soyler (server entities.js). Bos lese E'ye basmak
+       * hicbir sey yapmazdi, o yuzden o eleniyor.
+       */
+      if (e.t === ENTITY.MOB && (e.s !== 'dead' || !e.l)) continue;
       /* ETKILESMEYEN YAPI HEDEF DEGILDIR. Cit ve mesale direginde yapacak
        * bir sey yok; sari halka ve "E" ipucu cikmasi oyuncuya olmayan bir
        * sey vaat ediyordu. Karar VERIDE (data/buildables.json -> interact),

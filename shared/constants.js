@@ -192,4 +192,22 @@ export const ENTITY = {
 export const MAX_CHAT_LEN = 160;
 export const MAX_NAME_LEN = 16;
 export const MAX_MSG_BYTES = 4096;           // ANTI-CHEAT: buyuk paket reddedilir
-export const CLIENT_MSG_BUDGET_PER_SEC = 60; // ANTI-CHEAT: mesaj sıklığı kısıtı
+/**
+ * ANTI-CHEAT: saniyelik mesaj butcesi - IKI AYRI KOTA.
+ *
+ * NEDEN IKIYE AYRILDI: hareket paketi tick basina gider, yani duran bir
+ * oyuncu bile SANIYEDE 20 mesaj yolluyor (TICK_RATE). Tek bir 60'lik
+ * butcede yurumek kotanin ucte birini yiyordu; ustune biraz istek binince
+ * oyuncu durup dururken "Cok fazla istek" yiyordu.
+ *
+ * Hareket paketini kismanin zaten bir anlami yok: sunucu tick basina en
+ * fazla MAX_INPUTS_PER_TICK tanesini ISLIYOR (scene.js), gerisi kuyrukta
+ * eriyor. Yani sel zaten simulasyon tarafinda kesiliyor.
+ *
+ * INPUT  : 40 = mesru hizin (20) iki kati, sunucunun isleyebilecegi
+ *          tavanin (4 x 20 = 80) altinda.
+ * EYLEM  : 30 = tiklama, menu, sohbet... Insan eli bunu asmaz; asan
+ *          sey ya bozuk bir dongudur ya da bot.
+ */
+export const CLIENT_INPUT_BUDGET_PER_SEC = 40;
+export const CLIENT_ACTION_BUDGET_PER_SEC = 30;
