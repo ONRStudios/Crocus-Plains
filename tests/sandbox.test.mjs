@@ -70,7 +70,7 @@ class Client {
     return new Promise((resolve, reject) => {
       this.entities.clear();
       this.office = null; this.buildMenu = null; this.storage = null;
-      this.travel = null; this.dialog = null; this.errors.length = 0;
+      this.travel = null; this.dialog = null; this.station = null; this.errors.length = 0;
       this.ws = new WebSocket(`ws://localhost:${PORT}/ws`);
       this.ws.onopen = () => this.send('hello', { v: 1, name: this.name, appearance: {} });
       this.ws.onmessage = (ev) => {
@@ -98,6 +98,7 @@ class Client {
           case 'buildMenu': this.buildMenu = m; break;
           case 'storage': this.storage = m; break;
           case 'travel': this.travel = m; break;
+          case 'station': this.station = m; break;
           case 'dialog': this.dialog = m.node; break;
           case 'error': this.errors.push(m.code); break;
           case 'snapshot':
@@ -572,6 +573,24 @@ if (tezgah) {
     A.coins === akceOnce, `${akceOnce} -> ${A.coins} akce`);
   A.send('cancel', {});
   await sleep(300);
+
+  /* --- E ile ACILIYOR MU, hem de ISTEMCININ hedefledigi mesafeden -------
+   *
+   * Sikayet: "cayir arazilerinde tezgahimi kullanamiyorum."
+   *
+   * Istemci bir yapiyi 36 px'e kadar "E ile ac" diye isaretliyor
+   * (INTERACT_RANGE + 8). Sunucu ise arazi yapisinda 28 px'in disini
+   * reddediyordu: iki taraf ayni mesafeyi konusmuyordu. Buradaki 34 px
+   * tam o araliga denk geliyor - eski kodda TOO_FAR gelirdi. */
+  await A.walkTo(tezgah.x, tezgah.y + 34);
+  A.errors.length = 0; A.station = null;
+  A.send('interact', { targetId: tezgah.id });
+  await sleep(400);
+  ok('40. Arazideki tezgah E ile aciliyor (istemcinin hedefledigi mesafeden)',
+    !!A.station, A.station ? A.station.name : (A.errors.join(', ') || 'istasyon penceresi gelmedi'));
+  ok('41. Acilan pencere TARIFLERI de getiriyor',
+    (A.station?.recipes || []).includes('plank_oak'),
+    `${(A.station?.recipes || []).length} tarif`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
