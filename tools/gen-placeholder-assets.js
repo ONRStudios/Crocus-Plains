@@ -702,6 +702,11 @@ const NODE_ART = [
   // BALIN VE BALMUMUNUN KAYNAGI - agac dalindan sarkan yaban kovani
   { file: 'hive',               w: 32, h: 32 },
   { file: 'hive_empty',         w: 32, h: 32 },
+  /* OLTA YERI: SUYUN USTUNDE durur. Bu yuzden zemini mavi olacak - siluet
+   * suya karsi okunmali, otlara karsi degil. */
+  { file: 'fish_spot',          w: 32, h: 16 },
+  { file: 'fish_spot_swamp',    w: 32, h: 16 },
+  { file: 'fish_spot_empty',    w: 32, h: 16 },
 ];
 // === /NODE_SPRITE_TABLE ===
 
@@ -850,6 +855,50 @@ function drawNodeSprite(cv, name) {
       R(cx - 4, 3, 2, 2, [214, 222, 216]);
       R(cx + 2, 4, 2, 1, [214, 222, 216]); break;
 
+    /* --- Olta yeri: 32x16 ------------------------------------------------
+     *
+     * SUYUN USTUNDE duran tek node bu. Zemini mavi oldugu icin yesil bir
+     * bitki silueti ise yaramaz; okunakli olan halka halka SU CEMBERI ve
+     * ustunde bir yem/sazlik. Dolu halde bir de balik sirti gorunuyor -
+     * oyuncu kiyidan bakinca "burada balik var" diyebilmeli.
+     *
+     * Bos hali ikisi icin de AYNI: balik gitmis, sadece dalgalar kalmis. */
+    case 'fish_spot':
+    case 'fish_spot_swamp': {
+      const bataklik = name === 'fish_spot_swamp';
+      const halka = bataklik ? [96, 138, 108] : [150, 200, 232];
+      const koyu = bataklik ? [58, 92, 72] : [96, 150, 190];
+      const balik = bataklik ? [64, 92, 58] : [92, 128, 156];
+      /* Iki su halkasi. Elips YASSI (ry = rx/3) - suya tepeden degil
+       * EGIK bakiyoruz; tam daire olsaydi su degil delik gibi dururdu. */
+      const merkez = B(6);
+      for (const [rx, c] of [[11, koyu], [5, halka]]) {
+        for (let a = 0; a < 48; a++) {
+          const t = (a / 48) * Math.PI * 2;
+          cv.set(cx + Math.round(Math.cos(t) * rx), merkez + Math.round(Math.sin(t) * (rx / 3)), c);
+        }
+      }
+      /* Sudan cikan SIRT YUZGECI - ucgen. Once dolu bir dikdortgendi ve
+       * halkanin ortasinda leke gibi duruyordu; yuzgec tek bakista
+       * "burada balik var" diyor. */
+      for (let i = 0; i < 4; i++) R(cx - 2 + i, 7 + i, 5 - i * 2 > 0 ? 5 - i * 2 : 1, 1, balik);
+      R(cx + 4, 7, 2, 1, balik);                          // kuyruk ucu
+      // Sazlik: bataklikta iki yanda bol, nehirde tek tutam
+      const sazlar = bataklik ? [-13, -11, 11, 13] : [-12, -10];
+      for (const dx of sazlar) {
+        const boy = 6 + (dx % 2 ? 2 : 0);
+        R(cx + dx, boy + 1, 1, boy, bataklik ? [86, 108, 62] : [104, 136, 76]);
+        cv.set(cx + dx, B(boy + 1), [156, 176, 100]);
+      }
+      break;
+    }
+    case 'fish_spot_empty':
+      for (let a = 0; a < 32; a++) {
+        const t = (a / 32) * Math.PI * 2;
+        cv.set(cx + Math.round(Math.cos(t) * 5), B(3) + Math.round(Math.sin(t) * 2), [124, 166, 196, 170]);
+      }
+      break;
+
     /* --- Yaban kovani: 32x32 ---------------------------------------------
      * Katmanli, asagi dogru daralan bir kutle; ustunde onu tasiyan dal.
      * Doluyken etrafinda ari var ve rengi sicak; bosaldiginda ariler gider,
@@ -921,6 +970,8 @@ const ITEM_ICONS = [
   'greaves:copper', 'greaves:iron', 'greaves:steel', 'metalboots:copper', 'metalboots:iron', 'metalboots:steel', 'gauntlets:copper', 'gauntlets:iron',
   'gauntlets:steel', 'cuirass:leather', 'helmet:leather', 'shield_iron', 'arrow_iron', 'greatsword', 'greataxe', 'pants',
   'shirt_red', 'shirt_blue', 'staff_birch', 'hat:linen',
+  // BALIKCILIK: uc balik + iki yemek. Nehir baligi (24) zaten vardi.
+  'fish_carp', 'fish_eel', 'fish_grilled', 'fish_soup',
 ];
 // === /ITEM_ICON_TABLE ===
 
@@ -1074,6 +1125,30 @@ function drawItemIcon(cv, ox, oy, name) {
                          R(2, 3, 5, 6, C.iron); R(9, 3, 5, 6, C.iron);     // cift agiz
                          R(2, 3, 5, 1, C.white); R(9, 3, 5, 1, C.white);
                          R(2, 8, 5, 1, C.ironD); R(9, 8, 5, 1, C.ironD); break;
+    /* UC BALIK, UC SILUET. Nehir baligi (24) kucuk ve gri-mavi; sazan
+     * ondan GENIS ve altin pullu; yilan baligi ise bir cizgi - uzun,
+     * koyu, kivrik. Envanterde yan yana durunca ad okumadan ayrilmali. */
+    case 'fish_carp':    cv.circle(ox + 7, oy + 8, 5, [196, 158, 74]);
+                         cv.circle(ox + 6, oy + 7, 3, [226, 194, 106]);
+                         R(11, 4, 4, 9, [166, 128, 56]);                    // kuyruk
+                         R(4, 4, 3, 2, [166, 128, 56]);                     // sirt yuzgeci
+                         cv.set(ox + 4, oy + 7, C.black); break;            // goz
+    case 'fish_eel':     for (let i = 0; i < 12; i++) {
+                           const y = 3 + i, x = 5 + Math.round(2.5 * Math.sin(i / 3));
+                           cv.rect(ox + x, oy + y, 3, 1, [72, 96, 64]);
+                           cv.set(ox + x, oy + y, [104, 132, 88]);
+                         }
+                         R(4, 2, 5, 2, [88, 114, 76]);                      // kafa
+                         cv.set(ox + 5, oy + 3, [226, 214, 120]); break;    // goz
+    case 'fish_grilled': R(2, 13, 12, 1, [120, 96, 62]);                    // sis
+                         cv.circle(ox + 7, oy + 8, 4, [176, 128, 82]);
+                         R(10, 5, 4, 7, [148, 104, 64]);
+                         R(4, 6, 4, 1, [212, 172, 118]); cv.set(ox + 5, oy + 8, C.black);
+                         R(6, 11, 5, 1, [96, 72, 48]); break;               // izgara izi
+    case 'fish_soup':    R(3, 6, 10, 7, C.stoneD); R(2, 7, 1, 4, C.stoneD); R(13, 7, 1, 4, C.stoneD);
+                         R(4, 7, 8, 2, [138, 172, 186]);                    // corba
+                         R(6, 7, 2, 1, [188, 148, 96]); R(9, 8, 2, 1, [188, 148, 96]);
+                         R(3, 5, 10, 1, [186, 190, 198]); break;
     case 'staff_birch':  R(7, 4, 2, 11, C.birch); R(7, 4, 1, 11, C.birchD);
                          R(7, 7, 2, 1, C.birchD); R(7, 11, 2, 1, C.birchD);
                          cv.circle(ox + 8, oy + 3, 3, [126, 214, 198]); cv.set(ox + 7, oy + 2, C.white); break;

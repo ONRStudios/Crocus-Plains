@@ -66,16 +66,17 @@ soruluyor - uc yerde de hicbir sayi yoktu.
 
 ## Ne eklendi
 
-| | Sayi |
-|---|---|
-| Yeni esya | 28 |
-| Yeni tarif | 30 |
-| Yeni canli | 2 (domuz, koyun) |
-| Yeni node | 1 (yaban kovani) |
-| Yeni ekin | 1 (patates) |
-| Yeni ikon | 28 |
+| | Once | Sonra |
+|---|---|---|
+| Esya | 74 | **106** |
+| Tarif | 37 | **72** |
+| Kaynak node | 11 | **14** (kovan + iki olta yeri) |
+| Canli | 5 | **7** (domuz, koyun) |
+| Ekin | 2 | **3** (patates) |
+| Item ikonu | 66 | **98** |
 
-Ayrintili kural dokumu: `docs/CONTENT.md` bolum 37.
+Ayrintili kural dokumu: `docs/CONTENT.md` bolum 37 (zirh/silah/cephane) ve
+38 (balikcilik).
 
 ---
 
@@ -91,19 +92,34 @@ yayla sayilir. Bu bir denge degisikligi: **okculuk artik ok gerektiriyor.**
 
 ---
 
+## BALIKCILIK - DALGANIN ICINDE KAPANDI
+
+Dalga sirasinda kesfedildi: ugras vardi, olta uretilebiliyordu, balik
+tanimliydi - ama suya oltayi atacak hicbir sey yoktu.
+
+Kullaniciya iki yol sunuldu ("her derin suya olta atmak mi, belli noktalar
+mi?"). Karari **haritanin kendisi** verdi: Meadowbrook'ta karaya 2 kare
+mesafede sadece **alti** derin su karesi var - nehrin derini ortada kaliyor,
+kiyidan erisilmiyor. Yani "derin su" kurali baslangic haritasinda pratikte
+balikcilik birakmiyordu.
+
+**Secim: OLTA YERI (node).** Toplama sisteminin verdigi her sey bedavaya
+geldi (olta zorunlulugu, seviye, sure, XP, respawn, alet asinmasi, kilit) ve
+tek satir yeni mekanik yazilmadi. Kiyinin tamami oltalanabilir olsaydi balik
+da sonsuz olurdu; o zaman sifirdan bir fren (yem, bekleme, azalan verim)
+icat etmek gerekirdi.
+
+Ayrinti: `docs/CONTENT.md` bolum 38. Kullanicinin cumlesi: *"avantaj kadar
+dezavantajlar da onemli."*
+
 ## ACIK KALANLAR
 
-1. **BALIKCILIK MEKANIGI HIC YAZILMAMIS.** Ugras (`fishing`) var, olta
-   (`rod_simple`) uretilebiliyor, `fish_river` tanimli - ama suya oltayi
-   atacak kod yok. Ne node, ne etkilesim. Bu dalgada kesfedildi;
-   `tests/content.test.mjs` icindeki `BILINEN_EKSIK` listesinde sebebiyle
-   duruyor. Kendi isi.
-2. **Hayvancilik (`animal_care`)** - kullanici ileride istiyor. Sut ve
+1. **Hayvancilik (`animal_care`)** - kullanici ileride istiyor. Sut ve
    yumurta hala sadece kasaptan aliniyor.
-3. **BLOK G (gorev panolari)** hala ertelenmis.
-4. **Canli yonetim kanali** - `npm run admin` ban disinda sunucu kapaliyken
+2. **BLOK G (gorev panolari)** hala ertelenmis.
+3. **Canli yonetim kanali** - `npm run admin` ban disinda sunucu kapaliyken
    calisiyor.
-5. **PvP, posta (BLOK I), D2 craft merdiveni** ertelenmis durumda.
-6. **Paperdoll:** yeni zirh parcalarinin karakter uzerinde cizimi yok
+4. **PvP, posta (BLOK I), D2 craft merdiveni** ertelenmis durumda.
+5. **Paperdoll:** yeni zirh parcalarinin karakter uzerinde cizimi yok
    (`paperdoll: null`). Envanterde ikonu var, karakterde gorunmuyor.
    Sanatci PNG'leri koyunca sadece o alan doldurulacak - kod degismez.

@@ -52,9 +52,7 @@ console.log('=== ICERIK ERISILEBILIRLIGI ===\n');
  * Liste bos kalmasi gereken bir yer degil; sessizce buyumemesi gereken bir yer.
  */
 const BILINEN_EKSIK = {
-  fish_river: 'BALIKCILIK MEKANIGI HIC YAZILMADI. Ugras (fishing) ve olta '
-    + '(rod_simple) var ama suya oltayi atacak bir kod yok - ne node, ne '
-    + 'etkilesim. Balik da bu yuzden hicbir yoldan ele gecmiyor. Kendi isi.',
+  // (bos) - buraya bir sey eklerken SEBEBINI de yaz.
 };
 
 const itemById = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
@@ -104,7 +102,19 @@ ok('1. Her esya bir yoldan ele geciyor', beklenmedik.length === 0,
 /* Liste GERCEKTEN eksik olani anlatmali: duzeldiyse listeden dusmeli,
  * yoksa "bilinen eksik" etiketi zamanla yalana doner. */
 ok('2. Bilinen eksikler listesi guncel', duzelmis.length === 0,
-  duzelmis.length ? `artik ele geciyor, listeden cikar: ${duzelmis.join(', ')}` : Object.keys(BILINEN_EKSIK).join(', '));
+  duzelmis.length ? `artik ele geciyor, listeden cikar: ${duzelmis.join(', ')}`
+    : (Object.keys(BILINEN_EKSIK).join(', ') || 'liste bos - bilerek birakilan eksik yok'));
+
+/* TOPLAMA UGRASLARI: her birinin dunyada bir kaynagi olmali. Balikcilik tam
+ * olarak bu yuzden oluydu - ugras vardi, olta vardi, ama oltayi atacak bir
+ * yer yoktu. */
+const nodeUgras = new Set(NODES.map((n) => n.skill));
+const mobUgras = new Set(MOBS.flatMap((m) => (m.loot || []).map((l) => l.skill)).filter(Boolean));
+const ekinUgras = new Set(CROPS.map((c) => c.skill));
+const kaynakli = new Set([...nodeUgras, ...mobUgras, ...ekinUgras]);
+const kaynaksiz = SKILLS.filter((s) => s.category === 'gathering' && !kaynakli.has(s.id));
+ok('2b. Her TOPLAMA ugrasinin dunyada bir kaynagi var', kaynaksiz.length === 0,
+  kaynaksiz.map((s) => s.id).join(', ') || [...kaynakli].join(', '));
 
 /* ==========================================================================
  * 2) UGRASLAR: HER HATTIN ICERIGI VAR MI?
@@ -252,6 +262,78 @@ ok('20. Ret sebebi ayri bir hata olarak donuyor',
  * takamaz ve sebebini ancak denedigi an ogrenir. */
 ok('21. Esya kutusu iki elli oldugunu yaziyor',
   fs.readFileSync(`${ROOT}/client/js/ui/common.js`, 'utf8').includes('d.twoHanded'));
+
+/* ==========================================================================
+ * 4b) OLTA YERLERI: SUYUN KENARINDA VE ERISILEBILIR MI?
+ *
+ * Balikcilik "her suya olta at" degil, NODE olarak yapildi: toplama
+ * sisteminin verdigi her sey (olta zorunlulugu, seviye, sure, XP, respawn,
+ * alet asinmasi) bedavaya geliyor.
+ *
+ * Ama node'un yeri kritik: su KATI, oyuncu suya giremiyor. Nokta suyun
+ * ortasina konursa kiyidan menzile girilemez ve balikcilik yine calismaz -
+ * bu sefer sessizce. Test her noktayi tek tek yuruyor.
+ * ========================================================================== */
+console.log('\n--- olta yerleri ---');
+{
+  const { TiledMap } = await import('../shared/tiledMap.js');
+  const { TILE_NAMES } = await import('../shared/tiles.js');
+  const { EXTRA_SPAWNS } = await import('../server/game/spawns.js');
+  const { INTERACT_RANGE, TILE_SIZE } = await import('../shared/constants.js');
+
+  const oltaNodeleri = NODES.filter((n) => n.skill === 'fishing');
+  ok('19b. Balikciligin node\'u var', oltaNodeleri.length > 0,
+    oltaNodeleri.map((n) => n.id).join(', '));
+
+  /* Olta ZORUNLU olmali - yoksa balikcilik "elle balik yakalama" olur ve
+   * oltanin (rod_simple) tarifi yine oluda kalir. */
+  ok('19c. Olta yeri OLTA istiyor',
+    oltaNodeleri.every((n) => n.tool === 'rod') && eldeVar.has('rod_simple'),
+    oltaNodeleri.map((n) => `${n.id}:${n.tool}`).join(', '));
+
+  const hatalar = [];
+  let sayilan = 0;
+  for (const [sahne, liste] of Object.entries(EXTRA_SPAWNS)) {
+    const noktalar = liste.filter((s) => oltaNodeleri.some((n) => n.id === s.kind));
+    if (!noktalar.length) continue;
+    const json = JSON.parse(fs.readFileSync(`${ROOT}/assets/maps/${sahne}.tmj`, 'utf8'));
+    const map = new TiledMap(json, sahne);
+    const zemin = map.tileLayers.find((l) => l.name === 'ground');
+    const adAt = (x, y) => TILE_NAMES[(zemin.data[y * map.width + x] || 0) - 1] || '';
+
+    for (const s of noktalar) {
+      sayilan++;
+      if (!adAt(s.tx, s.ty).startsWith('water')) {
+        hatalar.push(`${sahne} (${s.tx},${s.ty}) su degil: ${adAt(s.tx, s.ty) || 'bos'}`);
+        continue;
+      }
+      /* Kiyida durabilecek bir kare var mi - ve orada duran oyuncu
+       * menzile giriyor mu? Node'un ayak noktasi tile'in ALT-ORTASI. */
+      const nx = s.tx * TILE_SIZE + TILE_SIZE / 2, ny = (s.ty + 1) * TILE_SIZE;
+      const erisilir = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        if (map.isSolidTile(s.tx + dx, s.ty + dy)) return false;
+        const px = (s.tx + dx) * TILE_SIZE + TILE_SIZE / 2, py = (s.ty + dy + 1) * TILE_SIZE;
+        return Math.hypot(px - nx, py - ny) <= INTERACT_RANGE + 6;   // startGather menzili
+      });
+      if (!erisilir) hatalar.push(`${sahne} (${s.tx},${s.ty}) kiyidan ERISILEMIYOR`);
+    }
+  }
+  ok('19d. Her olta yeri suyun uzerinde ve kiyidan erisilebiliyor', hatalar.length === 0,
+    hatalar.join(' | ') || `${sayilan} nokta`);
+
+  /* Her olta node'u dunyaya KONMUS olmali: tanimi olup spawn'i olmayan
+   * node oyunda hic gorunmez. */
+  const konan = new Set(Object.values(EXTRA_SPAWNS).flat().map((s) => s.kind));
+  const konmayan = oltaNodeleri.filter((n) => !konan.has(n.id));
+  ok('19e. Tanimli her olta yeri dunyaya konmus', konmayan.length === 0,
+    konmayan.map((n) => n.id).join(', ') || [...konan].filter((k) => k.startsWith('fish_')).join(', '));
+
+  /* Balik CIG kalmasin: pisirme yolu olmayan balik sadece satilik mal olur. */
+  const baliklar = ITEMS.filter((i) => i.id.startsWith('fish_') && i.tags?.includes('raw'));
+  const pisirilemeyen = baliklar.filter((b) => !RECIPES.some((r) => (r.inputs || []).some((i) => i.item === b.id)));
+  ok('19f. Her baligin bir pisirme yolu var', pisirilemeyen.length === 0,
+    pisirilemeyen.map((b) => b.id).join(', ') || baliklar.map((b) => b.id).join(', '));
+}
 
 /* ==========================================================================
  * 5) YENI HAMMADDELER GERCEKTEN BIR YERDEN GELIYOR

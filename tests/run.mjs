@@ -79,6 +79,7 @@ const CEVRIMICI = [
   ['bazaar', 'pazar - iki oyuncu: kirala, sat, satici yokken cal'],
   ['landlord', 'kiralik bina - iki oyuncu: kirala, icini kur, devret'],
   ['chat', 'sohbet kanallari - iki oyuncu: yakin, bolge, dunya, fisilti'],
+  ['fishing', 'balikcilik - kiyida durup olta at, balik cantaya girsin'],
 ];
 
 /**

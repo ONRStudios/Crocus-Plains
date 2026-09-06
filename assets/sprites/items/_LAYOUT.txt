@@ -96,5 +96,9 @@ Dosya: items.png   Hucre: 16x16   Sutun: 8
    91 : shirt_blue
    92 : staff_birch
    93 : hat:linen
+   94 : fish_carp
+   95 : fish_eel
+   96 : fish_grilled
+   97 : fish_soup
 
 Indeks, data/items.json icindeki "icon" alanidir.

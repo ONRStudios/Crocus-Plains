@@ -1916,3 +1916,73 @@ Bir esyayi bilerek ulasilamaz birakiyorsan testteki `BILINEN_EKSIK`
 listesine SEBEBIYLE yazacaksin. Liste bos kalmasi gereken bir yer degil;
 sessizce buyumemesi gereken bir yer. Bir madde duzelirse test onu da
 soyluyor ("artik ele geciyor, listeden cikar").
+
+---
+
+## 38. Balikcilik: olta yeri (node), "her suya olta" degil
+
+Balikcilik uzun sure yarim durdu: ugras menude vardi, olta uretilebiliyordu,
+`fish_river` tanimliydi - ama suya oltayi atacak hicbir sey yoktu.
+
+### NEDEN NODE
+
+Iki yol vardi ve haritanin kendisi karari verdi:
+
+| | Meadowbrook | Sisli Bataklik |
+|---|---|---|
+| Kiyiya degen **sig** su | 274 kare | 532 kare |
+| Karaya 2 kare mesafedeki **derin** su | **6 kare** | 202 kare |
+
+"Sadece derin suya olta atilir" kurali baslangic haritasinda **alti**
+noktaya dusuyordu: nehrin derini ortada kaliyor, kiyidan erisilmiyor. Yani
+tile yolu secilseydi kural "kiyidan **suya**" olmak zorundaydi.
+
+Node secildi cunku toplama sisteminin verdigi her sey BEDAVAYA geliyor:
+
+- olta zorunlulugu (`tool: "rod"`), seviye kapisi, seviyeye gore kisalan sure
+- XP, bonus urun, kullanim sayisi, respawn
+- alet asinmasi ve "baskasi bu node'u kullaniyor" kilidi
+
+Tile yolu bunlarin hepsini yeniden yazmayi ve ustune **yeni bir fren icat
+etmeyi** gerektirirdi: kiyi sonsuz oldugu icin balik da sonsuz olurdu
+(yem tuketimi, bekleme suresi ya da azalan verim). Bir mekanik yerine iki
+mekanik.
+
+### YERLESIM KURALI
+
+Su **KATI** - oyuncu suya giremez. O yuzden nokta:
+
+1. bir **su** karesine konur (sig olabilir, derin olabilir),
+2. o karenin en az bir komsusu **yurunebilir** olmali,
+3. kiyidaki oyuncu `INTERACT_RANGE + 6` = **34 px** icinde kalmali.
+
+Node'un ayak noktasi tile'in alt-ortasi oldugu icin komsu karede duran
+oyuncu 16 px uzakta olur - rahatca menzilde. `tests/content.test.mjs`
+(19d) her noktayi tek tek yuruyup bunu dogruluyor; karaya konmus ya da
+kiyidan erisilmeyen bir nokta testi kaldiriyor.
+
+Noktalar `server/game/spawns.js` -> `EXTRA_SPAWNS` icinde; komur
+damarlari, koyun surusu ve kovanlarla ayni yerde. Haritayi yeniden
+uretmek gerekmiyor.
+
+### BALIK YERE GORE DEGISIR
+
+| Nokta | Ugras sv. | Cikanlar |
+|---|---|---|
+| Nehir Olta Yeri (Meadowbrook) | 1 | Nehir Baligi, %18 Sazan |
+| Bataklik Olta Yeri (Sisli Bataklik) | 8 | Yilan Baligi, %35 Nehir Baligi |
+
+Komurun Tasli Gecit'te bol olmasiyla ayni fikir: balikci once nehirde
+ogrenir, sonra puskurtenlerin arasina girer.
+
+**Her baligin bir pisirme yolu var** (test 19f): nehir baligi izgaraya,
+sazan ve yilan baligi corbaya gider. Corbanin iki tarifi ayni ciktiyi
+verir - tahtanin mese ve cam yolu gibi. Pisirilemeyen bir balik sadece
+satilik mal olurdu.
+
+### YENI OLTA YERI EKLEMEK
+
+`data/resource_nodes.json`'a bir satir (`skill: "fishing"`, `tool: "rod"`),
+`EXTRA_SPAWNS`'a koordinatlar, bir de sprite. Sprite SUYUN uzerinde
+duracagi icin mavi zemine karsi okunakli olmali: yesil bir bitki silueti
+degil, **su halkasi + sazlik + sirt yuzgeci**. Kod degismez.

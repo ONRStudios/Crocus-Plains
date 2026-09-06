@@ -33,6 +33,9 @@ Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.
   glowcap_empty          32x8
   hive                   32x32
   hive_empty             32x32
+  fish_spot              32x16
+  fish_spot_swamp        32x16
+  fish_spot_empty        32x16
 
 Dosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.
 Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.

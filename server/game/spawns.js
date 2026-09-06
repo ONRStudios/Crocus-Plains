@@ -87,6 +87,21 @@ export const EXTRA_SPAWNS = {
     { kind: 'hive_wild', tx: 44, ty: 28 },
     { kind: 'hive_wild', tx: 28, ty: 36 },
 
+    /* OLTA YERLERI - nehrin kiyisinda.
+     *
+     * Balikciligin tek kapisi. Noktalar KIYIYA KOMSU su karelerine kondu:
+     * su kati oldugu icin oyuncu suya giremez, karada durup oltayi atar.
+     *
+     * Nehir kasabanin kuzeybatisinda; en yakin kiyi meydana ~38 tile.
+     * Yurumek 10 saniye - agac ve damar da benzer uzaklikta. */
+    { kind: 'fish_spot_river', tx: 36, ty: 23 },
+    { kind: 'fish_spot_river', tx: 36, ty: 37 },
+    { kind: 'fish_spot_river', tx: 22, ty: 12 },
+    { kind: 'fish_spot_river', tx: 13, ty: 30 },
+    { kind: 'fish_spot_river', tx: 11, ty: 44 },
+    { kind: 'fish_spot_river', tx: 5,  ty: 58 },
+    { kind: 'fish_spot_river', tx: 12, ty: 2 },
+
     /* KOMUR DAMARLARI (BLOK R1) - sehrin tas ocaginda, SEYREK.
      * Yeni oyuncu ilk kulcesini dokebilsin diye kasabaya yakin birkac tane
      * var; bolu Tasli Gecit'te (stonepass). */
@@ -128,6 +143,17 @@ export const EXTRA_SPAWNS = {
     { kind: 'mob_spitter', tx: 24, ty: 12 },
     { kind: 'mob_spitter', tx: 68, ty: 6 },
     { kind: 'mob_spitter', tx: 78, ty: 6 },
+
+    /* BATAKLIK OLTA YERLERI - yilan baliginin tek kaynagi.
+     * Balikcilik sv.8 ister: once nehirde ogrenilir, sonra buraya gelinir.
+     * Ustelik burasi puskurtenlerin vatani - oltayi atmadan once etrafa
+     * bakmak gerekir. Kazanc da o yuzden yuksek. */
+    { kind: 'fish_spot_swamp', tx: 13, ty: 6 },
+    { kind: 'fish_spot_swamp', tx: 33, ty: 8 },
+    { kind: 'fish_spot_swamp', tx: 61, ty: 15 },
+    { kind: 'fish_spot_swamp', tx: 79, ty: 19 },
+    { kind: 'fish_spot_swamp', tx: 42, ty: 27 },
+    { kind: 'fish_spot_swamp', tx: 8,  ty: 34 },
   ],
 
   /* TASLI GECIT (BLOK B3) - KOMURUN ASIL EVI (BLOK R1)

@@ -188,6 +188,84 @@
     },
     {
       "_note": [
+        "OLTA YERI - BALIKCILIGIN TEK KAPISI.",
+        "",
+        "Ugras (fishing) ve olta (rod_simple) bastan beri vardi ama suya oltayi",
+        "atacak hicbir sey yoktu: balik hicbir yoldan ele gecmiyordu.",
+        "",
+        "NEDEN NODE, NEDEN 'HER SUYA OLTA AT' DEGIL: oyundaki butun toplama",
+        "ugraslari node uzerinden yuruyor (agac, damar, ot obegi). Node olunca",
+        "olta zorunlulugu, seviye kapisi, sure, XP, respawn, alet asinmasi ve",
+        "'baskasi kullaniyor' kilidi HAZIR geliyor - kod yazilmiyor. Kiyinin",
+        "tamami oltalanabilir olsaydi balik da sonsuz olurdu; o zaman sifirdan",
+        "bir fren (yem, bekleme, azalan verim) icat etmek gerekirdi.",
+        "",
+        "YERLESIM: su KATI oldugu icin oyuncu suya giremez. Nokta, karaya",
+        "komsu bir su karesine konur; kiyida duran oyuncu menzile girer.",
+        "'collision' YOK - su zaten katidir, ikinci bir engel gereksiz."
+      ],
+      "id": "fish_spot_river",
+      "name": "Nehir Olta Yeri",
+      "sprite": "resources/fish_spot.png",
+      "spriteEmpty": "resources/fish_spot_empty.png",
+      "skill": "fishing",
+      "reqLevel": 1,
+      "tool": "rod",
+      "gatherMs": 2800,
+      "xp": 10,
+      "uses": 3,
+      "respawnMs": 110000,
+      "collision": null,
+      "yields": [
+        {
+          "item": "fish_river",
+          "min": 1,
+          "max": 2,
+          "chance": 1
+        },
+        {
+          "item": "fish_carp",
+          "min": 1,
+          "max": 1,
+          "chance": 0.18
+        }
+      ]
+    },
+    {
+      "_note": [
+        "BATAKLIK OLTA YERI - yilan baliginin tek kaynagi.",
+        "Sisli Bataklik'ta, diken puskurtenlerin arasinda. Seviye 8 ister:",
+        "balikci once nehirde ogrenir, sonra bataklige gider."
+      ],
+      "id": "fish_spot_swamp",
+      "name": "Bataklik Olta Yeri",
+      "sprite": "resources/fish_spot_swamp.png",
+      "spriteEmpty": "resources/fish_spot_empty.png",
+      "skill": "fishing",
+      "reqLevel": 8,
+      "tool": "rod",
+      "gatherMs": 3400,
+      "xp": 26,
+      "uses": 2,
+      "respawnMs": 160000,
+      "collision": null,
+      "yields": [
+        {
+          "item": "fish_eel",
+          "min": 1,
+          "max": 2,
+          "chance": 1
+        },
+        {
+          "item": "fish_river",
+          "min": 1,
+          "max": 1,
+          "chance": 0.35
+        }
+      ]
+    },
+    {
+      "_note": [
         "YABAN KOVANI - BALIN VE BALMUMUNUN TEK KAYNAGI.",
         "Turta tarifi bal istiyordu ama bal hicbir yerde uretilmiyordu:",
         "asciligin ust tarifi olu duruyordu.",
