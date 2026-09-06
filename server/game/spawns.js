@@ -60,6 +60,33 @@ export const EXTRA_SPAWNS = {
     { kind: 'mob_spitter', tx: 96, ty: 10 },
     { kind: 'mob_spitter', tx: 88, ty: 28 },
 
+    /* KOYUN SURUSU - kasabanin BATI cayirinda.
+     *
+     * Yunun tek kaynagi. Kuzeyde karga, guneyde balcik, doguda domuz var;
+     * bati cayiri bosti ve sehre en yakin guvenli kir orasi - yun toplamak
+     * icin cikan terzi adayi yolda bir seye yem olmasin.
+     *
+     * Suru halinde ama sikisik degil: koyun korkak, urkunce kaciyor;
+     * ust uste konsalardi biri urkunce hepsi birden dagilirdi. */
+    { kind: 'mob_sheep', tx: 26, ty: 52 },
+    { kind: 'mob_sheep', tx: 39, ty: 52 },
+    { kind: 'mob_sheep', tx: 26, ty: 58 },
+    { kind: 'mob_sheep', tx: 32, ty: 58 },
+    { kind: 'mob_sheep', tx: 33, ty: 52 },
+    { kind: 'mob_sheep', tx: 26, ty: 64 },
+    { kind: 'mob_sheep', tx: 30, ty: 66 },
+    { kind: 'mob_sheep', tx: 24, ty: 66 },
+
+    /* YABAN KOVANLARI - kuzeybati ormaninda, SEYREK.
+     *
+     * Balin ve balmumunun tek kaynagi. Kasabaya yakin dort tane var ki
+     * asci ilk turtasini yapabilsin; gerisi Karanlik Orman'da. Toplayicilik
+     * sv.5 istiyor - kovan, yeni oyuncunun ilk ugragi olmasin. */
+    { kind: 'hive_wild', tx: 27, ty: 22 },
+    { kind: 'hive_wild', tx: 48, ty: 18 },
+    { kind: 'hive_wild', tx: 44, ty: 28 },
+    { kind: 'hive_wild', tx: 28, ty: 36 },
+
     /* KOMUR DAMARLARI (BLOK R1) - sehrin tas ocaginda, SEYREK.
      * Yeni oyuncu ilk kulcesini dokebilsin diye kasabaya yakin birkac tane
      * var; bolu Tasli Gecit'te (stonepass). */
@@ -78,6 +105,15 @@ export const EXTRA_SPAWNS = {
     { kind: 'mob_nightshade', tx: 42, ty: 5 },
     { kind: 'mob_nightshade', tx: 78, ty: 4 },
     { kind: 'mob_nightshade', tx: 20, ty: 17 },
+
+    /* KOVANIN ASIL EVI. Bal burada bol - ama gece golgelerinin arasinda.
+     * Turta yapmak isteyen asci, karanlik basmadan girip cikmayi ogrenir;
+     * komurun Tasli Gecit'te olmasiyla ayni fikir. */
+    { kind: 'hive_wild', tx: 14, ty: 14 },
+    { kind: 'hive_wild', tx: 34, ty: 18 },
+    { kind: 'hive_wild', tx: 60, ty: 12 },
+    { kind: 'hive_wild', tx: 25, ty: 30 },
+    { kind: 'hive_wild', tx: 60, ty: 34 },
   ],
 
   /* SISLI BATAKLIK (BLOK B3 + F)

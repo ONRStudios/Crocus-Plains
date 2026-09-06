@@ -6,6 +6,8 @@ Satir: 0=asagi 1=sol 2=sag 3=yukari
 slime.png      : hucre 16x16
 boar.png       : hucre 32x32
 crow.png       : hucre 16x16
+pig.png        : hucre 16x16  (Meadowbrook'un evcil domuzu)
+sheep.png      : hucre 16x16  (yunun tek kaynagi)
 spitter.png    : hucre 16x16  (menzilli - BLOK F)
 nightshade.png : hucre 16x16  (SADECE GECE - BLOK F)
 

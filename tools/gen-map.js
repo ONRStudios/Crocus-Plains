@@ -286,7 +286,12 @@ scatter({ x0: 66, y0: 96, x1: 88, y1: 120 }, 6, 0.3, () => 'ore_stone');
 // === /ORE_SPAWNS ===
 
 // === MOB_SPAWNS ===
-scatter({ x0: 76, y0: 10, x1: 96, y1: 50 }, 8, 0.6, () => 'mob_boar');
+/* KASABANIN KIRINDA YABAN DOMUZU DEGIL EVCIL DOMUZ.
+ * Yaban domuzu (32 can, 8 hasar, karsilik veren huy) baslangic sahnesinde
+ * fazlaydi: yeni oyuncu ilk etini ve ilk derisini alamiyordu. Yaban domuzu
+ * aynen duruyor - ama Karanlik Orman ve Dag Gecidi'nde (tools/gen-biomes.js).
+ * Koyunlar ve ari kovanlari EXTRA_SPAWNS'ta (server/game/spawns.js). */
+scatter({ x0: 76, y0: 10, x1: 96, y1: 50 }, 8, 0.6, () => 'mob_pig');
 scatter({ x0: 30, y0: 74, x1: 60, y1: 118 }, 9, 0.6, () => 'mob_slime');
 scatter({ x0: 86, y0: 76, x1: 122, y1: 120 }, 10, 0.5, () => 'mob_slime');
 scatter({ x0: 20, y0: 10, x1: 60, y1: 46 }, 12, 0.5, () => 'mob_crow');

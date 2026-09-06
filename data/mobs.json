@@ -129,6 +129,75 @@
       ]
     },
     {
+      "_note": [
+        "EVCIL DOMUZ - Meadowbrook'un kendi hayvani.",
+        "Yaban domuzu kasabanin dibinde durunca yeni oyuncu ilk etini ve ilk",
+        "derisini alamiyordu: 32 can, 8 hasar ve karsilik veren bir huy, bakir",
+        "kilici olmayan biri icin fazla. Yaban domuzu AYNI KALDI ama artik",
+        "sehrin disinda (Karanlik Orman, Dag Gecidi); kasabanin kirinda onun",
+        "yerine bu duruyor.",
+        "",
+        "Deri sansi bilerek YUKSEK: derinin tek kaynagi avdi, deri olmadan",
+        "orta zirh ve sirt cantasi hattinin ikisi de basliyamiyordu."
+      ],
+      "id": "mob_pig",
+      "name": "Domuz",
+      "sheet": "mobs/pig.png", "spriteDead": "mobs/pig_dead.png",
+      "hp": 14,
+      "damage": 3,
+      "armor": 0,
+      "speed": 34,
+      "temperament": "neutral",
+      "wanderRadius": 72,
+      "wanderIdleMs": [2000, 5000],
+      "aggroRange": 28,
+      "attackType": "melee",
+      "attackRange": 20,
+      "attackMs": 1400,
+      "leashRange": 150,
+      "xp": 9,
+      "respawnMs": 45000,
+      "collision": { "w": 14, "h": 6 },
+      "loot": [
+        { "item": "meat_raw", "min": 1, "max": 2, "chance": 1 },
+        { "item": "leather", "min": 1, "max": 2, "chance": 0.7, "skill": "skinning" }
+      ]
+    },
+    {
+      "_note": [
+        "KOYUN - YUNUN TEK KAYNAGI.",
+        "Yun pantolonun tarifi vardi ama yun hicbir yerde uretilmiyordu:",
+        "terzilik hattinin ortasinda olu bir tarif duruyordu.",
+        "",
+        "Korkak: vurmadan once yaklasman gerekir, kacar. Hasari YOK - kovalamak",
+        "bir ugras, dovusmek degil. Kacis hizi yuruyen oyuncudan hizli, kosandan",
+        "yavas (shared/constants.js tavani zaten kirpiyor)."
+      ],
+      "id": "mob_sheep",
+      "name": "Koyun",
+      "sheet": "mobs/sheep.png", "spriteDead": "mobs/sheep_dead.png",
+      "hp": 16,
+      "damage": 0,
+      "armor": 0,
+      "speed": 30,
+      "temperament": "skittish",
+      "fleeRange": 52,
+      "fleeSpeed": 66,
+      "wanderRadius": 88,
+      "wanderIdleMs": [1800, 4500],
+      "aggroRange": 0,
+      "attackType": "melee",
+      "attackMs": 0,
+      "xp": 7,
+      "respawnMs": 60000,
+      "collision": { "w": 12, "h": 6 },
+      "loot": [
+        { "item": "wool", "min": 1, "max": 2, "chance": 1 },
+        { "item": "meat_raw", "min": 1, "max": 1, "chance": 0.45 },
+        { "item": "leather", "min": 1, "max": 1, "chance": 0.35, "skill": "skinning" }
+      ]
+    },
+    {
       "id": "mob_spitter",
       "name": "Diken Puskurten",
       "sheet": "mobs/spitter.png", "spriteDead": "mobs/spitter_dead.png",
