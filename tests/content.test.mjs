@@ -248,20 +248,25 @@ ok('19. Iki elli silah sol eli kapatiyor (kodda)',
 ok('20. Ret sebebi ayri bir hata olarak donuyor',
   actionsSrc.includes('ERR.TWO_HANDED'));
 
+/* Kutu bunu ALMADAN once soylemeli - yoksa oyuncu palasini alir, kalkanini
+ * takamaz ve sebebini ancak denedigi an ogrenir. */
+ok('21. Esya kutusu iki elli oldugunu yaziyor',
+  fs.readFileSync(`${ROOT}/client/js/ui/common.js`, 'utf8').includes('d.twoHanded'));
+
 /* ==========================================================================
  * 5) YENI HAMMADDELER GERCEKTEN BIR YERDEN GELIYOR
  * ========================================================================== */
 console.log('\n--- olu tariflerin hammaddesi ---');
 
 for (const [id, ad] of [['wool', 'yun'], ['honey', 'bal'], ['potato', 'patates'], ['wax', 'balmumu'], ['steel_ingot', 'celik']]) {
-  ok(`20. ${ad} bir kaynaga bagli`, eldeVar.has(id), nereden.get(id) || 'YOK');
+  ok(`22. ${ad} bir kaynaga bagli`, eldeVar.has(id), nereden.get(id) || 'YOK');
 }
 
 /* Bu uc tarif eskiden malzemesi olmadigi icin yapilamiyordu. */
 for (const rid of ['pants_wool', 'stew', 'pie']) {
   const r = RECIPES.find((x) => x.id === rid);
   const yapilir = (r.inputs || []).every((i) => eldeVar.has(i.item));
-  ok(`21. Tarif artik yapilabiliyor: ${r.name}`, yapilir,
+  ok(`23. Tarif artik yapilabiliyor: ${r.name}`, yapilir,
     (r.inputs || []).map((i) => i.item).join(' + '));
 }
 

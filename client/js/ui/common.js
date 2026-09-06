@@ -208,6 +208,10 @@ function kutuyuDoldur(kap, s, d, ek, karsi) {
   /* 2) NE ISE YARAR - kademe (tier) YAZILMIYOR: oyuncuya bir sey soylemiyor,
    *    kademe zaten hammaddesinden anlasiliyor. */
   if (d.equip) kap.appendChild(el('div', 'tip-line', EQUIP_SLOT_NAMES[d.equip] || d.equip));
+  /* IKI ELLI SILAH sol eli kapatir - bunu SATIN ALMADAN once bilmeli.
+   * Yoksa oyuncu palasini alir, kalkanini takamaz ve sebebini ancak
+   * denedigi anda ogrenir. */
+  if (d.twoHanded) kap.appendChild(el('div', 'tip-line', 'Iki elli - sol el kapali'));
   if (d.armorClass) {
     kap.appendChild(el('div', 'tip-line', `${ARMOR_CLASS_NAMES[d.armorClass] || d.armorClass} zirh`));
   }
