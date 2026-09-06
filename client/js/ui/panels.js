@@ -852,6 +852,13 @@ export class Panels {
       const out = r.outputs?.[0];
       const icon = el('div', 'out-icon');
       if (out) applyItemIcon(icon, itemIcon(out.item), 32);
+      /* URETMEDEN ONCE NE CIKACAGINI GOR: tarif satiri malzemeyi ve sureyi
+       * yaziyor ama CIKAN ESYANIN statlarini yazmiyordu. "Demir Kilic yapayim
+       * mi" sorusunun cevabi hasar sayisidir. Kutu takili silahla da
+       * karsilastirir. Kalite burada VARSAYILAN gosterilir - ne cikacagi
+       * zar atilana kadar belli degil, satirdaki iscilik yuzdeleri onu
+       * ayrica soyluyor. */
+      if (out) ipucuBagla(icon, { item: out.item, qty: out.qty ?? 1 });
       row.appendChild(icon);
 
       const body = el('div', 'body');
@@ -957,6 +964,12 @@ export class Panels {
       applyItemIcon(ic, itemIcon(itemId), 32);
       if (qualityColor(q)) ic.style.boxShadow = `inset 0 0 0 2px ${qualityColor(q)}`;
       row.appendChild(ic);
+      /* SATIN ALMADAN ONCE NE ALDIGINI GOR. Dukkan satiri sadece ad ve fiyat
+       * yaziyordu: kilicin hasari, zirhin degeri, aletin gucu ancak esya
+       * cantaya girdikten sonra gorunuyordu. Kutu ustelik TAKILI olanla
+       * karsilastirma da yapiyor - "bu kilic elimdekinden iyi mi" sorusunun
+       * cevabi tezgahin basinda verilmeli. */
+      ipucuBagla(row, { item: itemId, qty: 1, q });
       const ad = el('div', 'shop-text');
       const baslik = el('div', 'shop-item', qualityName(itemId, q));
       if (qualityColor(q)) baslik.style.color = qualityColor(q);
@@ -1454,6 +1467,8 @@ export class Panels {
       applyItemIcon(ic, itemIcon(l.item), 32);
       if (qualityColor(l.q)) ic.style.boxShadow = `inset 0 0 0 2px ${qualityColor(l.q)}`;
       row.appendChild(ic);
+      // Pazarda da ayni kural: parayi vermeden once mali gor.
+      ipucuBagla(row, { item: l.item, qty: l.qty, q: l.q });
 
       const ad = el('div', 'shop-text');
       const baslik = el('div', 'shop-item', `${qualityName(l.item, l.q)} x${l.qty}`);

@@ -385,5 +385,43 @@ console.log('\n--- esya kutusu ---');
     adsiz.length ? adsiz.join(', ') : `${kullanilan.size} stat`);
 }
 
+/* ==========================================================================
+ * KUTU SATIN ALMADAN VE URETMEDEN ONCE DE ACILMALI
+ *
+ * Sikayet: "kiliclarin ne kadar hasar verdigi oyun icinde yazmiyor."
+ * Dogruydu: kutu SADECE cantada, ekipmanda, hotbarda ve sandikta vardi.
+ * Yani bir silahin hasarini ancak SATIN ALDIKTAN sonra gorebiliyordun -
+ * "alayim mi" sorusunun sorulduğu yerlerde (dukkan, uretim listesi, pazar
+ * tezgahi) hicbir sayi yoktu.
+ * ========================================================================== */
+console.log('\n--- kutu: alis, uretim ve pazar ---');
+{
+  const p = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
+  /* Metodun GOVDESI - cagri yerini degil TANIMI buluyoruz (satir basinda
+   * "  renderShop() {"). Cagri yeri once geldigi icin duz arama yanlis
+   * blogu keserdi. */
+  const govde = (ad) => {
+    const i = p.search(new RegExp(`^\\s*${ad}\\(\\)\\s*\\{`, 'm'));
+    if (i < 0) return '';
+    const acilis = p.indexOf('{', i);
+    let derinlik = 0;
+    for (let j = acilis; j < p.length; j++) {
+      if (p[j] === '{') derinlik++;
+      else if (p[j] === '}' && --derinlik === 0) return p.slice(acilis, j + 1);
+    }
+    return '';
+  };
+
+  ok('66. Dukkan satirinda esya kutusu var', /ipucuBagla\(row, \{ item: itemId/.test(govde('renderShop')));
+  ok('67. Uretim listesinde CIKAN esyanin kutusu var',
+    /ipucuBagla\(icon, \{ item: out\.item/.test(govde('renderRecipes')));
+  ok('68. Pazar tezgahinda esya kutusu var',
+    /ipucuBagla\(row, \{ item: l\.item/.test(govde('renderStall')));
+
+  /* Kutu KALITEYI de tasimali: pazarda "Ender Demir Kilic" satiliyorsa
+   * kutuda da Ender statlari gorunmeli, siradan olani degil. */
+  ok('69. Pazar kutusu kaliteyi de tasiyor', /ipucuBagla\(row, \{ item: l\.item, qty: l\.qty, q: l\.q \}\)/.test(p));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
