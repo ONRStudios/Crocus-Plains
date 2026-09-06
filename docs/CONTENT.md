@@ -1828,3 +1828,91 @@ olarak 26 kat fazla. Ama chunk yaricapi 1, buyuk ekranda entity'lerin
 kenardan "pat" diye belirmemesi icin gereken MINIMUM: 512 px'lik guvence,
 960 px genisligindeki bir gorusun yarisini ancak karsiliyor. Yani bu
 fazlalik israf degil, marj.
+
+---
+
+## 37. Zirh kademeleri, iki elli silah ve cephane (BLOK V)
+
+### AGIR ZIRH: UC KADEME, TEK KALIP
+
+Zirh sinifi (hafif / orta / agir) ne giydiginin TURUNU soyler; kademe
+(bakir / demir / celik) NE KADAR iyi oldugunu. Ikisi bagimsiz:
+
+| | bas | govde | bacak | ayak | el | toplam |
+|---|---|---|---|---|---|---|
+| bakir | 3 | 6 | 4 | 3 | 2 | **18** |
+| demir | 5 | 9 | 7 | 4 | 3 | **28** |
+| celik | 7 | 13 | 10 | 6 | 4 | **40** |
+
+Emilim `100/(100+zirh*6)`: tam takim sirasiyla gelen hasarin %52, %63 ve
+%71'ini kirar. Ustune agir zirh pasifi (Siper, 50. seviyede %18) biner.
+
+**Bedeli AGIRLIK.** Celik takim ~20 kg, tasima kapasitesinin (120 kg)
+altida biri. Ayri bir "agir zirh yavaslatir" kurali YAZILMADI - tasima
+sistemi zaten var, ikinci bir ceza ayni seyi iki kere yapmak olurdu.
+
+**Yeni bir kademe eklemek** (ornegin gumus): `data/items.json` icine bes
+satir (`*_silver`, `armorClass: "heavy"`), `data/recipes.json` icine bes
+tarif, `tools/gen-placeholder-assets.js` icindeki `ARMOR_PALETTE`'e bir
+renk. Ikon adlari `"sekil:malzeme"` biciminde yazilir (`helmet:silver`) -
+kalip bir kere cizilir, palet degisir. Kod degismez.
+
+### IKI ELLI SILAH
+
+`data/items.json` icinde `"twoHanded": true`. Iki yonu de sunucuda:
+
+- Iki elli silah kusanirken **sol el bosaltilir** (cantada yer yoksa
+  kusanma hic olmaz - esyayi ucurmaktansa "yer yok" demek dogru).
+- Iki elli silah takiliyken **sol ele bir sey takilamaz**. Reddediliyor,
+  sessizce silah elden alinmiyor: oyuncunun istemedigi bir sey yapmak
+  en kotu cozumdur.
+
+Denge kurali: iki elli silah, ayni kademedeki tek elliden **daha sert**
+vurmali (vurus araligi zaten daha uzun, ustelik kalkan hakkini
+birakiyorsun). Test bunu her kademede kontrol ediyor.
+
+### CEPHANE (OK)
+
+Ok bastan beri vardi ama hicbir sey yapmiyordu: uretiliyor, kusaniliyor,
+atilmiyordu. Kural artik su:
+
+- **Sol el okun TURUNU soyler, oklar CANTADAN gider.** Kusanma yigindan
+  tek parca alir (mesaleyle ayni kural), o yuzden sol elde her zaman bir
+  ok durur. Cantadaki ayni turden yigin bitince sol eldeki son ok atilir
+  ve yay susar.
+- **Okun hasari SADECE yayla sayilir** (`shared/stats.js`). Elinde ok
+  tutan kilicli oyuncunun kilici sertlesmez - ok yaydan atilan seydir.
+- Kontrol menzilden SONRA yapilir: uzaktaki hedefe bosuna basan oyuncunun
+  oku eksilmez.
+
+Yeni ok eklemek: `category: "ammo"`, `equip: "offhand"`, `stats.damage`.
+Kod degismez.
+
+### YENI CANLI VE NODE: NEYE DIKKAT
+
+`data/mobs.json` ve `data/resource_nodes.json` yeterli, ama iki tuzak var:
+
+1. **Yerlestirme.** Kati bir spawn (carpisma kutusu olan node ya da mob)
+   bir gecit/kapi agzina konursa oyuncu iceri giremez. `npm test` bunu
+   yakaliyor (mobs testi 13) - koydugun her noktayi tek tek soyler.
+2. **Silueti FARKLI olsun.** Domuz yaban domuzunun yarisi kadar ve pembe;
+   koyunun kafasi ve bacaklari yun kutlesinden TASAR. Ilk denemede koyun
+   duz bir daireydi - uzaktan beyaz bir yumaktan ibaretti.
+
+### EKININ OLGUN RENGI
+
+`data/crops.json` -> `ripeColor: [r,g,b]`. Once uretici kodunda "havuc ise
+turuncu" yaziyordu; her yeni ekin o dosyaya bir satir daha ekletirdi.
+Yazmazsan bugdayin sarisi kullanilir.
+
+### "BU ESYA NEREDEN ALINIR?" - TEST
+
+`tests/content.test.mjs` bir grafik yuruyor: kaynak node'lari, canli
+ganimeti, NPC dukkanlari ve ekinlerden basliyor, tarifleri uyguluyor,
+yeni bir sey uretilemez olana kadar donuyor. Sonunda **ulasilamayan**
+esyalari sayiyor.
+
+Bir esyayi bilerek ulasilamaz birakiyorsan testteki `BILINEN_EKSIK`
+listesine SEBEBIYLE yazacaksin. Liste bos kalmasi gereken bir yer degil;
+sessizce buyumemesi gereken bir yer. Bir madde duzelirse test onu da
+soyluyor ("artik ele geciyor, listeden cikar").
