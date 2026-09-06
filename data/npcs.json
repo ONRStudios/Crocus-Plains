@@ -38,6 +38,7 @@
         "sells": [
           { "item": "torch",       "price": 22 },
           { "item": "rope",        "price": 18 },
+          { "item": "rod_simple",  "price": 60 },
           { "item": "flask_water", "price": 20 },
           { "item": "bread",       "price": 26 },
           { "item": "ale_mug",     "price": 24 },
@@ -47,6 +48,12 @@
           { "item": "scroll_recall", "price": 110 }
         ],
         "_comment": [
+          "OLTA BURADA SATILIR (BLOK V - balikcilik): idare her toplama isinin",
+          "T1 aletini satar - balta, kazma, capa demircide; olta burada, cunku",
+          "olta demir degil ahsap isi. Kural su: yeni bir toplama ugrasi",
+          "aciliyorsa aleti de bir dukkanda bulunmali, yoksa o ugras baska bir",
+          "oyuncuya bagimli baslar. Testi 'shops/3' bunu kontrol ediyor.",
+          "",
           "RENKLI GOMLEKLER (BLOK V): ikisi de item olarak vardi ama hicbir",
           "yoldan elde edilemiyordu. Tarif vermedik - tarif icin BOYA gerekirdi,",
           "boya da kendi hammadde hattini (civit, kok boya, mordan) getirirdi.",
