@@ -287,6 +287,24 @@ export class Inventory {
     const def = this.content.item(s.item);
     if (!def?.equip || !EQUIP_SLOTS.includes(def.equip)) return null;
 
+    /**
+     * IKI ELLI SILAH SOL ELI KAPATIR.
+     *
+     * Iki yonu de var: pala kusanirken sol el bosalmali, pala takiliyken sol
+     * ele bir sey takilamamali. Ikincisini burada REDDEDIYORUZ (kalkani
+     * takmak icin once palayi birak) cunku sessizce silahini elinden almak,
+     * oyuncunun istemedigi bir sey yapmaktir.
+     *
+     * Solu bosaltmak icin yer gerekiyor: yer yoksa kusanma HIC olmaz -
+     * esyayi ucurmaktansa "cantanda yer yok" demek dogru.
+     */
+    if (def.equip === 'offhand' && this.content.item(this.equip.mainhand?.item)?.twoHanded) {
+      return null;
+    }
+    if (def.equip === 'mainhand' && def.twoHanded && this.equip.offhand) {
+      if (!this.unequip('offhand')) return null;
+    }
+
     const prev = this.equip[def.equip] || null;
     const kalan = s.qty - 1;                 // takdiktan sonra slotta ne kalir
 
@@ -354,6 +372,31 @@ export class Inventory {
     if (idx < 0) return false;
     this.slots[idx] = { item: e.item, qty: 1, durability: e.durability, meta: e.meta };
     delete this.equip[equipSlot];
+    return true;
+  }
+
+  /**
+   * BIR OK HARCA (BLOK V).
+   *
+   * Ok bastan beri vardi - uretiliyor, kusaniliyor, hicbir sey yapmiyordu.
+   * Artik her atis bir ok goturuyor.
+   *
+   * SOL EL OK TURUNU SOYLER, OKLAR CANTADAN GIDER: kusanma yigindan tek
+   * parca aldigi icin (mesaleyle ayni kural) sol elde her zaman bir ok
+   * durur; okculuk o okun turunu ve hasarini oradan okur. Cantadaki ayni
+   * turden yigin bitince sol eldeki SON ok atilir ve yay susar.
+   *
+   * @returns {boolean} false = atacak ok yok
+   */
+  consumeAmmo() {
+    const e = this.equip.offhand;
+    if (!e) return false;
+    if (this.content.item(e.item)?.category !== 'ammo') return false;
+
+    const slot = this.slots.findIndex((s) => s && s.item === e.item);
+    if (slot >= 0) { this.removeFromSlot(slot, 1); return true; }
+
+    delete this.equip.offhand;          // eldeki son ok
     return true;
   }
 

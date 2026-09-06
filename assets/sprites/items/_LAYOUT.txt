@@ -68,5 +68,33 @@ Dosya: items.png   Hucre: 16x16   Sutun: 8
    63 : cheese
    64 : torch
    65 : bucket
+   66 : steel_ingot
+   67 : wax
+   68 : candle
+   69 : helmet:copper
+   70 : helmet:steel
+   71 : cuirass:copper
+   72 : cuirass:iron
+   73 : cuirass:steel
+   74 : greaves:copper
+   75 : greaves:iron
+   76 : greaves:steel
+   77 : metalboots:copper
+   78 : metalboots:iron
+   79 : metalboots:steel
+   80 : gauntlets:copper
+   81 : gauntlets:iron
+   82 : gauntlets:steel
+   83 : cuirass:leather
+   84 : helmet:leather
+   85 : shield_iron
+   86 : arrow_iron
+   87 : greatsword
+   88 : greataxe
+   89 : pants
+   90 : shirt_red
+   91 : shirt_blue
+   92 : staff_birch
+   93 : hat:linen
 
 Indeks, data/items.json icindeki "icon" alanidir.

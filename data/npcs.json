@@ -41,9 +41,18 @@
           { "item": "flask_water", "price": 20 },
           { "item": "bread",       "price": 26 },
           { "item": "ale_mug",     "price": 24 },
-          { "item": "pouch_small", "price": 180 }
+          { "item": "pouch_small", "price": 180 },
+          { "item": "shirt_red",   "price": 135 },
+          { "item": "shirt_blue",  "price": 135 },
+          { "item": "scroll_recall", "price": 110 }
         ],
         "_comment": [
+          "RENKLI GOMLEKLER (BLOK V): ikisi de item olarak vardi ama hicbir",
+          "yoldan elde edilemiyordu. Tarif vermedik - tarif icin BOYA gerekirdi,",
+          "boya da kendi hammadde hattini (civit, kok boya, mordan) getirirdi.",
+          "Hazir mal olarak bakkalda duruyorlar: keten gomlekle ayni zirhi",
+          "verirler, farklari sadece renk. Terzilik hatti bundan etkilenmiyor.",
+          "",
           "BLOK D1: aletler DEMIRCIYE, tohumlar TOHUMCUYA tasindi. Bakkal genel mal satar.",
           "NPC alis fiyati items.json 'value' * 0.6. Amac: oyuncu pazarinin tabani, tavani degil.",
           "Bira ileride Han'in tavernacisina gecebilir (BLOK E)."
@@ -93,8 +102,10 @@
         "buys": ["wheat", "carrot", "potato", "fiber"],
         "sells": [
           { "item": "seed_wheat",  "price": 6 },
-          { "item": "seed_carrot", "price": 8 }
-        ]
+          { "item": "seed_carrot", "price": 8 },
+          { "item": "seed_potato", "price": 10 }
+        ],
+        "_comment": "Patates tohumu BLOK V: patates guvecin ucuncu malzemesiydi ama hicbir yerde uretilmiyordu. Tohumu buradan alirsin, gerisi tarlada."
       },
       "dialog": {
         "root": {
@@ -111,7 +122,7 @@
       "layers": ["base_umber", "pants_wool", "boots_leather", "shirt_red", "hair_short_brown"],
       "facing": "down", "interactRange": 26,
       "shop": {
-        "buys": ["meat_raw", "fish_river", "leather", "wool", "egg", "milk"],
+        "buys": ["meat_raw", "fish_river", "leather", "wool", "egg", "milk", "wax"],
         "sells": [
           { "item": "meat_raw", "price": 14 },
           { "item": "egg",      "price": 10 },

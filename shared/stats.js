@@ -131,6 +131,7 @@ export function derivedStats({
   skillLevel = () => 1,
   equipStats = emptyStats(),
   mainhand = null,
+  offhand = null,
   weight = 0,
   maxWeight = 0,
   effects = [],
@@ -148,7 +149,18 @@ export function derivedStats({
   const silahUgrasi = mainhand?.skill ?? 'one_handed';
   const buyuSilahi = silahUgrasi === 'magic';
   const silahHasari = mainhand?.stats?.damage ?? 0;
-  const digerHasar = Math.max(0, bonus.damage - silahHasari);
+
+  /**
+   * CEPHANE (ok) SADECE YAYLA SAYILIR.
+   *
+   * Ok sol elde durur ve kusanili her esya gibi statlari toplanir; okun
+   * hasari da bonus.damage icinde. Ama elinde ok tutan KILICLI bir oyuncunun
+   * kilici sertlesmemeli - ok yaydan atilan seydir, kilica katilan sey degil.
+   * Yay tasiyorsa sayilir, tasimiyorsa dusulur.
+   */
+  const cephaneHasari = offhand?.category === 'ammo' ? (offhand.stats?.damage ?? 0) : 0;
+  const okculuk = silahUgrasi === 'archery';
+  const digerHasar = Math.max(0, bonus.damage - silahHasari - (okculuk ? 0 : cephaneHasari));
   const YUMRUK = 2;
 
   const hamFiziksel = buyuSilahi ? digerHasar : (silahHasari || YUMRUK) + digerHasar;

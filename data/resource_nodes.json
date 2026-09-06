@@ -187,6 +187,45 @@
       ]
     },
     {
+      "_note": [
+        "YABAN KOVANI - BALIN VE BALMUMUNUN TEK KAYNAGI.",
+        "Turta tarifi bal istiyordu ama bal hicbir yerde uretilmiyordu:",
+        "asciligin ust tarifi olu duruyordu.",
+        "",
+        "Sabir isteyen bir node: iki kullanim, dort dakika bekleme. Bal degerli",
+        "kalsin diye; her kovan bir sonrakine kadar yol yurutsun."
+      ],
+      "id": "hive_wild",
+      "name": "Yaban Kovani",
+      "sprite": "resources/hive.png",
+      "spriteEmpty": "resources/hive_empty.png",
+      "skill": "foraging",
+      "reqLevel": 5,
+      "tool": null,
+      "gatherMs": 2600,
+      "xp": 20,
+      "uses": 2,
+      "respawnMs": 240000,
+      "collision": {
+        "w": 10,
+        "h": 6
+      },
+      "yields": [
+        {
+          "item": "honey",
+          "min": 1,
+          "max": 2,
+          "chance": 1
+        },
+        {
+          "item": "wax",
+          "min": 1,
+          "max": 2,
+          "chance": 0.75
+        }
+      ]
+    },
+    {
       "id": "glowcap",
       "name": "Ay Mantari",
       "sprite": "resources/glowcap.png",

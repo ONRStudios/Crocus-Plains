@@ -223,6 +223,16 @@ export function attackMob(scene, player, mob) {
 
   if (dist(player.x, player.y, mob.x, mob.y) > range + 8) return fail(player, ERR.TOO_FAR);
 
+  /* YAY OK ISTER (BLOK V). Ok item'i bastan beri vardi ama hicbir sey
+   * yapmiyordu: uretiliyor, kusaniliyor, atilmiyordu. Kontrol MENZILDEN
+   * SONRA: uzaktaki bir hedefe bosuna basan oyuncunun oku eksilmesin. */
+  let okBitti = false;
+  if (skillId === 'archery') {
+    if (!player.inventory.consumeAmmo()) return fail(player, ERR.NO_AMMO);
+    player.dirtyInventory = true;
+    okBitti = !player.inventory.equip.offhand;      // eldeki son ok gitti
+  }
+
   if (player.action) scene.cancelAction(player, 'attack');
 
   player.facing = facingToward(player, mob);
@@ -296,6 +306,13 @@ export function attackMob(scene, player, mob) {
      * seyde ustalasirsin - mob'un ne oldugu bunu degistirmez. */
     const xp = player.skills.grantScaled(skillId, mob.def.xp, 1);
     if (xp) { player.session.send(S2C.XP, xp); player.dirtySkills = true; }
+  }
+
+  /* Son ok da gitti: sol el bosaldi, statlar tazelensin. VURUSTAN SONRA -
+   * o vurus okun hasarini almali, sonraki vurus almamali. */
+  if (okBitti) {
+    player.refreshVitals();
+    player.session.send(S2C.TOAST, { text: 'Okun kalmadi.', kind: 'warn' });
   }
   return true;
 }

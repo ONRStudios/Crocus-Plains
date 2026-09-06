@@ -1,0 +1,264 @@
+/**
+ * ICERIK ERISILEBILIRLIGI  (BLOK V)
+ *
+ * TEK SORU: "Oyunda duran bir esya, bir yoldan gercekten ELE GECIYOR MU?"
+ *
+ * Neden ayri bir test: bu proje icerigi VERIDEN kuruyor, kod degismeden yeni
+ * esya ekleniyor. Guzel tarafi hizli olmasi; kotu tarafi bir esyanin hicbir
+ * tarife, hicbir ganimete, hicbir dukkana baglanmadan orada oylece
+ * durabilmesi. Oyuncuya gorunur - envanterde ikonu var, kutusunda statlari
+ * var - ama ona ULASMANIN yolu yok.
+ *
+ * Boyle yedi esya birikmisti: cirak asasi, keten sapka, kirmizi/mavi gomlek,
+ * deri eldiven, bakir yuzuk, deri pantolon. Uc tarif de olu duruyordu (yun,
+ * patates, bal hicbir yerde uretilmiyordu). Uc ugras (agir zirh, cift el,
+ * buyu) icerigi olmadigi icin ogrenilemiyordu.
+ *
+ * Test bir GRAFIK yuruyor: hammadde kaynaklarindan basla, tarifleri uygula,
+ * yeni bir sey uretilemez olana kadar devam et. Sonunda hangi esyaya
+ * ulasilamiyorsa onu soyler.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const oku = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
+
+const ITEMS = oku('items.json').items;
+const RECIPES = oku('recipes.json').recipes;
+const NODES = oku('resource_nodes.json').nodes;
+const MOBS = oku('mobs.json').mobs;
+const CROPS = oku('crops.json').crops;
+const NPCS = oku('npcs.json').npcs;
+const SKILLS = oku('skills.json').lines;
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, detay = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
+};
+
+console.log('=== ICERIK ERISILEBILIRLIGI ===\n');
+
+/* ==========================================================================
+ * 1) ELE GECME GRAFIGI
+ * ========================================================================== */
+
+/**
+ * BILINEN EKSIKLER - kapali bir liste.
+ *
+ * Buraya bir sey eklemek "bunu bilerek yapmadik" demektir ve SEBEBI yazilir.
+ * Liste bos kalmasi gereken bir yer degil; sessizce buyumemesi gereken bir yer.
+ */
+const BILINEN_EKSIK = {
+  fish_river: 'BALIKCILIK MEKANIGI HIC YAZILMADI. Ugras (fishing) ve olta '
+    + '(rod_simple) var ama suya oltayi atacak bir kod yok - ne node, ne '
+    + 'etkilesim. Balik da bu yuzden hicbir yoldan ele gecmiyor. Kendi isi.',
+};
+
+const itemById = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+const eldeVar = new Set();
+const nereden = new Map();               // item -> ilk bulundugu kaynagin adi
+
+const ekle = (id, kaynak) => {
+  if (!id || !itemById[id]) return;
+  if (!eldeVar.has(id)) { eldeVar.add(id); nereden.set(id, kaynak); }
+};
+
+// --- Dogadan: kaynak node'lari
+for (const n of NODES) for (const y of n.yields || []) ekle(y.item, `node:${n.id}`);
+// --- Avdan: canli ganimeti
+for (const m of MOBS) for (const l of m.loot || []) ekle(l.item, `mob:${m.id}`);
+// --- Idareden: NPC dukkanlari
+for (const npc of NPCS) for (const s of npc.shop?.sells || []) ekle(s.item, `dukkan:${npc.id}`);
+
+/* Ekinler tohuma bagli: tohumu ele gecmeyen ekin de ele gecmez. Bu yuzden
+ * dongunun ICINDE degerlendiriliyorlar - tohum bir tarifle ya da dukkanla
+ * gelebilir. */
+let degisti = true, tur = 0;
+while (degisti && tur < 50) {
+  degisti = false; tur++;
+  const once = eldeVar.size;
+
+  for (const c of CROPS) {
+    if (!eldeVar.has(c.seed)) continue;
+    for (const y of c.yields || []) ekle(y.item, `ekin:${c.id}`);
+  }
+  for (const r of RECIPES) {
+    if (!(r.inputs || []).every((i) => eldeVar.has(i.item))) continue;
+    for (const o of r.outputs || []) ekle(o.item, `tarif:${r.id}`);
+  }
+  if (eldeVar.size !== once) degisti = true;
+}
+
+const ulasilmayan = ITEMS.map((i) => i.id).filter((id) => !eldeVar.has(id));
+const beklenmedik = ulasilmayan.filter((id) => !BILINEN_EKSIK[id]);
+const duzelmis = Object.keys(BILINEN_EKSIK).filter((id) => eldeVar.has(id));
+
+ok('1. Her esya bir yoldan ele geciyor', beklenmedik.length === 0,
+  beklenmedik.length
+    ? `ULASILAMAYAN: ${beklenmedik.join(', ')}`
+    : `${eldeVar.size}/${ITEMS.length} esya, ${tur} turda`);
+
+/* Liste GERCEKTEN eksik olani anlatmali: duzeldiyse listeden dusmeli,
+ * yoksa "bilinen eksik" etiketi zamanla yalana doner. */
+ok('2. Bilinen eksikler listesi guncel', duzelmis.length === 0,
+  duzelmis.length ? `artik ele geciyor, listeden cikar: ${duzelmis.join(', ')}` : Object.keys(BILINEN_EKSIK).join(', '));
+
+/* ==========================================================================
+ * 2) UGRASLAR: HER HATTIN ICERIGI VAR MI?
+ *
+ * Bir ugras menude gorunuyorsa, o ugrasla yapilacak/kusanilacak bir sey de
+ * olmali. Uc hat (agir zirh, cift el, buyu) tam olarak bu yuzden bostu.
+ * ========================================================================== */
+console.log('\n--- ugras hatlari ---');
+
+const uretim = new Set(RECIPES.map((r) => r.skill));
+const bosUretim = SKILLS.filter((s) => s.category === 'crafting' && !uretim.has(s.id));
+ok('3. Her uretim ugrasinin tarifi var', bosUretim.length === 0,
+  bosUretim.map((s) => s.id).join(', ') || `${[...uretim].length} hat`);
+
+/* Savas ugrasi: o ugrasa bagli, ELE GECEN bir silah olmali. */
+const silahHatti = {};
+for (const i of ITEMS) {
+  if (!i.skill || !eldeVar.has(i.id)) continue;
+  (silahHatti[i.skill] ||= []).push(i.id);
+}
+const silahsiz = SKILLS.filter((s) => ['one_handed', 'two_handed', 'archery', 'magic'].includes(s.id))
+  .filter((s) => !(silahHatti[s.id] || []).length);
+ok('4. Her savas ugrasinin ELE GECEN silahi var', silahsiz.length === 0,
+  silahsiz.map((s) => s.id).join(', ')
+  || Object.entries(silahHatti).map(([k, v]) => `${k}:${v.length}`).join(' '));
+
+/* Zirh sinifi: her sinifin ele gecen parcasi olmali - yoksa o sinifin
+ * ugrasi (dayak yiyerek kazanilir) hic ogrenilemez. */
+const sinifParca = { light: [], medium: [], heavy: [] };
+for (const i of ITEMS) {
+  if (i.armorClass && eldeVar.has(i.id)) sinifParca[i.armorClass]?.push(i.id);
+}
+const bosSinif = Object.entries(sinifParca).filter(([, v]) => !v.length).map(([k]) => k);
+ok('5. Her zirh sinifinin ELE GECEN parcasi var', bosSinif.length === 0,
+  bosSinif.join(', ') || Object.entries(sinifParca).map(([k, v]) => `${k}:${v.length}`).join(' '));
+
+/**
+ * COGUNLUK KURALI: giydigin takimin sinifi COGUNLUKTUR (shared/armor.js).
+ * Bir sinifi gercekten "giyebilmek" icin en az uc parca lazim - iki parcayla
+ * esitlikte hafif kazanir ve oyuncu istedigi sinifi kuramaz.
+ */
+const azParca = Object.entries(sinifParca).filter(([, v]) => v.length < 3).map(([k, v]) => `${k}:${v.length}`);
+ok('6. Her sinifta cogunluk kurulacak kadar parca var (>=3)', azParca.length === 0,
+  azParca.join(', ') || 'uc sinif da uc parcadan fazla');
+
+/* ==========================================================================
+ * 3) AGIR ZIRHIN UC KADEMESI
+ * ========================================================================== */
+console.log('\n--- agir zirh kademeleri ---');
+
+const SLOTLAR = ['head', 'chest', 'legs', 'feet', 'hands'];
+const kademe = (ek) => Object.fromEntries(
+  ITEMS.filter((i) => i.armorClass === 'heavy' && i.id.endsWith(`_${ek}`))
+    .map((i) => [i.equip, i]));
+
+const bakir = kademe('copper'), demir = kademe('iron'), celik = kademe('steel');
+const eksikSlot = [];
+for (const [ad, k] of [['bakir', bakir], ['demir', demir], ['celik', celik]]) {
+  for (const s of SLOTLAR) if (!k[s]) eksikSlot.push(`${ad}/${s}`);
+}
+ok('7. Uc kademenin de bes slotu dolu', eksikSlot.length === 0,
+  eksikSlot.join(', ') || 'bakir, demir, celik: 5/5');
+
+const artan = SLOTLAR.every((s) => bakir[s].stats.armor < demir[s].stats.armor
+  && demir[s].stats.armor < celik[s].stats.armor);
+ok('8. Zirh degeri kademeyle ARTIYOR', artan,
+  SLOTLAR.map((s) => `${bakir[s].stats.armor}<${demir[s].stats.armor}<${celik[s].stats.armor}`).join(' '));
+
+const toplam = (k) => SLOTLAR.reduce((t, s) => t + k[s].stats.armor, 0);
+const agirlik = (k) => SLOTLAR.reduce((t, s) => t + k[s].weight, 0);
+/* Emilim 100/(100+zirh*6). Tam celik takim %70'in uzerine cikmamali:
+ * gelen hasarin dortte birinden azini yemek "yenilmez" demektir. */
+const emilim = (z) => 1 - 100 / (100 + z * 6);
+ok('9. Tam celik takim bile hasari tamamen kesmiyor', emilim(toplam(celik)) < 0.75,
+  `bakir %${(emilim(toplam(bakir)) * 100).toFixed(0)}, demir %${(emilim(toplam(demir)) * 100).toFixed(0)}, celik %${(emilim(toplam(celik)) * 100).toFixed(0)}`);
+
+/* Agir zirhin BEDELI agirlik. Tasima kapasitesi 120 kg; takim bunun
+ * altida birinden agir olmali ki "agir" lafi bir sey ifade etsin. */
+ok('10. Agir zirh gercekten AGIR', agirlik(celik) > 15 && agirlik(celik) < 40,
+  `celik takim ${agirlik(celik).toFixed(1)} kg`);
+
+/* Ust kademe daha zor: her slotta gereken seviye de artmali. */
+const tarifSeviye = Object.fromEntries(RECIPES.map((r) => [r.outputs?.[0]?.item, r.reqLevel ?? 1]));
+const seviyeArtan = SLOTLAR.every((s) => tarifSeviye[bakir[s].id] < tarifSeviye[demir[s].id]
+  && tarifSeviye[demir[s].id] < tarifSeviye[celik[s].id]);
+ok('11. Ust kademe daha yuksek demircilik istiyor', seviyeArtan,
+  SLOTLAR.map((s) => `${tarifSeviye[bakir[s].id]}<${tarifSeviye[demir[s].id]}<${tarifSeviye[celik[s].id]}`).join(' '));
+
+/* ==========================================================================
+ * 4) IKI ELLI SILAH VE OK
+ * ========================================================================== */
+console.log('\n--- iki elli silah ve ok ---');
+
+const ikiElli = ITEMS.filter((i) => i.twoHanded);
+ok('12. Iki elli silah var ve hepsi Cift El ugrasinda', ikiElli.length >= 1
+  && ikiElli.every((i) => i.skill === 'two_handed'),
+  ikiElli.map((i) => i.id).join(', '));
+
+ok('13. Iki elli silahlarin hepsi SAG ele takiliyor',
+  ikiElli.every((i) => i.equip === 'mainhand'));
+
+/**
+ * IKI ELLININ TAKASI: kalkani birakiyorsun, karsiliginda daha sert vuruyorsun.
+ * Ayni kademedeki tek elli silahtan daha yuksek HASAR vermiyorsa hicbir
+ * sebep kalmaz - vurus araligi zaten daha uzun.
+ */
+const tekElliHasar = { 1: 7, 2: 14, 3: 22 };   // bakir / demir / celik kilic
+const zayif = ikiElli.filter((i) => i.stats.damage <= (tekElliHasar[i.tier] ?? 0));
+ok('14. Iki elli, ayni kademedeki tek elliden sert vuruyor', zayif.length === 0,
+  zayif.map((i) => i.id).join(', ')
+  || ikiElli.map((i) => `${i.stats.damage} > ${tekElliHasar[i.tier]}`).join(', '));
+
+const oklar = ITEMS.filter((i) => i.category === 'ammo');
+ok('15. Oklarin hasari var (artik gercekten atiliyorlar)',
+  oklar.length >= 2 && oklar.every((i) => i.stats?.damage > 0),
+  oklar.map((i) => `${i.id}:${i.stats?.damage}`).join(', '));
+
+ok('16. Ok sol ele takiliyor', oklar.every((i) => i.equip === 'offhand'));
+
+/* Sunucu okun harcandigini gercekten yaziyor mu? Veride hasar olup kodda
+ * tuketim olmasaydi ok yine olu bir esya olurdu. */
+const actionsSrc = fs.readFileSync(`${ROOT}/server/game/actions.js`, 'utf8');
+const invSrc = fs.readFileSync(`${ROOT}/server/game/inventory.js`, 'utf8');
+ok('17. Yay her atista bir ok harciyor',
+  actionsSrc.includes("if (!player.inventory.consumeAmmo()) return fail(player, ERR.NO_AMMO);")
+  && invSrc.includes('consumeAmmo()'));
+
+/* Okun hasari SADECE yayla sayilmali - elinde ok tutan kilicli oyuncunun
+ * kilici sertlesmemeli. */
+const statsSrc = fs.readFileSync(`${ROOT}/shared/stats.js`, 'utf8');
+ok('18. Okun hasari sadece yayla sayiliyor',
+  statsSrc.includes("offhand?.category === 'ammo'") && statsSrc.includes('okculuk ? 0 : cephaneHasari'));
+
+/* Iki elli silahin sol eli kapatmasi da KODDA olmali - veride bir bayrak
+ * olup kodda karsiligi olmasaydi pala + kalkan tasinabilirdi. */
+ok('19. Iki elli silah sol eli kapatiyor (kodda)',
+  invSrc.includes("def.equip === 'offhand'") && invSrc.includes('twoHanded'));
+
+/* ==========================================================================
+ * 5) YENI HAMMADDELER GERCEKTEN BIR YERDEN GELIYOR
+ * ========================================================================== */
+console.log('\n--- olu tariflerin hammaddesi ---');
+
+for (const [id, ad] of [['wool', 'yun'], ['honey', 'bal'], ['potato', 'patates'], ['wax', 'balmumu'], ['steel_ingot', 'celik']]) {
+  ok(`20. ${ad} bir kaynaga bagli`, eldeVar.has(id), nereden.get(id) || 'YOK');
+}
+
+/* Bu uc tarif eskiden malzemesi olmadigi icin yapilamiyordu. */
+for (const rid of ['pants_wool', 'stew', 'pie']) {
+  const r = RECIPES.find((x) => x.id === rid);
+  const yapilir = (r.inputs || []).every((i) => eldeVar.has(i.item));
+  ok(`21. Tarif artik yapilabiliyor: ${r.name}`, yapilir,
+    (r.inputs || []).map((i) => i.item).join(' + '));
+}
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

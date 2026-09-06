@@ -70,6 +70,9 @@ const C = {
   shirtBlue:   [ 74, 100, 168], shirtBlueD:[ 54,  76, 136],
   wool:        [ 92,  84,  96], woolD:  [ 68,  62,  74],
   leather:     [110,  74,  44], leatherD:[ 84,  54,  32],
+  pig:         [214, 148, 148], pigL:   [232, 176, 174], pigD: [166, 106, 108],
+  woolWhite:   [232, 230, 220], woolWhiteD: [200, 196, 184],
+  steel:       [214, 226, 246], steelD: [142, 160, 198],
   iron:        [176, 180, 190], ironD:  [128, 132, 144],
   copper:      [196, 118,  66], copperD:[152,  86,  46],
   gold:        [226, 186,  76], goldD:  [186, 148,  46],
@@ -415,7 +418,10 @@ function genCrops() {
   for (const c of defs) {
     const n = c.stages ?? 4;
     const cv = new Canvas(HUCRE * n, HUCRE);
-    const olgunRenk = c.id === 'carrot' ? [226, 132, 52] : [214, 186, 96];
+    /* Olgun rengi VERIDEN gelir (data/crops.json -> ripeColor). Once burada
+     * "havuc ise turuncu" diye yaziyordu: her yeni ekin bu dosyaya bir
+     * satir daha ekletirdi. */
+    const olgunRenk = c.ripeColor ?? (c.id === 'carrot' ? [226, 132, 52] : [214, 186, 96]);
 
     for (let i = 0; i < n; i++) {
       const ox = i * HUCRE;
@@ -693,6 +699,9 @@ const NODE_ART = [
   { file: 'farmland_wet',       w: 16, h: 16 },
   { file: 'glowcap',            w: 32, h: 16 },
   { file: 'glowcap_empty',      w: 32, h: 8 },
+  // BALIN VE BALMUMUNUN KAYNAGI - agac dalindan sarkan yaban kovani
+  { file: 'hive',               w: 32, h: 32 },
+  { file: 'hive_empty',         w: 32, h: 32 },
 ];
 // === /NODE_SPRITE_TABLE ===
 
@@ -841,6 +850,32 @@ function drawNodeSprite(cv, name) {
       R(cx - 4, 3, 2, 2, [214, 222, 216]);
       R(cx + 2, 4, 2, 1, [214, 222, 216]); break;
 
+    /* --- Yaban kovani: 32x32 ---------------------------------------------
+     * Katmanli, asagi dogru daralan bir kutle; ustunde onu tasiyan dal.
+     * Doluyken etrafinda ari var ve rengi sicak; bosaldiginda ariler gider,
+     * kovan solar - "bunu az once topladim" bir bakista anlasilsin. */
+    case 'hive':
+    case 'hive_empty': {
+      const dolu = name === 'hive';
+      const govde = dolu ? [206, 162, 80] : [150, 132, 98];
+      const koyu = dolu ? [162, 118, 48] : [116, 102, 78];
+      R(cx - 8, 2, 16, 2, C.woodD);                            // tasiyan dal
+      R(cx - 1, 4, 2, 3, C.woodD);                             // sap
+      for (let i = 0; i < 5; i++) {                            // katmanlar
+        const w = 14 - i * 2;
+        R(cx - (w >> 1), 7 + i * 4, w, 3, govde);
+        R(cx - (w >> 1), 9 + i * 4, w, 1, koyu);
+      }
+      R(cx - 2, 20, 4, 3, koyu);                               // agiz
+      if (dolu) {
+        for (const [dx, dy] of [[-11, 10], [10, 14], [-9, 19]]) {
+          cv.set(cx + dx, dy, [40, 36, 30]);                   // ariler
+          cv.set(cx + dx + 1, dy, C.gold);
+        }
+      }
+      break;
+    }
+
     default: cv.rect(0, 0, W, H, [255, 0, 255]); break;
   }
 }
@@ -878,12 +913,80 @@ const ITEM_ICONS = [
   'gloves', 'ring', 'amulet', 'coin', 'pouch', 'key', 'scroll', 'book',
   'leather', 'cloth', 'thread', 'wool', 'flower', 'honey', 'milk', 'cheese',
   'torch', 'bucket',
+  /* --- BLOK V: icerik bosluklarinin ikonlari -----------------------------
+   * "sekil:malzeme" biciminde yazilanlar AYNI KALIBI farkli madenle cizer.
+   * Zirh uc kademede ilerliyor (bakir < demir < celik); her kademe icin
+   * ayri bir cizim fonksiyonu yazmak yerine kalip bir, palet uc. */
+  'steel_ingot', 'wax', 'candle', 'helmet:copper', 'helmet:steel', 'cuirass:copper', 'cuirass:iron', 'cuirass:steel',
+  'greaves:copper', 'greaves:iron', 'greaves:steel', 'metalboots:copper', 'metalboots:iron', 'metalboots:steel', 'gauntlets:copper', 'gauntlets:iron',
+  'gauntlets:steel', 'cuirass:leather', 'helmet:leather', 'shield_iron', 'arrow_iron', 'greatsword', 'greataxe', 'pants',
+  'shirt_red', 'shirt_blue', 'staff_birch', 'hat:linen',
 ];
 // === /ITEM_ICON_TABLE ===
+
+/**
+ * ZIRH KALIPLARININ PALETI. Her kademe [ana renk, golge, isik].
+ *
+ * Demir ile celik bilerek ayri: celik daha acik ve MAVIYE calar. Envanterde
+ * yan yana duran iki gogusluk birbirinden ayirt edilebilmeli - ad okumak
+ * zorunda kalmak, ikonun isini yapmamasi demektir.
+ */
+const ARMOR_PALETTE = {
+  copper:  [C.copper,  C.copperD,  [230, 164, 104]],
+  iron:    [C.iron,    C.ironD,    C.white],
+  steel:   [C.steel,   C.steelD,   [240, 246, 254]],
+  leather: [C.leather, C.leatherD, [140,  98,  62]],
+  linen:   [C.linen,   C.linenD,   [232, 224, 202]],
+};
+
+/** "sekil:malzeme" ikonlari - kalip bir, palet farkli. */
+function drawArmorIcon(cv, ox, oy, sekil, malzeme) {
+  const [m, d, l] = ARMOR_PALETTE[malzeme] || ARMOR_PALETTE.iron;
+  const R = (x, y, w, h, c) => cv.rect(ox + x, oy + y, w, h, c);
+  switch (sekil) {
+    case 'helmet':
+      cv.circle(ox + 8, oy + 8, 5, m);
+      R(3, 8, 10, 4, m);
+      R(5, 8, 6, 2, [28, 26, 30]);              // gorus yarigi
+      R(7, 1, 2, 3, l);                         // tepelik
+      R(3, 12, 10, 1, d); break;
+    case 'cuirass':
+      R(4, 3, 8, 9, m);
+      R(2, 4, 2, 4, d); R(12, 4, 2, 4, d);      // omuzluklar
+      R(4, 3, 8, 1, l);
+      R(4, 9, 8, 1, d);                         // kemer
+      R(7, 4, 2, 5, d); break;                  // gogus cizgisi
+    case 'greaves':
+      R(3, 3, 4, 10, m); R(9, 3, 4, 10, m);
+      R(3, 3, 4, 1, l);  R(9, 3, 4, 1, l);
+      R(3, 7, 4, 2, d);  R(9, 7, 4, 2, d);      // dizlikler
+      R(3, 13, 4, 1, d); R(9, 13, 4, 1, d); break;
+    case 'metalboots':
+      R(4, 4, 3, 7, m); R(9, 4, 3, 7, m);
+      R(4, 4, 3, 1, l); R(9, 4, 3, 1, l);
+      R(3, 11, 5, 2, d); R(8, 11, 5, 2, d); break;
+    case 'gauntlets':
+      R(4, 5, 4, 7, m); R(9, 5, 4, 7, m);
+      R(4, 5, 4, 1, l); R(9, 5, 4, 1, l);
+      R(4, 8, 4, 1, d); R(9, 8, 4, 1, d);       // parmak eklemleri
+      R(4, 12, 4, 1, d); R(9, 12, 4, 1, d); break;
+    case 'hat':
+      R(2, 10, 12, 2, d);                       // kenar
+      R(5, 4, 6, 6, m);
+      R(5, 4, 6, 1, l);
+      R(5, 9, 6, 1, d); break;                  // kurdele
+    default: R(3, 3, 10, 10, [255, 0, 255]); break;
+  }
+}
 
 function drawItemIcon(cv, ox, oy, name) {
   const R = (x, y, w, h, c) => cv.rect(ox + x, oy + y, w, h, c);
   const O = (x, y, w, h, c) => cv.outline(ox + x, oy + y, w, h, c);
+  // "sekil:malzeme" -> ayni kalip, farkli maden (bkz. ARMOR_PALETTE)
+  if (name.includes(':')) {
+    const [sekil, malzeme] = name.split(':');
+    return drawArmorIcon(cv, ox, oy, sekil, malzeme);
+  }
   switch (name) {
     case 'unknown':      R(3, 3, 10, 10, [200, 0, 200]); O(3, 3, 10, 10, C.outline); break;
     case 'log_oak':      R(2, 5, 12, 6, C.wood); O(2, 5, 12, 6, C.woodD); R(3, 6, 3, 4, C.woodL); break;
@@ -931,7 +1034,49 @@ function drawItemIcon(cv, ox, oy, name) {
     case 'staff':        R(7, 4, 2, 11, C.woodD); cv.circle(ox + 8, oy + 3, 3, [140, 110, 210]); break;
     case 'shield':       R(3, 2, 10, 8, C.wood); for (let i = 0; i < 5; i++) R(3 + i, 10 + i, 10 - i * 2, 1, C.wood); O(3, 2, 10, 8, C.iron); cv.circle(ox + 8, oy + 7, 2, C.iron); break;
     case 'helmet':       cv.circle(ox + 8, oy + 8, 5, C.iron); R(3, 8, 10, 4, C.iron); R(6, 7, 4, 3, C.black); R(3, 12, 10, 1, C.ironD); break;
-    case 'chest':        R(4, 3, 8, 9, C.iron); R(2, 4, 2, 5, C.ironD); R(12, 4, 2, 5, C.ironD); R(4, 3, 8, 1, C.white); break;
+    /* KUMAS GOMLEK. Eskiden burada DEMIR gogusluk cizimi vardi ve keten
+     * gomlek de, yun pantolon da, kirmizi gomlek de ayni demir plakayi
+     * gosteriyordu: bes ayri esya tek ikon. Artik gomlek gomlek, pantolon
+     * pantolon, zirh zirh gorunuyor. */
+    case 'chest':        R(5, 3, 6, 9, C.linen); R(2, 4, 3, 4, C.linen); R(11, 4, 3, 4, C.linen);
+                         R(5, 3, 6, 1, [232, 224, 202]); R(2, 4, 3, 1, C.linenD); R(11, 4, 3, 1, C.linenD);
+                         R(7, 3, 2, 4, C.linenD); R(5, 11, 6, 1, C.linenD); break;
+    case 'shirt_red':    R(5, 3, 6, 9, C.shirtRed); R(2, 4, 3, 4, C.shirtRed); R(11, 4, 3, 4, C.shirtRed);
+                         R(5, 3, 6, 1, [212, 108, 92]); R(7, 3, 2, 4, C.shirtRedD); R(5, 11, 6, 1, C.shirtRedD); break;
+    case 'shirt_blue':   R(5, 3, 6, 9, C.shirtBlue); R(2, 4, 3, 4, C.shirtBlue); R(11, 4, 3, 4, C.shirtBlue);
+                         R(5, 3, 6, 1, [110, 140, 208]); R(7, 3, 2, 4, C.shirtBlueD); R(5, 11, 6, 1, C.shirtBlueD); break;
+    case 'pants':        R(4, 3, 8, 3, C.wool); R(4, 3, 8, 1, [116, 106, 120]);
+                         R(4, 6, 3, 8, C.wool); R(9, 6, 3, 8, C.wool);
+                         R(7, 6, 2, 8, C.woolD); R(4, 13, 3, 1, C.woolD); R(9, 13, 3, 1, C.woolD); break;
+    case 'steel_ingot':  R(2, 7, 12, 5, C.steel); R(2, 7, 12, 1, [240, 246, 254]); R(2, 11, 12, 1, C.steelD);
+                         R(4, 8, 2, 2, [240, 246, 254]); break;
+    case 'wax':          R(3, 4, 10, 9, [226, 196, 120]); O(3, 4, 10, 9, [176, 144, 74]);
+                         for (let y = 5; y < 12; y += 3) for (let x = 4; x < 12; x += 3) R(x, y, 2, 2, [206, 172, 96]);
+                         break;
+    case 'candle':       R(6, 5, 4, 9, [240, 234, 212]); R(6, 5, 1, 9, [214, 206, 182]);
+                         R(5, 13, 6, 1, [186, 178, 156]);
+                         R(7, 3, 1, 2, [120, 106, 84]);                    // fitil
+                         R(7, 1, 2, 3, [252, 214, 118]); cv.set(ox + 7, oy + 1, [255, 244, 200]); break;
+    case 'shield_iron':  R(3, 2, 10, 8, C.iron); for (let i = 0; i < 5; i++) R(3 + i, 10 + i, 10 - i * 2, 1, C.iron);
+                         O(3, 2, 10, 8, C.ironD); R(3, 2, 10, 1, C.white);
+                         cv.circle(ox + 8, oy + 7, 2, C.ironD); break;
+    case 'arrow_iron':   for (let i = 0; i < 9; i++) cv.set(ox + 3 + i, oy + 12 - i, C.wood);
+                         R(10, 1, 4, 4, C.iron); R(10, 1, 3, 1, C.white);
+                         R(2, 11, 3, 3, [124, 158, 186]); break;
+    /* IKI ELLI SILAHLAR: tek elliden AYIRT EDILEBILMELI. Fark uzunluk degil
+     * (16 pikselde iki piksel uzunluk kimseye bir sey anlatmaz) - fark
+     * KALINLIK ve capraz durus: iki elli silah kutuya sigmiyormus gibi. */
+    case 'greatsword':   R(6, 7, 4, 2, C.gold);                            // balcak
+                         R(7, 9, 2, 5, C.woodD); R(7, 13, 2, 1, C.gold);   // sap
+                         R(6, 1, 4, 6, C.iron); R(6, 1, 1, 6, C.white);
+                         R(7, 0, 2, 1, C.iron); break;
+    case 'greataxe':     R(7, 2, 2, 12, C.woodD); R(7, 2, 1, 12, C.wood);  // uzun sap
+                         R(2, 3, 5, 6, C.iron); R(9, 3, 5, 6, C.iron);     // cift agiz
+                         R(2, 3, 5, 1, C.white); R(9, 3, 5, 1, C.white);
+                         R(2, 8, 5, 1, C.ironD); R(9, 8, 5, 1, C.ironD); break;
+    case 'staff_birch':  R(7, 4, 2, 11, C.birch); R(7, 4, 1, 11, C.birchD);
+                         R(7, 7, 2, 1, C.birchD); R(7, 11, 2, 1, C.birchD);
+                         cv.circle(ox + 8, oy + 3, 3, [126, 214, 198]); cv.set(ox + 7, oy + 2, C.white); break;
     case 'boots':        R(4, 6, 3, 6, C.leather); R(9, 6, 3, 6, C.leather); R(3, 11, 5, 2, C.leatherD); R(8, 11, 5, 2, C.leatherD); break;
     case 'gloves':       R(4, 6, 4, 6, C.leather); R(9, 6, 4, 6, C.leather); R(4, 6, 4, 1, C.leatherD); R(9, 6, 4, 1, C.leatherD); break;
     case 'ring':         O(5, 5, 7, 7, C.gold); cv.set(ox + 8, oy + 4, [120, 200, 230]); break;
@@ -1336,6 +1481,40 @@ function genMobs() {
     cv.rect(ox + 18, oy + 22 - bob, 3, 5, [86, 64, 48]);
     if (dir !== 'up') cv.set(ox + 23, oy + 14 - bob, C.outline);
   });
+  /* EVCIL DOMUZ - yaban domuzunun yarisi kadar. Silueti bilerek FARKLI:
+   * pembe, disi yok, burnu one dogru cikik. Oyuncu uzaktan bakinca "bu
+   * digeri degil" diyebilmeli, yoksa kasabanin kirinda hangisine
+   * saldirdigini bilemez. */
+  genMob('pig', 16, (cv, ox, oy, dir, f) => {
+    const bob = f === 1 || f === 3 ? 1 : 0;
+    cv.rect(ox + 3, oy + 7 - bob, 9, 5, C.pig);                 // govde
+    cv.rect(ox + 3, oy + 7 - bob, 9, 1, C.pigL);                // sirt isigi
+    cv.rect(ox + 10, oy + 6 - bob, 4, 4, C.pigL);               // kafa
+    cv.rect(ox + 13, oy + 8 - bob, 1, 2, C.pigD);               // burun
+    cv.rect(ox + 10, oy + 5 - bob, 1, 1, C.pigD);               // kulak
+    cv.rect(ox + 2, oy + 8 - bob, 1, 2, C.pigL);                // kuyruk
+    cv.rect(ox + 4, oy + 12 - bob, 2, 3, C.pigD);               // bacaklar
+    cv.rect(ox + 9, oy + 12 - bob, 2, 3, C.pigD);
+    if (dir !== 'up') cv.set(ox + 12, oy + 7 - bob, C.outline);  // goz
+  });
+  /* KOYUN - kabarik yun kutlesi, disari cikik kafa, gorunen bacaklar.
+   *
+   * Ilk deneme duz bir daireydi: kafa ve bacaklar yunun ALTINDA kaliyordu,
+   * uzaktan bakinca beyaz bir yumaktan ibaretti. Silueti okunakli yapan sey
+   * yunun yuvarlakligi degil, ondan TASAN parcalar. Kafa da bilerek acik
+   * ten renginde - koyu gri, gece ve golgede zeminle birlesiyordu. */
+  genMob('sheep', 16, (cv, ox, oy, dir, f) => {
+    const bob = f === 1 || f === 3 ? 1 : 0;
+    cv.rect(ox + 3, oy + 12 - bob, 2, 3, [126, 112, 104]);      // bacaklar (yunun altinda)
+    cv.rect(ox + 8, oy + 12 - bob, 2, 3, [126, 112, 104]);
+    cv.circle(ox + 6, oy + 8 - bob, 5, C.woolWhiteD);           // yun kutlesi
+    cv.circle(ox + 6, oy + 7 - bob, 4, C.woolWhite);
+    cv.circle(ox + 9, oy + 9 - bob, 3, C.woolWhiteD);           // sagrisi - daire olmasin
+    cv.rect(ox + 11, oy + 6 - bob, 4, 4, [158, 142, 132]);      // kafa
+    cv.rect(ox + 14, oy + 8 - bob, 1, 2, [120, 104, 96]);       // burun
+    cv.rect(ox + 11, oy + 5 - bob, 1, 1, [120, 104, 96]);       // kulak
+    if (dir !== 'up') cv.set(ox + 13, oy + 7 - bob, C.outline); // goz
+  });
   genMob('crow', 16, (cv, ox, oy, dir, f) => {
     const flap = f === 1 || f === 3 ? 2 : 0;
     cv.circle(ox + 8, oy + 9, 4, C.hairBlack);
@@ -1376,6 +1555,8 @@ function genMobs() {
     `Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).\n` +
     `Satir: 0=asagi 1=sol 2=sag 3=yukari\n\n` +
     `slime.png      : hucre 16x16\nboar.png       : hucre 32x32\ncrow.png       : hucre 16x16\n` +
+    `pig.png        : hucre 16x16  (Meadowbrook'un evcil domuzu)\n` +
+    `sheep.png      : hucre 16x16  (yunun tek kaynagi)\n` +
     `spitter.png    : hucre 16x16  (menzilli - BLOK F)\n` +
     `nightshade.png : hucre 16x16  (SADECE GECE - BLOK F)\n\n` +
     `Hucre boyutu PNG'nin kendisinden okunur: genislik/4 x yukseklik/4.\n`);

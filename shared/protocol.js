@@ -131,6 +131,8 @@ export const ERR = {
   BAD_PRICE:      'bad_price',
   BUILDING_TAKEN: 'building_taken',
   BUILDING_LIMIT: 'building_limit',
+  NO_AMMO:        'no_ammo',
+  TWO_HANDED:     'two_handed',
 };
 
 export const ERR_TEXT = {
@@ -165,6 +167,8 @@ export const ERR_TEXT = {
   [ERR.BAD_PRICE]:    'Gecersiz fiyat.',
   [ERR.BUILDING_TAKEN]: 'Bu binanin kiracisi var.',
   [ERR.BUILDING_LIMIT]: 'Zaten bir binan var.',
+  [ERR.NO_AMMO]:      'Okun kalmadi.',
+  [ERR.TWO_HANDED]:   'Iki elli silah tasirken sol elin dolu olmaz.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

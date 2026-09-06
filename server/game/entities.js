@@ -595,6 +595,9 @@ export class Player extends Entity {
       skillLevel: (id) => this.skills.level(id),
       equipStats: this.inventory.totalStats(),
       mainhand: this.inventory.equippedDefs().mainhand || null,
+      /* SOL EL de gerekiyor: cephanenin (ok) hasari SADECE yayla sayilir.
+       * Yoksa elinde ok tutan kilicli oyuncunun kilici de sertlesirdi. */
+      offhand: this.inventory.equippedDefs().offhand || null,
       weight: this.inventory.weight(),
       maxWeight: this.inventory.maxWeight(),
       effects: this.effects,

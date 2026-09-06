@@ -18,6 +18,9 @@
     "stages : buyume asamasi sayisi. Cizim tek bir seritte yan yana durur",
     "         (crop_<id>.png), hucre genisligi = PNG genisligi / stages.",
     "         Son asama OLGUN demektir.",
+    "ripeColor: olgun asamanin rengi [r,g,b]. Uretici bunu okur; yazmazsan",
+    "         bugdayin sarisi kullanilir. Tarlaya uzaktan bakan oyuncu hangi",
+    "         ekinin olgunlastigini renkten ayirt etmeli.",
     "",
     "Yeni ekin eklemek: buraya bir satir, bir de serit PNG. Kod degismez."
   ],
@@ -38,6 +41,32 @@
       "yields": [
         { "item": "wheat", "min": 2, "max": 4, "chance": 1 },
         { "item": "seed_wheat", "min": 1, "max": 2, "chance": 0.6 }
+      ]
+    },
+    {
+      "_note": [
+        "PATATES - guvecin ucuncu malzemesi.",
+        "Patates ITEM olarak bastan beri vardi, guvec tarifi onu istiyordu ama",
+        "hicbir yerde uretilmiyordu: tarif olu duruyordu.",
+        "",
+        "Bugdaydan kisa, havuctan uzun surer ve verimi en yuksek olan odur -",
+        "bekleyene karsiligini verir."
+      ],
+      "id": "potato",
+      "name": "Patates",
+      "seed": "seed_potato",
+      "sprite": "resources/crop_potato.png",
+      "ripeColor": [206, 170, 108],
+      "stages": 4,
+      "growMin": 34,
+      "waterBonus": 0.2,
+      "waterPerDay": 1,
+      "skill": "farming",
+      "reqLevel": 3,
+      "xp": 14,
+      "yields": [
+        { "item": "potato", "min": 2, "max": 4, "chance": 1 },
+        { "item": "seed_potato", "min": 1, "max": 2, "chance": 0.55 }
       ]
     },
     {

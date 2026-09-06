@@ -23,10 +23,16 @@ Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.
   ore_copper_empty       32x8
   ore_iron               32x24
   ore_iron_empty         32x8
+  ore_coal               32x24
+  ore_coal_empty         32x8
   herb_patch             32x16
   herb_patch_empty       32x8
+  farmland               16x16
+  farmland_wet           16x16
   glowcap                32x16
   glowcap_empty          32x8
+  hive                   32x32
+  hive_empty             32x32
 
 Dosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.
 Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.
