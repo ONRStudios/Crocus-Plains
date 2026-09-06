@@ -625,6 +625,15 @@ export function handleDropItem(scene, player, { slot, qty }) {
 }
 
 export function handleEquip(scene, player, { slot }) {
+  /* IKI ELLI SILAH: sol el kapalidir. Reddi AYRI bir hata olarak soylemek
+   * gerekiyor - "Gecersiz istek" diyen bir pencere oyuncuya bir sey
+   * ogretmez, o kalkanin neden takilmadigini merak eder. */
+  const def = scene.content.item(player.inventory.slots[slot | 0]?.item);
+  if (def?.equip === 'offhand'
+    && scene.content.item(player.inventory.equip.mainhand?.item)?.twoHanded) {
+    return fail(player, ERR.TWO_HANDED);
+  }
+
   const equipped = player.inventory.equipFromSlot(slot | 0);
   if (!equipped) return fail(player, ERR.INVALID);
   player.dirtyInventory = true;

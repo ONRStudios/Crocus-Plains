@@ -243,6 +243,11 @@ ok('18. Okun hasari sadece yayla sayiliyor',
 ok('19. Iki elli silah sol eli kapatiyor (kodda)',
   invSrc.includes("def.equip === 'offhand'") && invSrc.includes('twoHanded'));
 
+/* Ret SEBEBIYLE soylenmeli: 'Gecersiz istek' diyen bir pencere oyuncuya
+ * kalkanin neden takilmadigini ogretmez. */
+ok('20. Ret sebebi ayri bir hata olarak donuyor',
+  actionsSrc.includes('ERR.TWO_HANDED'));
+
 /* ==========================================================================
  * 5) YENI HAMMADDELER GERCEKTEN BIR YERDEN GELIYOR
  * ========================================================================== */
