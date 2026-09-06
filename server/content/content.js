@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EQUIP_STAT_KEYS } from '../../shared/stats.js';
 import { MOB_TEMPERAMENTS } from '../../shared/constants.js';
+import { buildableStationKey } from '../../shared/stations.js';
 
 function readJson(rootDir, rel) {
   const abs = path.join(rootDir, rel);
@@ -160,7 +161,7 @@ this.mobSettings = {
     for (const b of this.buildableList) {
       if (b.kind !== 'station') continue;
       const st = this.stations[b.station];
-      b.stationKey = st?.station ?? null;
+      b.stationKey = buildableStationKey(b, this.stations);
       /* Carpisma kutusunu ISTASYONDAN devral. Sehirdeki ors kati ama
        * arazine kurdugun icinden gecilir olsaydi tutarsiz gorunurdu -
        * ayni sprite, ayni nesne. Yapinin kendi "collision" alani varsa o

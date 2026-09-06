@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ENTITY } from '../shared/constants.js';
+import { entityStationKey } from '../shared/stations.js';
 import { collisionBoxFor } from '../shared/collision.js';
 import { SIGN_MAX_CHARS } from '../shared/constants.js';
 import { signTemizle } from '../server/game/build.js';
@@ -359,6 +360,61 @@ const buildSunucuSrc = fs.readFileSync(`${ROOT}/server/game/build.js`, 'utf8');
 ok('52. Sunucu insa menusunu kendiliginden ITMIYOR',
   (buildSunucuSrc.match(/S2C\.BUILD_MENU/g) || []).length === 1,
   'sadece istege cevap olarak');
+
+/* ==========================================================================
+ * ARAZIYE KURULAN TEZGAH GERCEKTEN KULLANILABILIYOR MU?
+ *
+ * Sikayet: "cayir arazilerinde acikta baskasinin veya kendi craft
+ * nodelerimi kullanamiyorum."
+ *
+ * Hata istemcideydi ve sinsiydi: E'ye basinca sunucu uretim penceresini
+ * DOGRU aciyordu, ama bir sonraki karede "yanimda hangi istasyon var"
+ * taramasi SADECE sehirdeki istasyonlari (ENTITY.STATION) sayiyor,
+ * araziye kurulan yapiyi (ENTITY.BUILD) gormuyordu. Pencere aninda
+ * "elde yapilabilenler"e dusuyor, tarifler kayboluyordu.
+ *
+ * Bu yuzden ceviri artik shared/stations.js icinde ve BURADA gercekten
+ * KOSUYOR - kaynak metni okuyup "sanirim dogru" demiyoruz.
+ * ========================================================================== */
+console.log('\n--- araziye kurulan tezgah ---');
+
+const veri = {
+  stations: Object.fromEntries(STATIONS.map((s) => [s.id, s])),
+  buildables: Object.fromEntries(OBJ.map((o) => [o.id, o])),
+};
+
+const sehirTezgah = entityStationKey({ t: ENTITY.STATION, k: 'station_workbench' }, veri);
+ok('53. Sehirdeki tezgah "workbench" veriyor', sehirTezgah === 'workbench', String(sehirTezgah));
+
+const araziTezgah = entityStationKey({ t: ENTITY.BUILD, k: 'build_workbench' }, veri);
+ok('54. ARAZIYE kurulan tezgah da "workbench" veriyor', araziTezgah === 'workbench',
+  String(araziTezgah));
+
+/* Her istasyon yapisi bir anahtara cozulmeli - biri null kalirsa o yapi
+ * kurulur, acilir, ama tarifleri hic gorunmez. */
+const cozulmeyen = OBJ.filter((o) => o.kind === 'station')
+  .filter((o) => !entityStationKey({ t: ENTITY.BUILD, k: o.id }, veri));
+ok('55. Her istasyon yapisi bir tarif anahtarina cozuluyor', cozulmeyen.length === 0,
+  cozulmeyen.map((o) => o.id).join(', ') || `${OBJ.filter((o) => o.kind === 'station').length} yapi`);
+
+/* Istasyon OLMAYAN yapi null vermeli - cite yaklasinca uretim penceresi
+ * acilmasin. */
+ok('56. Cit ve sandik istasyon sayilmiyor',
+  !entityStationKey({ t: ENTITY.BUILD, k: 'fence_wood' }, veri)
+  && !entityStationKey({ t: ENTITY.BUILD, k: 'chest_wood' }, veri));
+
+/* Istemci taramasi tek yerden gecmeli: ENTITY.STATION filtresi geri
+ * gelirse arazi tezgahlari yine kaybolur. */
+ok('57. Istemci taramasi ortak cozumleyiciyi kullaniyor',
+  mainSrc.includes('entityStationKey(e, Data)')
+  && mainSrc.includes("import { entityStationKey } from '/shared/stations.js'"));
+
+/* MENZIL: istemci 36 px'de "E ile ac" diyor, sunucu da 36 px'e kadar
+ * kabul etmeli. Onceden arazi yapisinda 0 dusuyordu (28 px) - iki taraf
+ * ayni mesafeyi konusmuyordu. */
+const actionsSrc = fs.readFileSync(`${ROOT}/server/game/actions.js`, 'utf8');
+ok('58. Sunucu arazi istasyonunda da istemciyle ayni menzili kullaniyor',
+  actionsSrc.includes('station.def.interactRange ?? 8'));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

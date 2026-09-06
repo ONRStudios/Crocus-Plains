@@ -17,6 +17,7 @@
 import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS, TILE_SIZE } from '/shared/constants.js';
 import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
+import { entityStationKey } from '/shared/stations.js';
 
 import { loadContentData, loadImages, buildImageManifest, loadImage, PATHS, Data } from './assets.js';
 import { Net } from './net.js';
@@ -760,13 +761,34 @@ function updateTarget() {
   // Yakindaki uretim istasyonu (craft paneli filtresi icin)
   let station = null, sd = INTERACT_RANGE + 12;
   for (const e of world.entities.values()) {
-    if (e.t !== ENTITY.STATION) continue;
-    const def = Data.stations[e.k];
-    if (!def?.station) continue;
+    const st = istasyonBilgisi(e);
+    if (!st) continue;
     const d = Math.hypot(px - e.rx, py - e.ry);
-    if (d < sd) { station = { station: def.station, name: def.name }; sd = d; }
+    if (d < sd) { station = st; sd = d; }
   }
   panels.setNearStation(station);
+}
+
+/**
+ * Bir entity URETIM ISTASYONU mu, oyle ise hangisi?
+ *
+ * IKI YERDEN GELIR ve ikisi de aynidir: sehrin ortasindaki tezgah
+ * (ENTITY.STATION) ve ARAZINE KURDUGUN tezgah (ENTITY.BUILD, kind
+ * "station"). Sunucu uretim yaparken ikisini de kabul ediyor.
+ *
+ * Burada SADECE ENTITY.STATION taraniyordu: araziye kurulan tezgaha E ile
+ * basinca uretim penceresi bir an aciliyor, sonraki karede bu tarama "hicbir
+ * istasyon yok" deyip pencereyi "elde yapilabilenler"e dusuruyordu. Yapinin
+ * kendisi calisiyordu, TARIFLER GORUNMUYORDU - yani tezgah kurulabiliyor ama
+ * kullanilamiyordu.
+ *
+ * Kimlik/anahtar cevirisi shared/stations.js icinde, tek yerde.
+ */
+function istasyonBilgisi(e) {
+  const anahtar = entityStationKey(e, Data);
+  if (!anahtar) return null;
+  const ad = (e.t === ENTITY.BUILD ? Data.buildables[e.k] : Data.stations[e.k])?.name;
+  return { station: anahtar, name: ad || anahtar };
 }
 
 /* ==========================================================================

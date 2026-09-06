@@ -395,7 +395,12 @@ export function handleDialog(scene, player, { npcId, option }) {
 }
 
 export function openStation(scene, player, station) {
-  if (!inRange(player, station, station.def.interactRange ?? 0)) return fail(player, ERR.TOO_FAR);
+  /* MENZIL: sehirdeki istasyon kendi "interactRange"ini yazar (28). ARAZIYE
+   * KURULAN yapida oyle bir alan yok - orada 8 varsayiliyor, tipki kapinin
+   * ve sandigin kullandigi deger gibi (build.js). Onceden 0 dusuyordu: tezgah
+   * istemcide 36 px'den "E ile ac" diye isaretleniyor ama sunucu 28 px'in
+   * disini reddediyordu. Iki taraf ayni mesafeyi konusmali. */
+  if (!inRange(player, station, station.def.interactRange ?? 8)) return fail(player, ERR.TOO_FAR);
 
   // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
   if (station.def.travel) return openTravel(scene.world, scene, player, station);
