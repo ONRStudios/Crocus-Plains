@@ -45,6 +45,21 @@ export const TILE_ANIMATIONS = {
 };
 
 /**
+ * KATI AMA SAYDAM tile'lar (BLOK W - golgeli isik).
+ *
+ * Carpisma ile isik gecirmezlik AYNI SEY DEGIL: su kati (icine girilmez)
+ * ama isik ustunden gecer - nehir kiyisindaki mesale suyu aydinlatmali.
+ * Duvar, kaya ve cit ise ikisi de: gecilmez ve isigi keser.
+ *
+ * Kural burada, tek yerde. Harita yuklenirken (shared/tiledMap.js) her
+ * kati tile icin bir kere bakilir; isik cizimi ve sunucunun "isikta miyim"
+ * kontrolu ayni izgarayi okur.
+ */
+export function lightPassesTile(name) {
+  return !name || name.startsWith('water') || name === 'ice';
+}
+
+/**
  * HARITA RENGI - tile basina tek piksel.
  *
  * Iki yer okur ve IKISI DE AYNI resmi gormeli:

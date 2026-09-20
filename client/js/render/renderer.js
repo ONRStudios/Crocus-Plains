@@ -21,6 +21,7 @@ import {
 } from '/shared/constants.js';
 import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
+import { visibilityPolygon } from '/shared/shadow.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
@@ -37,6 +38,19 @@ import {
  * saglar (bkz. _drawLight), duz perde degil.
  */
 const DUZ_PERDE_TAVANI = 0.92;
+
+/**
+ * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
+ * hep ayni tohum; komsu anahtarlar ('e12' / 'e21') farkli tohum - yan yana
+ * iki mesale ayni anda titremesin.
+ */
+function tohumSayisi(t) {
+  if (typeof t === 'number') return t;
+  let n = 5381;
+  const m = String(t);
+  for (let i = 0; i < m.length; i++) n = ((n * 33) ^ m.charCodeAt(i)) >>> 0;
+  return n % 1000;
+}
 
 export class Renderer {
   constructor(canvas, world) {
@@ -80,6 +94,8 @@ export class Renderer {
     /** BLOK S3: yildirimin biraktigi atesler. Sunucu bir kere haber
      *  verir, sureyi istemci sayar - her tick paket yollamaya gerek yok. */
     this.fires = [];
+    /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly } (BLOK W). */
+    this._golgeler = new Map();
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
@@ -429,6 +445,7 @@ export class Renderer {
     if (this._lightMap !== map) {
       this._lightMap = map;
       this._lightCache = lightsFromMap(map, Data.lights);
+      this._golgeler.clear();          // yeni sahne, eski golgeler gecersiz
     }
     return this._lightCache;
   }
@@ -442,17 +459,61 @@ export class Renderer {
    * titrerse alev degil nabiz gibi gorunur.
    */
   _punchLight(lc, sx, sy, taban, timeMs, tohum0) {
-    const tohum = (tohum0 % 89) * 0.7;
+    /* Tohum sayi da olabilir (entity id) metin de (yildirim atesi: 'fire123').
+     * Eskiden metin dogrudan % 89'a giriyordu: NaN cikiyor, yaricap NaN
+     * oluyor ve arc() sessizce HIC CIZMIYORDU - yildirim ateslerinin isigi
+     * sunucuda sayiliyor ama ekranda gorunmuyordu. */
+    const tohum = (tohumSayisi(tohum0) % 89) * 0.7;
     const titre = 1
       + LIGHT_FLICKER * 0.6 * Math.sin(timeMs / 205 + tohum)
       + LIGHT_FLICKER * 0.4 * Math.sin(timeMs / 89 + tohum * 2);
     const r = taban * titre;
     const cx = Math.round(sx), cy = Math.round(sy);
+
+    /* GOLGE (BLOK W): once isigin ULASABILDIGI alan kirpilir, daireler onun
+     * icine cizilir. Cokgen titremeyi kapsayacak kadar genis hesaplanir
+     * (taban x (1 + titreme)) ki alev buyuyunce kenari asmasin. */
+    const poly = this._golgeCokgeni(tohum0, cx + this.cam.x, cy + this.cam.y, taban * (1 + LIGHT_FLICKER));
+    lc.save();
+    if (poly) {
+      lc.beginPath();
+      lc.moveTo(poly[0] - this.cam.x, poly[1] - this.cam.y);
+      for (let i = 2; i < poly.length; i += 2) lc.lineTo(poly[i] - this.cam.x, poly[i + 1] - this.cam.y);
+      lc.closePath();
+      lc.clip();
+    }
     for (let i = LIGHT_BANDS; i >= 1; i--) {
       lc.beginPath();
       lc.arc(cx, cy, r * (i / LIGHT_BANDS), 0, Math.PI * 2);
       lc.fill();
     }
+    lc.restore();
+  }
+
+  /**
+   * Bir isigin GORUS COKGENI - onbellekli.
+   *
+   * Isinlar her karede yeniden atilmaz. Cokgen sadece su ucunden biri
+   * degisince hesaplanir: isik yer degistirdi (elde tutulan mesale),
+   * yaricapi degisti (hava), ya da engeller degisti (biri cit kurdu -
+   * collider.version). Sokak mesalesi boylece oyun boyunca BIR kere
+   * hesaplanir; yuruyen oyuncunun mesalesi ise piksel basina bir kere -
+   * ayni pikselde dururken hic.
+   *
+   * Konum TAM SAYIYA yuvarlanir: yarim piksel oynamak golgeyi degistirmez,
+   * ama her karede yeni bir anahtar dogururdu.
+   *
+   * Sahne degisince tablo sifirlanir (bkz. _mapLights).
+   */
+  _golgeCokgeni(anahtar, wx, wy, r) {
+    const col = this.world.collider;
+    if (!col) return null;
+    const x = Math.round(wx), y = Math.round(wy);
+    const c = this._golgeler.get(anahtar);
+    if (c && c.x === x && c.y === y && c.r === r && c.ver === col.version) return c.poly;
+    const poly = visibilityPolygon(x, y, r, (tx, ty) => col.opaqueTile(tx, ty));
+    this._golgeler.set(anahtar, { x, y, r, ver: col.version, poly });
+    return poly;
   }
 
   /**
@@ -524,7 +585,7 @@ export class Renderer {
       if (!r) continue;
       const sx = l.x - this.cam.x, sy = l.y - this.cam.y;
       if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
-      this._punchLight(lc, sx, sy, r, timeMs, l.id);
+      this._punchLight(lc, sx, sy, r, timeMs, `m${l.id}`);
     }
 
     /* a2) YILDIRIM ATESLERI (BLOK S3). Entity degiller, harita isigi da
@@ -545,7 +606,7 @@ export class Renderer {
       const taban = this._lightRadiusOf(it);
       if (!taban) continue;
       // -8: isik ayaktan degil govdeden ciksin
-      this._punchLight(lc, it.sx, it.sy - 8, taban, timeMs, it.e.id);
+      this._punchLight(lc, it.sx, it.sy - 8, taban, timeMs, `e${it.e.id}`);
     }
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';

@@ -18,7 +18,8 @@ import {
   PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
-import { collisionBoxFor } from '../../shared/collision.js';
+import { collisionBoxFor, occludesLight } from '../../shared/collision.js';
+import { hasLineOfSight } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
@@ -157,7 +158,8 @@ export class Scene {
       dead: e.isAlive ? !e.isAlive() : false,
       open: e.open === true,          // kapi acikssa kati degil (BLOK E2)
     });
-    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    // opaque: golge dusurur mu - kural shared/collision.js (BLOK W)
+    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h, opaque: occludesLight(e.type) });
     else this.collider.removeBlocker(e.id);
   }
 
@@ -561,25 +563,36 @@ export class Scene {
     /* Once STATIK harita isiklari: sokak mesaleleri, ates cukurlari. Bunlar
      * entity olmadigi icin asagidaki entity taramasi onlari gormez. Sehirde
      * genellikle ilk burada eslesir, dongu erken biter. */
+    /* GOLGE (BLOK W): menzilde olmak yetmez, isik SANA ULASMALI. Isiktan
+     * oyuncuya tek isin (shared/shadow.js); arada duvar, kaya ya da agac
+     * govdesi varsa o isik seni aydinlatmiyor demektir. Istemci de ayni
+     * izgarayla ayni golgeyi ciziyor - gordugun ile cezan ayrismasin.
+     *
+     * Maliyet: aday isik basina en fazla 8-9 kare okumasi, yarim saniyede
+     * bir. Isin ancak MESAFE tutunca atilir - uzak isiklar bedava elenir. */
+    const opak = (tx, ty) => this.collider.opaqueTile(tx, ty);
+    const ulasir = (x, y) => hasLineOfSight(x, y, p.x, p.y, opak);
+
     const hava = this.weatherMix(now);
     for (const l of this.lights) {
       const r = effectiveRadius(l.radius, l, hava);
-      if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r) { p.inDark = false; return; }
+      if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r && ulasir(l.x, l.y)) { p.inDark = false; return; }
     }
 
     /* Yanan atesler (BLOK S3): entity olmadiklari icin asagidaki taramada
      * yoklar, ama isik kaynagidirlar - alevin dibinde karanlikta sayilmazsin. */
     for (const f of this.fires) {
       const r = effectiveRadius(f.lightRadius, null, hava);
-      if (r > 0 && dist(p.x, p.y, f.x, f.y) <= r) { p.inDark = false; return; }
+      if (r > 0 && dist(p.x, p.y, f.x, f.y) <= r && ulasir(f.x, f.y)) { p.inDark = false; return; }
     }
 
     // Sonra ENTITY isiklari: arazidekiler ve ELDE TUTULAN mesaleler.
     // Her kaynagin KENDI yaricapi gecerlidir. Kimin tuttugu onemli degil:
     // yanindaki oyuncunun mesalesi de seni karanliktan cikarir (BLOK H).
+    // Kendi mesalen icin isin atilmaz - kendine her zaman ulasirsin.
     for (const e of this.entitiesNear(p.x, p.y, 200)) {
       const r = this.lightRadiusOf(e);
-      if (r > 0 && dist(p.x, p.y, e.x, e.y) <= r) { p.inDark = false; return; }
+      if (r > 0 && dist(p.x, p.y, e.x, e.y) <= r && (e === p || ulasir(e.x, e.y))) { p.inDark = false; return; }
     }
     p.inDark = true;
   }

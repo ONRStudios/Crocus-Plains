@@ -39,12 +39,14 @@ import { Scene } from '../server/game/scene.js';
  *   hava      'clear' | 'rain' | 'fog' | 'storm'
  *   statik    haritanin sabit isiklari
  *   atesler   yildirimin biraktigi atesler (BLOK S3)
+ *   duvarlar  [[tx, ty], ...] isigi kesen kareler (BLOK W - golge)
  */
 export function karanlikSahne(content, s = {}) {
   const {
     isik = 1, faz = 'night', entityler = [],
-    hava = 'clear', statik = [], atesler = [],
+    hava = 'clear', statik = [], atesler = [], duvarlar = [],
   } = s;
+  const duvar = new Set(duvarlar.map(([tx, ty]) => `${tx},${ty}`));
 
   return {
     content,
@@ -63,6 +65,10 @@ export function karanlikSahne(content, s = {}) {
     phaseId: () => faz,
     lightRadiusOf: Scene.prototype.lightRadiusOf,
     _refreshDarkness: Scene.prototype._refreshDarkness,
+    /* GOLGE (BLOK W): gercek kod isiktan oyuncuya isin atiyor ve her karede
+     * 'isigi keser mi' diye buraya soruyor. Duvar verilmediyse hicbir kare
+     * kesmez - eski testler oldugu gibi gecer. */
+    collider: { opaqueTile: (tx, ty) => duvar.has(`${tx},${ty}`) },
   };
 }
 

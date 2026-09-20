@@ -240,6 +240,51 @@ ok('31. Mesalesiz oyuncu isik tasimiyor', isikYaricapi({ mainhand: content.item(
   ok('33. Menzil disindaki mesale kurtarmaz', p2.inDark === true);
 }
 
+/* --- GOLGE (BLOK W): isik duvardan gecmez ------------------------------
+ * Menzilde olmak yetmez, isik SANA ULASMALI. Sunucu isiktan oyuncuya tek
+ * isin atiyor; arada opak bir kare varsa o isik seni aydinlatmiyor.
+ * Istemci ayni izgarayla ayni golgeyi ciziyor - gordugun ile cezan
+ * ayrismasin diye. Burada GERCEK _refreshDarkness kosuyor. */
+console.log('\n--- golge: isik duvardan gecmez ---');
+{
+  const golgeli = (duvarlar, entityler = [], statik = []) =>
+    ortakKaranlikSahne(content, { isik: 0.05, faz: 'night', entityler, statik, duvarlar });
+
+  // Oyuncu (500,500) = kare (31,31). Mesaleli komsu (560,500) = kare (35,31).
+  // Aradaki (33,31) karesi duvar olunca isik gecmez.
+  const komsu = { type: ENTITY.PLAYER, x: 560, y: 500, lightSource: () => mesale.light };
+
+  const acik = sahtePlayer(500, 500);
+  golgeli([], [komsu])._refreshDarkness(acik, 1000);
+  ok('33b. Duvar yokken komsunun mesalesi ulasir', acik.inDark === false);
+
+  const arkada = sahtePlayer(500, 500);
+  golgeli([[33, 31]], [komsu])._refreshDarkness(arkada, 1000);
+  ok('33c. DUVARIN ARKASINDA mesale kurtarmaz (menzilde olsa da)', arkada.inDark === true);
+
+  /* Duvar isinin YOLUNDA degilse kesmez - yanindaki kare fark etmez. */
+  const yanda = sahtePlayer(500, 500);
+  golgeli([[33, 29]], [komsu])._refreshDarkness(yanda, 1000);
+  ok('33d. Yoldan sapan duvar isigi kesmez', yanda.inDark === false);
+
+  /* KENDI mesalen icin isin atilmaz: kendine hep ulasirsin - duvarin
+   * icinde bile olsan (olamazsin ama kural boyle). */
+  const kendi = sahtePlayer(500, 500);
+  kendi.type = ENTITY.PLAYER; kendi.lightSource = () => mesale.light;
+  golgeli([[31, 31]], [kendi])._refreshDarkness(kendi, 1000);
+  ok('33e. Kendi mesalen hicbir zaman kesilmez', kendi.inDark === false);
+
+  /* Statik harita isigi da ayni kurala uyar. Isik (600,500) = kare (37,31),
+   * yaricap 104 -> menzilde; (34,31) duvarsa ulasmaz. */
+  const sokak = [{ x: 600, y: 500, radius: 104, weatherProof: false }];
+  const s1 = sahtePlayer(500, 500);
+  golgeli([], [], sokak)._refreshDarkness(s1, 1000);
+  const s2 = sahtePlayer(500, 500);
+  golgeli([[34, 31]], [], sokak)._refreshDarkness(s2, 1000);
+  ok('33f. Sokak mesalesi de duvardan gecmiyor', s1.inDark === false && s2.inDark === true,
+    `acik: ${s1.inDark ? 'karanlik' : 'aydinlik'}, duvarli: ${s2.inDark ? 'karanlik' : 'aydinlik'}`);
+}
+
 /* --- Sehir aydinlatmasi -------------------------------------------------
  * BLOK H: "Sehir ici: bol isik -> karanlik nokta az."
  * Gece 0.10'a inince bu bir suslemeden cikip ZORUNLULUK oldu: isiksiz bir

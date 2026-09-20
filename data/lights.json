@@ -39,10 +39,14 @@
 
   "player": {
     "_comment": [
-      "Oyuncunun elinde isik YOKKEN etrafindaki kucuk hale. SADECE GORSELDIR:",
+      "Oyuncunun elinde isik YOKKEN etrafindaki hale. SADECE GORSELDIR:",
       "karanlik stat cezasindan KURTARMAZ (o is gercek isik kaynagi ister).",
-      "Kucuk olmali - buyudukce gece 'ben zaten goruyorum' hissine donusur."
+      "",
+      "BLOK W: SIFIR. Kullanici karari - 'mesale takmazsa tamamen kaldiralim'.",
+      "Isiksiz oyuncu gece sadece perdenin altindan kalan kadarini gorur",
+      "(renderer DUZ_PERDE_TAVANI = 0.92 -> %8). Eskiden 26 px'lik hale vardi",
+      "ve gece 'ben zaten goruyorum' hissi veriyordu. Geri istersen sayiyi yaz."
     ],
-    "aura": 26
+    "aura": 0
   }
 }

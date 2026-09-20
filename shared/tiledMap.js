@@ -9,6 +9,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { TILE_NAMES, lightPassesTile } from './tiles.js';
+
 /** Tiled GID'inin ust bitleri flip bayraklaridir; temizle. */
 const GID_MASK = 0x1fffffff;
 
@@ -135,6 +137,23 @@ export class TiledMap {
       }
     }
 
+    /* ISIK GECIRMEZLIK IZGARASI (BLOK W - golgeli isik).
+     *
+     * Kati her tile isigi kesmez: su kati ama saydam, duvar ve kaya ikisi de.
+     * Kural shared/tiles.js -> lightPassesTile. Burada bir kere hesaplanir;
+     * isik cizimi (istemci) ve 'isikta miyim' kontrolu (sunucu) AYNI izgarayi
+     * okur - iki taraf ayni golgeyi gormeli. */
+    this.opaque = new Uint8Array(this.width * this.height);
+    {
+      const zemin = this.tileLayers.find((l) => l.name === 'ground') || this.tileLayers[0];
+      const firstgid = this.tilesets[0]?.firstgid ?? 1;
+      for (let i = 0; i < this.opaque.length; i++) {
+        if (!this.collision[i]) continue;
+        const ad = zemin ? TILE_NAMES[(zemin.data[i] || 0) - firstgid] : '';
+        if (!lightPassesTile(ad)) this.opaque[i] = 1;
+      }
+    }
+
     if (!this.hasCollisionLayer) {
       console.warn(`[TiledMap] UYARI: "${sourcePath}" icinde 'collision' katmani yok - hicbir yer kati degil.`);
     }
@@ -169,6 +188,12 @@ export class TiledMap {
   isSolidTile(tx, ty) {
     if (!this.inBounds(tx, ty)) return true;           // harita disi = duvar
     return this.collision[ty * this.width + tx] === 1;
+  }
+
+  /** Isigi keser mi? Harita disi = duvar. Su kati ama saydam (bkz. opaque). */
+  isOpaqueTile(tx, ty) {
+    if (!this.inBounds(tx, ty)) return true;
+    return this.opaque[ty * this.width + tx] === 1;
   }
 
   /** Dunya pikseli -> kati mi? */

@@ -13,7 +13,7 @@ import { decodeFog } from '/shared/fog.js';
 import { ambientLight, ambientTint } from '/shared/formulas.js';
 import { weatherProgress, blendWeather } from '/shared/light.js';
 import { Collider } from '/shared/movement.js';
-import { collisionBoxFor } from '/shared/collision.js';
+import { collisionBoxFor, occludesLight } from '/shared/collision.js';
 import { Data } from './assets.js';
 
 const BUFFER_MS = 1000;
@@ -182,7 +182,8 @@ export class ClientWorld {
   _registerBlocker(e) {
     if (!this.collider) return;
     const box = this._collisionBoxOf(e);
-    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h });
+    // opaque: golge dusurur mu - kural shared/collision.js (BLOK W)
+    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h, opaque: occludesLight(e.t) });
     else this.collider.removeBlocker(e.id);
   }
 

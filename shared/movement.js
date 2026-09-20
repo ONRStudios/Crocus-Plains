@@ -21,8 +21,15 @@ const MAX_SUBSTEP = 4;   // px - tunel gecisini onlemek icin adim boyu
 export class Collider {
   constructor(map) {
     this.map = map;
-    this.blockers = new Map();               // id -> {x, y, w, h}
+    this.blockers = new Map();               // id -> {x, y, w, h, opaque}
     this.buckets = new Map();                // "tx,ty" -> Set<id>
+    /**
+     * ENGEL SURUMU (BLOK W). Her ekleme/cikarma bunu artirir. Istemcideki
+     * golge onbellegi bu sayiya bakar: sayi degismediyse isigin golgesi de
+     * degismemistir, yeniden hesaplanmaz. Sokak mesalesi boylece oyun boyunca
+     * bir kere hesaplanir - oyuncu yanina bir cit kurana kadar.
+     */
+    this.version = 0;
   }
 
   _keysFor(b) {
@@ -35,7 +42,11 @@ export class Collider {
     return keys;
   }
 
-  /** @param box {x,y,w,h} - x=merkez, y=ALT kenar (ayak) */
+  /**
+   * @param box {x,y,w,h,opaque} - x=merkez, y=ALT kenar (ayak).
+   *   opaque: isigi keser mi (shared/collision.js -> occludesLight). Yoksa
+   *   sadece yol keser, golge dusurmez.
+   */
   addBlocker(id, box) {
     this.removeBlocker(id);
     this.blockers.set(id, box);
@@ -44,6 +55,7 @@ export class Collider {
       if (!s) { s = new Set(); this.buckets.set(k, s); }
       s.add(id);
     }
+    if (box.opaque) this.version++;
   }
 
   removeBlocker(id) {
@@ -54,9 +66,29 @@ export class Collider {
       if (s) { s.delete(id); if (!s.size) this.buckets.delete(k); }
     }
     this.blockers.delete(id);
+    if (b.opaque) this.version++;
   }
 
-  clearBlockers() { this.blockers.clear(); this.buckets.clear(); }
+  clearBlockers() { this.blockers.clear(); this.buckets.clear(); this.version++; }
+
+  /**
+   * BU KARE ISIGI KESER MI? (BLOK W)
+   *
+   * Iki kaynak: haritanin kendi duvari/kayasi (tiledMap.opaque - su haric)
+   * ve o kareye oturan OPAK engeller (agac govdesi, yapi). Canli engeller
+   * kovada durur ama opaque=false oldugu icin isigi kesmez.
+   *
+   * TILE cozunurlugunde: bir agac govdesi 10 px genis olsa da golgesi bir
+   * kare genisliginde duser. Piksel sanatinda kenarlar zaten kare kare;
+   * ince golge cizmeye kalkmak hem pahali hem gozle fark edilmez.
+   */
+  opaqueTile(tx, ty) {
+    if (this.map.isOpaqueTile(tx, ty)) return true;
+    const s = this.buckets.get(`${tx},${ty}`);
+    if (!s) return false;
+    for (const id of s) if (this.blockers.get(id)?.opaque) return true;
+    return false;
+  }
 
   /** Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi? */
   blocked(left, top, right, bottom, ignoreId = null) {

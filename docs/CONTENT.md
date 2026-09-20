@@ -1986,3 +1986,87 @@ satilik mal olurdu.
 `EXTRA_SPAWNS`'a koordinatlar, bir de sprite. Sprite SUYUN uzerinde
 duracagi icin mavi zemine karsi okunakli olmali: yesil bir bitki silueti
 degil, **su halkasi + sazlik + sirt yuzgeci**. Kod degismez.
+
+---
+
+## 39. Golgeli isik: isik duvardan, kayadan, agac govdesinden gecmez (BLOK W)
+
+Eskiden her isik kaynagi karanlik maskesinde **duz bir daire** deliyordu:
+duvarin arkasi da aydinlaniyor, ormanda agaclarin golgesi yoktu. Simdi
+isik noktasindan cevreye 128 isin atilir; isin **opak** bir kareye
+carpinca durur. Kalan noktalar birlestirilince **gorus cokgeni** cikar -
+isigin gercekten ulastigi alan. Daireler o cokgenin icine cizilir
+(`clip`), bantli piksel gorunum aynen kalir.
+
+### NE OPAK, NE DEGIL - iki kural, iki dosya
+
+| | Yol keser mi | Isigi keser mi | Kural |
+|---|---|---|---|
+| Duvar, kaya, cit, harita kenari | evet | **evet** | `tiledMap.opaque` |
+| Su | evet | **hayir** | `shared/tiles.js` -> `lightPassesTile` |
+| Agac govdesi, yapi, istasyon, stand | evet | **evet** | `shared/collision.js` -> `occludesLight` |
+| Canli (domuz, koyun, oyuncu) | evet* | **hayir** | ayni |
+
+\* oyuncu haric.
+
+Carpisma ile isik gecirmezlik ayni sey degil: nehir kiyisindaki mesale suyu
+aydinlatmali; yuruyen domuzun arkasinda kayan bir karanlik hem tuhaf
+gorunur hem her karede yeniden hesap ister.
+
+### IKI TARAF AYNI GOLGEYI GORUR
+
+`shared/shadow.js` hem istemcide hem sunucuda kosar:
+
+- **Istemci** cokgeni cizer (`renderer._punchLight`).
+- **Sunucu** "isikta miyim" sorusuna (gece cezasi, `_refreshDarkness`)
+  isiktan oyuncuya **tek isin** atarak cevap verir. Menzilde olmak yetmez,
+  isik sana **ulasmali**. Yoksa oyuncu duvarin arkasinda zifiri karanlikta
+  durur ama sunucu "mesalenin dibindesin" der - gordugun ile cezan ayrisir.
+
+Sunucu maliyeti: aday isik basina en fazla 8-9 kare okumasi, yarim
+saniyede bir. Isin ancak mesafe tutunca atilir; uzak isiklar bedava elenir.
+Kendi mesalen icin isin atilmaz - kendine hep ulasirsin.
+
+### OPTIMIZASYON: ONBELLEK
+
+Isinlar her karede yeniden atilmaz. Cokgen sadece su ucunden biri
+degisince hesaplanir:
+
+1. isik **yer degistirdi** (elde tutulan mesale - piksel basina bir kere,
+   ayni pikselde dururken hic),
+2. **yaricapi degisti** (hava),
+3. **engeller degisti** - `collider.version`. Her opak engel eklenip
+   cikarilinca artar; canli engeller artirmaz.
+
+Sokak mesalesi boylece oyun boyunca **bir kere** hesaplanir - oyuncu yanina
+bir cit kurana kadar. Olcum (tarayicida, 60 agac govdesi arasinda, en genis
+yaricap): isik basina **0.07 ms**. Ekran bastan basa mesale dolsa (40 isik)
+ve onbellek hic tutmasa 2.7 ms - telefonda bile kare butcesinin icinde.
+
+### TILE COZUNURLUGU - bilerek
+
+Isin kare kare yurur (Amanatides-Woo), piksel piksel degil. Bir agac govdesi
+10 px genis olsa da golgesi **bir kare** genisliginde duser. Piksel
+sanatinda kenarlar zaten kare kare; ince golge cizmek 8 kat daha pahali ve
+gozle fark edilmez.
+
+### ISIGIN KENDI KARESI SAYDAM
+
+Duvara asili mesale duvarin icinde dogar; kendi karesinde olmemeli. Isin
+ilk adimdan sonra bakmaya baslar. Su an haritadaki 102 statik isigin
+**hicbiri** kati bir karede degil - bu bir emniyet kemeri. Duvar ustu
+isik istenirse bakilacak (kullanici: "duvarda asili isik olayina sonra
+tekrar bakariz").
+
+### KARAKTERIN KENDI HALESI: SIFIR
+
+`data/lights.json` -> `player.aura: 0`. Kullanici karari: mesale yoksa
+isik yok. Isiksiz oyuncu gece sadece perdenin altindan kalan kadarini gorur
+(`renderer.js` -> `DUZ_PERDE_TAVANI` = 0.92, yani %8). Geri istersen sayiyi
+yaz - kod degismez.
+
+### YAN BULGU: yildirim atesinin isigi hic cizilmiyormus
+
+Titreme tohumu `'fire123' % 89` diye hesaplaniyordu - metin, `NaN` veriyor,
+yaricap `NaN` oluyor ve `arc()` sessizce hic cizmiyordu. Sunucu atesin
+isigini sayiyordu, ekranda gorunmuyordu. Tohum artik metinden turetiliyor.

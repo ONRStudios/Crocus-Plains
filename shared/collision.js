@@ -44,3 +44,20 @@ export function collisionBoxFor(type, def, opts = {}) {
 
   return def?.collision || null;
 }
+
+/**
+ * BU SEY ISIGI KESER MI? (BLOK W - golgeli isik)
+ *
+ * Kati olmakla golge dusurmek ayni sey degil. Agac govdesi, kaya, tezgah,
+ * yapi: yerinde durur, arkasi karanlik kalir. CANLI ise golge dusurmez -
+ * yuruyen domuzun arkasinda kayan bir karanlik hem tuhaf gorunur hem her
+ * karede yeniden hesap ister. Oyuncu da dusurmez: elindeki mesalenin
+ * isigini kendi govdesi kesmesin.
+ *
+ * Kural TEK yerde; iki taraf da (istemci cizim, sunucu 'isikta miyim')
+ * engeli kaydederken buna bakar.
+ */
+export function occludesLight(type) {
+  return type === ENTITY.NODE || type === ENTITY.STATION || type === ENTITY.BUILD
+    || type === ENTITY.STALL || type === ENTITY.RENTAL;
+}
