@@ -62,8 +62,17 @@ export class Scene {
     this.players = new Map();       // id -> Player
     this.chunks = new Map();        // "cx,cy" -> Set<entity>
 
-    /** Gun ilerlemesi 0..1 (0 = clockOffset'in gosterdigi saat, varsayilan 06:00). */
-    this.timeOfDay = 0.15;
+    /**
+     * Gun ilerlemesi 0..1 (0 = clockOffset'in gosterdigi saat, varsayilan 06:00).
+     *
+     * START_TOD ortam degiskeni baslangic saatini EZER - gece isigini
+     * sinamak icin: `START_TOD=0.66 npm start` (~21:50'de baslar). Gun 48
+     * gercek dakika; gecenin gelmesini beklemek 20 dakika suruyordu ve
+     * golge isini gorsel kontrol etmek icin sabit iki kere elle
+     * degistirilmisti. Sayiyi elle degistirmek disari sizar, bu sizmaz.
+     */
+    const baslangic = Number(process.env.START_TOD);
+    this.timeOfDay = Number.isFinite(baslangic) ? ((baslangic % 1) + 1) % 1 : 0.15;
     this.dayLengthMin = def.dayLengthMin ?? 48;
     this.dayLengthMs = this.dayLengthMin * 60000;
     this.lastTimeBroadcast = 0;
@@ -568,10 +577,15 @@ export class Scene {
      * govdesi varsa o isik seni aydinlatmiyor demektir. Istemci de ayni
      * izgarayla ayni golgeyi ciziyor - gordugun ile cezan ayrismasin.
      *
-     * Maliyet: aday isik basina en fazla 8-9 kare okumasi, yarim saniyede
-     * bir. Isin ancak MESAFE tutunca atilir - uzak isiklar bedava elenir. */
-    const opak = (tx, ty) => this.collider.opaqueTile(tx, ty);
-    const ulasir = (x, y) => hasLineOfSight(x, y, p.x, p.y, opak);
+     * Maliyet: aday isik basina en fazla 8-9 kare okumasi + yakindaki opak
+     * kutulara birer kesisim, yarim saniyede bir. Isin ancak MESAFE tutunca
+     * atilir - uzak isiklar bedava elenir.
+     *
+     * KAPATMA DUGMESI: data/lights.json -> shadows:false ise isin atilmaz,
+     * eski kural (menzil yeter) geri gelir. Istemci de ayni bayraga bakar. */
+    const golge = this.content.lights?.shadows !== false;
+    const engeller = golge ? this.collider.occluders(p.x, p.y, 200) : null;
+    const ulasir = (x, y) => !golge || hasLineOfSight(x, y, p.x, p.y, engeller);
 
     const hava = this.weatherMix(now);
     for (const l of this.lights) {

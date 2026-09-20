@@ -5,45 +5,88 @@
  *
  * Eskiden her isik kaynagi karanlik maskesinde DUZ BIR DAIRE deliyordu:
  * duvarin arkasi da aydinlaniyor, ormanda agaclarin golgesi yoktu. Simdi
- * isik noktasindan cevreye isinlar atilir; isin OPAK bir kareye carpinca
+ * isik noktasindan cevreye isinlar atilir; isin OPAK bir seye carpinca
  * durur. Kalan noktalar birlestirilince GORUS COKGENI cikar - isigin
  * gercekten ulastigi alan.
  *
- * IKI TARAF DA BUNU KULLANIR, ayni izgara uzerinde:
+ * IKI TUR ENGEL, IKI YONTEM:
+ *   HARITA (duvar, kaya, cit, kenar) - kare kare izgara yuruyusu. Duvarlar
+ *       zaten kare; kare kenarinda durmak tam dogru sonuc.
+ *   ENTITY (agac govdesi, tezgah, yapi) - carpisma KUTUSUNA analitik
+ *       kesisim, piksel hassasiyetinde. Govde 10 px ise golgesi 10 px olur,
+ *       16 degil. Ilk surumde kutular da kareye yuvarlaniyordu ve ormandaki
+ *       her govde bir kare genisliginde kaba bir golge dusuruyordu.
+ *
+ * KOSE ISINLARI: 128 esit aralikli isina ek olarak her yakin kutunun dort
+ * kosesine iki isin (bir tutam once, bir tutam sonra). Boylece ince bir
+ * govdenin golgesi iki isin arasinda kaybolmaz, kenari tam koseden gecer.
+ * Klasik 2D gorunurluk hilesi.
+ *
+ * IKI TARAF DA BUNU KULLANIR, ayni engellerle:
  *   istemci - cokgeni cizer (renderer._punchLight)
  *   sunucu  - "isikta miyim" sorusuna tek isinla cevap verir (_refreshDarkness)
  * Yoksa oyuncu duvarin arkasinda zifiri karanlikta durur ama sunucu
  * "mesalenin dibindesin" der; gordugun ile cezan ayrisir.
  *
- * NEDEN TILE COZUNURLUGU: engeller zaten kare (harita duvari) ya da bir
- * kareye oturan kutu (agac govdesi). Piksel piksel yurumek 8 kat daha
- * pahali ve piksel sanatinda gozle fark edilmez - kenarlar zaten kare kare.
- *
- * ISIN SAYISI: 128. Mesale yaricapinda (76 px) iki isin arasi ~3.7 px,
- * en buyuk isikta (132 px) ~6.5 px. Bir kare kosesi iki isinin arasinda
- * kalirsa golgenin kenari en fazla o kadar kayar - kabul edilebilir.
- * Daha fazlasi cizim maliyetini artirir, gorunur bir sey kazandirmaz.
+ * ENGEL NESNESI (occ): { tile: (tx, ty) => boolean, rects: [{l, t, r, b}] }
+ * Collider.occluders(x, y, r) bunu kurar - iki taraf da ayni fonksiyonu
+ * cagirir.
  * ---------------------------------------------------------------------------
  */
 import { TILE_SIZE } from './constants.js';
 
 export const SHADOW_RAYS = 128;
+/** Kose isinlarinin kosenin iki yanina sapmasi (radyan). */
+const KOSE_SAPMA = 0.0008;
 
 /**
- * Tek isin: (x, y)'den (dx, dy) yonunde, en fazla maxDist piksel.
- * ISIGIN KENDI KARESI SAYDAM sayilir - duvara asili mesale duvarin icinde
- * dogar, kendi karesinde olmemeli. Sonraki ilk opak karede durur.
+ * Isin bir DIKDORTGENE ne uzaklikta girer? (slab yontemi)
  *
- * Amanatides-Woo izgara yuruyusu: her adimda TAM BIR KARE atlanir, kare
- * kenarina tam noktasinda varilir. Boylece golge kenari kare kenarina oturur.
+ * Baslangic kutunun ICINDEYSE Infinity: isik kendi kutusunun icinde
+ * dogabilir (kamp atesi kendi carpisma kutusunun ustunde durur), kendi
+ * kutusunda olmemeli. Ayni kural haritada "kendi karesi saydam" olarak var.
+ *
+ * @returns {number} giris mesafesi, ya da Infinity (kesismiyor / iceride)
+ */
+function rectHit(x, y, dx, dy, rc) {
+  let tmin = -Infinity, tmax = Infinity;
+  if (dx !== 0) {
+    const a = (rc.l - x) / dx, b = (rc.r - x) / dx;
+    tmin = Math.max(tmin, Math.min(a, b)); tmax = Math.min(tmax, Math.max(a, b));
+  } else if (x < rc.l || x >= rc.r) return Infinity;
+  if (dy !== 0) {
+    const a = (rc.t - y) / dy, b = (rc.b - y) / dy;
+    tmin = Math.max(tmin, Math.min(a, b)); tmax = Math.min(tmax, Math.max(a, b));
+  } else if (y < rc.t || y >= rc.b) return Infinity;
+  if (tmax < 0 || tmin > tmax) return Infinity;    // arkada ya da hic kesmiyor
+  if (tmin <= 0) return Infinity;                  // baslangic kutunun icinde
+  return tmin;
+}
+
+/**
+ * Tek isin: (x, y)'den (dx, dy) BIRIM yonunde, en fazla maxDist piksel.
+ *
+ * Once entity kutulari (analitik, ucuz), sonra harita izgarasi - ama
+ * izgara sadece kutunun verdigi mesafeye kadar yurutulur, otesi bosuna.
+ *
+ * Harita yuruyusu Amanatides-Woo: her adimda tam bir kare atlanir, kare
+ * kenarina tam noktasinda varilir. ISIGIN KENDI KARESI SAYDAM sayilir -
+ * duvara asili mesale duvarin icinde dogar, kendi karesinde olmemeli.
  *
  * @returns {number} isinin gidebildigi mesafe (px), 0..maxDist
  */
-export function castRay(x, y, dx, dy, maxDist, opaqueTile) {
+export function castRay(x, y, dx, dy, maxDist, occ, rects = occ.rects) {
+  let en = maxDist;
+  for (const rc of rects || []) {
+    const t = rectHit(x, y, dx, dy, rc);
+    if (t < en) en = t;
+  }
+
+  const tile = occ.tile;
+  if (!tile) return en;
   let tx = Math.floor(x / TILE_SIZE), ty = Math.floor(y / TILE_SIZE);
   const stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
   const stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
-  // Bir sonraki dikey/yatay kare kenarina kac birim (t) kaldi
   const tDeltaX = stepX ? Math.abs(TILE_SIZE / dx) : Infinity;
   const tDeltaY = stepY ? Math.abs(TILE_SIZE / dy) : Infinity;
   let tMaxX = stepX > 0 ? ((tx + 1) * TILE_SIZE - x) / dx
@@ -51,32 +94,73 @@ export function castRay(x, y, dx, dy, maxDist, opaqueTile) {
   let tMaxY = stepY > 0 ? ((ty + 1) * TILE_SIZE - y) / dy
     : stepY < 0 ? (ty * TILE_SIZE - y) / dy : Infinity;
 
-  // dx,dy birim vektor ise t = mesafe (px)
   let t = 0;
   for (let adim = 0; adim < 64; adim++) {
     if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; tx += stepX; }
     else { t = tMaxY; tMaxY += tDeltaY; ty += stepY; }
-    if (t >= maxDist) return maxDist;
-    if (opaqueTile(tx, ty)) return t;
+    if (t >= en) return en;
+    if (tile(tx, ty)) return t;
   }
-  return maxDist;
+  return en;
 }
 
 /**
- * GORUS COKGENI: isigin ulastigi alanin sinir noktalari.
+ * GORUS COKGENI: isigin ulastigi alanin sinir noktalari, aciya gore sirali.
  *
- * @param x, y        isik merkezi (dunya px)
- * @param radius      isigin ulasabilecegi en uzak mesafe (px)
- * @param opaqueTile  (tx, ty) => boolean
- * @param rays        isin sayisi
- * @returns {Float32Array} [x0, y0, x1, y1, ...] - rays adet nokta, saat yonunde
+ * @param x, y     isik merkezi (dunya px)
+ * @param radius   isigin ulasabilecegi en uzak mesafe (px)
+ * @param occ      engel nesnesi (bkz. dosya basi)
+ * @param rays     esit aralikli isin sayisi (kose isinlari bunun ustune gelir)
+ * @returns {Float32Array} [x0, y0, x1, y1, ...]
  */
-export function visibilityPolygon(x, y, radius, opaqueTile, rays = SHADOW_RAYS) {
-  const out = new Float32Array(rays * 2);
-  for (let i = 0; i < rays; i++) {
-    const a = (i / rays) * Math.PI * 2;
-    const dx = Math.cos(a), dy = Math.sin(a);
-    const d = castRay(x, y, dx, dy, radius, opaqueTile);
+export function visibilityPolygon(x, y, radius, occ, rays = SHADOW_RAYS) {
+  const acilar = new Array(rays);
+  for (let i = 0; i < rays; i++) acilar[i] = (i / rays) * Math.PI * 2 - Math.PI;   // [-pi, pi)
+
+  /* ACISAL KOVALAR: her kutu, isiktan bakinca bir aci araligi kaplar. Isin
+   * sadece kendi acisindaki kutulari sinar. Yoksa sik ormanda her isin her
+   * govdeyi tek tek denerdi: 550 isin x 60 govde = 33 bin kesisim, isik
+   * basina 0.7 ms. Kovayla isin basina 1-3 kutu kaliyor. */
+  const KOVA = 64;
+  const kovalar = new Array(KOVA);
+  for (let i = 0; i < KOVA; i++) kovalar[i] = [];
+  const kovaNo = (a) => Math.min(KOVA - 1, Math.floor((a + Math.PI) / (Math.PI * 2) * KOVA));
+  const r2 = radius * radius;
+
+  for (const rc of occ.rects || []) {
+    // Isik kutunun icindeyse kutu onu hic kesmez (rectHit da oyle der) - atla
+    if (x >= rc.l && x < rc.r && y >= rc.t && y < rc.b) continue;
+    // Kutu yaricapin disindaysa (en yakin noktasi bile uzaksa) atla
+    const ex = Math.max(rc.l - x, 0, x - rc.r), ey = Math.max(rc.t - y, 0, y - rc.b);
+    if (ex * ex + ey * ey > r2) continue;
+
+    let amin = Infinity, amax = -Infinity;
+    for (const [kx, ky] of [[rc.l, rc.t], [rc.r, rc.t], [rc.l, rc.b], [rc.r, rc.b]]) {
+      const a = Math.atan2(ky - y, kx - x);
+      if (a < amin) amin = a;
+      if (a > amax) amax = a;
+      // Kose isini: bir tutam once, bir tutam sonra (kose yaricap icindeyse)
+      const ux = kx - x, uy = ky - y;
+      if (ux * ux + uy * uy <= r2) acilar.push(a - KOSE_SAPMA, a + KOSE_SAPMA);
+    }
+    /* -pi/pi sinirini asan kutu (isigin tam solunda): araligi iki parca
+     * yerine tum kovalara yaz - nadir ve ucuz. */
+    if (amax - amin > Math.PI) { for (let k = 0; k < KOVA; k++) kovalar[k].push(rc); continue; }
+    for (let k = kovaNo(amin); k <= kovaNo(amax); k++) kovalar[k].push(rc);
+  }
+
+  // Aci [-pi, pi) araligina sar (kose isinlari siniri asabilir), sonra sirala
+  for (let i = 0; i < acilar.length; i++) {
+    let a = acilar[i];
+    if (a < -Math.PI) a += Math.PI * 2; else if (a >= Math.PI) a -= Math.PI * 2;
+    acilar[i] = a;
+  }
+  acilar.sort((a, b) => a - b);
+
+  const out = new Float32Array(acilar.length * 2);
+  for (let i = 0; i < acilar.length; i++) {
+    const dx = Math.cos(acilar[i]), dy = Math.sin(acilar[i]);
+    const d = castRay(x, y, dx, dy, radius, occ, kovalar[kovaNo(acilar[i])]);
     out[i * 2] = x + dx * d;
     out[i * 2 + 1] = y + dy * d;
   }
@@ -86,18 +170,20 @@ export function visibilityPolygon(x, y, radius, opaqueTile, rays = SHADOW_RAYS) 
 /**
  * IKI NOKTA ARASINDA ISIK GECER MI? (sunucu tarafi)
  *
- * Isiktan hedefe TEK isin. Baslangic karesi saydam (isik duvarin icinde
- * olabilir), hedefin kendi karesi de saydam (oyuncu zaten kati bir karede
- * duramaz). Aradaki bir kare opaksa: goremez, isikta degildir.
+ * Isiktan hedefe TEK isin. Baslangic karesi/kutusu saydam (isik duvarin
+ * icinde olabilir), hedefin kendi karesi de saydam (oyuncu zaten kati bir
+ * karede duramaz). Aradaki bir engel opaksa: goremez, isikta degildir.
  *
- * Maliyet: mesafe / 16 kare okumasi - mesale icin en fazla 8-9 kare.
+ * Maliyet: mesafe / 16 kare okumasi + yakindaki kutu sayisi kadar kesisim.
  */
-export function hasLineOfSight(x0, y0, x1, y1, opaqueTile) {
+export function hasLineOfSight(x0, y0, x1, y1, occ) {
   const dx = x1 - x0, dy = y1 - y0;
   const dist = Math.hypot(dx, dy);
   if (dist < 1) return true;
   const hedefTx = Math.floor(x1 / TILE_SIZE), hedefTy = Math.floor(y1 / TILE_SIZE);
-  const ulasilan = castRay(x0, y0, dx / dist, dy / dist, dist, (tx, ty) =>
-    (tx === hedefTx && ty === hedefTy) ? false : opaqueTile(tx, ty));
+  const tile = occ.tile
+    ? (tx, ty) => ((tx === hedefTx && ty === hedefTy) ? false : occ.tile(tx, ty))
+    : null;
+  const ulasilan = castRay(x0, y0, dx / dist, dy / dist, dist, { tile, rects: occ.rects });
   return ulasilan >= dist;
 }

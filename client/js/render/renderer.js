@@ -507,11 +507,12 @@ export class Renderer {
    */
   _golgeCokgeni(anahtar, wx, wy, r) {
     const col = this.world.collider;
-    if (!col) return null;
+    // KAPATMA DUGMESI: data/lights.json -> shadows:false = eski duz daire
+    if (!col || Data.lights?.shadows === false) return null;
     const x = Math.round(wx), y = Math.round(wy);
     const c = this._golgeler.get(anahtar);
     if (c && c.x === x && c.y === y && c.r === r && c.ver === col.version) return c.poly;
-    const poly = visibilityPolygon(x, y, r, (tx, ty) => col.opaqueTile(tx, ty));
+    const poly = visibilityPolygon(x, y, r, col.occluders(x, y, r));
     this._golgeler.set(anahtar, { x, y, r, ver: col.version, poly });
     return poly;
   }

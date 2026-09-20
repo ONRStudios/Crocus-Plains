@@ -31,7 +31,8 @@
     "test:running": "node tests/run.mjs --running",
     "map:preview": "node tools/map-preview.js",
     "admin": "node tools/admin.js",
-    "db:reset": "node tools/db-reset.js"
+    "db:reset": "node tools/db-reset.js",
+    "dev:night": "node --env-file=config/night.env --watch server/index.js"
   },
   "dependencies": {
     "ws": "^8.21.3"

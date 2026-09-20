@@ -414,6 +414,10 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
     _refreshDarkness: Scene.prototype._refreshDarkness,
     lightRadiusOf: Scene.prototype.lightRadiusOf,
     lights: [],
+    /* GOLGE (BLOK W): _refreshDarkness engelleri buradan aliyor. Hava
+     * stub'inda duvar yok - her isik ulasir. (Karanlik stub'i ayri dosyada,
+     * tests/_sahne-stub.mjs; orada duvar koyulabiliyor.) */
+    collider: { occluders: () => ({ tile: () => false, rects: [] }) },
     currentLight: Scene.prototype.currentLight,
     phaseId: Scene.prototype.phaseId,
   };

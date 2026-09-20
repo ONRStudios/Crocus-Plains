@@ -72,22 +72,38 @@ export class Collider {
   clearBlockers() { this.blockers.clear(); this.buckets.clear(); this.version++; }
 
   /**
-   * BU KARE ISIGI KESER MI? (BLOK W)
+   * ISIGIN ENGELLERI (BLOK W) - shared/shadow.js'in bekledigi nesne.
    *
-   * Iki kaynak: haritanin kendi duvari/kayasi (tiledMap.opaque - su haric)
-   * ve o kareye oturan OPAK engeller (agac govdesi, yapi). Canli engeller
-   * kovada durur ama opaque=false oldugu icin isigi kesmez.
+   * Iki tur engel, iki cozunurluk:
+   *   tile  : haritanin duvari/kayasi (tiledMap.opaque - su haric), KARE KARE.
+   *           Duvarlar zaten kare; kare kenari tam dogru sonuc.
+   *   rects : (x, y) cevresinde r icindeki OPAK entity kutulari, PIKSEL
+   *           hassasiyetinde. Agac govdesi 10 px ise golgesi 10 px.
+   *           Canli engeller kovada durur ama opaque=false, listeye girmez.
    *
-   * TILE cozunurlugunde: bir agac govdesi 10 px genis olsa da golgesi bir
-   * kare genisliginde duser. Piksel sanatinda kenarlar zaten kare kare;
-   * ince golge cizmeye kalkmak hem pahali hem gozle fark edilmez.
+   * Kutu listesi kovalardan toplanir: (2r/16)^2 kova, en genis isikta ~290.
+   * Istemci sonucu onbellekliyor (renderer._golgeCokgeni), sunucu yarim
+   * saniyede bir kuruyor - ikisi de ucuz.
    */
-  opaqueTile(tx, ty) {
-    if (this.map.isOpaqueTile(tx, ty)) return true;
-    const s = this.buckets.get(`${tx},${ty}`);
-    if (!s) return false;
-    for (const id of s) if (this.blockers.get(id)?.opaque) return true;
-    return false;
+  occluders(x, y, r) {
+    const rects = [];
+    const gorulen = new Set();
+    const tx0 = Math.floor((x - r) / TILE_SIZE), tx1 = Math.floor((x + r) / TILE_SIZE);
+    const ty0 = Math.floor((y - r) / TILE_SIZE), ty1 = Math.floor((y + r) / TILE_SIZE);
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const s = this.buckets.get(`${tx},${ty}`);
+        if (!s) continue;
+        for (const id of s) {
+          if (gorulen.has(id)) continue;
+          gorulen.add(id);
+          const b = this.blockers.get(id);
+          if (!b?.opaque) continue;
+          rects.push({ l: b.x - b.w / 2, t: b.y - b.h, r: b.x + b.w / 2, b: b.y });
+        }
+      }
+    }
+    return { tile: (tx, ty) => this.map.isOpaqueTile(tx, ty), rects };
   }
 
   /** Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi? */

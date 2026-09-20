@@ -2040,15 +2040,44 @@ degisince hesaplanir:
 
 Sokak mesalesi boylece oyun boyunca **bir kere** hesaplanir - oyuncu yanina
 bir cit kurana kadar. Olcum (tarayicida, 60 agac govdesi arasinda, en genis
-yaricap): isik basina **0.07 ms**. Ekran bastan basa mesale dolsa (40 isik)
-ve onbellek hic tutmasa 2.7 ms - telefonda bile kare butcesinin icinde.
+yaricap): isik basina **0.36 ms** (kare cozunurluklu ilk surumde 0.07 idi;
+piksel hassasiyeti ve kose isinlari bedeli bu). Yuruyen bir mesale icin
+kare basina bir hesap - telefonda bile kare butcesinin icinde.
 
-### TILE COZUNURLUGU - bilerek
+### IKI TUR ENGEL, IKI COZUNURLUK
 
-Isin kare kare yurur (Amanatides-Woo), piksel piksel degil. Bir agac govdesi
-10 px genis olsa da golgesi **bir kare** genisliginde duser. Piksel
-sanatinda kenarlar zaten kare kare; ince golge cizmek 8 kat daha pahali ve
-gozle fark edilmez.
+| Engel | Yontem | Hassasiyet |
+|---|---|---|
+| Harita (duvar, kaya, cit, kenar) | kare kare izgara yuruyusu (Amanatides-Woo) | kare kenari - duvarlar zaten kare |
+| Entity kutusu (agac govdesi, tezgah, yapi) | isin-dikdortgen analitik kesisim (slab) | **piksel** - govde 10 px ise golgesi 10 px |
+
+Ilk surumde kutular da kareye yuvarlaniyordu ve ormandaki her govde 16 px
+genisliginde kaba bir golge dusuruyordu. Kullanicinin "sprite'in saydam
+pikselinden isik gecse?" sorusunun cevabi bu: golge sprite'tan degil AYAK
+IZINDEN gelir (tepe havada, isik altindan gecer), ama ayak izi artik tam
+olcusunde.
+
+**Kose isinlari:** 128 esit aralikli isina ek olarak her yakin kutunun dort
+kosesine ikiser isin (bir tutam once, bir tutam sonra). Ince bir govdenin
+golgesi iki isin arasinda kaybolmaz, kenari tam koseden gecer.
+
+**Acisal kovalar:** her kutu isiktan bakinca bir aci araligi kaplar; isin
+sadece kendi acisindaki kutulari sinar. Sik ormanda (60 govde, en genis
+isik) isik basina 0.36 ms - kovasiz 0.72 idi. Statik isiklar zaten
+onbellekte; bu sayi sadece yuruyen mesale icin, piksel basina bir kere.
+
+### KAPATMA DUGMESI
+
+`data/lights.json` -> `"shadows": false` = **eski sistem** geri gelir: her
+isik duz bir daire, sunucu sadece menzile bakar. Istemci ve sunucu ayni
+bayragi okur; kod degismez. Kullanici: "begenmezsem eskiye doneriz."
+
+### GECEYI BEKLEMEDEN SINAMAK
+
+`npm run dev:night` - sunucu ~21:50'de baslar (`config/night.env` ->
+`START_TOD`), ayri portta (8098) ve ayri veritabaninda; senin 8080'deki
+oyununa dokunmaz. Gun 48 dakika, gecenin gelmesini beklemek 20 dakikaydi.
+
 
 ### ISIGIN KENDI KARESI SAYDAM
 

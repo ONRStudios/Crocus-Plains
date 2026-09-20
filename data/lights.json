@@ -37,6 +37,14 @@
 
   "defaultType": "torch",
 
+  "_shadows": [
+    "GOLGELI ISIK (BLOK W): true ise isik duvardan, kayadan, agac govdesinden",
+    "gecmez; entity kutulari piksel hassasiyetinde golge dusurur. false ise",
+    "ESKI SISTEM: her isik duz bir daire, sunucu da sadece menzile bakar.",
+    "Kullanici: begenmezsem eskiye doneriz - bu tek satirla doner, kod degismez."
+  ],
+  "shadows": true,
+
   "player": {
     "_comment": [
       "Oyuncunun elinde isik YOKKEN etrafindaki hale. SADECE GORSELDIR:",
