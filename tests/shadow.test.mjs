@@ -125,6 +125,51 @@ console.log('\n--- entity kutusu: piksel hassasiyeti ---');
   ok('12h. Yaricap disindaki kutu kose isini eklemiyor', uzak.length / 2 === SHADOW_RAYS);
 }
 
+/* ==========================================================================
+ * 1c) ON YUZ KURALI (BLOK W2): isik ONDEYSE nesnenin yuzu aydinlanir,
+ *     golge ARKASINA duser
+ *
+ * Hafif egik bakista sprite dikey bir tabela, golge zemine duser. Isin
+ * ayak izinin YAKIN kenarinda durunca nesne kendi golgesinin icinde
+ * kaliyordu - onunde mesale yanan ev karanlik duruyordu. Simdi alttan
+ * giren isin ayak izinin UZAK kenarina kadar gidiyor.
+ * ========================================================================== */
+console.log('\n--- on yuz kurali ---');
+{
+  // Duvar karesi (5,3): x 80..96, y 48..64. Isik altinda (88, 100).
+  const tekDuvar = { tile: (tx, ty) => tx === 5 && ty === 3, rects: [] };
+  const alttan = castRay(88, 100, 0, -1, 200, tekDuvar);
+  ok('12l. Alttan gelen isin duvar karesinin UZAK (ust) kenarinda duruyor',
+    alttan === 52, `${alttan} px (alt kenar 36, ust kenar 52)`);
+
+  const ustten = castRay(88, 20, 0, 1, 200, tekDuvar);
+  ok('12m. Ustten gelen isin (isik arkada) YAKIN kenarda duruyor',
+    ustten === 28, `${ustten} px (ust kenar 28)`);
+
+  const yandan = castRay(40, 56, 1, 0, 200, tekDuvar);
+  ok('12n. Yandan gelen isin yakin kenarda duruyor (yan yuz gorunmez)',
+    yandan === 40, `${yandan} px (sol kenar 40)`);
+
+  // Entity kutusu: x 150..160, y 92..100. Isik altinda (155, 130).
+  const kutu = { tile: () => false, rects: [{ l: 150, t: 92, r: 160, b: 100 }] };
+  const kAlt = castRay(155, 130, 0, -1, 200, kutu);
+  ok('12o. Kutuya alttan giren isin kutunun ust kenarinda duruyor',
+    kAlt === 38, `${kAlt} px (alt 30, ust 38)`);
+  const kUst = castRay(155, 60, 0, 1, 200, kutu);
+  ok('12p. Kutuya ustten giren isin ust kenarda duruyor (arkadan isik)',
+    kUst === 32, `${kUst} px`);
+  const kYan = castRay(100, 96, 1, 0, 200, kutu);
+  ok('12q. Kutuya yandan giren isin yakin kenarda duruyor',
+    kYan === 50, `${kYan} px`);
+
+  /* GOLGE YINE DE ARKADA: duvarin hemen arkasinda duran oyuncu isikta
+   * DEGIL - isin duvarin ust kenarinda bitti, oyuncunun karesine girmedi. */
+  ok('12r. Duvarin arkasindaki oyuncu yine karanlikta (LOS yok)',
+    hasLineOfSight(88, 100, 88, 40, tekDuvar) === false, 'oyuncu (88,40) = kare (5,2)');
+  ok('12s. Duvarin onundeki oyuncu isikta',
+    hasLineOfSight(88, 100, 88, 70, tekDuvar) === true);
+}
+
 /* Kapatma dugmesi: kullanici begenmezse ESKI SISTEM tek satirla geri gelir. */
 {
   const lights = oku('data/lights.json');
@@ -202,7 +247,8 @@ console.log('\n--- istemci cizimi ---');
   const s = fs.readFileSync(`${ROOT}/server/game/scene.js`, 'utf8');
 
   ok('27. Isik daire degil GORUS COKGENIYLE kirpiliyor',
-    r.includes("import { visibilityPolygon } from '/shared/shadow.js'") && r.includes('lc.clip()'));
+    r.includes("from '/shared/shadow.js'") && r.includes('visibilityPolygon(x, y, r, occ)')
+    && r.includes('lc.clip()'));
   ok('28. Cokgen onbellekte, engel surumune bagli',
     r.includes('c.ver === col.version') && r.includes('this._golgeler'));
   ok('29. Sahne degisince onbellek bosaliyor', r.includes('this._golgeler.clear()'));
@@ -215,6 +261,24 @@ console.log('\n--- istemci cizimi ---');
    * NaN veriyordu ve yildirim ateslerinin isigi hic cizilmiyordu. */
   ok('33. Metin anahtarli isik (yildirim atesi) artik NaN yaricap uretmiyor',
     r.includes('tohumSayisi(tohum0)') && !r.includes('const tohum = (tohum0 % 89)'));
+
+  /* ON YUZLER (BLOK W2): golge dusuren nesnenin sprite'i, onundeki ve ona
+   * ulasan isikla aydinlanir. Siluet = sprite'in kendisi destination-out
+   * ile cizilir; saydam piksellerden gorunen arkadaki zemin golgede kalir. */
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  _drawShots(ctx) {'));
+  ok('33b. On yuz gecisi var ve isik listesinden SONRA cagriliyor',
+    r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0);
+  ok('33c. Sadece golge dusuren ve kati nesneler aydinlaniyor',
+    govde.includes('occludesLight(it.e.t)') && govde.includes('_collisionBoxOf(it.e)'));
+  ok('33d. Isik ONDE mi diye bakiliyor (ekranda asagida, ON_YUZ_PAY payiyla)',
+    govde.includes('ON_YUZ_PAY') && r.includes('const ON_YUZ_PAY = 12'));
+  ok('33e. Isik nesneye ULASIYOR mu diye isin atiliyor (kendi kutusu haric)',
+    govde.includes('hasLineOfSight(L.wx, L.wy, it.wx, it.wy, digerleri)')
+    && govde.includes('rc.id !== it.e.id'));
+  ok('33f. Siluet sprite\'in kendisiyle siliniyor (destination-out + _drawEntity)',
+    govde.includes("'destination-out'") && govde.includes('this._drawEntity(lc, it, timeMs)'));
+  ok('33g. Parlaklik zeminle ayni basamaklardan (LIGHT_BANDS)',
+    govde.includes('LIGHT_BANDS') && govde.includes('LIGHT_BAND_ALPHA'));
 }
 
 /* Oyuncunun kendi halesi SIFIR (kullanici karari). */

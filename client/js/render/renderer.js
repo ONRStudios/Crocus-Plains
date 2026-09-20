@@ -21,7 +21,8 @@ import {
 } from '/shared/constants.js';
 import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
-import { visibilityPolygon } from '/shared/shadow.js';
+import { visibilityPolygon, hasLineOfSight } from '/shared/shadow.js';
+import { occludesLight } from '/shared/collision.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
@@ -38,6 +39,12 @@ import {
  * saglar (bkz. _drawLight), duz perde degil.
  */
 const DUZ_PERDE_TAVANI = 0.92;
+
+/**
+ * ON YUZ PAYI (BLOK W2): isik ayaktan bu kadar YUKARIDAYSA (ekranda) yuzu
+ * artik aydinlatmaz. Ayak hizasi ve alti = tam, arasi dogrusal.
+ */
+const ON_YUZ_PAY = 12;
 
 /**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
@@ -473,7 +480,7 @@ export class Renderer {
     /* GOLGE (BLOK W): once isigin ULASABILDIGI alan kirpilir, daireler onun
      * icine cizilir. Cokgen titremeyi kapsayacak kadar genis hesaplanir
      * (taban x (1 + titreme)) ki alev buyuyunce kenari asmasin. */
-    const poly = this._golgeCokgeni(tohum0, cx + this.cam.x, cy + this.cam.y, taban * (1 + LIGHT_FLICKER));
+    const poly = this._golgeBilgisi(tohum0, cx + this.cam.x, cy + this.cam.y, taban * (1 + LIGHT_FLICKER))?.poly;
     lc.save();
     if (poly) {
       lc.beginPath();
@@ -505,17 +512,21 @@ export class Renderer {
    *
    * Sahne degisince tablo sifirlanir (bkz. _mapLights).
    */
-  _golgeCokgeni(anahtar, wx, wy, r) {
+  _golgeBilgisi(anahtar, wx, wy, r) {
     const col = this.world.collider;
     // KAPATMA DUGMESI: data/lights.json -> shadows:false = eski duz daire
     if (!col || Data.lights?.shadows === false) return null;
     const x = Math.round(wx), y = Math.round(wy);
     const c = this._golgeler.get(anahtar);
-    if (c && c.x === x && c.y === y && c.r === r && c.ver === col.version) return c.poly;
-    const poly = visibilityPolygon(x, y, r, col.occluders(x, y, r));
-    this._golgeler.set(anahtar, { x, y, r, ver: col.version, poly });
-    return poly;
+    if (c && c.x === x && c.y === y && c.r === r && c.ver === col.version) return c;
+    /* Engeller de saklanir: on yuz gecisi (_drawLitFaces) ayni engellerle
+     * isin atiyor - ikinci kez kova taramaya gerek yok. */
+    const occ = col.occluders(x, y, r);
+    const kayit = { x, y, r, ver: col.version, poly: visibilityPolygon(x, y, r, occ), occ };
+    this._golgeler.set(anahtar, kayit);
+    return kayit;
   }
+
 
   /**
    * GECE KARANLIGI VE ISIK KAYNAKLARI  (BLOK H)
@@ -576,45 +587,101 @@ export class Renderer {
     lc.globalAlpha = LIGHT_BAND_ALPHA;
     lc.fillStyle = '#000';
 
-    /* a) STATIK HARITA ISIKLARI - sokak mesaleleri, ates cukurlari, isikli
-     * pencereler. Entity degiller: haritanin 'lights' katmanindan gelirler,
-     * o yuzden asagidaki entity listesinde yoklar. Ekran disindakiler
-     * elenir - maskeyi kirpmak zaten yapiyor ama bosuna daire cizmeyelim. */
+    /* ISIK LISTESI - uc kaynak, tek liste. Once hepsi karanligi deler,
+     * sonra ayni liste on yuzleri aydinlatir (_drawLitFaces).
+     *
+     * a) STATIK HARITA ISIKLARI - sokak mesaleleri, ates cukurlari, isikli
+     *    pencereler. Entity degiller: haritanin 'lights' katmanindan gelirler.
+     * a2) YILDIRIM ATESLERI (BLOK S3) - kendi listelerinde. Sunucu da ayni
+     *    effectiveRadius'u kullaniyor, iki taraf ayni cevabi veriyor.
+     * b) ENTITY ISIKLARI - arazi yapilari, istasyonlar, mesaleler.
+     *    -8: isik ayaktan degil govdeden ciksin.
+     * Ekran disindakiler elenir - maskeyi kirpmak zaten yapiyor ama bosuna
+     * isin atmayalim. */
     const hava = this._havaKarisim();
+    const isiklar = [];
+    const ekranda = (sx, sy, r) => !(sx < -r || sy < -r || sx > W + r || sy > H + r);
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
-      if (!r) continue;
-      const sx = l.x - this.cam.x, sy = l.y - this.cam.y;
-      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
-      this._punchLight(lc, sx, sy, r, timeMs, `m${l.id}`);
+      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}` });
     }
-
-    /* a2) YILDIRIM ATESLERI (BLOK S3). Entity degiller, harita isigi da
-     *     degiller - kendi listelerinde duruyorlar. Sunucu da ayni
-     *     effectiveRadius'u kullaniyor, yani "isikta miyim" sorusuna
-     *     iki taraf ayni cevabi veriyor. */
     for (const f of this.fires) {
       if (timeMs < f.t0 || timeMs >= f.until) continue;
       const r = effectiveRadius(f.r, null, hava);
-      if (!r) continue;
-      const sx = f.x - this.cam.x, sy = f.y - this.cam.y;
-      if (sx < -r || sy < -r || sx > W + r || sy > H + r) continue;
-      this._punchLight(lc, sx, sy - 8, r, timeMs, `fire${(f.t0 | 0)}`);
+      if (r && ekranda(f.x - this.cam.x, f.y - this.cam.y, r)) isiklar.push({ wx: f.x, wy: f.y - 8, r, key: `fire${(f.t0 | 0)}` });
     }
-
-    // b) ENTITY ISIKLARI - arazi yapilari, istasyonlar, oyuncularin mesaleleri
     for (const it of list) {
       const taban = this._lightRadiusOf(it);
-      if (!taban) continue;
-      // -8: isik ayaktan degil govdeden ciksin
-      this._punchLight(lc, it.sx, it.sy - 8, taban, timeMs, `e${it.e.id}`);
+      if (taban) isiklar.push({ wx: it.wx, wy: it.wy - 8, r: taban, key: `e${it.e.id}` });
     }
+
+    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key);
+
+    // c) ON YUZLER (BLOK W2): isik ondeyse nesne aydinlanir, golge arkasinda
+    this._drawLitFaces(lc, list, isiklar, timeMs);
+
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';
 
     // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
     // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
     this.ctx.drawImage(this.lightCanvas, 0, 0);
+  }
+
+  /**
+   * ON YUZLER (BLOK W2): isik ONDEYSE nesnenin sprite'i aydinlanir.
+   *
+   * Hafif egik bakista sprite dikey bir tabela, golge ise zemine duser.
+   * Cokgen zemini dogru aydinlatiyor ama nesnenin kendisi - ayak izinin
+   * uzerinde ve arkasinda yukselen sprite - golgenin icinde kaliyordu:
+   * onunde mesale yanan agac karanlik bir leke, ev karanlik bir duvardi.
+   *
+   * Cozum: golge dusuren her entity icin, ONUNDEKI ve ona ULASAN her isik
+   * sprite'in SILUETINI karanlik maskesinden siler (destination-out ile
+   * sprite'in kendisini cizmek = alfa kanali kadar delik). Tepe dahil butun
+   * sprite aydinlanir; saydam piksellerden gorunen ARKADAKI zemin ise
+   * cokgenin biraktigi golgede kalir. Sprite'in saydam pikseli boylece
+   * isigi "geciriyor" - ama golge kaynagi olarak degil, pencere olarak.
+   *
+   * ONDE = ekranda asagida. Isik ayak hizasinda ya da altindaysa yuz tam
+   * aydinlik; ayaktan ON_YUZ_PAY piksel yukaridaysa hic. Arasi dogrusal -
+   * yanindan gecen mesale yuzu birden yakmasin, sonmesin.
+   *
+   * ULASAN = arada baska engel yok (hasLineOfSight, nesnenin kendi kutusu
+   * haric). Parlaklik zemindekiyle ayni basamaklardan (LIGHT_BANDS) gelir;
+   * agac, dibindeki cimenden ne daha parlak ne daha sonuk.
+   *
+   * Maliyet: ekrandaki golge dusuren nesne x menzildeki isik kadar isin +
+   * kucuk bir drawImage. Ormanda 40 agac x 2 isik = 80 isin, ~0.2 ms.
+   */
+  _drawLitFaces(lc, list, isiklar, timeMs) {
+    if (Data.lights?.shadows === false || !isiklar.length) return;
+    const col = this.world.collider;
+    if (!col) return;
+
+    lc.globalCompositeOperation = 'destination-out';
+    for (const it of list) {
+      if (!occludesLight(it.e.t) || !this.world._collisionBoxOf(it.e)) continue;
+      for (const L of isiklar) {
+        const d = Math.hypot(L.wx - it.wx, L.wy - it.wy);
+        if (d >= L.r) continue;
+        const onde = Math.max(0, Math.min(1, (L.wy - (it.wy - ON_YUZ_PAY)) / ON_YUZ_PAY));
+        if (onde <= 0) continue;
+
+        const bilgi = this._golgeBilgisi(L.key, L.wx, L.wy, L.r * (1 + LIGHT_FLICKER));
+        if (bilgi) {
+          const occ = bilgi.occ;
+          const digerleri = { tile: occ.tile, rects: occ.rects.filter((rc) => rc.id !== it.e.id) };
+          if (!hasLineOfSight(L.wx, L.wy, it.wx, it.wy, digerleri)) continue;
+        }
+
+        // Zemindeki basamaklarla ayni parlaklik: kac bant iceride?
+        const bant = Math.max(1, Math.min(LIGHT_BANDS, Math.ceil((1 - d / L.r) * LIGHT_BANDS)));
+        lc.globalAlpha = (1 - Math.pow(1 - LIGHT_BAND_ALPHA, bant)) * onde;
+        this._drawEntity(lc, it, timeMs);
+      }
+    }
+    lc.globalAlpha = 1;
   }
 
   /* ==========================================================================

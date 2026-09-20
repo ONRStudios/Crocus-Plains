@@ -99,7 +99,7 @@ export class Collider {
           gorulen.add(id);
           const b = this.blockers.get(id);
           if (!b?.opaque) continue;
-          rects.push({ l: b.x - b.w / 2, t: b.y - b.h, r: b.x + b.w / 2, b: b.y });
+          rects.push({ id, l: b.x - b.w / 2, t: b.y - b.h, r: b.x + b.w / 2, b: b.y });
         }
       }
     }

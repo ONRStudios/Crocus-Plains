@@ -2066,6 +2066,45 @@ sadece kendi acisindaki kutulari sinar. Sik ormanda (60 govde, en genis
 isik) isik basina 0.36 ms - kovasiz 0.72 idi. Statik isiklar zaten
 onbellekte; bu sayi sadece yuruyen mesale icin, piksel basina bir kere.
 
+### ON YUZ KURALI: isik ondeyse nesne aydinlanir, golge arkasina duser
+
+Hafif egik bakista sprite **dikey bir tabela**, golge ise **zemine** duser.
+Isin ayak izinin yakin kenarinda durunca nesne kendi golgesinin icinde
+kaliyordu: onunde mesale yanan agac karanlik bir leke, ev karanlik bir
+duvardi. Kullanici: "asagidan yukariya vurunca aydinlansa ama arkasina
+golge biraksa?"
+
+Iki parca:
+
+1. **Isin alttan girerse uzak kenara gider** (`shared/shadow.js`). Isik
+   nesnenin ONUNDEYSE (ekranda asagisinda) isin ayak izine alt kenarindan
+   girer; artik orada durmaz, ayak izinin icinden gecip UST kenarinda
+   durur. Duvar, cit, ucurum tile'inin on yuzu aydinlanir; golge tam
+   arkasindan baslar. Yandan ya da ustten giren isin yakin kenarda durur -
+   o yuzler gorunmez. Sunucu ayni kurali kullanir: duvarin arkasindaki
+   oyuncu yine karanlikta (isin duvarin ust kenarinda bitti, oyuncunun
+   karesine girmedi).
+
+2. **Sprite silueti aydinlanir** (`renderer._drawLitFaces`). Golge dusuren
+   her entity icin, ONUNDEKI ve ona ULASAN her isik sprite'in siluetini
+   karanlik maskesinden siler - sprite'in kendisi `destination-out` ile
+   cizilir, alfa kanali kadar delik acilir. Tepe dahil butun sprite
+   aydinlanir; saydam piksellerden gorunen arkadaki zemin cokgenin
+   biraktigi golgede kalir. Sprite'in saydam pikseli boylece isigi
+   "geciriyor" - golge kaynagi olarak degil, pencere olarak.
+
+   - ONDE = ayak hizasi ve alti tam, ayaktan `ON_YUZ_PAY` (12 px) yukarisi
+     hic, arasi dogrusal. Yanindan gecen mesale yuzu birden yakmasin.
+   - ULASAN = arada baska engel yok (`hasLineOfSight`, kendi kutusu haric).
+   - Parlaklik zemindeki basamaklarla ayni (`LIGHT_BANDS`): agac dibindeki
+     cimenden ne parlak ne sonuk.
+   - Canlilar bu gecise girmez: golge dusurmedikleri icin zaten
+     ustunde durduklari zeminin isigini alirlar.
+
+Maliyet: ekrandaki golge dusuren nesne x menzildeki isik kadar isin ve
+kucuk bir `drawImage`. Kasaba meydaninda 144 fps olculdu.
+
+
 ### KAPATMA DUGMESI
 
 `data/lights.json` -> `"shadows": false` = **eski sistem** geri gelir: her
