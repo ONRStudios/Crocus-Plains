@@ -60,6 +60,20 @@ export function lightPassesTile(name) {
 }
 
 /**
+ * ON YUZ tile'lari (BLOK W2): hafif egik bakista DIKEY duran yuzler.
+ *
+ * Duvarin on yuzu (wall_stone), ucurumun yuzu (cliff_face), cit. Bunlar
+ * onlerindeki zeminin isigini alir - mesale duvarin dibindeyse duvar
+ * aydinlanir. USTLER (wall_stone_top, roof_red, cliff_top) yatay yuzeydir:
+ * yerdeki bir isik onlari aydinlatmaz, karanlik kalirlar.
+ *
+ * Renderer bunu okur (client/js/render/renderer.js -> _drawLitFaces).
+ * Yeni bir duvar tile'i eklersen buraya da yaz, yoksa karanlik kalir.
+ */
+const YUZ_TILELARI = new Set(['wall_stone', 'wall_wood', 'cliff_face', 'fence_h', 'fence_v']);
+export function tileIsFace(name) { return YUZ_TILELARI.has(name); }
+
+/**
  * HARITA RENGI - tile basina tek piksel.
  *
  * Iki yer okur ve IKISI DE AYNI resmi gormeli:

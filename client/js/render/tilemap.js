@@ -14,6 +14,7 @@
  */
 import { TiledMap } from '/shared/tiledMap.js';
 import { CHUNK_TILES } from '/shared/constants.js';
+import { TILE_NAMES, tileIsFace } from '/shared/tiles.js';
 import { loadImage } from '../assets.js';
 
 const MAX_CACHED_CHUNKS = 96;
@@ -95,6 +96,75 @@ export class TilemapRenderer {
       if (gid >= this.tilesets[i].firstgid) return this.tilesets[i];
     }
     return null;
+  }
+
+  /** Bir karedeki tile'in ADI (shared/tiles.js sirasi) - hicbir katmanda yoksa ''. */
+  _tileNameAt(tx, ty) {
+    if (!this.map.inBounds(tx, ty)) return '';
+    const i = ty * this.map.width + tx;
+    // Ustteki katman kazanir: dekor zemini orter
+    for (let l = this.below.length - 1; l >= 0; l--) {
+      const gid = this.below[l].data[i];
+      if (!gid) continue;
+      const ts = this._tilesetFor(gid);
+      return ts ? (TILE_NAMES[gid - ts.firstgid] || '') : '';
+    }
+    return '';
+  }
+
+  /**
+   * ON YUZ DIZILERI (BLOK W2): ekrandaki dikey duvar yuzleri.
+   *
+   * Bir yuz dizisi = ayni sutunda alt alta duran yuz tile'lari
+   * (shared/tiles.js -> tileIsFace). Dizinin TABANI en alttaki yuz tile'inin
+   * alt kenaridir; yuz, tabaninin hemen onundeki zeminin isigini alir.
+   * Yan yana ayni tabana ve yukseklige sahip diziler tek dikdortgende
+   * birlestirilir - uzun bir duvar tek cizim olsun.
+   *
+   * @returns Array<{ tx, ty, w, n }>  tx..tx+w-1 sutunlari, ty en alt yuz
+   *          satiri, n yukseklik (tile)
+   */
+  faceRuns(cam) {
+    const T = this.map.tileWidth;
+    const tx0 = Math.max(0, Math.floor(cam.x / T) - 1);
+    const tx1 = Math.min(this.map.width - 1, Math.floor((cam.x + cam.w) / T) + 1);
+    const ty0 = Math.max(0, Math.floor(cam.y / T) - 1);
+    const ty1 = Math.min(this.map.height - 1, Math.floor((cam.y + cam.h) / T) + 4);
+
+    const yuz = (tx, ty) => tileIsFace(this._tileNameAt(tx, ty));
+    const out = [];
+    for (let ty = ty0; ty <= ty1; ty++) {
+      let acik = null;
+      for (let tx = tx0; tx <= tx1 + 1; tx++) {
+        let n = 0;
+        // Dizi tabani: yuz olan ve altinda yuz OLMAYAN kare
+        if (tx <= tx1 && yuz(tx, ty) && !yuz(tx, ty + 1)) {
+          n = 1;
+          while (yuz(tx, ty - n)) n++;
+        }
+        if (acik && n === acik.n) { acik.w++; continue; }
+        if (acik) { out.push(acik); acik = null; }
+        if (n) acik = { tx, ty, w: 1, n };
+      }
+      if (acik) out.push(acik);
+    }
+    return out;
+  }
+
+  /** Tek bir kareyi (butun alt katmanlariyla) verilen ctx'e cizer. */
+  drawTileTo(ctx, tx, ty, dx, dy) {
+    if (!this.map.inBounds(tx, ty)) return;
+    const i = ty * this.map.width + tx;
+    for (const layer of this.below) {
+      const gid = layer.data[i];
+      if (!gid) continue;
+      const ts = this._tilesetFor(gid);
+      if (!ts) continue;
+      const local = gid - ts.firstgid;
+      const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
+      const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
+      ctx.drawImage(ts.image, sx, sy, ts.tileWidth, ts.tileHeight, dx, dy, ts.tileWidth, ts.tileHeight);
+    }
   }
 
   _renderLayerSet(layers, cx, cy) {

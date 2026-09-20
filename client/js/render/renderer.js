@@ -21,8 +21,7 @@ import {
 } from '/shared/constants.js';
 import { Data } from '../assets.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
-import { visibilityPolygon, hasLineOfSight } from '/shared/shadow.js';
-import { occludesLight } from '/shared/collision.js';
+import { visibilityPolygon } from '/shared/shadow.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
@@ -41,10 +40,14 @@ import {
 const DUZ_PERDE_TAVANI = 0.92;
 
 /**
- * ON YUZ PAYI (BLOK W2): isik ayaktan bu kadar YUKARIDAYSA (ekranda) yuzu
- * artik aydinlatmaz. Ayak hizasi ve alti = tam, arasi dogrusal.
+/**
+ * YUZ TEPE KARARMASI (BLOK W2): sprite'in tepesi tabanindan bu kadar daha
+ * karanlik (48 px'lik sprite icin), tavan YUZ_TEPE_KARARMA_TAVAN. Yerdeki
+ * isik yukari ciktikca uzaklasir; 16 px'lik duvar neredeyse hic, 48 px'lik
+ * agacin tepesi belirgin ama bastirmayan bir kararma.
  */
-const ON_YUZ_PAY = 12;
+const YUZ_TEPE_KARARMA = 0.30;
+const YUZ_TEPE_KARARMA_TAVAN = 0.45;
 
 /**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
@@ -103,6 +106,11 @@ export class Renderer {
     this.fires = [];
     /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly } (BLOK W). */
     this._golgeler = new Map();
+    /** On yuz gecisi (BLOK W2): yuz katmani ve siluet katmani, maskeyle ayni boyda. */
+    this._faceCanvas = document.createElement('canvas');
+    this._faceCtx = this._faceCanvas.getContext('2d');
+    this._silCanvas = document.createElement('canvas');
+    this._silCtx = this._silCanvas.getContext('2d');
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
@@ -139,6 +147,10 @@ export class Renderer {
      */
     this.lightCanvas.width = Math.ceil(this.cam.w);
     this.lightCanvas.height = Math.ceil(this.cam.h);
+    for (const cv of [this._faceCanvas, this._silCanvas]) {
+      cv.width = this.lightCanvas.width; cv.height = this.lightCanvas.height;
+      cv.getContext('2d').imageSmoothingEnabled = false;
+    }
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -618,7 +630,7 @@ export class Renderer {
     for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key);
 
     // c) ON YUZLER (BLOK W2): isik ondeyse nesne aydinlanir, golge arkasinda
-    this._drawLitFaces(lc, list, isiklar, timeMs);
+    this._drawLitFaces(lc, list, timeMs);
 
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';
@@ -629,59 +641,139 @@ export class Renderer {
   }
 
   /**
-   * ON YUZLER (BLOK W2): isik ONDEYSE nesnenin sprite'i aydinlanir.
+   * ON YUZLER (BLOK W2): her sprite, AYAGININ DIBINDEKI zeminin isigini alir.
    *
    * Hafif egik bakista sprite dikey bir tabela, golge ise zemine duser.
-   * Cokgen zemini dogru aydinlatiyor ama nesnenin kendisi - ayak izinin
-   * uzerinde ve arkasinda yukselen sprite - golgenin icinde kaliyordu:
-   * onunde mesale yanan agac karanlik bir leke, ev karanlik bir duvardi.
+   * Cokgen zemini dogru aydinlatiyor; sprite'in kendisi - ayak izinin
+   * uzerinde ve arkasinda yukselen govde - ise ekranda arkadaki zeminin
+   * golgesine denk geliyordu: onunde mesale yanan agac karanlik bir leke,
+   * ev karanlik bir duvardi. Bir ara isin duvar karesinin icinden gecirildi;
+   * o da duvarda kare kare kirik golgeler ve aydinlik catilar birakti.
    *
-   * Cozum: golge dusuren her entity icin, ONUNDEKI ve ona ULASAN her isik
-   * sprite'in SILUETINI karanlik maskesinden siler (destination-out ile
-   * sprite'in kendisini cizmek = alfa kanali kadar delik). Tepe dahil butun
-   * sprite aydinlanir; saydam piksellerden gorunen ARKADAKI zemin ise
-   * cokgenin biraktigi golgede kalir. Sprite'in saydam pikseli boylece
-   * isigi "geciriyor" - ama golge kaynagi olarak degil, pencere olarak.
+   * DOGRUSU: yuzun isigi = tabaninin hemen onundeki zemin satirinin isigi.
+   * O satir zaten SUREKLI (cokgenden geliyor, kare kare degil), butun
+   * isiklarin TOPLAMI ve gorunurlugu icinde tasiyor. Yapilan tek sey o bir
+   * pikselli seridi sprite'in ustune dikey olarak SURMEK ve sprite'in alfa
+   * kanaliyla maskelemek: saydam piksellerden gorunen arkadaki zemin kendi
+   * golgesinde kalir. Isik arkadaysa on satir golgede kalir, yuz de.
    *
-   * ONDE = ekranda asagida. Isik ayak hizasinda ya da altindaysa yuz tam
-   * aydinlik; ayaktan ON_YUZ_PAY piksel yukaridaysa hic. Arasi dogrusal -
-   * yanindan gecen mesale yuzu birden yakmasin, sonmesin.
+   * Uc adim (temp tuvalde):
+   *   1) taban seridini sprite boyuna gerdir (+ ustte hafif kararma: yuksek
+   *      yer isiktan uzak)
+   *   2) destination-in ile sprite'in kendisini ciz -> siluet disi silinir
+   *   3) maskede sprite'in altini temizle (destination-out), temp'i bas
    *
-   * ULASAN = arada baska engel yok (hasLineOfSight, nesnenin kendi kutusu
-   * haric). Parlaklik zemindekiyle ayni basamaklardan (LIGHT_BANDS) gelir;
-   * agac, dibindeki cimenden ne daha parlak ne daha sonuk.
+   * KIMLER: harita yuzleri (wall_stone, cliff_face, cit - shared/tiles.js
+   * tileIsFace) ve BUTUN entity'ler - agac, tezgah, yapi, canli, oyuncu.
+   * Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi, arkadaki
+   * duvarin golgesine denk geldi diye kararmasin. Catilar (wall_stone_top,
+   * roof_*) yuz degil: dokunulmaz, karanlik kalir.
    *
-   * Maliyet: ekrandaki golge dusuren nesne x menzildeki isik kadar isin +
-   * kucuk bir drawImage. Ormanda 40 agac x 2 isik = 80 isin, ~0.2 ms.
+   * ORNEKLEME GENISLIGI: entity'de ayak izi (carpisma kutusu) genisligi,
+   * sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
+   * arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik.
+   * Tepenin ucundaki lekelere bakilsaydi arkadan aydinlanan agacin
+   * kenarlari parlardi.
    */
-  _drawLitFaces(lc, list, isiklar, timeMs) {
-    if (Data.lights?.shadows === false || !isiklar.length) return;
-    const col = this.world.collider;
-    if (!col) return;
+  _drawLitFaces(lc, list, timeMs) {
+    if (Data.lights?.shadows === false) return;
+    const W = this.lightCanvas.width, H = this.lightCanvas.height;
+    const yc = this._faceCtx, sc = this._silCtx;
 
-    lc.globalCompositeOperation = 'destination-out';
-    for (const it of list) {
-      if (!occludesLight(it.e.t) || !this.world._collisionBoxOf(it.e)) continue;
-      for (const L of isiklar) {
-        const d = Math.hypot(L.wx - it.wx, L.wy - it.wy);
-        if (d >= L.r) continue;
-        const onde = Math.max(0, Math.min(1, (L.wy - (it.wy - ON_YUZ_PAY)) / ON_YUZ_PAY));
-        if (onde <= 0) continue;
+    /* IKI KATMAN, TEK GECIS. Entity basina ayri tuval + alti bilesim modu
+     * degisimi + gradyan kurmak pahaliydi (100 entity'de ~22 ms). Simdi:
+     *   yuz katmani   <- her sprite icin taban seridi gerdirilir (+ tepe kararmasi)
+     *   siluet katmani <- her sprite oldugu gibi cizilir
+     * sonra dort tam-boy islem: yuz &= siluet, maske -= siluet, maske += yuz.
+     * Entity basina uc kucuk drawImage kalir. */
+    yc.globalCompositeOperation = 'source-over'; yc.globalAlpha = 1; yc.clearRect(0, 0, W, H);
+    sc.globalCompositeOperation = 'source-over'; sc.globalAlpha = 1; sc.clearRect(0, 0, W, H);
+    const kararma = this._tepeKararmaSeridi();
 
-        const bilgi = this._golgeBilgisi(L.key, L.wx, L.wy, L.r * (1 + LIGHT_FLICKER));
-        if (bilgi) {
-          const occ = bilgi.occ;
-          const digerleri = { tile: occ.tile, rects: occ.rects.filter((rc) => rc.id !== it.e.id) };
-          if (!hasLineOfSight(L.wx, L.wy, it.wx, it.wy, digerleri)) continue;
+    /** Taban seridini (satir sy, genislik fw) sprite kutusuna gerdir. */
+    const yuz = (sx, sy, w, h, fw) => {
+      const satir = Math.round(sy);
+      if (satir < 0 || satir >= H) return false;
+      const dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
+      if (dx + w <= 0 || dx >= W || dy + h <= 0 || dy >= H) return false;
+      const kx = Math.max(0, Math.min(W - 1, Math.round(sx - fw / 2)));
+      const kw = Math.max(1, Math.min(fw, W - kx));
+      yc.globalAlpha = 1;
+      yc.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h);
+      // Yukari dogru hafif kararma: tepe isiktan uzak
+      const ust = Math.min(YUZ_TEPE_KARARMA_TAVAN, h * YUZ_TEPE_KARARMA / 48);
+      if (ust > 0.01) { yc.globalAlpha = ust; yc.drawImage(kararma, 0, 0, 1, kararma.height, dx, dy, w, h); }
+      return true;
+    };
+
+    // a) HARITA YUZLERI - duvar, ucurum, cit dizileri (catilar yuz degil)
+    if (this.tilemap) {
+      const T = TILE_SIZE;
+      for (const r of this.tilemap.faceRuns(this.cam)) {
+        const w = r.w * T, h = r.n * T;
+        const sx = r.tx * T - this.cam.x + w / 2, sy = (r.ty + 1) * T - this.cam.y;
+        if (!yuz(sx, sy, w, h, w)) continue;
+        const ox = Math.round(sx - w / 2), oy = Math.round(sy - h);
+        for (let i = 0; i < r.w; i++) for (let j = 0; j < r.n; j++) {
+          this.tilemap.drawTileTo(sc, r.tx + i, r.ty - j, ox + i * T, oy + (r.n - 1 - j) * T);
         }
-
-        // Zemindeki basamaklarla ayni parlaklik: kac bant iceride?
-        const bant = Math.max(1, Math.min(LIGHT_BANDS, Math.ceil((1 - d / L.r) * LIGHT_BANDS)));
-        lc.globalAlpha = (1 - Math.pow(1 - LIGHT_BAND_ALPHA, bant)) * onde;
-        this._drawEntity(lc, it, timeMs);
       }
     }
+
+    // b) ENTITY'LER - hepsi: golge dusuren de, canli da, oyuncu da
+    for (const it of list) {
+      const kutu = this._spriteBoxOf(it.e);
+      if (!kutu) continue;
+      const fw = this.world._collisionBoxOf(it.e)?.w ?? Math.min(kutu.w, 8);
+      if (!yuz(it.sx, it.sy, kutu.w, kutu.h, fw)) continue;
+      this._drawEntity(sc, it, timeMs);
+    }
+
+    // c) Yuz katmanini siluetle kirp, maskede siluetin altini temizle, yuzu bas
+    yc.globalAlpha = 1;
+    yc.globalCompositeOperation = 'destination-in';
+    yc.drawImage(this._silCanvas, 0, 0);
     lc.globalAlpha = 1;
+    lc.globalCompositeOperation = 'destination-out';
+    lc.drawImage(this._silCanvas, 0, 0);
+    lc.globalCompositeOperation = 'source-over';
+    lc.drawImage(this._faceCanvas, 0, 0);
+  }
+
+  /**
+   * Tepe kararmasi seridi: 1 px genis, altta saydam ustte tam, gunun rengiyle.
+   * Gunun rengi (tint) degisince yeniden kurulur - her karede degil.
+   */
+  _tepeKararmaSeridi() {
+    const [tr, tg, tb] = this.world.currentTint();
+    const anahtar = `${tr},${tg},${tb}`;
+    if (this._kararmaAnahtar === anahtar) return this._kararmaCanvas;
+    const cv = this._kararmaCanvas || (this._kararmaCanvas = document.createElement('canvas'));
+    cv.width = 1; cv.height = 64;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 64, 0, 0);
+    grad.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+    grad.addColorStop(1, `rgba(${tr}, ${tg}, ${tb}, 1)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1, 64);
+    this._kararmaAnahtar = anahtar;
+    return cv;
+  }
+
+  /** Sprite kutusu {w, h} - alt-orta anchor. Yere dusen esya sayilmaz. */
+  _spriteBoxOf(e) {
+    const s = (file) => worldSpriteSize(file);
+    switch (e.t) {
+      case ENTITY.NODE: return s(nodeSpriteFile(Data.nodes[e.k] || {}, e.s));
+      case ENTITY.STATION: return s(Data.stations[e.k]?.sprite);
+      case ENTITY.BUILD: return s(buildSpriteFile(Data.buildables[e.k] || {}, e.s, e.d === 1));
+      case ENTITY.STALL: return s(stallSpriteFile(Data.stallDef, e.f ?? 0));
+      case ENTITY.RENTAL: return s(Data.rentSign?.sprite);
+      case ENTITY.MOB: return e.s === 'dead' ? mobDeadSize(Data.mobs[e.k]) : mobFrameSize(Data.mobs[e.k]);
+      case ENTITY.PLAYER:
+      case ENTITY.NPC: return characterFrameSize(e.ly?.[0] || 'base_light');
+      default: return null;
+    }
   }
 
   /* ==========================================================================

@@ -19,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { castRay, visibilityPolygon, hasLineOfSight, SHADOW_RAYS } from '../shared/shadow.js';
-import { lightPassesTile } from '../shared/tiles.js';
+import { lightPassesTile, tileIsFace } from '../shared/tiles.js';
 import { occludesLight, collisionBoxFor } from '../shared/collision.js';
 import { Collider } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
@@ -126,46 +126,36 @@ console.log('\n--- entity kutusu: piksel hassasiyeti ---');
 }
 
 /* ==========================================================================
- * 1c) ON YUZ KURALI (BLOK W2): isik ONDEYSE nesnenin yuzu aydinlanir,
- *     golge ARKASINA duser
+ * 1c) ISIN HER YONDEN YAKIN KENARDA DURUR
  *
- * Hafif egik bakista sprite dikey bir tabela, golge zemine duser. Isin
- * ayak izinin YAKIN kenarinda durunca nesne kendi golgesinin icinde
- * kaliyordu - onunde mesale yanan ev karanlik duruyordu. Simdi alttan
- * giren isin ayak izinin UZAK kenarina kadar gidiyor.
+ * Bir ara "alttan giren isin uzak kenara gitsin" denendi (on yuz
+ * aydinlansin diye). Duvarlarda kare kare kirik golgeler ve aydinlik
+ * catilar birakti - cunku yuz aydinlatmasi isinin isi degil. Isin zemin
+ * golgesini belirler, o kadar. Yuz, cizimde ayaginin dibindeki zeminin
+ * isigini alir (renderer._drawLitFaces).
  * ========================================================================== */
-console.log('\n--- on yuz kurali ---');
+console.log('\n--- isin yakin kenarda durur ---');
 {
-  // Duvar karesi (5,3): x 80..96, y 48..64. Isik altinda (88, 100).
+  // Duvar karesi (5,3): x 80..96, y 48..64.
   const tekDuvar = { tile: (tx, ty) => tx === 5 && ty === 3, rects: [] };
-  const alttan = castRay(88, 100, 0, -1, 200, tekDuvar);
-  ok('12l. Alttan gelen isin duvar karesinin UZAK (ust) kenarinda duruyor',
-    alttan === 52, `${alttan} px (alt kenar 36, ust kenar 52)`);
+  ok('12l. Alttan gelen isin duvar karesinin ALT (yakin) kenarinda duruyor',
+    castRay(88, 100, 0, -1, 200, tekDuvar) === 36, `${castRay(88, 100, 0, -1, 200, tekDuvar)} px (alt kenar 36)`);
+  ok('12m. Ustten gelen isin ust kenarda duruyor',
+    castRay(88, 20, 0, 1, 200, tekDuvar) === 28);
+  ok('12n. Yandan gelen isin yan kenarda duruyor',
+    castRay(40, 56, 1, 0, 200, tekDuvar) === 40);
 
-  const ustten = castRay(88, 20, 0, 1, 200, tekDuvar);
-  ok('12m. Ustten gelen isin (isik arkada) YAKIN kenarda duruyor',
-    ustten === 28, `${ustten} px (ust kenar 28)`);
-
-  const yandan = castRay(40, 56, 1, 0, 200, tekDuvar);
-  ok('12n. Yandan gelen isin yakin kenarda duruyor (yan yuz gorunmez)',
-    yandan === 40, `${yandan} px (sol kenar 40)`);
-
-  // Entity kutusu: x 150..160, y 92..100. Isik altinda (155, 130).
   const kutu = { tile: () => false, rects: [{ l: 150, t: 92, r: 160, b: 100 }] };
-  const kAlt = castRay(155, 130, 0, -1, 200, kutu);
-  ok('12o. Kutuya alttan giren isin kutunun ust kenarinda duruyor',
-    kAlt === 38, `${kAlt} px (alt 30, ust 38)`);
-  const kUst = castRay(155, 60, 0, 1, 200, kutu);
-  ok('12p. Kutuya ustten giren isin ust kenarda duruyor (arkadan isik)',
-    kUst === 32, `${kUst} px`);
-  const kYan = castRay(100, 96, 1, 0, 200, kutu);
-  ok('12q. Kutuya yandan giren isin yakin kenarda duruyor',
-    kYan === 50, `${kYan} px`);
+  ok('12o. Kutuya alttan gelen isin alt kenarda duruyor',
+    castRay(155, 130, 0, -1, 200, kutu) === 30, `${castRay(155, 130, 0, -1, 200, kutu)} px`);
+  ok('12p. Kutuya ustten gelen isin ust kenarda duruyor',
+    castRay(155, 60, 0, 1, 200, kutu) === 32);
+  ok('12q. Kutuya yandan gelen isin yan kenarda duruyor',
+    castRay(100, 96, 1, 0, 200, kutu) === 50);
 
-  /* GOLGE YINE DE ARKADA: duvarin hemen arkasinda duran oyuncu isikta
-   * DEGIL - isin duvarin ust kenarinda bitti, oyuncunun karesine girmedi. */
-  ok('12r. Duvarin arkasindaki oyuncu yine karanlikta (LOS yok)',
-    hasLineOfSight(88, 100, 88, 40, tekDuvar) === false, 'oyuncu (88,40) = kare (5,2)');
+  /* Duvarin arkasinda duran oyuncu isikta DEGIL, onundeki isikta. */
+  ok('12r. Duvarin arkasindaki oyuncu karanlikta (LOS yok)',
+    hasLineOfSight(88, 100, 88, 40, tekDuvar) === false);
   ok('12s. Duvarin onundeki oyuncu isikta',
     hasLineOfSight(88, 100, 88, 70, tekDuvar) === true);
 }
@@ -191,6 +181,13 @@ ok('13. Su kati ama SAYDAM - kiyidaki mesale suyu aydinlatir',
   lightPassesTile('water') && lightPassesTile('water_deep') && lightPassesTile('water_a2'));
 ok('14. Duvar, kaya, cit opak',
   !lightPassesTile('wall_stone') && !lightPassesTile('cliff_face') && !lightPassesTile('fence_h'));
+
+/* ON YUZ / CATI (BLOK W2): duvarin yuzu aydinlanir, ustu (cati) aydinlanmaz -
+ * yerdeki isik yatay bir yuzeye dusmez. */
+ok('14b. Duvar yuzu, ucurum yuzu ve cit ON YUZ sayiliyor',
+  tileIsFace('wall_stone') && tileIsFace('cliff_face') && tileIsFace('fence_h') && tileIsFace('fence_v'));
+ok('14c. Cati ve duvar ustu YUZ DEGIL - aydinlanmaz',
+  !tileIsFace('wall_stone_top') && !tileIsFace('roof_red') && !tileIsFace('cliff_top') && !tileIsFace('grass'));
 
 ok('15. Canli golge dusurmez (yuruyen domuzun arkasi kararmasin)',
   !occludesLight(ENTITY.MOB) && !occludesLight(ENTITY.PLAYER) && !occludesLight(ENTITY.DROP));
@@ -262,23 +259,30 @@ console.log('\n--- istemci cizimi ---');
   ok('33. Metin anahtarli isik (yildirim atesi) artik NaN yaricap uretmiyor',
     r.includes('tohumSayisi(tohum0)') && !r.includes('const tohum = (tohum0 % 89)'));
 
-  /* ON YUZLER (BLOK W2): golge dusuren nesnenin sprite'i, onundeki ve ona
-   * ulasan isikla aydinlanir. Siluet = sprite'in kendisi destination-out
-   * ile cizilir; saydam piksellerden gorunen arkadaki zemin golgede kalir. */
-  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  _drawShots(ctx) {'));
-  ok('33b. On yuz gecisi var ve isik listesinden SONRA cagriliyor',
-    r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0);
-  ok('33c. Sadece golge dusuren ve kati nesneler aydinlaniyor',
-    govde.includes('occludesLight(it.e.t)') && govde.includes('_collisionBoxOf(it.e)'));
-  ok('33d. Isik ONDE mi diye bakiliyor (ekranda asagida, ON_YUZ_PAY payiyla)',
-    govde.includes('ON_YUZ_PAY') && r.includes('const ON_YUZ_PAY = 12'));
-  ok('33e. Isik nesneye ULASIYOR mu diye isin atiliyor (kendi kutusu haric)',
-    govde.includes('hasLineOfSight(L.wx, L.wy, it.wx, it.wy, digerleri)')
-    && govde.includes('rc.id !== it.e.id'));
-  ok('33f. Siluet sprite\'in kendisiyle siliniyor (destination-out + _drawEntity)',
-    govde.includes("'destination-out'") && govde.includes('this._drawEntity(lc, it, timeMs)'));
-  ok('33g. Parlaklik zeminle ayni basamaklardan (LIGHT_BANDS)',
-    govde.includes('LIGHT_BANDS') && govde.includes('LIGHT_BAND_ALPHA'));
+  /* ON YUZLER (BLOK W2): her sprite, AYAGININ DIBINDEKI zemin satirinin
+   * isigini alir. Satir cokgenden geliyor: surekli, butun isiklarin toplami,
+   * gorunurlugu icinde. Sprite'in ustune dikey surulur, alfa kanaliyla
+   * maskelenir - saydam piksellerden gorunen arkadaki zemin golgede kalir. */
+  const t = fs.readFileSync(`${ROOT}/client/js/render/tilemap.js`, 'utf8');
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, timeMs) {'), r.indexOf('  _tepeKararmaSeridi() {'));
+  ok('33b. On yuz gecisi var ve isik delmesinden SONRA cagriliyor',
+    r.includes('this._drawLitFaces(lc, list, timeMs);') && govde.length > 0
+    && r.indexOf('this._drawLitFaces(lc, list, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
+  ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
+    govde.includes('yc.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h)'));
+  ok('33d. Siluet sprite\'in kendisiyle kesiliyor (destination-in), maskeden siliniyor (destination-out)',
+    govde.includes("'destination-in'") && govde.includes("'destination-out'") && govde.includes('this._silCanvas'));
+  ok('33e. HARITA YUZLERI de aydinlaniyor (duvar, ucurum, cit dizileri)',
+    govde.includes('this.tilemap.faceRuns(this.cam)') && t.includes('faceRuns(cam) {') && t.includes('tileIsFace('));
+  ok('33f. BUTUN entity\'ler yuz gecisine giriyor - canli ve oyuncu dahil',
+    govde.includes('for (const it of list)') && !govde.includes('occludesLight(it.e.t)')
+    && r.includes('case ENTITY.PLAYER:\n      case ENTITY.NPC: return characterFrameSize'));
+  ok('33g. Ornekleme genisligi AYAK IZI (carpisma kutusu), sprite genisligi degil',
+    govde.includes('this.world._collisionBoxOf(it.e)?.w'));
+  ok('33h. Tepe kararmasi var ama gradyan her karede kurulmuyor',
+    r.includes('_tepeKararmaSeridi()') && r.includes('this._kararmaAnahtar === anahtar'));
+  ok('33i. Isin artik on yuz icin uzak kenara GITMIYOR (shared/shadow.js)',
+    !fs.readFileSync(`${ROOT}/shared/shadow.js`, 'utf8').includes('alttan ?'));
 }
 
 /* Oyuncunun kendi halesi SIFIR (kullanici karari). */

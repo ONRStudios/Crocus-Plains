@@ -40,36 +40,33 @@ export const SHADOW_RAYS = 128;
 const KOSE_SAPMA = 0.0008;
 
 /**
- * Isin bir DIKDORTGENE carpinca nerede durur? (slab yontemi)
+ * Isin bir DIKDORTGENE ne uzaklikta girer? (slab yontemi)
  *
  * Baslangic kutunun ICINDEYSE Infinity: isik kendi kutusunun icinde
  * dogabilir (kamp atesi kendi carpisma kutusunun ustunde durur), kendi
  * kutusunda olmemeli. Ayni kural haritada "kendi karesi saydam" olarak var.
  *
- * ON YUZ KURALI (BLOK W2): isin kutuya ALT KENARINDAN giriyorsa (isik
- * nesnenin onunde, ekranda asagisinda) kutunun icinden gecip UZAK kenarinda
- * durur. Hafif egik bakista nesnenin on yuzu isigi alir, golge ARKASINA
- * duser. Yan ya da ust kenardan giren isin yakin kenarda durur - o yuzler
- * gorunmez, isik oraya dusmez.
+ * Isin HER ZAMAN yakin kenarda durur. Nesnenin on yuzunun aydinlanmasi
+ * isinin isi degil (bir ara oyleydi: alttan giren isin uzak kenara
+ * gidiyordu; duvarlarda kare kare kirik golgeler, catida isik birakti).
+ * Yuz aydinlatmasi cizimde: sprite, ayaginin dibindeki zeminin isigini
+ * alir (renderer._drawLitFaces).
  *
- * @returns {number} durma mesafesi, ya da Infinity (kesismiyor / iceride)
+ * @returns {number} giris mesafesi, ya da Infinity (kesismiyor / iceride)
  */
 function rectHit(x, y, dx, dy, rc) {
-  let txMin = -Infinity, txMax = Infinity, tyMin = -Infinity, tyMax = Infinity;
+  let tmin = -Infinity, tmax = Infinity;
   if (dx !== 0) {
     const a = (rc.l - x) / dx, b = (rc.r - x) / dx;
-    txMin = Math.min(a, b); txMax = Math.max(a, b);
+    tmin = Math.max(tmin, Math.min(a, b)); tmax = Math.min(tmax, Math.max(a, b));
   } else if (x < rc.l || x >= rc.r) return Infinity;
   if (dy !== 0) {
     const a = (rc.t - y) / dy, b = (rc.b - y) / dy;
-    tyMin = Math.min(a, b); tyMax = Math.max(a, b);
+    tmin = Math.max(tmin, Math.min(a, b)); tmax = Math.min(tmax, Math.max(a, b));
   } else if (y < rc.t || y >= rc.b) return Infinity;
-  const tmin = Math.max(txMin, tyMin), tmax = Math.min(txMax, tyMax);
   if (tmax < 0 || tmin > tmax) return Infinity;    // arkada ya da hic kesmiyor
   if (tmin <= 0) return Infinity;                  // baslangic kutunun icinde
-  // Giris ALT kenardan mi? (y dilimi belirledi ve isin yukari gidiyor)
-  const alttan = dy < 0 && tyMin >= txMin;
-  return alttan ? tmax : tmin;
+  return tmin;
 }
 
 /**
@@ -105,17 +102,10 @@ export function castRay(x, y, dx, dy, maxDist, occ, rects = occ.rects) {
 
   let t = 0;
   for (let adim = 0; adim < 64; adim++) {
-    let alttan = false;
     if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; tx += stepX; }
-    else { t = tMaxY; tMaxY += tDeltaY; ty += stepY; alttan = stepY < 0; }
+    else { t = tMaxY; tMaxY += tDeltaY; ty += stepY; }
     if (t >= en) return en;
-    if (tile(tx, ty)) {
-      /* ON YUZ KURALI (BLOK W2): kareye ALT kenarindan girdiysek (isik
-       * onde) karenin icinden gecip cikisinda dururuz - duvarin, citin,
-       * ucurumun on yuzu aydinlanir, golge arkasindan baslar. Yandan ya da
-       * ustten giren isin kare kenarinda durur. */
-      return alttan ? Math.min(tMaxX, tMaxY, en) : t;
-    }
+    if (tile(tx, ty)) return t;
   }
   return en;
 }

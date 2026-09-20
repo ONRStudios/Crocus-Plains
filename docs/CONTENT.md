@@ -2066,43 +2066,53 @@ sadece kendi acisindaki kutulari sinar. Sik ormanda (60 govde, en genis
 isik) isik basina 0.36 ms - kovasiz 0.72 idi. Statik isiklar zaten
 onbellekte; bu sayi sadece yuruyen mesale icin, piksel basina bir kere.
 
-### ON YUZ KURALI: isik ondeyse nesne aydinlanir, golge arkasina duser
+### ON YUZ KURALI: her sprite, ayaginin dibindeki zeminin isigini alir
 
 Hafif egik bakista sprite **dikey bir tabela**, golge ise **zemine** duser.
 Isin ayak izinin yakin kenarinda durunca nesne kendi golgesinin icinde
 kaliyordu: onunde mesale yanan agac karanlik bir leke, ev karanlik bir
-duvardi. Kullanici: "asagidan yukariya vurunca aydinlansa ama arkasina
-golge biraksa?"
+duvardi.
 
-Iki parca:
+**Ilk deneme yanlisti:** "alttan giren isin duvar karesinin icinden gecip
+uzak kenarda dursun." Duvarlarda **kare kare kirik golgeler** birakti (her
+isin baska bir kareden cikiyor), catilari da aydinlatti. Kullanici uc
+sikayetle geldi: kutu kutu gorunum, kirik golgeler, aydinlik cati. Ucu de
+ayni kokten: yuz aydinlatmasi isinin isi degil.
 
-1. **Isin alttan girerse uzak kenara gider** (`shared/shadow.js`). Isik
-   nesnenin ONUNDEYSE (ekranda asagisinda) isin ayak izine alt kenarindan
-   girer; artik orada durmaz, ayak izinin icinden gecip UST kenarinda
-   durur. Duvar, cit, ucurum tile'inin on yuzu aydinlanir; golge tam
-   arkasindan baslar. Yandan ya da ustten giren isin yakin kenarda durur -
-   o yuzler gorunmez. Sunucu ayni kurali kullanir: duvarin arkasindaki
-   oyuncu yine karanlikta (isin duvarin ust kenarinda bitti, oyuncunun
-   karesine girmedi).
+**Dogrusu:** yuzun isigi = tabaninin hemen onundeki **zemin satirinin**
+isigi. O satir zaten SUREKLI (cokgenden geliyor, kare kare degil), butun
+isiklarin toplami ve gorunurlugu icinde tasiyor. Isik arkadaysa on satir
+golgede, yuz de. Yapilan tek sey o bir pikselli seridi sprite'in ustune
+dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
+(`renderer._drawLitFaces`):
 
-2. **Sprite silueti aydinlanir** (`renderer._drawLitFaces`). Golge dusuren
-   her entity icin, ONUNDEKI ve ona ULASAN her isik sprite'in siluetini
-   karanlik maskesinden siler - sprite'in kendisi `destination-out` ile
-   cizilir, alfa kanali kadar delik acilir. Tepe dahil butun sprite
-   aydinlanir; saydam piksellerden gorunen arkadaki zemin cokgenin
-   biraktigi golgede kalir. Sprite'in saydam pikseli boylece isigi
-   "geciriyor" - golge kaynagi olarak degil, pencere olarak.
+1. **Yuz katmani** <- her sprite icin taban seridi sprite boyuna gerdirilir,
+   ustune hafif tepe kararmasi (yuksek yer isiktan uzak; 48 px'lik agacta
+   %30, 16 px'lik duvarda %10).
+2. **Siluet katmani** <- her sprite oldugu gibi cizilir.
+3. Yuz &= siluet, maske -= siluet, maske += yuz. Saydam piksellerden
+   gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel isigi
+   **pencere** olarak geciriyor, golge kaynagi olarak degil.
 
-   - ONDE = ayak hizasi ve alti tam, ayaktan `ON_YUZ_PAY` (12 px) yukarisi
-     hic, arasi dogrusal. Yanindan gecen mesale yuzu birden yakmasin.
-   - ULASAN = arada baska engel yok (`hasLineOfSight`, kendi kutusu haric).
-   - Parlaklik zemindeki basamaklarla ayni (`LIGHT_BANDS`): agac dibindeki
-     cimenden ne parlak ne sonuk.
-   - Canlilar bu gecise girmez: golge dusurmedikleri icin zaten
-     ustunde durduklari zeminin isigini alirlar.
+Entity basina uc kucuk `drawImage`; 100 entity'de ~3 ms (tek tek tuval ve
+gradyanla 22 ms idi).
 
-Maliyet: ekrandaki golge dusuren nesne x menzildeki isik kadar isin ve
-kucuk bir `drawImage`. Kasaba meydaninda 144 fps olculdu.
+**Kimler:** harita yuzleri ve BUTUN entity'ler - agac, tezgah, yapi, canli,
+oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
+ekranda arkadaki duvarin golgesine denk geldi diye kararmasin.
+
+**Harita yuzleri** `shared/tiles.js` -> `tileIsFace`: `wall_stone`,
+`wall_wood`, `cliff_face`, `fence_h`, `fence_v`. Ayni sutunda alt alta
+duran yuz tile'lari bir DIZI; dizinin tabani en alttaki yuzun alt kenari
+(`tilemap.faceRuns`). **Catilar ve duvar ustleri** (`wall_stone_top`,
+`roof_*`, `cliff_top`) yuz DEGIL: yatay yuzeye yerdeki isik dusmez,
+karanlik kalirlar. Yeni bir duvar tile'i eklersen listeye yaz, yoksa
+karanlik kalir.
+
+**Ornekleme genisligi** entity'de AYAK IZI (carpisma kutusu) genisligi,
+sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
+arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik. Tepenin
+ucundaki lekelere bakilsaydi arkadan aydinlanan agacin kenarlari parlardi.
 
 
 ### KAPATMA DUGMESI
