@@ -236,5 +236,20 @@ ok('52. tilemap: dizi tabani _tileNeedsFace ile',
 ok('53. tilemap: drawTileTo sinif alip o katmandan ciziyor, yuz istemeyen tile hic cizilmiyor',
   t.includes('drawTileTo(ctx, tx, ty, dx, dy, cls = null)') && t.includes('ts.surface.layers[cls]') && t.includes('needsFace[local]'));
 
+const r = src('client/js/render/renderer.js');
+const govde = r.slice(r.indexOf('  _drawLitFaces('), r.indexOf('  _yuzPaylari('));
+ok('54. renderer: her sinif icin yuz ve siluet katmani, EMIT sadece maskeyi deliyor',
+  r.includes('this._yuzKatman') && r.includes('this._silKatman') && govde.includes('c !== SURFACE.EMIT'));
+ok('55. renderer: pay = wrap + (1-wrap) * yon payi; surfaces.enabled=false -> her sey FRONT pay 1',
+  r.includes('sarma + (1 - sarma) * s.front') && govde.includes('ayar.enabled !== false') && govde.includes('!yonlu ||'));
+ok('56. renderer: TOP yukseldikce soner (topFade), digerlerinde W2 tepe kararmasi kalir',
+  govde.includes('ustSolma') && govde.includes('YUZ_TEPE_KARARMA'));
+ok('57. renderer: gorunurluk isigin cokgeninden (pointInStar), aci dizisi isik basina bir kere',
+  r.includes('pointInStar(') && r.includes('golge.acilar ||') && r.includes('L.golge = this._punchLight('));
+ok('58. renderer: maskesiz sprite W2 gibi - _drawEntity ile FRONT, pay 1',
+  govde.includes('this._drawEntity(siller[SURFACE.FRONT].g, it, timeMs)'));
+ok('59. renderer: kendi isigi olan sprite (kamp atesi) kendi yuzunu karartmiyor',
+  govde.includes('`e${it.e.id}`'));
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

@@ -264,14 +264,14 @@ console.log('\n--- istemci cizimi ---');
    * gorunurlugu icinde. Sprite'in ustune dikey surulur, alfa kanaliyla
    * maskelenir - saydam piksellerden gorunen arkadaki zemin golgede kalir. */
   const t = fs.readFileSync(`${ROOT}/client/js/render/tilemap.js`, 'utf8');
-  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, timeMs) {'), r.indexOf('  _tepeKararmaSeridi() {'));
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  _yuzPaylari('));
   ok('33b. On yuz gecisi var ve isik delmesinden SONRA cagriliyor',
-    r.includes('this._drawLitFaces(lc, list, timeMs);') && govde.length > 0
-    && r.indexOf('this._drawLitFaces(lc, list, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
+    r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0
+    && r.indexOf('this._drawLitFaces(lc, list, isiklar, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
   ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
-    govde.includes('yc.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h)'));
+    govde.includes('g.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h)'));
   ok('33d. Siluet sprite\'in kendisiyle kesiliyor (destination-in), maskeden siliniyor (destination-out)',
-    govde.includes("'destination-in'") && govde.includes("'destination-out'") && govde.includes('this._silCanvas'));
+    govde.includes("'destination-in'") && govde.includes("'destination-out'") && govde.includes('siller[c].cv'));
   ok('33e. HARITA YUZLERI de aydinlaniyor (duvar, ucurum, cit dizileri)',
     govde.includes('this.tilemap.faceRuns(this.cam)') && t.includes('faceRuns(cam) {') && t.includes('tileIsFace('));
   ok('33f. BUTUN entity\'ler yuz gecisine giriyor - canli ve oyuncu dahil',
