@@ -52,3 +52,7 @@ Tile ID -> icerik (soldan saga, satir satir):
 
 DEGISTIRIRKEN: PNG'yi kendi cizimin ile degistirebilirsin, ama
 tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.
+
+YUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png - kirmizi=yatay (zemin, cati,
+  duvar ustu), bos=dikey yuz (duvar onu, ucurum, cit). Yoksa shared/tiles.js
+  tileIsFace isim listesi calisir. Kurallar docs/CONTENT.md bolum 39.

@@ -23,5 +23,12 @@ Anchor: PNG'nin ALT-ORTA noktasi.
   stall_left     32x34
   stall_right    32x34
   rent_sign      16x30
+  wildfire_a     32x32
+  wildfire_b     32x32
 
 Dosya adlari data/stations.json icindeki "sprite" alani ile eslesir.
+
+YUZEY MASKESI (BLOK W3): her sprite'in yaninda X.yuzey.png (ayni boyut) olabilir.
+  kirmizi=ust/yatay, yesil=sol yuz, mavi=sag yuz, beyaz=kendi isigi, bos=on yuz.
+  Yoksa tamami on yuz sayilir. Bu arac siluetten tahmin eder, var olani ezmez.
+  Kurallar docs/CONTENT.md bolum 39, palet shared/surface.js.

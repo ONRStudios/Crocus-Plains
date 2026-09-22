@@ -22,8 +22,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas } from './png.js';
-import { TILE_NAMES, TILESET_COLUMNS } from '../shared/tiles.js';
+import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
 import { SKIN_TONES } from '../shared/paperdoll.js';
+import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -45,6 +46,56 @@ function saveText(relPath, text) {
   written++;
   console.log(`  + yazildi: ${relPath}`);
 }
+
+/* ==========================================================================
+ * YUZEY MASKESI (BLOK W3) - X.png yaninda X.yuzey.png
+ *
+ * Gercek sanatci maskeyi kendi boyar (renkler shared/surface.js). Placeholder
+ * icin siluetten TAHMIN: opak kutunun ust %30'u TOP (kirmizi), kalan
+ * satirlarda sol %25 LEFT (yesil), sag %25 RIGHT (mavi), ortasi FRONT (bos).
+ * 10 px'ten alcak seyler (kutuk, yama, olta yeri) tamamen TOP - yere yapisik
+ * yatay bir sey, zemin gibi aydinlanir. Alev renkleri EMIT (beyaz): mesale
+ * diregi, kamp atesi, ocak agzi, glowcap gece kendi isigini verir.
+ *
+ * save() ile yazilir: var olan maske EZILMEZ (--force ezer). Sanatci
+ * kendi maskesini koyduktan sonra arac onu bozmaz.
+ * ========================================================================== */
+const ALEV_RENKLERI = new Set(['214,108,40', '246,196,86', '252,236,170', '126,214,198']);
+const maskeRengi = (cls) => [...SURFACE_COLORS[cls], 255];
+
+function autoMask(cv, { ustOran = 0.30, yanOran = 0.25, duzTavan = 10 } = {}) {
+  const m = new Canvas(cv.w, cv.h);
+  let x0 = cv.w, x1 = -1, y0 = cv.h, y1 = -1;
+  for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) {
+    if (!cv.get(x, y)[3]) continue;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return m;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const [r, g, b, a] = cv.get(x, y);
+    if (!a) continue;
+    if (ALEV_RENKLERI.has(`${r},${g},${b}`)) { m.set(x, y, maskeRengi(SURFACE.EMIT)); continue; }
+    if (bh <= duzTavan || (y - y0) < bh * ustOran) { m.set(x, y, maskeRengi(SURFACE.TOP)); continue; }
+    if ((x - x0) < bw * yanOran) m.set(x, y, maskeRengi(SURFACE.LEFT));
+    else if ((x1 - x) < bw * yanOran) m.set(x, y, maskeRengi(SURFACE.RIGHT));
+  }
+  return m;
+}
+
+/** Sprite'in yanina maskesini yazar. Maske istemeyen dosyalar (tarla, yaban atesi) atlanir. */
+const MASKESIZ = /^(farmland|wildfire_)/;
+function saveMask(relPng, cv) {
+  const ad = path.basename(relPng, '.png');
+  if (MASKESIZ.test(ad)) return;
+  save(relPng.replace(/\.png$/, '.yuzey.png'), autoMask(cv));
+}
+
+const MASKE_NOTU =
+  `\nYUZEY MASKESI (BLOK W3): her sprite'in yaninda X.yuzey.png (ayni boyut) olabilir.\n` +
+  `  kirmizi=ust/yatay, yesil=sol yuz, mavi=sag yuz, beyaz=kendi isigi, bos=on yuz.\n` +
+  `  Yoksa tamami on yuz sayilir. Bu arac siluetten tahmin eder, var olani ezmez.\n` +
+  `  Kurallar docs/CONTENT.md bolum 39, palet shared/surface.js.\n`;
 
 /* ==========================================================================
  * PALET  (placeholder - sanatci kendi paletini getirecek)
@@ -181,6 +232,18 @@ function genTileset() {
   const cv = new Canvas(TILESET_COLS * TILE, rows * TILE);
   TILES.forEach((name, i) => drawTile(cv, (i % TILESET_COLS) * TILE, ((i / TILESET_COLS) | 0) * TILE, name));
   save('assets/tilesets/crocus_terrain.png', cv);
+  /* Tileset maskesi: yuz tile'lari (tileIsFace) bos = FRONT, geri kalan her
+   * sey TOP - zemin, su, cati, duvar ustu yatay yuzeydir. Duvarin ustu ile
+   * onu ayri tile oldugu icin tile icinde bolme gerekmiyor. */
+  const maske = new Canvas(cv.w, cv.h);
+  TILES.forEach((name, i) => {
+    if (tileIsFace(name)) return;
+    const ox = (i % TILESET_COLS) * TILE, oy = ((i / TILESET_COLS) | 0) * TILE;
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      if (cv.get(ox + x, oy + y)[3]) maske.set(ox + x, oy + y, maskeRengi(SURFACE.TOP));
+    }
+  });
+  save('assets/tilesets/crocus_terrain.yuzey.png', maske);
   saveText('assets/tilesets/_LAYOUT.txt',
     `CROCUS PLAINS - TILESET DUZENI\n` +
     `================================\n` +
@@ -190,7 +253,10 @@ function genTileset() {
     `Tile ID -> icerik (soldan saga, satir satir):\n` +
     TILES.map((n, i) => `  ${String(i).padStart(3)} : ${n}`).join('\n') +
     `\n\nDEGISTIRIRKEN: PNG'yi kendi cizimin ile degistirebilirsin, ama\n` +
-    `tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.\n`);
+    `tile sirasi ayni kalmali - yoksa haritalardaki tile ID'leri kayar.\n` +
+    `\nYUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png - kirmizi=yatay (zemin, cati,\n` +
+    `  duvar ustu), bos=dikey yuz (duvar onu, ucurum, cit). Yoksa shared/tiles.js\n` +
+    `  tileIsFace isim listesi calisir. Kurallar docs/CONTENT.md bolum 39.\n`);
 }
 
 /* ==========================================================================
@@ -492,6 +558,7 @@ function genRuins() {
     cv.rect(Math.round(W * 0.2), H - 1, Math.round(W * 0.6), 1, [0, 0, 0, 90]);
 
     save(`assets/sprites/${d.spriteRuined}`, cv);
+    saveMask(`assets/sprites/${d.spriteRuined}`, cv);
   }
 }
 
@@ -934,6 +1001,7 @@ function genNodes() {
     const cv = new Canvas(a.w, a.h);
     drawNodeSprite(cv, a.file);
     save(`assets/sprites/resources/${a.file}.png`, cv);
+    saveMask(`assets/sprites/resources/${a.file}.png`, cv);
   }
   saveText('assets/sprites/resources/_LAYOUT.txt',
     `CROCUS PLAINS - KAYNAK NODE SPRITE'LARI\n=======================================\n\n` +
@@ -944,7 +1012,7 @@ function genNodes() {
     `Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.\n\n` +
     NODE_ART.map((a) => `  ${a.file.padEnd(22)} ${a.w}x${a.h}`).join('\n') +
     `\n\nDosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.\n` +
-    `Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.\n`);
+    `Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.\n` + MASKE_NOTU);
 }
 
 /* ==========================================================================
@@ -1446,13 +1514,14 @@ function genStations() {
     const cv = new Canvas(a.w, a.h);
     drawStation(cv, 0, 0, a.file);
     save(`assets/sprites/resources/${a.file}.png`, cv);
+    saveMask(`assets/sprites/resources/${a.file}.png`, cv);
   }
   saveText('assets/sprites/resources/_LAYOUT_STATIONS.txt',
     `CROCUS PLAINS - ISTASYON SPRITE'LARI\n====================================\n\n` +
     `ATLAS YOK. Her istasyon KENDI PNG dosyasidir; boyutu serbesttir.\n` +
     `Anchor: PNG'nin ALT-ORTA noktasi.\n\n` +
     STATION_ART.map((a) => `  ${a.file.padEnd(14)} ${a.w}x${a.h}`).join('\n') +
-    `\n\nDosya adlari data/stations.json icindeki "sprite" alani ile eslesir.\n`);
+    `\n\nDosya adlari data/stations.json icindeki "sprite" alani ile eslesir.\n` + MASKE_NOTU);
 }
 
 /* ==========================================================================

@@ -39,3 +39,8 @@ Sprite YUKARI dogru uzar; ayak noktasi yerinde kalir.
 
 Dosya adlari data/resource_nodes.json icindeki sprite / spriteEmpty ile eslesir.
 Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.
+
+YUZEY MASKESI (BLOK W3): her sprite'in yaninda X.yuzey.png (ayni boyut) olabilir.
+  kirmizi=ust/yatay, yesil=sol yuz, mavi=sag yuz, beyaz=kendi isigi, bos=on yuz.
+  Yoksa tamami on yuz sayilir. Bu arac siluetten tahmin eder, var olani ezmez.
+  Kurallar docs/CONTENT.md bolum 39, palet shared/surface.js.

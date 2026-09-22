@@ -118,5 +118,91 @@ ok('29. Engelsiz yon (x=40) icinde, menzil disi (x=10) disinda',
 ok('30. Kutunun disindan gecen capraz nokta icinde', pointInStar(poly, acilar, 100, 100, 160, 140) === true);
 ok('31. Bos cokgen: hicbir nokta icinde degil', pointInStar(new Float32Array(0), new Float32Array(0), 0, 0, 1, 1) === false);
 
+/* ==========================================================================
+ * 4) URETILEN MASKELER - maske uygun her sprite icin var, olcusu ayni,
+ *    sadece palet renkleri. Tileset: zemin TOP, duvar onu FRONT.
+ * ========================================================================== */
+console.log('\n--- uretilen maskeler ---');
+const { decodePNG } = await import('../tools/png.js');
+const SPR = path.join(ROOT, 'assets/sprites');
+const nodes = oku('data/resource_nodes.json').nodes;
+const stations = oku('data/stations.json').stations;
+const builds = oku('data/buildables.json').objects;
+const market = oku('data/market.json');
+const rentals = oku('data/buildings.json');
+
+const uygun = new Set();
+for (const n of nodes) { if (n.sprite) uygun.add(n.sprite); if (n.spriteEmpty) uygun.add(n.spriteEmpty); }
+for (const s of stations) if (s.sprite) uygun.add(s.sprite);
+for (const b of builds) {
+  if (b.kind === 'farm') continue;
+  for (const f of [b.sprite, b.spriteOpen, b.spriteRuined]) if (f) uygun.add(f);
+}
+for (const f of Object.values(market.stall?.sprite || {})) uygun.add(f);
+if (rentals.sign?.sprite) uygun.add(rentals.sign.sprite);
+
+const paletMi = (r, g, b) => Object.values(SURFACE_COLORS).some((c) => c[0] === r && c[1] === g && c[2] === b);
+const eksik = [], olcuFarkli = [], paletDisi = [];
+const toplamSinif = new Uint32Array(SURFACE_COUNT);
+for (const rel of uygun) {
+  const mrel = rel.replace(/\.png$/, '.yuzey.png');
+  const mabs = path.join(SPR, mrel);
+  if (!fs.existsSync(mabs)) { eksik.push(rel); continue; }
+  const s = decodePNG(fs.readFileSync(path.join(SPR, rel)));
+  const m = decodePNG(fs.readFileSync(mabs));
+  if (s.width !== m.width || s.height !== m.height) { olcuFarkli.push(`${rel} ${s.width}x${s.height} vs ${m.width}x${m.height}`); continue; }
+  for (let i = 0; i < m.width * m.height; i++) {
+    const o = i * 4;
+    if (m.rgba[o + 3] === 0) continue;
+    if (m.rgba[o + 3] !== 255 || !paletMi(m.rgba[o], m.rgba[o + 1], m.rgba[o + 2])) { paletDisi.push(rel); break; }
+  }
+  const cls = classifyMask(m.rgba, m.width * m.height);
+  for (let i = 0; i < cls.length; i++) if (s.rgba[i * 4 + 3]) toplamSinif[cls[i]]++;
+}
+ok('32. Maske uygun her sprite\'in yuzey maskesi var', eksik.length === 0, eksik.join(', '));
+ok('33. Her maske sprite\'iyla ayni olcude', olcuFarkli.length === 0, olcuFarkli.join(', '));
+ok('34. Maskelerde sadece palet renkleri (tam deger, alfa 255)', paletDisi.length === 0, paletDisi.join(', '));
+ok('35. Uretilen maskelerde dort yuz sinifi da kullaniliyor',
+  toplamSinif[SURFACE.TOP] > 0 && toplamSinif[SURFACE.LEFT] > 0 && toplamSinif[SURFACE.RIGHT] > 0 && toplamSinif[SURFACE.EMIT] > 0,
+  `on ${toplamSinif[0]} ust ${toplamSinif[1]} sol ${toplamSinif[2]} sag ${toplamSinif[3]} isik ${toplamSinif[4]}`);
+
+// Mesale diregi: alev EMIT, direk FRONT. Mese: tepe TOP, govde FRONT.
+const sinifSay = (rel) => {
+  const s = decodePNG(fs.readFileSync(path.join(SPR, rel)));
+  const m = decodePNG(fs.readFileSync(path.join(SPR, rel.replace(/\.png$/, '.yuzey.png'))));
+  const cls = classifyMask(m.rgba, m.width * m.height);
+  const say = new Uint32Array(SURFACE_COUNT);
+  for (let i = 0; i < cls.length; i++) if (s.rgba[i * 4 + 3]) say[cls[i]]++;
+  return say;
+};
+const direk = sinifSay('resources/torch_post.png');
+ok('36. Mesale diregi: alev kendi isigi (EMIT), direk on yuz', direk[SURFACE.EMIT] > 0 && direk[SURFACE.FRONT] > 0);
+const mese = sinifSay('resources/tree_oak.png');
+ok('37. Mese: tepe TOP, kenarlar LEFT/RIGHT, govde FRONT',
+  mese[SURFACE.TOP] > 0 && mese[SURFACE.LEFT] > 0 && mese[SURFACE.RIGHT] > 0 && mese[SURFACE.FRONT] > 0);
+const kutuk = sinifSay('resources/tree_oak_stump.png');
+ok('38. Kutuk (alcak): tamamen TOP - zemin gibi aydinlanir', kutuk[SURFACE.TOP] > 0 && kutuk[SURFACE.FRONT] === 0 && kutuk[SURFACE.LEFT] === 0);
+
+// Tileset
+const { TILE_NAMES, TILESET_COLUMNS, TILE_SIZE, tileIsFace } = await import('../shared/tiles.js');
+const tsAbs = path.join(ROOT, 'assets/tilesets/crocus_terrain.png');
+const tsMaskAbs = path.join(ROOT, 'assets/tilesets/crocus_terrain.yuzey.png');
+ok('39. Tileset maskesi var', fs.existsSync(tsMaskAbs));
+if (fs.existsSync(tsMaskAbs)) {
+  const ts = decodePNG(fs.readFileSync(tsAbs)), tm = decodePNG(fs.readFileSync(tsMaskAbs));
+  ok('40. Tileset maskesi ayni olcude', ts.width === tm.width && ts.height === tm.height);
+  const cls = classifyMask(tm.rgba, tm.width * tm.height);
+  const yuzIster = (name) => {
+    const i = TILE_NAMES.indexOf(name);
+    return hasFacePixels(ts.rgba, cls, ts.width, (i % TILESET_COLUMNS) * TILE_SIZE, Math.floor(i / TILESET_COLUMNS) * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  };
+  ok('41. Duvar onu (wall_stone), ucurum yuzu, cit yuz istiyor',
+    yuzIster('wall_stone') && yuzIster('cliff_face') && yuzIster('fence_h') && yuzIster('fence_v'));
+  ok('42. Cimen, su, cati, duvar ustu yuz istemiyor (TOP)',
+    !yuzIster('grass') && !yuzIster('water') && !yuzIster('roof_red') && !yuzIster('wall_stone_top') && !yuzIster('cliff_top'));
+  const uyumsuz = TILE_NAMES.filter((n) => n !== 'void' && yuzIster(n) !== tileIsFace(n));
+  ok('43. Tileset maskesi isim listesiyle (tileIsFace) birebir uyumlu', uyumsuz.length === 0, uyumsuz.join(', '));
+}
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);
