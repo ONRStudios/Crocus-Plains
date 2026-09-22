@@ -228,5 +228,13 @@ ok('50. lights.json: surfaces ayari (enabled, wrap, topFade)',
   !!lightsJson.surfaces && typeof lightsJson.surfaces.enabled === 'boolean'
   && lightsJson.surfaces.wrap >= 0 && lightsJson.surfaces.wrap <= 1 && lightsJson.surfaces.topFade > 0);
 
+const t = src('client/js/render/tilemap.js');
+ok('51. tilemap: tileset maskesi deneniyor, yoksa isim listesi (tileIsFace) devrede',
+  t.includes("'.yuzey.png'") && t.includes('ts.surface') && t.includes('tileIsFace(') && t.includes('needsFace'));
+ok('52. tilemap: dizi tabani _tileNeedsFace ile',
+  t.includes('_tileNeedsFace(tx, ty) {') && t.includes('const yuz = (tx, ty) => this._tileNeedsFace(tx, ty);'));
+ok('53. tilemap: drawTileTo sinif alip o katmandan ciziyor, yuz istemeyen tile hic cizilmiyor',
+  t.includes('drawTileTo(ctx, tx, ty, dx, dy, cls = null)') && t.includes('ts.surface.layers[cls]') && t.includes('needsFace[local]'));
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

@@ -15,7 +15,8 @@
 import { TiledMap } from '/shared/tiledMap.js';
 import { CHUNK_TILES } from '/shared/constants.js';
 import { TILE_NAMES, tileIsFace } from '/shared/tiles.js';
-import { loadImage } from '../assets.js';
+import { loadImage, surfaceSplit } from '../assets.js';
+import { SURFACE, hasFacePixels } from '/shared/surface.js';
 
 const MAX_CACHED_CHUNKS = 96;
 
@@ -51,9 +52,29 @@ export async function loadTiledMap(mapUrl) {
     }
     const imageUrl = resolveRelative(baseUrl, def.image);
     const image = await loadImage(imageUrl);
+    /* YUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png varsa tile'lar
+     * piksel piksel sinif katmanlarina bolunur; needsFace tile'in bir yuz
+     * (TOP olmayan opak) pikseli var mi der. Yoksa shared/tiles.js
+     * tileIsFace isim listesi (W2) calisir. */
+    let surface = null;
+    try {
+      const mask = await loadImage(imageUrl.replace(/\.png$/, '.yuzey.png'));
+      if (mask.width === image.width && mask.height === image.height) {
+        const s = surfaceSplit(image, mask);
+        const needsFace = new Uint8Array(def.tilecount || 0);
+        const margin = def.margin || 0, spacing = def.spacing || 0;
+        for (let i = 0; i < needsFace.length; i++) {
+          const x0 = margin + (i % def.columns) * (def.tilewidth + spacing);
+          const y0 = margin + Math.floor(i / def.columns) * (def.tileheight + spacing);
+          needsFace[i] = hasFacePixels(s.rgba, s.classes, s.w, x0, y0, def.tilewidth, def.tileheight) ? 1 : 0;
+        }
+        surface = { layers: s.layers, needsFace };
+      } else console.warn(`Tileset maskesi olcusu uymuyor, yok sayildi: ${imageUrl}`);
+    } catch { /* maske yok: isim listesi */ }
     tilesets.push({
       firstgid: ts.firstgid,
       image,
+      surface,
       columns: def.columns,
       tileWidth: def.tilewidth,
       tileHeight: def.tileheight,
@@ -113,10 +134,29 @@ export class TilemapRenderer {
   }
 
   /**
+   * Bu karede YUZ var mi (dizi tabani / dizi uyesi olur mu)?
+   * Maske varsa (BLOK W3) tile'in piksellerinden, yoksa isimden
+   * (shared/tiles.js tileIsFace). Ustteki katman kazanir.
+   */
+  _tileNeedsFace(tx, ty) {
+    if (!this.map.inBounds(tx, ty)) return false;
+    const i = ty * this.map.width + tx;
+    for (let l = this.below.length - 1; l >= 0; l--) {
+      const gid = this.below[l].data[i];
+      if (!gid) continue;
+      const ts = this._tilesetFor(gid);
+      if (!ts) return false;
+      const local = gid - ts.firstgid;
+      return ts.surface ? ts.surface.needsFace[local] === 1 : tileIsFace(TILE_NAMES[local] || '');
+    }
+    return false;
+  }
+
+  /**
    * ON YUZ DIZILERI (BLOK W2): ekrandaki dikey duvar yuzleri.
    *
    * Bir yuz dizisi = ayni sutunda alt alta duran yuz tile'lari
-   * (shared/tiles.js -> tileIsFace). Dizinin TABANI en alttaki yuz tile'inin
+   * (_tileNeedsFace: maske ya da tileIsFace). Dizinin TABANI en alttaki yuz tile'inin
    * alt kenaridir; yuz, tabaninin hemen onundeki zeminin isigini alir.
    * Yan yana ayni tabana ve yukseklige sahip diziler tek dikdortgende
    * birlestirilir - uzun bir duvar tek cizim olsun.
@@ -131,7 +171,7 @@ export class TilemapRenderer {
     const ty0 = Math.max(0, Math.floor(cam.y / T) - 1);
     const ty1 = Math.min(this.map.height - 1, Math.floor((cam.y + cam.h) / T) + 4);
 
-    const yuz = (tx, ty) => tileIsFace(this._tileNameAt(tx, ty));
+    const yuz = (tx, ty) => this._tileNeedsFace(tx, ty);
     const out = [];
     for (let ty = ty0; ty <= ty1; ty++) {
       let acik = null;
@@ -151,20 +191,38 @@ export class TilemapRenderer {
     return out;
   }
 
-  /** Tek bir kareyi (butun alt katmanlariyla) verilen ctx'e cizer. */
-  drawTileTo(ctx, tx, ty, dx, dy) {
-    if (!this.map.inBounds(tx, ty)) return;
+  /**
+   * Tek bir kareyi (butun alt katmanlariyla) verilen ctx'e cizer.
+   * cls verilirse (BLOK W3) sadece o yuzey sinifinin pikselleri: maske varsa
+   * sinif katmanindan; yoksa cls===FRONT ve tileIsFace ise tile'in kendisi.
+   * Yuz istemeyen tile (zemin) hic cizilmez - cit araligindan gorunen cimen
+   * zeminin isigini korur.
+   * @returns {boolean} bir sey cizildi mi
+   */
+  drawTileTo(ctx, tx, ty, dx, dy, cls = null) {
+    if (!this.map.inBounds(tx, ty)) return false;
     const i = ty * this.map.width + tx;
+    let cizildi = false;
     for (const layer of this.below) {
       const gid = layer.data[i];
       if (!gid) continue;
       const ts = this._tilesetFor(gid);
       if (!ts) continue;
       const local = gid - ts.firstgid;
+      let image = ts.image;
+      if (cls !== null) {
+        if (ts.surface) {
+          if (!ts.surface.needsFace[local]) continue;
+          image = ts.surface.layers[cls];
+          if (!image) continue;
+        } else if (cls !== SURFACE.FRONT || !tileIsFace(TILE_NAMES[local] || '')) continue;
+      }
       const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
       const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
-      ctx.drawImage(ts.image, sx, sy, ts.tileWidth, ts.tileHeight, dx, dy, ts.tileWidth, ts.tileHeight);
+      ctx.drawImage(image, sx, sy, ts.tileWidth, ts.tileHeight, dx, dy, ts.tileWidth, ts.tileHeight);
+      cizildi = true;
     }
+    return cizildi;
   }
 
   _renderLayerSet(layers, cx, cy) {
