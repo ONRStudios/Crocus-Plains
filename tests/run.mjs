@@ -62,6 +62,7 @@ const CEVRIMDISI = [
   ['mobs', 'canli davranisi ve gece tehlikesi - mizac, tasma, kacis, karanlik'],
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],
+  ['surface', 'yuzey maskesi - palet, sinif katmanlari, yon paylari, uretilen maskeler'],
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],

@@ -9,3 +9,6 @@ Thumbs.db
 
 # Harita onizlemeleri - npm run map:preview ile uretilir
 /onizleme/
+
+# graphify bilgi grafigi ciktisi - /graphify ile uretilir
+/graphify-out/

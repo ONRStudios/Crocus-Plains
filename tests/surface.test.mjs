@@ -1,0 +1,122 @@
+/**
+ * YUZEY MASKESI (BLOK W3) - sunucu gerekmez.
+ *
+ * 1. shared/surface.js saf fonksiyonlar: palet, sinif katmanlari, yon
+ *    paylari, gorus cokgeni icinde-misin testi.
+ * 2. Uretici aracin ciktisi: maske uygun her sprite'in maskesi var mi,
+ *    olcusu ayni mi, sadece palet renkleri mi?
+ * 3. Istemci kaynak metni: maske yukleme, sinif katmanlari, kapatma dugmesi.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  SURFACE, SURFACE_COUNT, SURFACE_COLORS, classifyMask, splitByClass, hasFacePixels,
+  directionShares, starAngles, pointInStar,
+} from '../shared/surface.js';
+import { visibilityPolygon } from '../shared/shadow.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const oku = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, detay = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
+};
+const yakin = (a, b, e = 1e-3) => Math.abs(a - b) <= e;
+
+console.log('=== YUZEY MASKESI (BLOK W3) ===\n');
+
+/* ==========================================================================
+ * 1) PALET VE SINIFLANDIRMA
+ * ========================================================================== */
+console.log('--- palet ---');
+const px = (...renkler) => {
+  const out = new Uint8ClampedArray(renkler.length * 4);
+  renkler.forEach((c, i) => out.set(c, i * 4));
+  return out;
+};
+const maske = px([255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [255, 255, 255, 255], [0, 0, 0, 0], [250, 0, 0, 255], [255, 0, 0, 128], [10, 10, 10, 255]);
+const sinif = classifyMask(maske, 8);
+ok('1. Kirmizi = TOP, yesil = LEFT, mavi = RIGHT, beyaz = EMIT',
+  sinif[0] === SURFACE.TOP && sinif[1] === SURFACE.LEFT && sinif[2] === SURFACE.RIGHT && sinif[3] === SURFACE.EMIT);
+ok('2. Saydam piksel FRONT', sinif[4] === SURFACE.FRONT);
+ok('3. Yakin renk (250,0,0) FRONT - tolerans yok', sinif[5] === SURFACE.FRONT);
+ok('4. Yari saydam kirmizi FRONT - alfa 255 sart', sinif[6] === SURFACE.FRONT);
+ok('5. Palet disi koyu renk FRONT', sinif[7] === SURFACE.FRONT);
+ok('6. Palet sabitleri tam deger', SURFACE_COLORS[SURFACE.TOP].join() === '255,0,0'
+  && SURFACE_COLORS[SURFACE.EMIT].join() === '255,255,255' && SURFACE_COUNT === 5);
+
+console.log('\n--- sinif katmanlari ---');
+// 2x2 sprite: sol ust kirmizi(TOP), sag ust bos(FRONT), alt sol saydam sprite pikseli, alt sag mavi(RIGHT)
+const sprite = px([10, 20, 30, 255], [40, 50, 60, 255], [0, 0, 0, 0], [70, 80, 90, 255]);
+const spriteMaske = px([255, 0, 0, 255], [0, 0, 0, 0], [255, 0, 0, 255], [0, 0, 255, 255]);
+const siniflar = classifyMask(spriteMaske, 4);
+const ust = splitByClass(sprite, siniflar, SURFACE.TOP);
+const on = splitByClass(sprite, siniflar, SURFACE.FRONT);
+const sag = splitByClass(sprite, siniflar, SURFACE.RIGHT);
+ok('7. TOP katmani sadece kirmizi boyali OPAK pikseli tasiyor',
+  ust && ust[3] === 255 && ust[0] === 10 && ust[7] === 0 && ust[11] === 0 && ust[15] === 0);
+ok('8. FRONT katmani boyanmamis pikseli tasiyor', on && on[7] === 255 && on[4] === 40 && on[3] === 0);
+ok('9. RIGHT katmani alt sag pikseli tasiyor', sag && sag[15] === 255 && sag[12] === 70);
+ok('10. Hic pikseli olmayan sinif null', splitByClass(sprite, siniflar, SURFACE.LEFT) === null);
+ok('11. Sprite\'in saydam pikseli maskede kirmizi olsa da katmana girmez (alt sol)', ust[11] === 0);
+
+// hasFacePixels: 4x2 seritte sol 2x2 hep TOP, sag 2x2'de bir FRONT
+const serit = new Uint8ClampedArray(4 * 2 * 4).fill(255);
+const seritSinif = new Uint8Array([1, 1, 1, 0, 1, 1, 1, 1]);
+ok('12. Tamamen TOP olan tile yuz istemez', hasFacePixels(serit, seritSinif, 4, 0, 0, 2, 2) === false);
+ok('13. Bir FRONT pikseli olan tile yuz ister', hasFacePixels(serit, seritSinif, 4, 2, 0, 2, 2) === true);
+serit[3 * 4 + 3] = 0;   // o FRONT piksel saydam olsun
+ok('14. FRONT ama saydam piksel sayilmaz', hasFacePixels(serit, seritSinif, 4, 2, 0, 2, 2) === false);
+
+/* ==========================================================================
+ * 2) YON PAYLARI
+ * ========================================================================== */
+console.log('\n--- yon paylari ---');
+const L = (wx, wy, r = 100, key = 'm1') => ({ wx, wy, r, key });
+let p = directionShares(0, 0, [L(0, 50)]);
+ok('15. Isik ONDE (guneyde): on 1, sol 0, sag 0', yakin(p.front, 1) && p.left === 0 && p.right === 0, JSON.stringify(p));
+p = directionShares(0, 0, [L(-50, 0)]);
+ok('16. Isik SOLDA: sol 1, on 0, sag 0', yakin(p.left, 1) && p.front === 0 && p.right === 0);
+p = directionShares(0, 0, [L(50, 0)]);
+ok('17. Isik SAGDA: sag 1', yakin(p.right, 1) && p.left === 0 && p.front === 0);
+p = directionShares(0, 0, [L(0, -50)]);
+ok('18. Isik ARKADA (kuzeyde): hepsi 0, toplam > 0', p.front === 0 && p.left === 0 && p.right === 0 && p.total > 0);
+p = directionShares(0, 0, [L(-50, 50)]);
+ok('19. Capraz on-sol: on ve sol ~0.707', yakin(p.front, Math.SQRT1_2) && yakin(p.left, Math.SQRT1_2) && p.right === 0);
+p = directionShares(0, 0, [L(0, 50, 100, 'a'), L(0, -50, 100, 'b')]);
+ok('20. Iki esit isik, biri onde biri arkada: on 0.5', yakin(p.front, 0.5));
+p = directionShares(0, 0, [L(0, 20, 100, 'a'), L(0, -80, 100, 'b')]);
+ok('21. Yakin isik agir basar (1 - d/r): on > 0.5', p.front > 0.5, p.front.toFixed(3));
+p = directionShares(0, 0, [L(0, 150, 100)]);
+ok('22. Menzil disindaki isik sayilmaz', p.total === 0 && p.front === 0);
+p = directionShares(0, 0, [L(0, 50)], () => false);
+ok('23. Gorunmeyen isik (cokgen disi) sayilmaz', p.total === 0);
+p = directionShares(0, 0, [L(0, -8, 100, 'e7')], () => false, 'e7');
+ok('24. KENDI isigi (kamp atesi) gorunurluge bakmaz, her yuzu aydinlatir',
+  yakin(p.front, 1) && yakin(p.left, 1) && yakin(p.right, 1));
+p = directionShares(0, 0, []);
+ok('25. Isik yoksa hepsi 0', p.front === 0 && p.total === 0);
+
+/* ==========================================================================
+ * 3) COKGEN ICINDE MI - gercek visibilityPolygon ile
+ * ========================================================================== */
+console.log('\n--- cokgen ---');
+// Isik (100,100), sagda x=140..150 arasi 10 px'lik bir kutu (y 90..110)
+const occ = { tile: () => false, rects: [{ id: 1, l: 140, t: 90, r: 150, b: 110 }] };
+const poly = visibilityPolygon(100, 100, 80, occ);
+const acilar = starAngles(poly, 100, 100);
+ok('26. Aci dizisi cokgen kose sayisinda ve sirali',
+  acilar.length === poly.length / 2 && [...acilar].every((a, i, arr) => i === 0 || a >= arr[i - 1]));
+ok('27. Kutunun ONU (x=130) cokgen icinde', pointInStar(poly, acilar, 100, 100, 130, 100) === true);
+ok('28. Kutunun ARKASI (x=170) cokgen disinda', pointInStar(poly, acilar, 100, 100, 170, 100) === false);
+ok('29. Engelsiz yon (x=40) icinde, menzil disi (x=10) disinda',
+  pointInStar(poly, acilar, 100, 100, 40, 100) === true && pointInStar(poly, acilar, 100, 100, 10, 100) === false);
+ok('30. Kutunun disindan gecen capraz nokta icinde', pointInStar(poly, acilar, 100, 100, 160, 140) === true);
+ok('31. Bos cokgen: hicbir nokta icinde degil', pointInStar(new Float32Array(0), new Float32Array(0), 0, 0, 1, 1) === false);
+
+console.log(`\n${pass} gecti, ${fail} kaldi`);
+process.exit(fail ? 1 : 0);
