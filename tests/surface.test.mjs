@@ -204,5 +204,29 @@ if (fs.existsSync(tsMaskAbs)) {
   ok('43. Tileset maskesi isim listesiyle (tileIsFace) birebir uyumlu', uyumsuz.length === 0, uyumsuz.join(', '));
 }
 
+/* ==========================================================================
+ * 5) ISTEMCI - kaynak metin (tarayici yok)
+ * ========================================================================== */
+console.log('\n--- istemci ---');
+const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const a = src('client/js/assets.js'), mn = src('client/js/main.js');
+const maskeListesi = a.slice(a.indexOf('export function buildMaskManifest()'), a.indexOf('export async function loadSurfaceMasks('));
+ok('44. assets: maske sadece uygun sprite\'lar icin araniyor (node, istasyon, yapi, stant, tabela; karakter/canli degil)',
+  maskeListesi.length > 0 && maskeListesi.includes("b.kind === 'farm'") && maskeListesi.includes('Data.stallDef?.sprite')
+  && maskeListesi.includes('Data.rentSign?.sprite') && !maskeListesi.includes('PATHS.character(') && !maskeListesi.includes('Data.mobs'));
+ok('45. assets: maske URL\'si X.png -> X.yuzey.png', a.includes(".replace(/\\.png$/, '.yuzey.png')"));
+ok('46. assets: maskesi olmayan sprite hata degil, tek satir bilgi',
+  a.includes('console.info(') && a.includes('export async function loadSurfaceMasks('));
+ok('47. assets: sinif katmanlari shared/surface.js ile kesiliyor',
+  a.includes("from '/shared/surface.js'") && a.includes('classifyMask(') && a.includes('splitByClass('));
+ok('48. assets: olcusu uymayan maske yok sayiliyor (uyari)',
+  a.includes('mask.width === image.width && mask.height === image.height') && a.includes('mask && !uyumlu') && a.includes('console.warn('));
+ok('49. main: maskeler gorsellerden sonra yukleniyor',
+  mn.includes('await loadImages(buildImageManifest(APPEARANCE_OPTIONS));') && mn.includes('await loadSurfaceMasks(buildMaskManifest());'));
+const lightsJson = oku('data/lights.json');
+ok('50. lights.json: surfaces ayari (enabled, wrap, topFade)',
+  !!lightsJson.surfaces && typeof lightsJson.surfaces.enabled === 'boolean'
+  && lightsJson.surfaces.wrap >= 0 && lightsJson.surfaces.wrap <= 1 && lightsJson.surfaces.topFade > 0);
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

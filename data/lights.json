@@ -45,6 +45,18 @@
   ],
   "shadows": true,
 
+  "surfaces": {
+    "_comment": [
+      "YUZEY MASKESI (BLOK W3): X.yuzey.png ile sprite'in ust/sol/sag/on yuzu ayri aydinlanir.",
+      "enabled=false: maskeler yok sayilir, her sey on yuz (W2 gorunumu). shadows=false hepsini kapatir.",
+      "wrap: yuzun isikla acisi 90 dereceyi gecince bile kalan pay (0 = tam Lambert, 1 = yon yok).",
+      "topFade: yatay yuzey (kirmizi) ayaktan bu kadar px yukseldiginde tamamen karanlik."
+    ],
+    "enabled": true,
+    "wrap": 0.35,
+    "topFade": 24
+  },
+
   "player": {
     "_comment": [
       "Oyuncunun elinde isik YOKKEN etrafindaki hale. SADECE GORSELDIR:",

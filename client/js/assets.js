@@ -11,6 +11,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { SURFACE_COUNT, classifyMask, splitByClass } from '/shared/surface.js';
+
 const imageCache = new Map();
 
 export const Data = {
@@ -152,6 +154,91 @@ export async function loadImages(urls) {
   }));
   for (const [u, i] of loaded) if (i) ready.set(u, i);
   return ready;
+}
+
+/* ==========================================================================
+ * YUZEY MASKELERI (BLOK W3)
+ *
+ * X.png'nin yaninda X.yuzey.png varsa sprite sinif katmanlarina bolunur
+ * (kurallar shared/surface.js). Maske yoksa sprite tek parca FRONT'tur -
+ * bugunku davranis. Bu yuzden 404 bir hata degil: sanatci maskeyi
+ * boyadikca gorunum iyilesir, boyamadikca hicbir sey bozulmaz.
+ * ========================================================================== */
+const maskReady = new Map();    // sprite url -> maske Image
+const layerCache = new Map();   // sprite url -> { layers, masked }
+const maskUrlOf = (url) => url.replace(/\.png$/, '.yuzey.png');
+
+/** Sprite + maske -> sinif basina tuval (o sinifta piksel yoksa null). */
+export function surfaceSplit(image, mask) {
+  const w = image.width, h = image.height;
+  const okuPiksel = (im) => {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0);
+    return g.getImageData(0, 0, w, h).data;
+  };
+  const rgba = okuPiksel(image);
+  const classes = classifyMask(okuPiksel(mask), w * h);
+  const layers = [];
+  for (let c = 0; c < SURFACE_COUNT; c++) {
+    const part = splitByClass(rgba, classes, c);
+    if (!part) { layers.push(null); continue; }
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').putImageData(new ImageData(part, w, h), 0, 0);
+    layers.push(cv);
+  }
+  return { layers, rgba, classes, w, h };
+}
+
+/** Yuklenmis sprite'in sinif katmanlari (tembel). Maskesizse FRONT = sprite'in kendisi. */
+export function surfaceLayers(url) {
+  let s = layerCache.get(url);
+  if (s) return s;
+  const image = ready.get(url);
+  if (!image) return null;
+  const mask = maskReady.get(url);
+  const uyumlu = !!mask && mask.width === image.width && mask.height === image.height;
+  if (mask && !uyumlu) {
+    console.warn(`Yuzey maskesi olcusu uymuyor, yok sayildi: ${url} ${image.width}x${image.height} vs ${mask.width}x${mask.height}`);
+  }
+  s = uyumlu
+    ? { layers: surfaceSplit(image, mask).layers, masked: true }
+    : { layers: [image, null, null, null, null], masked: false };
+  layerCache.set(url, s);
+  return s;
+}
+
+/** Maske aranacak sprite URL'leri: node, istasyon, yapi (tarla haric), stant, tabela. */
+export function buildMaskManifest() {
+  const urls = [];
+  for (const n of Object.values(Data.nodes)) {
+    if (n.sprite) urls.push(PATHS.sprite(n.sprite));
+    if (n.spriteEmpty) urls.push(PATHS.sprite(n.spriteEmpty));
+  }
+  for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
+  for (const b of Data.buildableList) {
+    if (b.kind === 'farm') continue;     // tarla: toprak + ekin katmanli cizim, yuzu yok
+    for (const f of [b.sprite, b.spriteOpen, b.spriteRuined]) if (f) urls.push(PATHS.sprite(f));
+  }
+  for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
+  if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
+  return [...new Set(urls)];
+}
+
+export async function loadSurfaceMasks(urls) {
+  const eksik = [];
+  await Promise.all(urls.map(async (u) => {
+    try { maskReady.set(u, await loadImage(maskUrlOf(u))); }
+    catch { eksik.push(u); }
+  }));
+  layerCache.clear();
+  if (eksik.length) {
+    const adlar = eksik.slice(0, 4).map((u) => u.split('/').pop()).join(', ');
+    console.info(`Yuzey maskesi olmayan ${eksik.length} sprite on yuz sayilacak: ${adlar}${eksik.length > 4 ? ', ...' : ''}`);
+  }
+  return maskReady;
 }
 
 /* ==========================================================================

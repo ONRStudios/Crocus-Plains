@@ -19,7 +19,7 @@ import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
 import { entityStationKey } from '/shared/stations.js';
 
-import { loadContentData, loadImages, buildImageManifest, loadImage, PATHS, Data } from './assets.js';
+import { loadContentData, loadImages, buildImageManifest, loadSurfaceMasks, buildMaskManifest, loadImage, PATHS, Data } from './assets.js';
 import { Net } from './net.js';
 import { Input } from './input.js';
 import { ClientWorld } from './world.js';
@@ -279,6 +279,8 @@ async function startGame() {
 
   try {
     await loadImages(buildImageManifest(APPEARANCE_OPTIONS));
+    // Yuzey maskeleri (BLOK W3): yoksa sprite on yuz sayilir, oyun bekletmez
+    await loadSurfaceMasks(buildMaskManifest());
 
     statusLine.textContent = 'Sunucuya baglaniliyor...';
     const welcome = await net.connect({ name, appearance });
