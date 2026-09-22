@@ -2115,11 +2115,56 @@ arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik. Tepenin
 ucundaki lekelere bakilsaydi arkadan aydinlanan agacin kenarlari parlardi.
 
 
+### YUZEY MASKESI (W3): sanatci hangi pikselin hangi yuz oldugunu soyler
+
+W2 her sprite'i tek tabela sayiyordu: mesale kayanin solundayken sag yuzu
+de ayni parlaklikta, agacin tepesi govdesiyle bir. Kod tahmin etmesin diye
+maske: `X.png` yaninda ayni boyutta `X.yuzey.png`, dort-bes duz renk
+(`shared/surface.js`, tolerans YOK - tam deger, alfa 255):
+
+| renk | sinif | ne olur |
+|---|---|---|
+| bos / baska | on yuz | ayaginin dibindeki zeminin isigi x (wrap + (1-wrap) x on pay) |
+| 255,0,0 | ust / yatay | zemin isigi, ayaktan `topFade` px yukarida sifir: kaya ustu yarim, cati karanlik |
+| 0,255,0 | sol yuz | isik soldaysa yanar |
+| 0,0,255 | sag yuz | isik sagdaysa yanar |
+| 255,255,255 | kendi isigi | gece hep aydinlik (pencere, alev) |
+
+Pay hesabi `directionShares`: ayaga ulasan (gorus cokgeninin icindeki,
+`pointInStar`) her isik icin agirlik `1 - d/r`, ayaktan isiga birim
+vektorun on/sol/sag bileseni; paylar toplama bolunur. Sprite'in KENDI
+isigi (kamp atesi, mesale diregi) gorunurluge bakmaz, her yuzu aydinlatir.
+Ayarlar `data/lights.json` -> `surfaces`: `enabled` (false = W2 gorunumu),
+`wrap` (yon disi kalan pay, 0.35), `topFade` (24 px).
+
+**Maske sadece** node, istasyon, yapi (tarla haric), pazar standi, tabela
+ve tileset icin aranir (`assets.js buildMaskManifest`). Canli ve oyuncu
+tabeladir - on yuz. Maske yoksa 404 normal, sprite on yuz sayilir;
+**boyanmamis sanat hicbir seyi bozmaz.** Olcusu uymayan maske uyariyla
+yok sayilir.
+
+**Tileset:** `crocus_terrain.yuzey.png`. Zemin, su, cati, duvar ustu
+kirmizi (yatay); duvar onu, ucurum yuzu, cit bos. Sadece-yatay tile hicbir
+silueta girmez: cit araligindan gorunen cimen zemin isigini korur. Maske
+yoksa `tileIsFace` isim listesi (W2) calisir; test 43 ikisinin uyumlu
+oldugunu denetler.
+
+**Placeholder maskeleri** `tools/gen-placeholder-assets.js` siluetten
+tahmin eder (ust %30 kirmizi, yan %25 yesil/mavi, 10 px'ten alcak sey
+tamamen kirmizi, alev renkleri beyaz) ve var olan maskeyi EZMEZ. Gercek
+sanatci maskeyi kendisi boyar; format ayni, kod degismez.
+
+Cizim (`renderer._drawLitFaces`): sinif basina bir yuz ve bir siluet
+katmani; entity basina sinif kadar drawImage; olcum 0.5 ms/kare. Test:
+`tests/surface.test.mjs`.
+
 ### KAPATMA DUGMESI
 
 `data/lights.json` -> `"shadows": false` = **eski sistem** geri gelir: her
 isik duz bir daire, sunucu sadece menzile bakar. Istemci ve sunucu ayni
 bayragi okur; kod degismez. Kullanici: "begenmezsem eskiye doneriz."
+`"surfaces": { "enabled": false }` ise sadece W3'u kapatir: golge kalir,
+her sprite tek parca on yuz (W2).
 
 ### GECEYI BEKLEMEDEN SINAMAK
 
