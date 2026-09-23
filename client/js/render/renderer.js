@@ -107,11 +107,14 @@ export class Renderer {
     this.fires = [];
     /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly } (BLOK W). */
     this._golgeler = new Map();
-    /* On yuz gecisi (BLOK W2/W3): sinif basina bir yuz katmani (FRONT, TOP,
-     * LEFT, RIGHT) ve bir siluet katmani (+EMIT). Hepsi maskeyle ayni boyda. */
+    /* On yuz gecisi (BLOK W2/W3): SINIF BASINA TEK katman (FRONT, TOP, LEFT,
+     * RIGHT, EMIT), maskeyle ayni boyda. Katmanin alfasi zaten siluettir:
+     * her sprite serit uygulanmis haliyle, KENDI alfasina hapsedilmis
+     * olarak basilir (bkz. _parcaTuvali). Ayri bir siluet katmani vardi;
+     * ortak kirpma bir sprite'in dikdortgenini komsusunun pikselleri
+     * uzerine tasiriyordu. */
     const katman = () => { const cv = document.createElement('canvas'); return { cv, g: cv.getContext('2d') }; };
     this._yuzKatman = Array.from({ length: SURFACE_COUNT }, katman);
-    this._silKatman = Array.from({ length: SURFACE_COUNT }, katman);
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
     this.resize();
@@ -148,7 +151,7 @@ export class Renderer {
      */
     this.lightCanvas.width = Math.ceil(this.cam.w);
     this.lightCanvas.height = Math.ceil(this.cam.h);
-    for (const k of [...this._yuzKatman, ...this._silKatman]) {
+    for (const k of this._yuzKatman) {
       k.cv.width = this.lightCanvas.width; k.cv.height = this.lightCanvas.height;
       k.g.imageSmoothingEnabled = false;
     }
@@ -689,39 +692,51 @@ export class Renderer {
     const ustSolma = Math.max(1, ayar.topFade ?? 24);
     const [tr, tg, tb] = this.world.currentTint();
     const renk = `rgb(${tr}, ${tg}, ${tb})`;
-    const yuzler = this._yuzKatman, siller = this._silKatman;
+    const kat = this._yuzKatman;
     for (let c = 0; c < SURFACE_COUNT; c++) {
-      for (const k of [yuzler[c], siller[c]]) {
-        k.g.globalCompositeOperation = 'source-over'; k.g.globalAlpha = 1; k.g.clearRect(0, 0, W, H);
-      }
-      yuzler[c].g.fillStyle = renk;
+      const g = kat[c].g;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = renk;
     }
     const kullanildi = new Uint8Array(SURFACE_COUNT);
     const kararma = this._tepeKararmaSeridi();
     const ekranda = (dx, dy, w, h) => !(dx + w <= 0 || dx >= W || dy + h <= 0 || dy >= H);
 
-    /** Sinif c: taban seridini (satir sy, genislik fw) sprite kutusuna gerdir, payla karart. */
-    const yuz = (c, sx, sy, w, h, fw, pay) => {
-      const g = yuzler[c].g;
+    /**
+     * Taban seridini (ayagin dibindeki 1 px'lik zemin satiri) bir hedefe surer.
+     *
+     * mod = 'source-atop' : hedefte ZATEN OLAN piksellerin uzerine (harita
+     *       dizisi - siluet katmana cizilmis durumda)
+     * mod = 'source-in'   : hedefteki sprite'in alfasini koru, rengi serit
+     *       yap (entity - parca tuvalinde)
+     * Sonraki kararmalar hep 'source-atop': dikdortgenin sprite disina tasan
+     * kismi hicbir seye dokunmaz.
+     */
+    const serit = (g, c, mod, sx, sy, dx, dy, w, h, fw, pay) => {
       const satir = Math.round(sy);
       if (satir < 0 || satir >= H) return;
-      const dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
       const kx = Math.max(0, Math.min(W - 1, Math.round(sx - fw / 2)));
       const kw = Math.max(1, Math.min(fw, W - kx));
       g.globalAlpha = 1;
+      g.globalCompositeOperation = mod;
       g.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h);
+      g.globalCompositeOperation = 'source-atop';
       if (c === SURFACE.TOP) {
         // YATAY YUZEY: ayakta zemin kadar aydinlik, ustSolma px yukarida karanlik
         const n = Math.min(h, ustSolma);
         if (h > n) g.fillRect(dx, dy, w, h - n);
         g.drawImage(kararma, 0, 0, 1, kararma.height, dx, dy + h - n, w, n);
+        g.globalAlpha = 1;
         return;
       }
-      // Yuze dusmeyen pay kadar ek karanlik (source-over: 1 - pay x (1 - D))
+      // Yuze dusmeyen pay kadar ek karanlik (1 - pay x (1 - D))
       if (pay < 0.995) { g.globalAlpha = 1 - pay; g.fillRect(dx, dy, w, h); }
       // Yukari dogru hafif kararma: tepe isiktan uzak (W2)
       const ust = Math.min(YUZ_TEPE_KARARMA_TAVAN, h * YUZ_TEPE_KARARMA / 48);
       if (ust > 0.01) { g.globalAlpha = ust; g.drawImage(kararma, 0, 0, 1, kararma.height, dx, dy, w, h); }
+      g.globalAlpha = 1;
     };
 
     // a) HARITA YUZLERI - duvar, ucurum, cit dizileri (maske varsa piksel piksel)
@@ -735,13 +750,18 @@ export class Renderer {
         const p = this._yuzPaylari(r.tx * T + w / 2, (r.ty + 1) * T, isiklar, null, sarma, yonlu);
         for (let c = 0; c < SURFACE_COUNT; c++) {
           if (!yonlu && c !== SURFACE.FRONT) break;
+          const g = kat[c].g;
+          g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
           let cizildi = false;
           for (let i = 0; i < r.w; i++) for (let j = 0; j < r.n; j++) {
-            if (this.tilemap.drawTileTo(siller[c].g, r.tx + i, r.ty - j, dx + i * T, dy + (r.n - 1 - j) * T, yonlu ? c : null)) cizildi = true;
+            if (this.tilemap.drawTileTo(g, r.tx + i, r.ty - j, dx + i * T, dy + (r.n - 1 - j) * T, yonlu ? c : null)) cizildi = true;
           }
           if (!cizildi) continue;
           kullanildi[c] = 1;
-          if (c !== SURFACE.EMIT) yuz(c, sx, sy, w, h, w, p[c]);
+          /* Diziler birbirinin dikdortgenine girmez (her kare tek diziye ait),
+           * entity'ler ise DAHA SONRA geliyor - bu yuzden 'source-atop'
+           * burada sadece bu dizinin kendi karelerine dokunur. */
+          if (c !== SURFACE.EMIT) serit(g, c, 'source-atop', sx, sy, dx, dy, w, h, w, p[c]);
         }
       }
     }
@@ -755,36 +775,77 @@ export class Renderer {
       const fw = this.world._collisionBoxOf(it.e)?.w ?? Math.min(kutu.w, 8);
       const dosya = this._spriteFileOf(it.e);
       const katman = dosya ? surfaceLayers(PATHS.sprite(dosya)) : null;
+
       if (!yonlu || !katman?.masked) {
-        this._drawEntity(siller[SURFACE.FRONT].g, it, timeMs);
+        /* MASKESIZ (canli, oyuncu, boyanmamis sanat): sprite parca tuvaline
+         * cizilir, serit onun ALFASINA hapsedilir, sonra katmana basilir. */
+        const p = this._parcaTuvali(kutu.w, kutu.h);
+        p.g.setTransform(1, 0, 0, 1, -dx, -dy);
+        this._drawEntity(p.g, it, timeMs);
+        p.g.setTransform(1, 0, 0, 1, 0, 0);
+        serit(p.g, SURFACE.FRONT, 'source-in', it.sx, it.sy, 0, 0, kutu.w, kutu.h, fw, 1);
+        const g = kat[SURFACE.FRONT].g;
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        g.drawImage(p.cv, 0, 0, kutu.w, kutu.h, dx, dy, kutu.w, kutu.h);
         kullanildi[SURFACE.FRONT] = 1;
-        yuz(SURFACE.FRONT, it.sx, it.sy, kutu.w, kutu.h, fw, 1);
         continue;
       }
-      const p = this._yuzPaylari(it.wx, it.wy, isiklar, `e${it.e.id}`, sarma, yonlu);
+
+      const pay = this._yuzPaylari(it.wx, it.wy, isiklar, `e${it.e.id}`, sarma, yonlu);
       for (let c = 0; c < SURFACE_COUNT; c++) {
         const im = katman.layers[c];
         if (!im) continue;
-        siller[c].g.drawImage(im, dx, dy);
+        const g = kat[c].g;
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         kullanildi[c] = 1;
-        if (c !== SURFACE.EMIT) yuz(c, it.sx, it.sy, kutu.w, kutu.h, fw, p[c]);
+        if (c === SURFACE.EMIT) { g.drawImage(im, dx, dy); continue; }   // kendi isigi: sadece delik
+        const p = this._parcaTuvali(kutu.w, kutu.h);
+        p.g.drawImage(im, 0, 0);
+        serit(p.g, c, 'source-in', it.sx, it.sy, 0, 0, kutu.w, kutu.h, fw, pay[c]);
+        g.drawImage(p.cv, 0, 0, kutu.w, kutu.h, dx, dy, kutu.w, kutu.h);
       }
     }
 
-    // c) Sinif basina: yuz &= siluet; maske -= siluet; maske += yuz (EMIT: sadece delik)
+    // c) Sinif basina: maske -= katman (siluet), maske += katman (EMIT: sadece delik)
     for (let c = 0; c < SURFACE_COUNT; c++) {
       if (!kullanildi[c]) continue;
-      const sil = siller[c].cv;
-      if (c !== SURFACE.EMIT) {
-        const g = yuzler[c].g;
-        g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(sil, 0, 0);
-      }
+      const cv = kat[c].cv;
       lc.globalAlpha = 1;
       lc.globalCompositeOperation = 'destination-out';
-      lc.drawImage(sil, 0, 0);
-      if (c !== SURFACE.EMIT) { lc.globalCompositeOperation = 'source-over'; lc.drawImage(yuzler[c].cv, 0, 0); }
+      lc.drawImage(cv, 0, 0);
+      if (c !== SURFACE.EMIT) { lc.globalCompositeOperation = 'source-over'; lc.drawImage(cv, 0, 0); }
     }
     lc.globalCompositeOperation = 'source-over';
+  }
+
+  /**
+   * Tek bir sprite'i hazirlamak icin kucuk, YENIDEN KULLANILAN tuval.
+   *
+   * Neden: yuz seridi sprite'in KENDI alfasina hapsedilmeli. Ortak katmanda
+   * kirpilirsa (eski yontem) bir sprite'in dikdortgeni, onunde durdugu
+   * DUVARIN pikselleri uzerine tasiyordu - duvarda karakter karesi
+   * boyunda soluk bir kutu birakiyordu (kullanici bildirdi).
+   *
+   * Entity basina yeni tuval acmak pahaliydi (100 entity'de 22 ms); tek tuval
+   * buyuyerek yetisir, her kullanimda temizlenir.
+   */
+  _parcaTuvali(w, h) {
+    let p = this._parca;
+    if (!p) {
+      const cv = document.createElement('canvas');
+      p = this._parca = { cv, g: cv.getContext('2d') };
+      cv.width = 0; cv.height = 0;
+    }
+    if (p.cv.width < w || p.cv.height < h) {
+      p.cv.width = Math.max(p.cv.width, w, 64);
+      p.cv.height = Math.max(p.cv.height, h, 64);
+      p.g.imageSmoothingEnabled = false;          // olcu degisince baglam sifirlanir
+    }
+    p.g.setTransform(1, 0, 0, 1, 0, 0);
+    p.g.globalCompositeOperation = 'source-over';
+    p.g.globalAlpha = 1;
+    p.g.clearRect(0, 0, p.cv.width, p.cv.height);
+    return p;
   }
 
   /**
