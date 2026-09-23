@@ -51,6 +51,23 @@ const YUZ_TEPE_KARARMA = 0.30;
 const YUZ_TEPE_KARARMA_TAVAN = 0.45;
 
 /**
+ * YUZ ORNEGININ AYAKTAN KAYMASI (BLOK W2 duzeltmesi).
+ *
+ * Yuz, tabaninin ONUNDEKI zemin satirinin isigini alir - TAM ayak satirinin
+ * degil. Cunku ayak satiri nesnenin KENDI golgesinin BASLADIGI yerdir:
+ * golge izi kutusunun alt kenari tam orada. Isik nesnenin guneyindeyse (yani
+ * on yuzu isiga bakiyorsa) o satir sinirin kendisidir; Math.round kameranin
+ * kesirli konumuna gore bazen bir piksel golgenin ICINE dusuyordu ve nesnenin
+ * butun on yuzu kararyordu - kamera oynadikca da titriyordu. Kullanici
+ * bildirdi: "ustteki kayalarda golge ilk izden basladigi icin on yuz
+ * aydinlanmiyor".
+ *
+ * Bir piksel asagisi her zaman golgenin disindadir (floor(sy) + 1). Isik
+ * kuzeydeyse zaten orasi da karanliktir - dogru cevap yine cikar.
+ */
+const YUZ_ONU = 1;
+
+/**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
  * hep ayni tohum; komsu anahtarlar ('e12' / 'e21') farkli tohum - yan yana
  * iki mesale ayni anda titremesin.
@@ -715,8 +732,9 @@ export class Renderer {
      * kismi hicbir seye dokunmaz.
      */
     const serit = (g, c, mod, sx, sy, dx, dy, w, h, fw, pay) => {
-      const satir = Math.round(sy);
-      if (satir < 0 || satir >= H) return;
+      // Tabanin ONU: ayak satiri nesnenin kendi golgesinin sinirdir (YUZ_ONU)
+      const satir = Math.min(H - 1, Math.floor(sy) + YUZ_ONU);
+      if (satir < 0) return;
       const kx = Math.max(0, Math.min(W - 1, Math.round(sx - fw / 2)));
       const kw = Math.max(1, Math.min(fw, W - kx));
       g.globalAlpha = 1;
@@ -857,7 +875,7 @@ export class Renderer {
   _yuzPaylari(fx, fy, isiklar, kendiKey, sarma, yonlu) {
     const p = new Float32Array(SURFACE_COUNT).fill(1);
     if (!yonlu) return p;
-    const py = fy + 0.5;
+    const py = fy + YUZ_ONU;      // ayak satiri kendi golgesinin siniri (bkz. YUZ_ONU)
     const s = directionShares(fx, py, isiklar, (L) => !L.golge || this._cokgenIcinde(L.golge, fx, py), kendiKey);
     p[SURFACE.FRONT] = sarma + (1 - sarma) * s.front;
     p[SURFACE.LEFT] = sarma + (1 - sarma) * s.left;

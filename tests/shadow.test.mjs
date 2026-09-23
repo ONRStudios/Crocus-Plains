@@ -400,6 +400,28 @@ ok('53. Gercek haritada cit kareleri kismi oldu',
 ok('54. Yaricap disindaki seritler sorguya girmiyor',
   (gercek.shadowRectsNear(0, 0, 32) || []).length < gercek.shadowRects.length);
 
+/* --- AYAK SATIRI KENDI GOLGESININ SINIRIDIR ---------------------------- *
+ *
+ * Yuz aydinlatmasi (renderer._drawLitFaces) tabanin ONUNDEKI zemin satirini
+ * ornekler, tam ayak satirini degil. Sebep burada olculuyor: golge izi
+ * kutusunun ALT kenari tam ayak noktasindadir, yani ayak satiri golgenin
+ * basladigi yerdir. Isik guneydeyse (nesnenin on yuzu isiga bakiyorsa) o
+ * satirda yuvarlama bir piksel golgeye kayabilir ve butun on yuz kararir -
+ * kullanici "ustteki kayalarin onu aydinlanmiyor" diye bildirdi. */
+{
+  const col3 = new Collider(bosHarita);
+  col3.addBlocker(9, { x: 100, y: 100, w: 14, h: 8, opaque: true, shadow: [{ x: 0, y: 0, w: 14, h: 8 }] });
+  const occ3 = col3.occluders(100, 140, 100);          // isik 40 px GUNEYDE
+  ok('54b. Ayagin BIR PIKSEL ustu kendi golgesinde',
+    hasLineOfSight(100, 140, 100, 99, occ3) === false);
+  ok('54c. Ayagin ONU (bir piksel asagisi) aydinlik - yuz ornegi oradan alinir',
+    hasLineOfSight(100, 140, 100, 101, occ3) === true);
+  const r = fs.readFileSync(`${ROOT}/client/js/render/renderer.js`, 'utf8');
+  ok('54d. Renderer serit satirini tabanin ONUNDEN aliyor (yuvarlama degil)',
+    r.includes('const YUZ_ONU = 1;') && r.includes('Math.floor(sy) + YUZ_ONU')
+    && !r.includes('const satir = Math.round(sy);'));
+}
+
 /* Veri dosyasi saglam mi: adlar gercek, parcalar kare icinde */
 const hamTablo = oku('data/tile_shadows.json');
 const bilinmeyen = Object.keys(hamTablo).filter((k) => !k.startsWith('_') && !TILE_NAMES.includes(k));
