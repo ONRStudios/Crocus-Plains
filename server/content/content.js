@@ -13,6 +13,7 @@ import path from 'node:path';
 import { EQUIP_STAT_KEYS } from '../../shared/stats.js';
 import { MOB_TEMPERAMENTS } from '../../shared/constants.js';
 import { buildableStationKey } from '../../shared/stations.js';
+import { tileShadowTable } from '../../shared/tiles.js';
 
 function readJson(rootDir, rel) {
   const abs = path.join(rootDir, rel);
@@ -106,6 +107,9 @@ export class Content {
      * sehrin butun sokak isiklari tek satirdan ayarlanir.
      */
     this.lights = readJson(R, 'data/lights.json');
+    /* HARITA KARELERININ GOLGE IZI (BLOK W4): tile adi -> ince seritler.
+     * Sadece istisnalar; listede olmayan kati kare tum karesiyle keser. */
+    this.tileShadows = tileShadowTable(readJson(R, 'data/tile_shadows.json'));
     this.lightTypes = byId(this.lights.types || []);
     this.maxSkillLevel = skillsFile.maxLevel ?? 50;
 

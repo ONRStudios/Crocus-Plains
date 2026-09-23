@@ -12,6 +12,7 @@
  */
 
 import { SURFACE_COUNT, classifyMask, splitByClass } from '/shared/surface.js';
+import { tileShadowTable } from '/shared/tiles.js';
 
 const imageCache = new Map();
 
@@ -47,7 +48,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, daycycle, crops] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, tileShadows, daycycle, crops] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -64,6 +65,7 @@ export async function loadContentData() {
     getJson('/data/mapicons.json'),
     getJson('/data/scenes.json'),
     getJson('/data/lights.json'),
+    getJson('/data/tile_shadows.json'),
     getJson('/data/daycycle.json'),
     getJson('/data/crops.json'),
   ]);
@@ -94,6 +96,10 @@ export async function loadContentData() {
    * ikisi ayrisirsa isigin ciziminde durdugun yerde sunucu seni karanlikta
    * sayar. Cizim shared/light.js uzerinden, tek hesapla. */
   Data.lights = lights;
+  /* HARITA KARELERININ GOLGE IZI (BLOK W4): cit gibi icinden gorunen kareler.
+   * Sunucu da AYNI dosyayi ayni fonksiyonla okuyor (server/content/content.js);
+   * ayrisirsa sunucu "golgedesin" derken istemci aydinlik cizer. */
+  Data.tileShadows = tileShadowTable(tileShadows);
   Data.lightTypes = byId(lights.types || []);
   Data.playerAura = lights.player?.aura ?? 26;
   Data.worldMap = worldMap;

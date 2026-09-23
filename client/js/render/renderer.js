@@ -300,8 +300,10 @@ export class Renderer {
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP) return;
-    // Yassi yapilarin (cit) golgesi altlarinda leke gibi duruyor - veride kapali
-    if (e.t === ENTITY.BUILD && Data.buildables[e.k]?.shadow === false) return;
+    /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
+     * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
+     * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
+    if (e.t === ENTITY.BUILD && Data.buildables[e.k]?.shadowBlob === false) return;
     let rx = 5;
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;
@@ -1183,7 +1185,26 @@ export class Renderer {
     }
     ctx.fillStyle = '#2d7dff';
     for (const b of this.world.collider.blockers.values()) {
-      ctx.fillRect(b.x - b.w / 2 - this.cam.x, b.y - b.h - this.cam.y, b.w, b.h);
+      if (b.w > 0 && b.h > 0) ctx.fillRect(b.x - b.w / 2 - this.cam.x, b.y - b.h - this.cam.y, b.w, b.h);
+    }
+
+    /* GOLGE IZI (BLOK W4) - SARI. Mavi kutu "nereden yurunmez", sari "isigi
+     * nerede keser". Ikisi artik ayri sey; bu gosterge olmadan data
+     * dosyasindaki sayilari korlemesine ayarlamak gerekirdi. */
+    ctx.fillStyle = '#ffd42d';
+    for (const b of this.world.collider.blockers.values()) {
+      if (!b.opaque) continue;
+      const parcalar = b.shadow || [{ x: 0, y: 0, w: b.w, h: b.h }];
+      for (const g of parcalar) {
+        if (!(g.w > 0) || !(g.h > 0)) continue;
+        const gx = g.x || 0, gy = g.y || 0;
+        ctx.fillRect(b.x + gx - g.w / 2 - this.cam.x, b.y + gy - g.h - this.cam.y, g.w, g.h);
+      }
+    }
+    // Haritanin kismi kareleri (cit tile'i): ayni sari
+    for (const g of map.shadowRectsNear?.(this.cam.x + this.cam.w / 2, this.cam.y + this.cam.h / 2,
+      Math.max(this.cam.w, this.cam.h)) || []) {
+      ctx.fillRect(g.l - this.cam.x, g.t - this.cam.y, g.r - g.l, g.b - g.t);
     }
     ctx.restore();
   }

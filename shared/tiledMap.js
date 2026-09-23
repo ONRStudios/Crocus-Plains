@@ -85,12 +85,72 @@ function normalizeEntry(z) {
   return { id: z.id, name: z.name, x: c.x, y: c.y, facing: z.props.facing || '' };
 }
 
+/**
+ * KISMI KARELERIN SERITLERINI BIRLESTIRIR (BLOK W4).
+ *
+ * Yan yana 25 cit karesinin her birini ayri dikdortgen yapmak pahali: her
+ * dikdortgen gorus cokgenine sekiz kose isini ekler (shared/shadow.js), 25
+ * kare 200 isin demek. Uzun cit sirasi TEK dikdortgen olmali.
+ *
+ * Birlestirme sadece parca kare KENARINA DEGIYORSA dogrudur:
+ *   tam genislik (x=0, w=16) -> yatayda birlesir  (cit sirasi)
+ *   tam yukseklik (y=0, h=16) -> dikeyde birlesir (dikey cit)
+ * Ortada duran kucuk bir parca (ornegin tek direk) komsusuyla birlesmez,
+ * cunku aralarinda bosluk var - isik o bosluktan gecmeli.
+ */
+function tileRectRuns(izgara, map, p) {
+  const W = map.width, H = map.height, TW = map.tileWidth, TH = map.tileHeight;
+  const yatayBirlesir = p.x === 0 && p.w === TW;
+  const dikeyBirlesir = p.y === 0 && p.h === TH;
+  const dunya = (tx, ty, nx, ny) => ({
+    l: tx * TW + p.x, t: ty * TH + p.y,
+    r: tx * TW + p.x + p.w + (nx - 1) * TW,
+    b: ty * TH + p.y + p.h + (ny - 1) * TH,
+  });
+
+  const kosular = [];                    // { tx, ty, n } - yatay kosular
+  for (let ty = 0; ty < H; ty++) {
+    let bas = -1;
+    for (let tx = 0; tx <= W; tx++) {
+      const dolu = tx < W && izgara[ty * W + tx] === 1;
+      if (dolu && !yatayBirlesir) { kosular.push({ tx, ty, n: 1 }); continue; }
+      if (dolu) { if (bas < 0) bas = tx; continue; }
+      if (bas >= 0) { kosular.push({ tx: bas, ty, n: tx - bas }); bas = -1; }
+    }
+  }
+  if (!dikeyBirlesir) return kosular.map((k) => dunya(k.tx, k.ty, k.n, 1));
+
+  // Ayni sutun ve uzunluktaki ardisik kosulari dikeyde birlestir
+  const gruplar = new Map();
+  for (const k of kosular) {
+    const anahtar = `${k.tx},${k.n}`;
+    if (!gruplar.has(anahtar)) gruplar.set(anahtar, []);
+    gruplar.get(anahtar).push(k.ty);
+  }
+  const out = [];
+  for (const [anahtar, satirlar] of gruplar) {
+    const [tx, n] = anahtar.split(',').map(Number);
+    satirlar.sort((a, b) => a - b);
+    let bas = satirlar[0], onceki = satirlar[0];
+    for (let i = 1; i <= satirlar.length; i++) {
+      const ty = satirlar[i];
+      if (ty === onceki + 1) { onceki = ty; continue; }
+      out.push(dunya(tx, bas, n, onceki - bas + 1));
+      bas = ty; onceki = ty;
+    }
+  }
+  return out;
+}
+
 export class TiledMap {
   /**
    * @param {object} json  .tmj dosyasinin JSON.parse edilmis hali
    * @param {string} sourcePath  hata mesajlari ve tileset yolu cozumu icin
+   * @param {object} opts  { tileShadows } - data/tile_shadows.json (BLOK W4).
+   *        Tile adi -> golge parcalari. Listede olmayan tile TAM KARE keser
+   *        (bugunku davranis), yani dosya bos olabilir.
    */
-  constructor(json, sourcePath = '') {
+  constructor(json, sourcePath = '', opts = {}) {
     if (json.type !== 'map') throw new Error(`Tiled harita degil: ${sourcePath}`);
     if (json.infinite) throw new Error(`Sonsuz (infinite) harita desteklenmiyor: ${sourcePath}`);
 
@@ -144,13 +204,41 @@ export class TiledMap {
      * isik cizimi (istemci) ve 'isikta miyim' kontrolu (sunucu) AYNI izgarayi
      * okur - iki taraf ayni golgeyi gormeli. */
     this.opaque = new Uint8Array(this.width * this.height);
+    /** Kismi karelerin golge seritleri (BLOK W4), dunya px: {l,t,r,b}. */
+    this.shadowRects = [];
     {
-      const zemin = this.tileLayers.find((l) => l.name === 'ground') || this.tileLayers[0];
       const firstgid = this.tilesets[0]?.firstgid ?? 1;
+      /* TILE ADI EN USTTEKI KATMANDAN okunur. Eskiden sadece 'ground'
+       * katmanina bakiliyordu: duvar ve cit DECOR katmanindadir, yani
+       * "kati ve altindaki zemin su degil -> opak" diye dogru sonuca
+       * TESADUFEN variliyordu. Citin ince serit istedigini anlamak icin
+       * karenin gercek adi lazim. */
+      const kat = this.tileLayers.filter((l) => !l.aboveEntities);
+      const adAt = (i) => {
+        for (let l = kat.length - 1; l >= 0; l--) {
+          const gid = kat[l].data[i];
+          if (gid) return TILE_NAMES[gid - firstgid] || '';
+        }
+        return '';
+      };
+      const tablo = opts.tileShadows || {};
+      const kismi = new Map();                 // ad -> Uint8Array (hangi karelerde)
       for (let i = 0; i < this.opaque.length; i++) {
         if (!this.collision[i]) continue;
-        const ad = zemin ? TILE_NAMES[(zemin.data[i] || 0) - firstgid] : '';
-        if (!lightPassesTile(ad)) this.opaque[i] = 1;
+        const ad = adAt(i);
+        if (lightPassesTile(ad)) continue;     // su, buz: kati ama saydam
+        const parcalar = tablo[ad];
+        if (!parcalar) { this.opaque[i] = 1; continue; }
+        if (!parcalar.length) continue;        // [] = isigi hic kesmiyor
+        /* 2 = KISMI: izgara yurumesi burada durmaz, serit dikdortgenleri
+         * (shadowRects) isi gorur. */
+        this.opaque[i] = 2;
+        let g = kismi.get(ad);
+        if (!g) { g = new Uint8Array(this.opaque.length); kismi.set(ad, g); }
+        g[i] = 1;
+      }
+      for (const [ad, izgara] of kismi) {
+        for (const p of tablo[ad]) this.shadowRects.push(...tileRectRuns(izgara, this, p));
       }
     }
 
@@ -188,6 +276,21 @@ export class TiledMap {
   isSolidTile(tx, ty) {
     if (!this.inBounds(tx, ty)) return true;           // harita disi = duvar
     return this.collision[ty * this.width + tx] === 1;
+  }
+
+  /**
+   * (x, y) cevresinde r yaricapi icindeki KISMI kare seritleri (BLOK W4).
+   * Cogu haritada bu liste bos ya da birkac dikdortgen; duz tarama yeter.
+   */
+  shadowRectsNear(x, y, r) {
+    if (!this.shadowRects.length) return null;
+    const l = x - r, t = y - r, sag = x + r, alt = y + r;
+    const out = [];
+    for (const g of this.shadowRects) {
+      if (g.r <= l || g.l >= sag || g.b <= t || g.t >= alt) continue;
+      out.push(g);
+    }
+    return out;
   }
 
   /** Isigi keser mi? Harita disi = duvar. Su kati ama saydam (bkz. opaque). */

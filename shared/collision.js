@@ -61,3 +61,48 @@ export function occludesLight(type) {
   return type === ENTITY.NODE || type === ENTITY.STATION || type === ENTITY.BUILD
     || type === ENTITY.STALL || type === ENTITY.RENTAL;
 }
+
+/**
+ * GOLGE IZI (BLOK W4): bu sey ISIGI TAM OLARAK NEREDE keser?
+ *
+ * Eskiden golge izi = carpisma kutusuydu, yani tek bir kutu ve YURUMEYLE
+ * AYNI sey. Meseyi golgede inceltmek istersen yurume kutusu da inceliyordu;
+ * citin iki diregi arasindan isik gecirmenin yolu yoktu; carpismasi olmayan
+ * bir cali hic golge dusuremiyordu.
+ *
+ * Artik tanimda AYRI bir alan var (`shadow`), birden cok parca olabilir:
+ *
+ *   "collision": { "w": 10, "h": 8 },              yurume (degismez)
+ *   "shadow":    [{ "w": 6, "h": 5 }]              isik: sadece govde
+ *   "shadow":    [{ "x": -6, "w": 3, "h": 3 },     citin iki diregi -
+ *                 { "x":  6, "w": 3, "h": 3 }]     arasindan isik gecer
+ *   "shadow":    []                                hic golge dusurmez
+ *
+ * Parca koordinatlari AYAK NOKTASINA gore: x merkezden sapma, y ALT kenarin
+ * ayaktan sapmasi (0 = ayak, negatif = yukari/arka). Carpisma kutusuyla ayni
+ * sozlesme, o yuzden alan yoksa kutunun kendisi tek parca olarak kullanilir -
+ * yani HICBIR SEY YAZMAZSAN bugunku davranis surer.
+ *
+ * @returns {Array<{x,y,w,h}>|null}  null = golge dusurmez
+ */
+export function shadowRectsFor(type, def, opts = {}) {
+  if (!occludesLight(type)) return null;
+  // Acik kapi yol da kesmez isik da: kanat duvara yaslanmis durumda.
+  if (type === ENTITY.BUILD && def?.kind === 'gate' && opts.open) return null;
+
+  const ozel = def?.shadow;
+  if (ozel === false) return null;              // "hic golge dusurmesin"
+  if (Array.isArray(ozel)) {
+    const parcalar = ozel.map(normalizeShadowRect).filter(Boolean);
+    return parcalar.length ? parcalar : null;
+  }
+  const box = collisionBoxFor(type, def, opts);
+  return box ? [{ x: 0, y: 0, w: box.w, h: box.h }] : null;
+}
+
+/** Tek golge parcasini dogrular ve eksik alanlari tamamlar. Bozuksa null. */
+export function normalizeShadowRect(r) {
+  const w = Number(r?.w), h = Number(r?.h);
+  if (!(w > 0) || !(h > 0)) return null;
+  return { x: Number(r.x) || 0, y: Number(r.y) || 0, w, h };
+}

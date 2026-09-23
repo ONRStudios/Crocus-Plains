@@ -1,0 +1,23 @@
+{
+  "_comment": [
+    "HARITA KARELERININ GOLGE IZI  (BLOK W4)",
+    "",
+    "SADECE ISTISNALAR YAZILIR. Bir tile burada YOKSA bugunku davranis surer:",
+    "kati ise TUM 16x16 karesi isigi keser. Yani bu dosya bos da olabilir.",
+    "Buraya sadece ICINDEN GORUNEN seyler yazilir - cit, korkuluk, parmaklik.",
+    "",
+    "Parca koordinatlari TILE ICINDE, sol ust kose (0,0), y asagi, 0..16:",
+    "  { x, y, w, h }",
+    "Bir tile'a birden cok parca yazilabilir; aralarindan isik gecer.",
+    "Bos liste ([]) = o tile kati olsa bile isigi HIC kesmez.",
+    "",
+    "BIRLESTIRME: parca karenin kenarina deger genislikte/yukseklikteyse",
+    "(x=0,w=16 ya da y=0,h=16) yan yana duran ayni tile'lar tek dikdortgende",
+    "birlestirilir - uzun cit sirasi tek golge olur, hesap ucuz kalir.",
+    "",
+    "Tile adlari shared/tiles.js icindeki TILE_NAMES listesinden gelir."
+  ],
+
+  "fence_h": [{ "x": 0, "y": 5, "w": 16, "h": 5 }],
+  "fence_v": [{ "x": 5, "y": 0, "w": 5, "h": 16 }]
+}

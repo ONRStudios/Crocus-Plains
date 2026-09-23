@@ -15,7 +15,7 @@
 import { TiledMap } from '/shared/tiledMap.js';
 import { CHUNK_TILES } from '/shared/constants.js';
 import { TILE_NAMES, tileIsFace } from '/shared/tiles.js';
-import { loadImage, surfaceSplit } from '../assets.js';
+import { loadImage, surfaceSplit, Data } from '../assets.js';
 import { SURFACE, hasFacePixels } from '/shared/surface.js';
 
 const MAX_CACHED_CHUNKS = 96;
@@ -37,7 +37,7 @@ function resolveRelative(baseUrl, rel) {
  */
 export async function loadTiledMap(mapUrl) {
   const json = await getJson(mapUrl);
-  const map = new TiledMap(json, mapUrl);
+  const map = new TiledMap(json, mapUrl, { tileShadows: Data.tileShadows });
 
   const tilesets = [];
   for (const ts of map.tilesets) {

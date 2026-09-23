@@ -48,7 +48,7 @@ export class World {
         );
       }
       const json = JSON.parse(fs.readFileSync(abs, 'utf8'));
-      const map = new TiledMap(json, def.map);
+      const map = new TiledMap(json, def.map, { tileShadows: this.content.tileShadows });
       this.scenes.set(def.id, new Scene(def, map, this.content, this));
     }
     // Gecitler ancak TUM sahneler yuklendikten sonra dogrulanabilir

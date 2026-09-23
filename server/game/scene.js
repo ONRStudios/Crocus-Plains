@@ -18,7 +18,7 @@ import {
   PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
-import { collisionBoxFor, occludesLight } from '../../shared/collision.js';
+import { collisionBoxFor, occludesLight, shadowRectsFor } from '../../shared/collision.js';
 import { hasLineOfSight } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
@@ -163,13 +163,21 @@ export class Scene {
    * KURAL shared/collision.js'te - istemci de ayni yeri okur, ikisi sapamaz.
    */
   refreshBlocker(e) {
-    const box = collisionBoxFor(e.type, e.def, {
+    const opts = {
       dead: e.isAlive ? !e.isAlive() : false,
       open: e.open === true,          // kapi acikssa kati degil (BLOK E2)
-    });
-    // opaque: golge dusurur mu - kural shared/collision.js (BLOK W)
-    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h, opaque: occludesLight(e.type) });
-    else this.collider.removeBlocker(e.id);
+    };
+    const box = collisionBoxFor(e.type, e.def, opts);
+    /* opaque: golge dusurur mu, shadow: TAM OLARAK NEREDE keser (BLOK W/W4).
+     * Ikisi de shared/collision.js'te - istemci ayni yeri okuyor. Golge izi
+     * olup carpismasi olmayan sey de kaydedilir: yol kesmez, golge duser. */
+    const golge = shadowRectsFor(e.type, e.def, opts);
+    if (box || golge) {
+      this.collider.addBlocker(e.id, {
+        x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
+        opaque: !!golge, shadow: golge,
+      });
+    } else this.collider.removeBlocker(e.id);
   }
 
   removeEntity(e) {

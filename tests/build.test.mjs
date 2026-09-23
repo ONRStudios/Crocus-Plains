@@ -270,7 +270,15 @@ const tTabela = OBJECTS.find((o) => o.id === 'build_signpost');
 const tSandik = OBJECTS.find((o) => o.id === 'chest_wood');
 
 ok('34. Cit ETKILESMEZ (sari halka ve E ipucu cikmasin)', tCit.interact === false);
-ok('35. Citin golgesi yok (yassi yapinin altinda leke gibi duruyordu)', tCit.shadow === false);
+/* DIKKAT iki ayri alan: "shadowBlob" sprite'in altindaki dekoratif leke,
+ * "shadow" ise isigin kesildigi yer (BLOK W4). Once ikisi de "shadow"
+ * adiniydi; cit icin biri "leke cizme", digeri "iki direk" demek istiyor. */
+ok('35. Citin LEKESI yok (yassi yapinin altinda pislik gibi duruyordu)', tCit.shadowBlob === false);
+ok('35b. Citin GOLGE IZI iki direk - arasindan isik gecer (BLOK W4)',
+  Array.isArray(tCit.shadow) && tCit.shadow.length === 2);
+ok('35c. Hicbir tanimda eski "shadow: false" bicimi kalmadi',
+  OBJECTS.every((o) => o.shadow === undefined || Array.isArray(o.shadow)),
+  OBJECTS.filter((o) => o.shadow !== undefined && !Array.isArray(o.shadow)).map((o) => o.id).join(', '));
 ok('36. Tabela etkilesir ve kendi turu var', tTabela.interact === true && tTabela.kind === 'sign');
 ok('37. Sandik hala etkilesir (gerilemedik)', tSandik.interact === true);
 
@@ -282,8 +290,8 @@ ok('38. Her yapinin etkilesim karari veride', tKararsiz.length === 0,
 /* --- Istemci ve sunucu ayni bayragi okuyor mu --- */
 ok('39. Istemci etkilesmeyeni HEDEFLEMIYOR',
   worldSrc.includes('Data.buildables[e.k]?.interact'));
-ok('40. Istemci golgesizi CIZMIYOR',
-  rendererSrc.includes("Data.buildables[e.k]?.shadow === false"));
+ok('40. Istemci lekesizi CIZMIYOR',
+  rendererSrc.includes("Data.buildables[e.k]?.shadowBlob === false"));
 
 /* --- Tabela --- */
 ok('41. Tabela E ile aciliyor (sunucu tarafi)',

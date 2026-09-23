@@ -32,20 +32,41 @@ export class Collider {
     this.version = 0;
   }
 
+  /**
+   * Engelin kovalari: YURUME kutusu ile GOLGE parcalarinin ortak alani.
+   * Ikisi ayri olabilir (BLOK W4): agacin yurume kutusu genis, golgesi dar;
+   * calinin yurume kutusu hic yok ama golgesi var. Kova, ikisini de kapsayan
+   * en kucuk dikdortgenden cikar - yoksa sorgu birini kaciririr.
+   */
   _keysFor(b) {
+    let l = b.w > 0 ? b.x - b.w / 2 : Infinity;
+    let r = b.w > 0 ? b.x + b.w / 2 : -Infinity;
+    let t = b.h > 0 ? b.y - b.h : Infinity;
+    let bt = b.h > 0 ? b.y : -Infinity;
+    /* x/y eksik yazilmis bir parca (sadece w/h) sifir sayilir: NaN bir kova
+     * anahtari golgeyi SESSIZCE yok ederdi. */
+    for (const g of b.shadow || []) {
+      const gx = g.x || 0, gy = g.y || 0;
+      l = Math.min(l, b.x + gx - g.w / 2);
+      r = Math.max(r, b.x + gx + g.w / 2);
+      t = Math.min(t, b.y + gy - g.h);
+      bt = Math.max(bt, b.y + gy);
+    }
+    if (!(r > l) || !(bt > t)) return [];
     const keys = [];
-    const tx0 = Math.floor((b.x - b.w / 2) / TILE_SIZE);
-    const tx1 = Math.floor((b.x + b.w / 2 - 0.001) / TILE_SIZE);
-    const ty0 = Math.floor((b.y - b.h) / TILE_SIZE);
-    const ty1 = Math.floor((b.y - 0.001) / TILE_SIZE);
+    const tx0 = Math.floor(l / TILE_SIZE), tx1 = Math.floor((r - 0.001) / TILE_SIZE);
+    const ty0 = Math.floor(t / TILE_SIZE), ty1 = Math.floor((bt - 0.001) / TILE_SIZE);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) keys.push(`${tx},${ty}`);
     return keys;
   }
 
   /**
-   * @param box {x,y,w,h,opaque} - x=merkez, y=ALT kenar (ayak).
+   * @param box {x,y,w,h,opaque,shadow} - x=merkez, y=ALT kenar (ayak).
    *   opaque: isigi keser mi (shared/collision.js -> occludesLight). Yoksa
    *   sadece yol keser, golge dusurmez.
+   *   shadow: golge izi parcalari (shared/collision.js -> shadowRectsFor).
+   *   Yoksa kutunun kendisi golge izidir. w/h 0 ise YOL KESMEZ, sadece
+   *   golge dusurur (carpismasiz ama isigi kesen sey).
    */
   addBlocker(id, box) {
     this.removeBlocker(id);
@@ -99,10 +120,22 @@ export class Collider {
           gorulen.add(id);
           const b = this.blockers.get(id);
           if (!b?.opaque) continue;
-          rects.push({ id, l: b.x - b.w / 2, t: b.y - b.h, r: b.x + b.w / 2, b: b.y });
+          if (b.shadow) {
+            // Cok parcali golge izi (BLOK W4): citin iki diregi ayri ayri
+            for (const g of b.shadow) {
+              const gx = g.x || 0, gy = g.y || 0;
+              rects.push({ id, l: b.x + gx - g.w / 2, t: b.y + gy - g.h, r: b.x + gx + g.w / 2, b: b.y + gy });
+            }
+          } else if (b.w > 0 && b.h > 0) {
+            rects.push({ id, l: b.x - b.w / 2, t: b.y - b.h, r: b.x + b.w / 2, b: b.y });
+          }
         }
       }
     }
+    /* HARITANIN KISMI KARELERI (BLOK W4): cit gibi icinden gorunen tile'lar
+     * tam kare kapatmaz, kendi ince seritleriyle gelir. Tam kapatanlar
+     * (duvar, kaya) hizli izgara yurumesinde kalir - bkz. shared/shadow.js. */
+    for (const g of this.map.shadowRectsNear?.(x, y, r) || []) rects.push(g);
     return { tile: (tx, ty) => this.map.isOpaqueTile(tx, ty), rects };
   }
 
@@ -118,7 +151,7 @@ export class Collider {
         for (const id of s) {
           if (id === ignoreId) continue;
           const b = this.blockers.get(id);
-          if (!b) continue;
+          if (!b || !(b.w > 0) || !(b.h > 0)) continue;   // sadece golge dusuruyor, yol kesmiyor
           const bl = b.x - b.w / 2, br = b.x + b.w / 2, bt = b.y - b.h, bb = b.y;
           if (left < br && right > bl && top < bb && bottom > bt) return true;
         }

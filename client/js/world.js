@@ -13,7 +13,7 @@ import { decodeFog } from '/shared/fog.js';
 import { ambientLight, ambientTint } from '/shared/formulas.js';
 import { weatherProgress, blendWeather } from '/shared/light.js';
 import { Collider } from '/shared/movement.js';
-import { collisionBoxFor, occludesLight } from '/shared/collision.js';
+import { collisionBoxFor, shadowRectsFor } from '/shared/collision.js';
 import { Data } from './assets.js';
 
 const BUFFER_MS = 1000;
@@ -182,9 +182,15 @@ export class ClientWorld {
   _registerBlocker(e) {
     if (!this.collider) return;
     const box = this._collisionBoxOf(e);
-    // opaque: golge dusurur mu - kural shared/collision.js (BLOK W)
-    if (box) this.collider.addBlocker(e.id, { x: e.x, y: e.y, w: box.w, h: box.h, opaque: occludesLight(e.t) });
-    else this.collider.removeBlocker(e.id);
+    /* opaque: golge dusurur mu, shadow: TAM OLARAK NEREDE keser (BLOK W/W4).
+     * Kural shared/collision.js - sunucu da ayni yeri okuyor (scene.js). */
+    const golge = shadowRectsFor(e.t, this._defOf(e), { dead: e.s === 'dead', open: e.s === 'open' });
+    if (box || golge) {
+      this.collider.addBlocker(e.id, {
+        x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
+        opaque: !!golge, shadow: golge,
+      });
+    } else this.collider.removeBlocker(e.id);
   }
 
   /* ======================================================================

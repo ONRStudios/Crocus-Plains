@@ -2158,6 +2158,52 @@ Cizim (`renderer._drawLitFaces`): sinif basina bir yuz ve bir siluet
 katmani; entity basina sinif kadar drawImage; olcum 0.5 ms/kare. Test:
 `tests/surface.test.mjs`.
 
+### GOLGE IZI (W4): isigi TAM OLARAK nerede keser?
+
+W'de golge izi = **carpisma kutusuydu**. Yani tek bir kutu ve yurumeyle ayni
+sey: meseyi golgede inceltmek istersen yurume kutusu da inceliyordu, citin
+iki diregi arasindan isik gecirmenin yolu yoktu, carpismasi olmayan bir cali
+hic golge dusuremiyordu. Haritada ise her kati kare TUM 16x16'siyla
+kesiyordu - icinden baktigin bir cit, dolu bir duvar kadar karanlik
+biraktiyordu.
+
+**Entity'de** tanima `shadow` alani eklenir (`collision`'in yaninda):
+
+```json
+"collision": { "w": 10, "h": 8 },                          yurume
+"shadow":    [{ "w": 6, "h": 5 }]                          isik: sadece govde
+"shadow":    [{ "x": -5, "w": 3, "h": 3 },                 citin iki diregi
+              { "x":  5, "w": 3, "h": 3 }]                 arasindan isik gecer
+"shadow":    []                                            hic golge dusurmez
+```
+
+Koordinat AYAK NOKTASINA gore: `x` merkezden sapma, `y` alt kenarin ayaktan
+sapmasi (0 = ayak, negatif = yukari). **Alan yoksa carpisma kutusu kullanilir
+- hicbir sey yazmazsan eski davranis surer.** Kural
+`shared/collision.js -> shadowRectsFor`; iki taraf da orayi okur.
+
+> DIKKAT, IKI AYRI ALAN: `shadowBlob: false` sprite'in altindaki dekoratif
+> LEKEYI kapatir (eskiden adi `shadow` idi, cakismasin diye degisti);
+> `shadow` ise isigin kesildigi yer.
+
+**Haritada** `data/tile_shadows.json`, tile adi -> parcalar; koordinat TILE
+ICINDE (sol ust 0,0, y asagi, 0..16):
+
+```json
+"fence_h": [{ "x": 0, "y": 5, "w": 16, "h": 5 }]
+```
+
+**Sadece istisnalar yazilir**: listede olmayan kati kare bugunku gibi tum
+karesiyle keser, dosya bos da olabilir. Yan yana duran ayni tile'lar TEK
+dikdortgende birlestirilir (parca kare kenarina degiyorsa) - uzun cit sirasi
+tek golge olur, yoksa her kare gorus cokgenine sekiz kose isini eklerdi.
+Bunun icin tile adi artik EN USTTEKI katmandan okunuyor: duvar ve cit decor
+katmanindadir, zemin katmanina bakmak "cit" diyemezdi.
+
+**Ayarlarken gozle bak:** `F3` artik iki sey ciziyor - MAVI carpisma kutusu
+("nereden yurunmez"), SARI golge izi ("isigi nerede keser"). Sayilari
+korlemesine denemek yerine oyunda acip bakarsin.
+
 ### KAPATMA DUGMESI
 
 `data/lights.json` -> `"shadows": false` = **eski sistem** geri gelir: her

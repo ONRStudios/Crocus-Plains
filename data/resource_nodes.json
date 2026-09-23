@@ -25,6 +25,7 @@
         "w": 10,
         "h": 8
       },
+      "shadow": [{ "w": 6, "h": 5 }],
       "yields": [
         {
           "item": "log_oak",
@@ -56,6 +57,7 @@
         "w": 10,
         "h": 8
       },
+      "shadow": [{ "w": 6, "h": 5 }],
       "yields": [
         {
           "item": "log_pine",
@@ -87,6 +89,7 @@
         "w": 10,
         "h": 8
       },
+      "shadow": [{ "w": 6, "h": 5 }],
       "yields": [
         {
           "item": "log_birch",

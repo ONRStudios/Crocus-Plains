@@ -19,8 +19,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { castRay, visibilityPolygon, hasLineOfSight, SHADOW_RAYS } from '../shared/shadow.js';
-import { lightPassesTile, tileIsFace } from '../shared/tiles.js';
-import { occludesLight, collisionBoxFor } from '../shared/collision.js';
+import { lightPassesTile, tileIsFace, tileShadowTable, TILE_NAMES } from '../shared/tiles.js';
+import { occludesLight, collisionBoxFor, shadowRectsFor } from '../shared/collision.js';
 import { Collider } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { ENTITY, TILE_SIZE } from '../shared/constants.js';
@@ -249,8 +249,10 @@ console.log('\n--- istemci cizimi ---');
   ok('28. Cokgen onbellekte, engel surumune bagli',
     r.includes('c.ver === col.version') && r.includes('this._golgeler'));
   ok('29. Sahne degisince onbellek bosaliyor', r.includes('this._golgeler.clear()'));
-  ok('30. Istemci engeli kaydederken opak bayragini yaziyor', w.includes('opaque: occludesLight(e.t)'));
-  ok('31. Sunucu engeli kaydederken opak bayragini yaziyor', s.includes('opaque: occludesLight(e.type)'));
+  ok('30. Istemci engeli golge iziyle kaydediyor (opaque + shadow)',
+    w.includes('shadowRectsFor(e.t, this._defOf(e)') && w.includes('opaque: !!golge, shadow: golge'));
+  ok('31. Sunucu engeli golge iziyle kaydediyor (ayni kural, ayni yer)',
+    s.includes('shadowRectsFor(e.type, e.def, opts)') && s.includes('opaque: !!golge, shadow: golge'));
   ok('32. Sunucu "isikta miyim"a isinla cevap veriyor',
     s.includes("import { hasLineOfSight } from '../../shared/shadow.js'") && s.includes('ulasir(l.x, l.y)'));
 
@@ -288,6 +290,124 @@ console.log('\n--- istemci cizimi ---');
 /* Oyuncunun kendi halesi SIFIR (kullanici karari). */
 const lights = oku('data/lights.json');
 ok('34. Mesalesiz oyuncunun halesi yok', lights.player?.aura === 0, `aura=${lights.player?.aura}`);
+
+/* ==========================================================================
+ * 4) GOLGE IZI (BLOK W4) - "isigi TAM OLARAK nerede keser?"
+ *
+ * Eskiden golge izi = carpisma kutusu (tek kutu, yurumeyle ayni sey) ya da
+ * tum 16x16 kare. Artik tanimda ayri bir alan var ve BIRDEN COK parca
+ * olabilir: citin iki direginin arasindan isik gecmeli.
+ * ========================================================================== */
+console.log('\n--- golge izi (W4) ---');
+
+const agacDef = { collision: { w: 10, h: 8 } };
+const govde = shadowRectsFor(ENTITY.NODE, agacDef);
+ok('35. Alan yoksa golge izi CARPISMA KUTUSU - eski davranis surer',
+  govde?.length === 1 && govde[0].w === 10 && govde[0].h === 8 && govde[0].x === 0 && govde[0].y === 0);
+
+const citDef = { collision: { w: 16, h: 10 }, shadow: [{ x: -6, w: 3, h: 3 }, { x: 6, w: 3, h: 3 }] };
+const direkler = shadowRectsFor(ENTITY.BUILD, citDef);
+ok('36. Iki parcali golge izi iki dikdortgen veriyor',
+  direkler?.length === 2 && direkler[0].x === -6 && direkler[1].x === 6 && direkler[0].w === 3);
+
+ok('37. Bos liste = hic golge dusurmez',
+  shadowRectsFor(ENTITY.NODE, { collision: { w: 10, h: 8 }, shadow: [] }) === null);
+ok('38. Carpismasi olmayan sey de golge dusurebilir (cali)',
+  shadowRectsFor(ENTITY.NODE, { shadow: [{ w: 6, h: 4 }] })?.length === 1);
+ok('39. Canli ve oyuncu golge dusurmez (kural degismedi)',
+  shadowRectsFor(ENTITY.MOB, { collision: { w: 8, h: 6 } }) === null
+  && shadowRectsFor(ENTITY.PLAYER, {}) === null);
+ok('40. Acik kapi isigi de kesmez',
+  shadowRectsFor(ENTITY.BUILD, { kind: 'gate', collision: { w: 16, h: 10 } }, { open: true }) === null);
+ok('41. Bozuk parca (olcusuz) atilir',
+  shadowRectsFor(ENTITY.NODE, { shadow: [{ x: 4 }, { w: 3, h: 3 }] })?.length === 1);
+
+/* --- Collider: parcalar ayri ayri engel olur ---------------------------- */
+const bosHarita = { isOpaqueTile: () => false, rectBlocked: () => false };
+const col = new Collider(bosHarita);
+// (100, 100) ayaginda iki direkli cit: -6 ve +6, her biri 3 px
+col.addBlocker(1, { x: 100, y: 100, w: 16, h: 10, opaque: true, shadow: direkler });
+const engeller = col.occluders(100, 60, 120);
+ok('42. Collider iki parcayi ayri dikdortgen olarak veriyor',
+  engeller.rects.length === 2, `${engeller.rects.length} dikdortgen`);
+/* Isik tam ustte (100, 60): direklerin arasindan (x=100) isin gecer,
+ * diregin uzerinden (x=94) gecmez. */
+ok('43. Isik direklerin ARASINDAN geciyor',
+  castRay(100, 60, 0, 1, 80, engeller) === 80, `${castRay(100, 60, 0, 1, 80, engeller)} px`);
+ok('44. Isik DIREGE carpiyor',
+  castRay(94, 60, 0, 1, 80, engeller) < 80, `${castRay(94, 60, 0, 1, 80, engeller)} px`);
+
+const col2 = new Collider(bosHarita);
+col2.addBlocker(2, { x: 100, y: 100, w: 0, h: 0, opaque: true, shadow: [{ w: 6, h: 4 }] });
+ok('45. Golgesi olup carpismasi olmayan sey yol KESMIYOR',
+  col2.blocked(96, 94, 104, 100) === false);
+ok('46. ...ama isigi kesiyor',
+  col2.occluders(100, 60, 80).rects.length === 1);
+
+/* --- Harita: kismi kareler --------------------------------------------- */
+const TS = tileShadowTable(oku('data/tile_shadows.json'));
+const CIT_H = TILE_NAMES.indexOf('fence_h') + 1;      // gid = indeks + firstgid(1)
+const CIMEN = TILE_NAMES.indexOf('grass') + 1;
+const DUVAR = TILE_NAMES.indexOf('wall_stone') + 1;
+
+function sahteHarita(kareler, tileShadows = TS) {
+  const W = 8, H = 4;
+  const zemin = new Array(W * H).fill(CIMEN);
+  const dekor = new Array(W * H).fill(0);
+  const kati = new Array(W * H).fill(0);
+  for (const [tx, ty, gid] of kareler) { dekor[ty * W + tx] = gid; kati[ty * W + tx] = 1; }
+  return new TiledMap({
+    type: 'map', width: W, height: H, tilewidth: TILE_SIZE, tileheight: TILE_SIZE,
+    tilesets: [{ firstgid: 1, source: 'x.tsj' }],
+    layers: [
+      { type: 'tilelayer', name: 'ground', data: zemin },
+      { type: 'tilelayer', name: 'decor', data: dekor },
+      { type: 'tilelayer', name: 'collision', data: kati },
+    ],
+  }, 'test', { tileShadows });
+}
+
+const citHarita = sahteHarita([[2, 1, CIT_H], [3, 1, CIT_H], [4, 1, CIT_H]]);
+ok('47. Cit karesi TAM KARE kapatmiyor (kismi)',
+  citHarita.isOpaqueTile(3, 1) === false && citHarita.opaque[1 * 8 + 3] === 2);
+ok('48. Yan yana uc cit karesi TEK dikdortgende birlesti',
+  citHarita.shadowRects.length === 1 && citHarita.shadowRects[0].l === 32 && citHarita.shadowRects[0].r === 80,
+  JSON.stringify(citHarita.shadowRects));
+
+const ayrikHarita = sahteHarita([[1, 1, CIT_H], [5, 1, CIT_H]]);
+ok('49. Ayri duran iki cit birlesmiyor', ayrikHarita.shadowRects.length === 2);
+
+const duvarHarita = sahteHarita([[3, 1, DUVAR]]);
+ok('50. Listede olmayan tile hala TAM KARE kesiyor (varsayilan degismedi)',
+  duvarHarita.isOpaqueTile(3, 1) === true && duvarHarita.shadowRects.length === 0);
+
+const citCol = new Collider(citHarita);
+const citEngel = citCol.occluders(56, 8, 100);
+/* Cit seridi tile icinde y=5..10, yani dunyada y=21..26 (ty=1 -> 16+5).
+ * Ustten (y=8) asagi atilan isin serite carpar; seridin ALTINDAN yanlamasina
+ * gecen isin carpmaz. */
+ok('51. Harita citi isigi kesiyor',
+  castRay(56, 8, 0, 1, 60, citEngel) < 60, `${castRay(56, 8, 0, 1, 60, citEngel)} px`);
+ok('52. Citin serit disindaki bosluktan isik geciyor (kare tamamen kapali degil)',
+  castRay(56, 18, 0, -1, 15, citEngel) === 15);
+
+/* --- Gercek harita: cit kareleri kismi oldu ----------------------------- */
+const gercek = new TiledMap(oku('assets/maps/meadowbrook.tmj'), 'meadowbrook', { tileShadows: TS });
+const kismiSayi = gercek.opaque.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
+ok('53. Gercek haritada cit kareleri kismi oldu',
+  kismiSayi > 50 && gercek.shadowRects.length > 0 && gercek.shadowRects.length < kismiSayi,
+  `${kismiSayi} kare -> ${gercek.shadowRects.length} dikdortgen`);
+ok('54. Yaricap disindaki seritler sorguya girmiyor',
+  (gercek.shadowRectsNear(0, 0, 32) || []).length < gercek.shadowRects.length);
+
+/* Veri dosyasi saglam mi: adlar gercek, parcalar kare icinde */
+const hamTablo = oku('data/tile_shadows.json');
+const bilinmeyen = Object.keys(hamTablo).filter((k) => !k.startsWith('_') && !TILE_NAMES.includes(k));
+ok('55. tile_shadows.json icindeki her ad gercek bir tile',
+  bilinmeyen.length === 0, bilinmeyen.join(', '));
+const tasan = Object.entries(TS).flatMap(([ad, ps]) =>
+  ps.filter((p) => p.x + p.w > TILE_SIZE || p.y + p.h > TILE_SIZE).map(() => ad));
+ok('56. Parcalar tile sinirlarinin icinde', tasan.length === 0, tasan.join(', '));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

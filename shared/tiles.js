@@ -114,3 +114,37 @@ export const T = Object.fromEntries(TILE_NAMES.map((n, i) => [n, i]));
 
 /** Tiled GID'i (firstgid=1 varsayimiyla) */
 export const gid = (name) => T[name] + 1;
+
+/**
+ * HARITA KARELERININ GOLGE IZI TABLOSU (BLOK W4).
+ *
+ * data/tile_shadows.json ham halinden temiz bir tabloya: tile adi -> parcalar.
+ * Sadece ISTISNALAR yazilir; listede olmayan kati kare bugunku gibi tum
+ * karesiyle isigi keser. Bos liste ([]) "hic kesmez" demektir.
+ *
+ * Parca koordinati TILE ICINDE: sol ust (0,0), y asagi, 0..TILE_SIZE.
+ * (Entity'nin golge izi AYAK NOKTASINA gore olcuyordu - bkz.
+ * shared/collision.js shadowRectsFor. Iki baglamda iki dogal sifir noktasi.)
+ *
+ * IKI TARAF DA BUNU CAGIRIR (sunucu content.js, istemci assets.js): bozuk bir
+ * parcayi ikisi de ayni sekilde atar, yoksa sunucu "golgedesin" derken
+ * istemci aydinlik cizer.
+ */
+export function tileShadowTable(json) {
+  const out = {};
+  for (const [ad, parcalar] of Object.entries(json || {})) {
+    if (ad.startsWith('_') || !Array.isArray(parcalar)) continue;
+    const temiz = [];
+    for (const p of parcalar) {
+      const x = Number(p?.x) || 0, y = Number(p?.y) || 0;
+      const w = Number(p?.w), h = Number(p?.h);
+      if (!(w > 0) || !(h > 0) || x < 0 || y < 0 || x + w > TILE_SIZE || y + h > TILE_SIZE) {
+        console.warn(`[tile_shadows] "${ad}" icinde gecersiz parca atlandi: ${JSON.stringify(p)} (0..${TILE_SIZE} arasinda olmali)`);
+        continue;
+      }
+      temiz.push({ x, y, w, h });
+    }
+    out[ad] = temiz;
+  }
+  return out;
+}
