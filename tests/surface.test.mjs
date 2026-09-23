@@ -79,14 +79,22 @@ console.log('\n--- yon paylari ---');
 const L = (wx, wy, r = 100, key = 'm1') => ({ wx, wy, r, key });
 let p = directionShares(0, 0, [L(0, 50)]);
 ok('15. Isik ONDE (guneyde): on 1, sol 0, sag 0', yakin(p.front, 1) && p.left === 0 && p.right === 0, JSON.stringify(p));
+/* YANDAN gelen isik on yuzu KARARTMAZ (kullanici: "yanlar ve onde sprite
+ * onde kalmali"). Yon bilgisi kenar yuzlerinde okunur: soldan gelen isikta
+ * sol kenar tam, sag kenar karanlik. */
 p = directionShares(0, 0, [L(-50, 0)]);
-ok('16. Isik SOLDA: sol 1, on 0, sag 0', yakin(p.left, 1) && p.front === 0 && p.right === 0);
+ok('16. Isik SOLDA: sol 1, SAG 0, on yuz TAM (yandan gelen isik on yuzu karartmaz)',
+  yakin(p.left, 1) && p.right === 0 && yakin(p.front, 1));
 p = directionShares(0, 0, [L(50, 0)]);
-ok('17. Isik SAGDA: sag 1', yakin(p.right, 1) && p.left === 0 && p.front === 0);
+ok('17. Isik SAGDA: sag 1, sol 0, on yuz tam', yakin(p.right, 1) && p.left === 0 && yakin(p.front, 1));
+p = directionShares(0, 0, [L(-35, -35)]);
+ok('17b. Isik ARKA-SOLDA: on yuz sonuyor ama bitmiyor, sol kenar hala parlak',
+  p.front > 0.2 && p.front < 0.4 && p.left > 0.6, `on ${p.front.toFixed(2)} sol ${p.left.toFixed(2)}`);
 p = directionShares(0, 0, [L(0, -50)]);
-ok('18. Isik ARKADA (kuzeyde): hepsi 0, toplam > 0', p.front === 0 && p.left === 0 && p.right === 0 && p.total > 0);
+ok('18. Isik TAM ARKADA (kuzeyde): on yuz de sifir - burada kararmasi dogru',
+  p.front === 0 && p.left === 0 && p.right === 0 && p.total > 0);
 p = directionShares(0, 0, [L(-50, 50)]);
-ok('19. Capraz on-sol: on ve sol ~0.707', yakin(p.front, Math.SQRT1_2) && yakin(p.left, Math.SQRT1_2) && p.right === 0);
+ok('19. Capraz on-sol: on tam, sol ~0.707', yakin(p.front, 1) && yakin(p.left, Math.SQRT1_2) && p.right === 0);
 p = directionShares(0, 0, [L(0, 50, 100, 'a'), L(0, -50, 100, 'b')]);
 ok('20. Iki esit isik, biri onde biri arkada: on 0.5', yakin(p.front, 0.5));
 p = directionShares(0, 0, [L(0, 20, 100, 'a'), L(0, -80, 100, 'b')]);

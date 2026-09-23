@@ -2131,8 +2131,12 @@ maske: `X.png` yaninda ayni boyutta `X.yuzey.png`, dort-bes duz renk
 | 255,255,255 | kendi isigi | gece hep aydinlik (pencere, alev) |
 
 Pay hesabi `directionShares`: ayaga ulasan (gorus cokgeninin icindeki,
-`pointInStar`) her isik icin agirlik `1 - d/r`, ayaktan isiga birim
-vektorun on/sol/sag bileseni; paylar toplama bolunur. Sprite'in KENDI
+`pointInStar`) her isik icin agirlik `1 - d/r`, sonra yon. **On yuz duz
+Lambert DEGIL:** isik onde ya da YANDAYKEN tam, sadece arkaya gectikce
+soner (tam kuzeyde 0). Dik tabela gibi hesaplanirsa yandan gelen isik on
+yuzu arkadan gelmis gibi karartiyordu - soldan aydinlanan kaya karanlik bir
+leke oluyordu (kullanici bildirdi). Yonun okunmasi kenar yuzlerinde
+(sol/sag) kalir, zaten onlar bunun icin boyaniyor. Sprite'in KENDI
 isigi (kamp atesi, mesale diregi) gorunurluge bakmaz, her yuzu aydinlatir.
 Ayarlar `data/lights.json` -> `surfaces`: `enabled` (false = W2 gorunumu),
 `wrap` (yon disi kalan pay, 0.35), `topFade` (24 px).

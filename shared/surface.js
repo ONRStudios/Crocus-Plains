@@ -94,7 +94,18 @@ export function hasFacePixels(rgba, classes, stride, x0, y0, w, h) {
  *
  * Her isik icin agirlik w = 1 - d/r (cizimdeki halka solmesine yakin).
  * Ayaktan isiga birim vektor v; ekran y asagi, on yuz guneye (+y) bakar:
- *   on  += w * max(0,  v.y)     sol += w * max(0, -v.x)     sag += w * max(0, v.x)
+ *   sol += w * max(0, -v.x)     sag += w * max(0, v.x)
+ *   on  += w * (v.y >= 0 ? 1 : max(0, 1 + v.y))
+ *
+ * ON YUZ NEDEN DUZ LAMBERT DEGIL: sprite dik bir tabela gibi hesaplanirsa
+ * (max(0, v.y)) YANDAN gelen isik on yuzu tamamen karartir - ARKADAN gelmis
+ * gibi. Oysa ekranda gordugumuz sey duz bir levha degil, hacimli bir sey:
+ * soldan aydinlanan kaya karanlik bir leke degil, aydinlik bir kayadir.
+ * Kullanici bildirdi: "yanlar ve onde sprite onde kalmali, arkadan gelende
+ * kapatabilir." Bu yuzden on yuz, isik ONDE ya da YANDAYKEN tam; sadece
+ * isik arkaya gectikce soner (tam kuzeyde 0). Yonun okunmasi kenar
+ * yuzlerinde (LEFT/RIGHT) kalir - zaten onlar bunun icin boyaniyor.
+ *
  * Paylar toplam agirliga bolunur: tek isik tam onde -> on = 1. Bu paylar
  * zemin seridinin (butun isiklarin toplami) uzerine carpan olur.
  *
@@ -116,7 +127,7 @@ export function directionShares(fx, fy, lights, gorunur = null, ownKey = null) {
     if (gorunur && !gorunur(L)) continue;
     if (d < 1e-6) { on += w; toplam += w; continue; }
     const vx = dx / d, vy = dy / d;
-    on += w * Math.max(0, vy);
+    on += w * (vy >= 0 ? 1 : Math.max(0, 1 + vy));
     sol += w * Math.max(0, -vx);
     sag += w * Math.max(0, vx);
     toplam += w;
