@@ -83,6 +83,15 @@ export function occludesLight(type) {
  * sozlesme, o yuzden alan yoksa kutunun kendisi tek parca olarak kullanilir -
  * yani HICBIR SEY YAZMAZSAN bugunku davranis surer.
  *
+ * CIZIM (W5): koordinat yerine satir satir resim de yazilabilir - bkz.
+ * shadowDrawingRuns. En alt satir ayak satiri, satirin ortasi ayak noktasi:
+ *
+ *   "shadow": [".####.",                           yuvarlak kutuk: capraz
+ *              "######",                           isikta kare kutugun
+ *              "######",                           kosesi golgeyi
+ *              "######",                           kalinlastirmaz
+ *              ".####."]
+ *
  * @returns {Array<{x,y,w,h}>|null}  null = golge dusurmez
  */
 export function shadowRectsFor(type, def, opts = {}) {
@@ -92,12 +101,65 @@ export function shadowRectsFor(type, def, opts = {}) {
 
   const ozel = def?.shadow;
   if (ozel === false) return null;              // "hic golge dusurmesin"
+  if (isShadowDrawing(ozel)) {
+    const { w: W, h: H, parcalar } = shadowDrawingRuns(ozel);
+    // Cizimin sol ustunden ayak noktasina: yatayda orta, dikeyde alt kenar
+    return parcalar.length
+      ? parcalar.map((p) => ({ x: p.x + p.w / 2 - W / 2, y: p.y + p.h - H, w: p.w, h: p.h }))
+      : null;
+  }
   if (Array.isArray(ozel)) {
     const parcalar = ozel.map(normalizeShadowRect).filter(Boolean);
     return parcalar.length ? parcalar : null;
   }
   const box = collisionBoxFor(type, def, opts);
   return box ? [{ x: 0, y: 0, w: box.w, h: box.h }] : null;
+}
+
+/** Golge alani satir satir cizim mi? (bos olmayan, hepsi yazi) */
+export function isShadowDrawing(v) {
+  return Array.isArray(v) && v.length > 0 && v.every((s) => typeof s === 'string');
+}
+
+/**
+ * GOLGE IZI CIZIMI -> DIKDORTGENLER (W5).
+ *
+ * '#' isigi keser, baska her karakter ('.') gecirir. Her satirin '#'
+ * kosulari bulunur; bir onceki satirda AYNI sutunlarda ayni kosu varsa
+ * o dikdortgen bir satir uzar, yoksa yenisi acilir. Yuvarlak bir kutuk
+ * boylece 3 parca olur (ust serit, govde, alt serit) - satir basina bir
+ * parca olsaydi isik hesabi bosuna sisardi.
+ *
+ * Koordinatlar CIZIMIN ICINDE: sol ust (0,0), y asagi. Nereye oturacagini
+ * cagiran bilir - entity ayak noktasina (shadowRectsFor), tile karenin
+ * sol ustune (shared/tiles.js tileShadowTable).
+ *
+ * @param {string[]} satirlar
+ * @returns {{w:number, h:number, parcalar:Array<{x,y,w,h}>}}
+ */
+export function shadowDrawingRuns(satirlar) {
+  const H = satirlar.length;
+  const W = Math.max(0, ...satirlar.map((s) => s.length));
+  const parcalar = [];
+  let acik = new Map();                         // "x,w" -> ustteki satirdan suren parca
+  for (let y = 0; y < H; y++) {
+    const s = satirlar[y];
+    const yeni = new Map();
+    let bas = -1;
+    for (let x = 0; x <= W; x++) {
+      const dolu = x < W && s[x] === '#';
+      if (dolu && bas < 0) bas = x;
+      if (dolu || bas < 0) continue;
+      const anahtar = `${bas},${x - bas}`;
+      let p = acik.get(anahtar);
+      if (p) p.h++;
+      else { p = { x: bas, y, w: x - bas, h: 1 }; parcalar.push(p); }
+      yeni.set(anahtar, p);
+      bas = -1;
+    }
+    acik = yeni;
+  }
+  return { w: W, h: H, parcalar };
 }
 
 /** Tek golge parcasini dogrular ve eksik alanlari tamamlar. Bozuksa null. */

@@ -2208,6 +2208,42 @@ katmanindadir, zemin katmanina bakmak "cit" diyemezdi.
 ("nereden yurunmez"), SARI golge izi ("isigi nerede keser"). Sayilari
 korlemesine denemek yerine oyunda acip bakarsin.
 
+### GOLGE IZI CIZIMI (W5): koordinat yerine resim
+
+Kullanici: "golge kodlarini alttan satir satir yapsak". Koordinat listesi
+yerine izi DOGRUDAN CIZERSIN - `#` isigi keser, `.` gecirir:
+
+```json
+"shadow": [
+  ".####.",
+  "######",
+  "######",
+  "######",
+  ".####."
+]
+```
+
+- **Entity:** EN ALT satir ayak satiri, satirin ORTASI ayak noktasi. Izi
+  yukari kaydirmak icin alta bos (`....`) satir, yana kaydirmak icin bir
+  yana `.` eklenir. Boyut serbest.
+- **Tile** (`data/tile_shadows.json`): TAM 16 satir x 16 sutun, karenin
+  kendisi. Olcusu tutmazsa yok sayilir ve kare TAM kapatir - yanlis
+  cizilmis bir cit isik sizdirmasin.
+- Satirlar ayni uzunlukta olmali; `tests/shadow.test.mjs` (68) butun veri
+  dosyalarini tarar.
+- Eski `{ x, y, w, h }` yazimi aynen gecerli; ikisi ayni sonucu verir.
+
+**Neden yuvarlak kutuk?** Kare, isigin yonune gore farkli kalinlikta golge
+atar: 5x5 kare onden 5 px, capraz isikta KOSEGENI 7 px (%40 kalin). Koseleri
+kesik iz her yonden ~5 px.
+
+**Maliyet:** ayni sutunlardaki ardisik satirlar TEK dikdortgen olur
+(`shared/collision.js -> shadowDrawingRuns`) - yuvarlak kutuk 5 degil 3
+parca. Olculdu (2026-09-24, meadowbrook'un en sik yeri, 132 px'te 22 agac):
+istemcide isik basina 0.07 -> 0.14 ms; sunucuda oyuncu basina "isikta
+miyim" kontrolu 34 -> 37 mikrosaniye (yarim saniyede bir). Ikisi de ihmal
+edilebilir.
+
 ### KAPATMA DUGMESI
 
 `data/lights.json` -> `"shadows": false` = **eski sistem** geri gelir: her

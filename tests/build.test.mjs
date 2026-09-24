@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ENTITY } from '../shared/constants.js';
 import { entityStationKey } from '../shared/stations.js';
-import { collisionBoxFor } from '../shared/collision.js';
+import { collisionBoxFor, shadowRectsFor } from '../shared/collision.js';
 import { SIGN_MAX_CHARS } from '../shared/constants.js';
 import { signTemizle } from '../server/game/build.js';
 import { Inventory } from '../server/game/inventory.js';
@@ -274,8 +274,10 @@ ok('34. Cit ETKILESMEZ (sari halka ve E ipucu cikmasin)', tCit.interact === fals
  * "shadow" ise isigin kesildigi yer (BLOK W4). Once ikisi de "shadow"
  * adiniydi; cit icin biri "leke cizme", digeri "iki direk" demek istiyor. */
 ok('35. Citin LEKESI yok (yassi yapinin altinda pislik gibi duruyordu)', tCit.shadowBlob === false);
+/* Ham veri cizim de olabilir (W5) - sayilan sey OYUNUN gordugu parcalar. */
+const citGolge = shadowRectsFor(ENTITY.BUILD, tCit);
 ok('35b. Citin GOLGE IZI iki direk - arasindan isik gecer (BLOK W4)',
-  Array.isArray(tCit.shadow) && tCit.shadow.length === 2);
+  citGolge?.length === 2 && citGolge[0].x < 0 && citGolge[1].x > 0, JSON.stringify(citGolge));
 ok('35c. Hicbir tanimda eski "shadow: false" bicimi kalmadi',
   OBJECTS.every((o) => o.shadow === undefined || Array.isArray(o.shadow)),
   OBJECTS.filter((o) => o.shadow !== undefined && !Array.isArray(o.shadow)).map((o) => o.id).join(', '));

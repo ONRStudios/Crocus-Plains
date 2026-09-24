@@ -11,6 +11,7 @@
  * yoksa kayitli haritalardaki tile id'leri kayar.
  * ---------------------------------------------------------------------------
  */
+import { isShadowDrawing, shadowDrawingRuns } from './collision.js';
 
 // === TILE_TABLE ===
 export const TILE_NAMES = [
@@ -129,11 +130,24 @@ export const gid = (name) => T[name] + 1;
  * IKI TARAF DA BUNU CAGIRIR (sunucu content.js, istemci assets.js): bozuk bir
  * parcayi ikisi de ayni sekilde atar, yoksa sunucu "golgedesin" derken
  * istemci aydinlik cizer.
+ *
+ * CIZIM (W5): parca listesi yerine TAM 16 satir x 16 sutunluk resim de
+ * yazilabilir ('#' keser, '.' gecirir) - karenin kendisi, piksel piksel.
+ * Olcusu tutmayan cizim YOK SAYILIR (kare tam kapatmaya doner): yanlis
+ * cizilmis bir cit duvardan isik sizdirmasin.
  */
 export function tileShadowTable(json) {
   const out = {};
   for (const [ad, parcalar] of Object.entries(json || {})) {
     if (ad.startsWith('_') || !Array.isArray(parcalar)) continue;
+    if (isShadowDrawing(parcalar)) {
+      if (parcalar.length !== TILE_SIZE || parcalar.some((s) => s.length !== TILE_SIZE)) {
+        console.warn(`[tile_shadows] "${ad}" cizimi ${TILE_SIZE}x${TILE_SIZE} degil - yok sayildi, kare tam kapatir`);
+        continue;
+      }
+      out[ad] = shadowDrawingRuns(parcalar).parcalar;
+      continue;
+    }
     const temiz = [];
     for (const p of parcalar) {
       const x = Number(p?.x) || 0, y = Number(p?.y) || 0;

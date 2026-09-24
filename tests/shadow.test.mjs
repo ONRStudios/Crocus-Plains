@@ -431,5 +431,104 @@ const tasan = Object.entries(TS).flatMap(([ad, ps]) =>
   ps.filter((p) => p.x + p.w > TILE_SIZE || p.y + p.h > TILE_SIZE).map(() => ad));
 ok('56. Parcalar tile sinirlarinin icinde', tasan.length === 0, tasan.join(', '));
 
+/* ==========================================================================
+ * GOLGE IZI CIZIMI (W5): koordinat yerine satir satir resim.
+ *
+ * Kullanici: "golge kodlarini alttan satir satir yapsak". '#' isigi keser,
+ * '.' gecirir. Entity'de EN ALT satir ayak satiri, satirin ORTASI ayak
+ * noktasi. Ayni sutunlardaki ardisik satirlar tek dikdortgen olur - yuvarlak
+ * bir kutuk 5 degil 3 parca, isik hesabi sismez.
+ * ========================================================================== */
+console.log('\n--- golge izi cizimi (W5) ---');
+
+const yuvarlak = ['.####.', '######', '######', '######', '.####.'];
+const yp = shadowRectsFor(ENTITY.NODE, { shadow: yuvarlak });
+ok('57. Yuvarlak kutuk UC parcaya donusuyor (ust serit, govde, alt serit)',
+  JSON.stringify(yp) === JSON.stringify([
+    { x: 0, y: -4, w: 4, h: 1 },
+    { x: 0, y: -1, w: 6, h: 3 },
+    { x: 0, y: 0, w: 4, h: 1 },
+  ]), JSON.stringify(yp));
+
+const kareCizim = shadowRectsFor(ENTITY.NODE, { shadow: ['######', '######', '######', '######', '######'] });
+ok('58. Dolu kare cizim eski { w:6, h:5 } yazimiyla BIREBIR ayni',
+  JSON.stringify(kareCizim) === JSON.stringify(shadowRectsFor(ENTITY.NODE, { shadow: [{ w: 6, h: 5 }] })),
+  JSON.stringify(kareCizim));
+
+const direkCizim = shadowRectsFor(ENTITY.BUILD, { shadow: ['###.......###', '###.......###', '###.......###'] });
+ok('59. Cit direkleri cizimle eski iki parcali yazimla ayni',
+  JSON.stringify(direkCizim) === JSON.stringify(
+    shadowRectsFor(ENTITY.BUILD, { shadow: [{ x: -5, w: 3, h: 3 }, { x: 5, w: 3, h: 3 }] })),
+  JSON.stringify(direkCizim));
+
+ok('60. Alttaki bos satir golgeyi ayaktan YUKARI kaydiriyor',
+  JSON.stringify(shadowRectsFor(ENTITY.NODE, { shadow: ['##', '..'] })) === JSON.stringify([{ x: 0, y: -1, w: 2, h: 1 }]));
+ok('61. Tamamen bos cizim = hic golge dusurmez',
+  shadowRectsFor(ENTITY.NODE, { collision: { w: 10, h: 8 }, shadow: ['...', '...'] }) === null);
+ok('62. Canli yine golge dusurmez (cizim olsa bile)',
+  shadowRectsFor(ENTITY.MOB, { shadow: yuvarlak }) === null);
+
+/* Asil fark: capraz isik. (100,100) ayakli 6x5 kutuk dunyada x 97..103,
+ * y 95..100 kaplar. x+y = 192.5 dogrusu karenin SOL UST kosesini keser;
+ * yuvarlakta o kose kesik (en kucuk x+y = 193), isin gecer. */
+{
+  const kosedenIsin = (shadow) => {
+    const c = new Collider(bosHarita);
+    c.addBlocker(1, { x: 100, y: 100, w: 0, h: 0, opaque: true, shadow });
+    const occ = c.occluders(100, 100, 120);
+    return castRay(80, 112.5, Math.SQRT1_2, -Math.SQRT1_2, 60, occ);
+  };
+  const kareIsin = kosedenIsin(kareCizim), yuvIsin = kosedenIsin(yp);
+  ok('63. Kare kutugun KOSESI capraz isigi kesiyor', kareIsin < 60, `${kareIsin.toFixed(1)} px`);
+  ok('64. Yuvarlak kutugun kesik kosesinden capraz isik GECIYOR', yuvIsin === 60, `${yuvIsin.toFixed(1)} px`);
+}
+
+/* --- Harita kareleri: cizim TAM 16x16, sol ust (0,0) ------------------- */
+const citCizimi = Array.from({ length: 16 }, (_, y) => (y >= 5 && y < 10 ? '#'.repeat(16) : '.'.repeat(16)));
+const tsCizim = tileShadowTable({ fence_h: citCizimi });
+ok('65. Tile cizimi eski { x:0, y:5, w:16, h:5 } seridiyle ayni',
+  JSON.stringify(tsCizim.fence_h) === JSON.stringify([{ x: 0, y: 5, w: 16, h: 5 }]), JSON.stringify(tsCizim.fence_h));
+{
+  const cizimHarita = sahteHarita([[2, 1, CIT_H], [3, 1, CIT_H], [4, 1, CIT_H]], tsCizim);
+  ok('66. Cizimle tanimli cit sirasi da TEK dikdortgende birlesiyor',
+    cizimHarita.shadowRects.length === 1, JSON.stringify(cizimHarita.shadowRects));
+}
+{
+  const eskiUyari = console.warn; console.warn = () => {};
+  const kotu = tileShadowTable({ fence_h: ['####', '####'] });
+  console.warn = eskiUyari;
+  ok('67. 16x16 olmayan tile cizimi YOK SAYILIR (tam kare varsayilani surer, isik sizmaz)',
+    !('fence_h' in kotu));
+}
+
+/* --- Veri dosyalari: her cizim duzgun mu -------------------------------- */
+{
+  const hatalar = [];
+  const cizimMi = (s) => Array.isArray(s) && s.length > 0 && s.every((x) => typeof x === 'string');
+  const denetle = (yer, cizim, tile) => {
+    if (cizim.some((x) => /[^#.]/.test(x))) hatalar.push(`${yer}: sadece '#' ve '.' kullanilir`);
+    if (new Set(cizim.map((x) => x.length)).size !== 1) hatalar.push(`${yer}: satirlar ayni uzunlukta olmali`);
+    if (tile && (cizim.length !== TILE_SIZE || cizim[0].length !== TILE_SIZE)) hatalar.push(`${yer}: tile cizimi 16x16 olmali`);
+  };
+  let sayi = 0;
+  for (const dosya of fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json'))) {
+    const gez = (o, yol) => {
+      if (Array.isArray(o)) { o.forEach((v, i) => gez(v, `${yol}[${i}]`)); return; }
+      if (!o || typeof o !== 'object') return;
+      for (const [k, v] of Object.entries(o)) {
+        if (k === 'shadow' && cizimMi(v)) { sayi++; denetle(`${dosya} ${yol}.${o.id || ''}`, v, false); }
+        else gez(v, `${yol}.${k}`);
+      }
+    };
+    gez(oku(`data/${dosya}`), '');
+  }
+  for (const [ad, v] of Object.entries(hamTablo)) {
+    if (!ad.startsWith('_') && cizimMi(v)) { sayi++; denetle(`tile_shadows ${ad}`, v, true); }
+  }
+  ok('68. Veri dosyalarindaki her golge cizimi duzgun (# . / esit satir / tile 16x16)',
+    hatalar.length === 0, hatalar.join(' | ') || `${sayi} cizim`);
+  ok('69. Gercek veride en az bir cizim var (ornekler yerinde)', sayi > 0, `${sayi} cizim`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
