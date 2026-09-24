@@ -271,7 +271,7 @@ console.log('\n--- istemci cizimi ---');
     r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0
     && r.indexOf('this._drawLitFaces(lc, list, isiklar, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
   ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
-    govde.includes('g.drawImage(this.lightCanvas, kx, satir, kw, 1, dx, dy, w, h)'));
+    govde.includes('g.drawImage(this.lightCanvas, kx, satir, kw, 1, 0, 0, w, h)'));
   ok('33d. Serit sprite\'in KENDI alfasina hapsediliyor, sonra maskeden siliniyor',
     govde.includes("'source-in'") && govde.includes("'destination-out'") && govde.includes('this._parcaTuvali('));
   ok('33e. HARITA YUZLERI de aydinlaniyor (duvar, ucurum, cit dizileri)',

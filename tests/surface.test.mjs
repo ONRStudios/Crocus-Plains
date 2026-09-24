@@ -246,8 +246,14 @@ ok('53. tilemap: drawTileTo sinif alip o katmandan ciziyor, yuz istemeyen tile h
 
 const r = src('client/js/render/renderer.js');
 const govde = r.slice(r.indexOf('  _drawLitFaces('), r.indexOf('  _parcaTuvali('));
-ok('54. renderer: sinif basina TEK katman (alfasi zaten siluet), EMIT sadece maskeyi deliyor',
-  r.includes('this._yuzKatman') && !r.includes('this._silKatman') && govde.includes('c !== SURFACE.EMIT'));
+/* SILUET ve YUZ AYRI KATMAN OLMAK ZORUNDA: aydinlik bir yuz saydamdir ve
+ * saydamlik maskede delik acamaz. Tek katmana indirildiginde isigin tam
+ * onundeki sprite zifiri kaliyordu (kullanici bildirdi). */
+ok('54. renderer: sinif basina siluet + yuz, EMIT sadece maskeyi deliyor',
+  r.includes('this._yuzKatman') && r.includes('this._silKatman') && govde.includes('c !== SURFACE.EMIT'));
+ok('54b. Maskedeki delik SILUETTEN aciliyor, yuzden degil',
+  govde.includes('lc.drawImage(siller[c].cv, 0, 0);') && govde.includes('lc.drawImage(yuzler[c].cv, 0, 0);')
+  && govde.indexOf("lc.globalCompositeOperation = 'destination-out'") < govde.indexOf('lc.drawImage(siller[c].cv'));
 ok('55. renderer: pay = wrap + (1-wrap) * yon payi; surfaces.enabled=false -> her sey FRONT pay 1',
   r.includes('sarma + (1 - sarma) * s.front') && govde.includes('ayar.enabled !== false') && govde.includes('!yonlu ||'));
 ok('56. renderer: TOP yukseldikce soner (topFade), digerlerinde W2 tepe kararmasi kalir',
@@ -255,15 +261,17 @@ ok('56. renderer: TOP yukseldikce soner (topFade), digerlerinde W2 tepe kararmas
 ok('57. renderer: gorunurluk isigin cokgeninden (pointInStar), aci dizisi isik basina bir kere',
   r.includes('pointInStar(') && r.includes('golge.acilar ||') && r.includes('L.golge = this._punchLight('));
 ok('58. renderer: maskesiz sprite W2 gibi - _drawEntity ile FRONT, pay 1',
-  govde.includes('this._drawEntity(p.g, it, timeMs)') && govde.includes('kat[SURFACE.FRONT]'));
+  govde.includes('this._drawEntity(p.g, it, timeMs)') && govde.includes('SURFACE.FRONT, it.sx, it.sy'));
 /* Kullanici bildirdi: karakterin arkasindaki DUVARDA sprite karesi boyunda
  * soluk bir kutu kaliyordu. Sebep: serit ortak katmanda kirpiliyordu, yani
  * bir sprite'in dikdortgeni komsusunun piksellerine tasiyordu. Her sprite
  * artik once kendi alfasina hapsediliyor ('source-in'), sonra katmana
  * basiliyor; harita dizileri ise 'source-atop' ile sadece kendi karelerine. */
 ok('58b. Her sprite kendi alfasina hapsediliyor - komsu duvarin uzerine tasmiyor',
-  govde.includes("serit(p.g, SURFACE.FRONT, 'source-in'") && govde.includes("serit(p.g, c, 'source-in'")
-  && govde.includes("serit(g, c, 'source-atop'"));
+  r.includes("g.globalCompositeOperation = 'source-in';") && govde.includes('seridiUygula(p.g,')
+  && govde.includes('this._parcaTuvali('));
+ok('58c. Onde duran sprite arkasindakinin yuzunu eziyor (destination-out)',
+  govde.includes("y.globalCompositeOperation = 'destination-out';"));
 ok('59. renderer: kendi isigi olan sprite (kamp atesi) kendi yuzunu karartmiyor',
   govde.includes('`e${it.e.id}`'));
 
