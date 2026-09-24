@@ -305,7 +305,7 @@ const govde = shadowRectsFor(ENTITY.NODE, agacDef);
 ok('35. Alan yoksa golge izi CARPISMA KUTUSU - eski davranis surer',
   govde?.length === 1 && govde[0].w === 10 && govde[0].h === 8 && govde[0].x === 0 && govde[0].y === 0);
 
-const citDef = { collision: { w: 16, h: 10 }, shadow: [{ x: -6, w: 3, h: 3 }, { x: 6, w: 3, h: 3 }] };
+const citDef = { collision: { w: 16, h: 10 }, shadow: ['###.........###', '###.........###', '###.........###'] };
 const direkler = shadowRectsFor(ENTITY.BUILD, citDef);
 ok('36. Iki parcali golge izi iki dikdortgen veriyor',
   direkler?.length === 2 && direkler[0].x === -6 && direkler[1].x === 6 && direkler[0].w === 3);
@@ -313,14 +313,22 @@ ok('36. Iki parcali golge izi iki dikdortgen veriyor',
 ok('37. Bos liste = hic golge dusurmez',
   shadowRectsFor(ENTITY.NODE, { collision: { w: 10, h: 8 }, shadow: [] }) === null);
 ok('38. Carpismasi olmayan sey de golge dusurebilir (cali)',
-  shadowRectsFor(ENTITY.NODE, { shadow: [{ w: 6, h: 4 }] })?.length === 1);
+  shadowRectsFor(ENTITY.NODE, { shadow: ['######', '######', '######', '######'] })?.length === 1);
 ok('39. Canli ve oyuncu golge dusurmez (kural degismedi)',
   shadowRectsFor(ENTITY.MOB, { collision: { w: 8, h: 6 } }) === null
   && shadowRectsFor(ENTITY.PLAYER, {}) === null);
 ok('40. Acik kapi isigi de kesmez',
   shadowRectsFor(ENTITY.BUILD, { kind: 'gate', collision: { w: 16, h: 10 } }, { open: true }) === null);
-ok('41. Bozuk parca (olcusuz) atilir',
-  shadowRectsFor(ENTITY.NODE, { shadow: [{ x: 4 }, { w: 3, h: 3 }] })?.length === 1);
+{
+  /* Eski parca yazimi ({x,y,w,h}) KALKTI - tek yazim cizim. Yanlislikla
+   * yazilirsa sessizce golgesiz kalmasin: hic yazilmamis gibi carpisma
+   * kutusu kullanilir (ve uyari basilir). */
+  const eskiUyari = console.warn; console.warn = () => {};
+  const eski = shadowRectsFor(ENTITY.NODE, { collision: { w: 10, h: 8 }, shadow: [{ w: 6, h: 5 }] });
+  console.warn = eskiUyari;
+  ok('41. Eski parca yazimi artik OKUNMUYOR - carpisma kutusuna doner',
+    JSON.stringify(eski) === JSON.stringify([{ x: 0, y: 0, w: 10, h: 8 }]), JSON.stringify(eski));
+}
 
 /* --- Collider: parcalar ayri ayri engel olur ---------------------------- */
 const bosHarita = { isOpaqueTile: () => false, rectBlocked: () => false };
@@ -451,14 +459,12 @@ ok('57. Yuvarlak kutuk UC parcaya donusuyor (ust serit, govde, alt serit)',
   ]), JSON.stringify(yp));
 
 const kareCizim = shadowRectsFor(ENTITY.NODE, { shadow: ['######', '######', '######', '######', '######'] });
-ok('58. Dolu kare cizim eski { w:6, h:5 } yazimiyla BIREBIR ayni',
-  JSON.stringify(kareCizim) === JSON.stringify(shadowRectsFor(ENTITY.NODE, { shadow: [{ w: 6, h: 5 }] })),
-  JSON.stringify(kareCizim));
+ok('58. Dolu kare cizim TEK dikdortgen, alt kenari ayakta',
+  JSON.stringify(kareCizim) === JSON.stringify([{ x: 0, y: 0, w: 6, h: 5 }]), JSON.stringify(kareCizim));
 
 const direkCizim = shadowRectsFor(ENTITY.BUILD, { shadow: ['###.......###', '###.......###', '###.......###'] });
-ok('59. Cit direkleri cizimle eski iki parcali yazimla ayni',
-  JSON.stringify(direkCizim) === JSON.stringify(
-    shadowRectsFor(ENTITY.BUILD, { shadow: [{ x: -5, w: 3, h: 3 }, { x: 5, w: 3, h: 3 }] })),
+ok('59. Cit direkleri: iki parca, ortanin iki yaninda',
+  JSON.stringify(direkCizim) === JSON.stringify([{ x: -5, y: 0, w: 3, h: 3 }, { x: 5, y: 0, w: 3, h: 3 }]),
   JSON.stringify(direkCizim));
 
 ok('60. Alttaki bos satir golgeyi ayaktan YUKARI kaydiriyor',
@@ -500,11 +506,21 @@ ok('65. Tile cizimi eski { x:0, y:5, w:16, h:5 } seridiyle ayni',
   ok('67. 16x16 olmayan tile cizimi YOK SAYILIR (tam kare varsayilani surer, isik sizmaz)',
     !('fence_h' in kotu));
 }
+{
+  const eskiUyari = console.warn; console.warn = () => {};
+  const eski = tileShadowTable({ fence_h: [{ x: 0, y: 5, w: 16, h: 5 }], fence_v: [] });
+  console.warn = eskiUyari;
+  ok('67b. Tile icin eski parca yazimi da OKUNMUYOR - kare tam kapatir',
+    !('fence_h' in eski), JSON.stringify(eski));
+  ok('67c. Bos liste ([]) hala "isigi hic kesmez" demek',
+    Array.isArray(eski.fence_v) && eski.fence_v.length === 0);
+}
 
 /* --- Veri dosyalari: her cizim duzgun mu -------------------------------- */
 {
   const hatalar = [];
   const cizimMi = (s) => Array.isArray(s) && s.length > 0 && s.every((x) => typeof x === 'string');
+  const eskiYazim = (s) => Array.isArray(s) && s.length > 0 && !cizimMi(s);
   const denetle = (yer, cizim, tile) => {
     if (cizim.some((x) => /[^#.]/.test(x))) hatalar.push(`${yer}: sadece '#' ve '.' kullanilir`);
     if (new Set(cizim.map((x) => x.length)).size !== 1) hatalar.push(`${yer}: satirlar ayni uzunlukta olmali`);
@@ -517,6 +533,7 @@ ok('65. Tile cizimi eski { x:0, y:5, w:16, h:5 } seridiyle ayni',
       if (!o || typeof o !== 'object') return;
       for (const [k, v] of Object.entries(o)) {
         if (k === 'shadow' && cizimMi(v)) { sayi++; denetle(`${dosya} ${yol}.${o.id || ''}`, v, false); }
+        else if (k === 'shadow' && eskiYazim(v)) hatalar.push(`${dosya} ${o.id || yol}: eski {x,y,w,h} yazimi - cizime cevir`);
         else gez(v, `${yol}.${k}`);
       }
     };
@@ -524,6 +541,7 @@ ok('65. Tile cizimi eski { x:0, y:5, w:16, h:5 } seridiyle ayni',
   }
   for (const [ad, v] of Object.entries(hamTablo)) {
     if (!ad.startsWith('_') && cizimMi(v)) { sayi++; denetle(`tile_shadows ${ad}`, v, true); }
+    if (!ad.startsWith('_') && eskiYazim(v)) hatalar.push(`tile_shadows ${ad}: eski {x,y,w,h} yazimi - cizime cevir`);
   }
   ok('68. Veri dosyalarindaki her golge cizimi duzgun (# . / esit satir / tile 16x16)',
     hatalar.length === 0, hatalar.join(' | ') || `${sayi} cizim`);

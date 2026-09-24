@@ -2171,31 +2171,26 @@ hic golge dusuremiyordu. Haritada ise her kati kare TUM 16x16'siyla
 kesiyordu - icinden baktigin bir cit, dolu bir duvar kadar karanlik
 biraktiyordu.
 
-**Entity'de** tanima `shadow` alani eklenir (`collision`'in yaninda):
+**Entity'de** tanima `shadow` alani eklenir (`collision`'in yaninda). Yazimi
+satir satir CIZIM - ayrintisi asagida (W5):
 
 ```json
 "collision": { "w": 10, "h": 8 },                          yurume
-"shadow":    [{ "w": 6, "h": 5 }]                          isik: sadece govde
-"shadow":    [{ "x": -5, "w": 3, "h": 3 },                 citin iki diregi
-              { "x":  5, "w": 3, "h": 3 }]                 arasindan isik gecer
+"shadow":    ["###.......###"]                             citin iki diregi,
+                                                           arasindan isik gecer
 "shadow":    []                                            hic golge dusurmez
 ```
 
-Koordinat AYAK NOKTASINA gore: `x` merkezden sapma, `y` alt kenarin ayaktan
-sapmasi (0 = ayak, negatif = yukari). **Alan yoksa carpisma kutusu kullanilir
-- hicbir sey yazmazsan eski davranis surer.** Kural
-`shared/collision.js -> shadowRectsFor`; iki taraf da orayi okur.
+**Alan yoksa carpisma kutusu kullanilir - hicbir sey yazmazsan eski davranis
+surer.** Kural `shared/collision.js -> shadowRectsFor`; iki taraf da orayi
+okur.
 
 > DIKKAT, IKI AYRI ALAN: `shadowBlob: false` sprite'in altindaki dekoratif
 > LEKEYI kapatir (eskiden adi `shadow` idi, cakismasin diye degisti);
 > `shadow` ise isigin kesildigi yer.
 
-**Haritada** `data/tile_shadows.json`, tile adi -> parcalar; koordinat TILE
-ICINDE (sol ust 0,0, y asagi, 0..16):
-
-```json
-"fence_h": [{ "x": 0, "y": 5, "w": 16, "h": 5 }]
-```
+**Haritada** `data/tile_shadows.json`, tile adi -> 16x16 cizim (karenin
+kendisi; ornek dosyada `fence_h`, `fence_v`).
 
 **Sadece istisnalar yazilir**: listede olmayan kati kare bugunku gibi tum
 karesiyle keser, dosya bos da olabilir. Yan yana duran ayni tile'lar TEK
@@ -2231,7 +2226,13 @@ yerine izi DOGRUDAN CIZERSIN - `#` isigi keser, `.` gecirir:
   cizilmis bir cit isik sizdirmasin.
 - Satirlar ayni uzunlukta olmali; `tests/shadow.test.mjs` (68) butun veri
   dosyalarini tarar.
-- Eski `{ x, y, w, h }` yazimi aynen gecerli; ikisi ayni sonucu verir.
+- **TEK YAZIM.** W4'un `{ x, y, w, h }` listesi KALDIRILDI - kullanici:
+  "isimiz kalmadiysa niye kaldirmiyoruz". Ayni seyi soylemenin iki yolu
+  olmasin. Yine de yazilirsa uyari basilir ve HIC YAZILMAMIS gibi davranilir
+  (entity carpisma kutusu, tile tam kare) - sessizce golgesiz kalmaz. Test
+  68 veride kalmis eski yazimi yakalar.
+- Buyuk seyler (bina) icin cizim uzun olurdu; ama onlar zaten bir sey
+  yazmaz, carpisma kutusu yeter.
 
 **Neden yuvarlak kutuk?** Kare, isigin yonune gore farkli kalinlikta golge
 atar: 5x5 kare onden 5 px, capraz isikta KOSEGENI 7 px (%40 kalin). Koseleri

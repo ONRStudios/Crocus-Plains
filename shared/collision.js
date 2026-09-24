@@ -70,29 +70,29 @@ export function occludesLight(type) {
  * citin iki diregi arasindan isik gecirmenin yolu yoktu; carpismasi olmayan
  * bir cali hic golge dusuremiyordu.
  *
- * Artik tanimda AYRI bir alan var (`shadow`), birden cok parca olabilir:
+ * Artik tanimda AYRI bir alan var (`shadow`) ve TEK yazimi var: satir satir
+ * CIZIM (W5) - bkz. shadowDrawingRuns. '#' keser, '.' gecirir; en alt satir
+ * ayak satiri, satirin ortasi ayak noktasi:
  *
- *   "collision": { "w": 10, "h": 8 },              yurume (degismez)
- *   "shadow":    [{ "w": 6, "h": 5 }]              isik: sadece govde
- *   "shadow":    [{ "x": -6, "w": 3, "h": 3 },     citin iki diregi -
- *                 { "x":  6, "w": 3, "h": 3 }]     arasindan isik gecer
- *   "shadow":    []                                hic golge dusurmez
- *
- * Parca koordinatlari AYAK NOKTASINA gore: x merkezden sapma, y ALT kenarin
- * ayaktan sapmasi (0 = ayak, negatif = yukari/arka). Carpisma kutusuyla ayni
- * sozlesme, o yuzden alan yoksa kutunun kendisi tek parca olarak kullanilir -
- * yani HICBIR SEY YAZMAZSAN bugunku davranis surer.
- *
- * CIZIM (W5): koordinat yerine satir satir resim de yazilabilir - bkz.
- * shadowDrawingRuns. En alt satir ayak satiri, satirin ortasi ayak noktasi:
- *
- *   "shadow": [".####.",                           yuvarlak kutuk: capraz
- *              "######",                           isikta kare kutugun
- *              "######",                           kosesi golgeyi
- *              "######",                           kalinlastirmaz
+ *   "collision": { "w": 10, "h": 8 },             yurume (degismez)
+ *   "shadow": [".####.",                          yuvarlak kutuk: capraz
+ *              "######",                          isikta kare kutugun
+ *              "######",                          kosesi golgeyi
+ *              "######",                          kalinlastirmaz
  *              ".####."]
+ *   "shadow": ["###.......###"]                   citin iki diregi -
+ *                                                 arasindan isik gecer
+ *   "shadow": []                                  hic golge dusurmez
  *
- * @returns {Array<{x,y,w,h}>|null}  null = golge dusurmez
+ * HICBIR SEY YAZMAZSAN carpisma kutusu tek parca olarak kullanilir.
+ * Eski parca yazimi ({x,y,w,h} listesi) KALKTI: kullanici "isimiz kalmadiysa
+ * niye kaldirmiyoruz" dedi - ayni seyi soylemenin iki yolu olmasin. Yine de
+ * yazilirsa uyari basilir ve hic yazilmamis gibi davranilir; sessizce
+ * golgesiz kalmaz.
+ *
+ * @returns {Array<{x,y,w,h}>|null}  AYAK NOKTASINA gore parcalar: x merkezden
+ *   sapma, y ALT kenarin ayaktan sapmasi (0 = ayak, negatif = yukari/arka).
+ *   null = golge dusurmez.
  */
 export function shadowRectsFor(type, def, opts = {}) {
   if (!occludesLight(type)) return null;
@@ -101,6 +101,7 @@ export function shadowRectsFor(type, def, opts = {}) {
 
   const ozel = def?.shadow;
   if (ozel === false) return null;              // "hic golge dusurmesin"
+  if (Array.isArray(ozel) && !ozel.length) return null;
   if (isShadowDrawing(ozel)) {
     const { w: W, h: H, parcalar } = shadowDrawingRuns(ozel);
     // Cizimin sol ustunden ayak noktasina: yatayda orta, dikeyde alt kenar
@@ -108,12 +109,17 @@ export function shadowRectsFor(type, def, opts = {}) {
       ? parcalar.map((p) => ({ x: p.x + p.w / 2 - W / 2, y: p.y + p.h - H, w: p.w, h: p.h }))
       : null;
   }
-  if (Array.isArray(ozel)) {
-    const parcalar = ozel.map(normalizeShadowRect).filter(Boolean);
-    return parcalar.length ? parcalar : null;
-  }
+  if (ozel !== undefined) cizimDegilUyarisi(def);
   const box = collisionBoxFor(type, def, opts);
   return box ? [{ x: 0, y: 0, w: box.w, h: box.h }] : null;
+}
+
+/* Engel her tazelendiginde cagrilir - uyari tanim basina BIR kez basilsin. */
+const uyarilanlar = new WeakSet();
+function cizimDegilUyarisi(def) {
+  if (uyarilanlar.has(def)) return;
+  uyarilanlar.add(def);
+  console.warn(`[shadow] "${def.id ?? '?'}" golge izi cizim degil - yok sayildi, carpisma kutusu kullaniliyor (bkz. docs/CONTENT.md GOLGE IZI CIZIMI)`);
 }
 
 /** Golge alani satir satir cizim mi? (bos olmayan, hepsi yazi) */
@@ -160,11 +166,4 @@ export function shadowDrawingRuns(satirlar) {
     acik = yeni;
   }
   return { w: W, h: H, parcalar };
-}
-
-/** Tek golge parcasini dogrular ve eksik alanlari tamamlar. Bozuksa null. */
-export function normalizeShadowRect(r) {
-  const w = Number(r?.w), h = Number(r?.h);
-  if (!(w > 0) || !(h > 0)) return null;
-  return { x: Number(r.x) || 0, y: Number(r.y) || 0, w, h };
 }

@@ -123,42 +123,29 @@ export const gid = (name) => T[name] + 1;
  * Sadece ISTISNALAR yazilir; listede olmayan kati kare bugunku gibi tum
  * karesiyle isigi keser. Bos liste ([]) "hic kesmez" demektir.
  *
- * Parca koordinati TILE ICINDE: sol ust (0,0), y asagi, 0..TILE_SIZE.
- * (Entity'nin golge izi AYAK NOKTASINA gore olcuyordu - bkz.
- * shared/collision.js shadowRectsFor. Iki baglamda iki dogal sifir noktasi.)
+ * TEK YAZIM CIZIM (W5): TAM 16 satir x 16 sutun, '#' keser, '.' gecirir -
+ * karenin kendisi, piksel piksel. Ciktidaki parcalarin koordinati TILE
+ * ICINDE: sol ust (0,0), y asagi. (Entity'nin golge izi AYAK NOKTASINA
+ * gore - bkz. shared/collision.js shadowRectsFor. Iki baglamda iki dogal
+ * sifir noktasi.)
+ *
+ * Olcusu tutmayan cizim de, eski parca yazimi ({x,y,w,h}) da YOK SAYILIR:
+ * kare tam kapatmaya doner - yanlis yazilmis bir cit isik sizdirmasin.
  *
  * IKI TARAF DA BUNU CAGIRIR (sunucu content.js, istemci assets.js): bozuk bir
- * parcayi ikisi de ayni sekilde atar, yoksa sunucu "golgedesin" derken
+ * yazimi ikisi de ayni sekilde atar, yoksa sunucu "golgedesin" derken
  * istemci aydinlik cizer.
- *
- * CIZIM (W5): parca listesi yerine TAM 16 satir x 16 sutunluk resim de
- * yazilabilir ('#' keser, '.' gecirir) - karenin kendisi, piksel piksel.
- * Olcusu tutmayan cizim YOK SAYILIR (kare tam kapatmaya doner): yanlis
- * cizilmis bir cit duvardan isik sizdirmasin.
  */
 export function tileShadowTable(json) {
   const out = {};
-  for (const [ad, parcalar] of Object.entries(json || {})) {
-    if (ad.startsWith('_') || !Array.isArray(parcalar)) continue;
-    if (isShadowDrawing(parcalar)) {
-      if (parcalar.length !== TILE_SIZE || parcalar.some((s) => s.length !== TILE_SIZE)) {
-        console.warn(`[tile_shadows] "${ad}" cizimi ${TILE_SIZE}x${TILE_SIZE} degil - yok sayildi, kare tam kapatir`);
-        continue;
-      }
-      out[ad] = shadowDrawingRuns(parcalar).parcalar;
+  for (const [ad, cizim] of Object.entries(json || {})) {
+    if (ad.startsWith('_') || !Array.isArray(cizim)) continue;
+    if (!cizim.length) { out[ad] = []; continue; }          // isigi hic kesmez
+    if (!isShadowDrawing(cizim) || cizim.length !== TILE_SIZE || cizim.some((s) => s.length !== TILE_SIZE)) {
+      console.warn(`[tile_shadows] "${ad}" ${TILE_SIZE}x${TILE_SIZE} cizim degil - yok sayildi, kare tam kapatir`);
       continue;
     }
-    const temiz = [];
-    for (const p of parcalar) {
-      const x = Number(p?.x) || 0, y = Number(p?.y) || 0;
-      const w = Number(p?.w), h = Number(p?.h);
-      if (!(w > 0) || !(h > 0) || x < 0 || y < 0 || x + w > TILE_SIZE || y + h > TILE_SIZE) {
-        console.warn(`[tile_shadows] "${ad}" icinde gecersiz parca atlandi: ${JSON.stringify(p)} (0..${TILE_SIZE} arasinda olmali)`);
-        continue;
-      }
-      temiz.push({ x, y, w, h });
-    }
-    out[ad] = temiz;
+    out[ad] = shadowDrawingRuns(cizim).parcalar;
   }
   return out;
 }
