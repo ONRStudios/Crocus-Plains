@@ -63,6 +63,7 @@ const CEVRIMDISI = [
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],
   ['surface', 'yuzey maskesi - palet, sinif katmanlari, yon paylari, uretilen maskeler'],
+  ['ui-gorsel', 'arayuz gorunusu - yazi tipi, palet, cerceve, ikon, giris'],
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],

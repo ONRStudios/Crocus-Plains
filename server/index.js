@@ -73,6 +73,7 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.txt': 'text/plain; charset=utf-8',
+  '.ttf': 'font/ttf',
 };
 
 /** URL onekleri -> disk klasorleri */

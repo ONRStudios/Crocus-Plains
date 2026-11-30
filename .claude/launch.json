@@ -18,6 +18,15 @@
         "dev:night"
       ],
       "port": 8098
+    },
+    {
+      "name": "dev-tasarim",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=config/tasarim.env",
+        "server/index.js"
+      ],
+      "port": 8097
     }
   ]
 }
