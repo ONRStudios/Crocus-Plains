@@ -295,6 +295,7 @@ canvas#game {
 
 #target-info {
   position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+  width: max-content; max-width: calc(100vw - 500px); text-align: center;   /* sol ve sag ust kutularin ARASINDA kalir */
   padding: 3px 12px; font-size: 19px;
   background: #2b2233e6; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark);
 }
@@ -536,7 +537,9 @@ canvas#game {
      ustteki kutularin altina, sohbet cubugun ustune, bildirimler saga uste. */
   #hotbar { top: 112px; bottom: auto; gap: 4px; padding: 4px; }
   #chat { bottom: 152px; }
-  #toasts { top: 172px; bottom: auto; }
+  /* Ustteki iki kutunun arasi telefonda yok: hedef ipucu esya cubugunun altina. */
+  #target-info { top: 164px; max-width: calc(100vw - 28px); }
+  #toasts { top: 214px; bottom: auto; }
   #touch-buttons { bottom: 192px; }
   .slot { width: 36px; height: 36px; }
   .slot .icon { inset: 4px; }
@@ -547,6 +550,13 @@ canvas#game {
  * DUKKAN VE ULASIM
  * Ikisi de ayni satir duzenini kullanir: ikon / ad + fiyat / eylem dugmesi.
  * ========================================================================== */
+/* Liste pencereleri (dukkan, ulasim, arazi, insa, sandik, stant, kira) icerigi
+ * kendisi iclemiyor: .window yatay bosluk vermez, baslik kenardan kenara uzanir. */
+.window.shop, .window.travel, .window.land, .window.build,
+.window.storage, .window.stall, .window.rental { padding: 0 14px 14px; }
+.window.shop > header, .window.travel > header, .window.land > header, .window.build > header,
+.window.storage > header, .window.stall > header, .window.rental > header { margin: 0 -14px 12px; }
+.window.storage .panel-hint { padding: 8px 0 0; }
 .shop-tabs { display: flex; gap: 6px; margin: 2px 0 10px; }
 .shop-tabs button {
   flex: 1; padding: 3px 8px; font-family: var(--metin); font-size: 19px; cursor: pointer;

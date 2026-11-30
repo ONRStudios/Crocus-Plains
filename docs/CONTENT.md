@@ -2280,3 +2280,110 @@ yaz - kod degismez.
 Titreme tohumu `'fire123' % 89` diye hesaplaniyordu - metin, `NaN` veriyor,
 yaricap `NaN` oluyor ve `arc()` sessizce hic cizmiyordu. Sunucu atesin
 isigini sayiyordu, ekranda gorunmuyordu. Tohum artik metinden turetiliyor.
+
+## 40. Arayuz ve ikonlar (gorsel yenileme 1)
+
+Tasarim: `docs/superpowers/specs/2026-11-30-gorsel-1-arayuz-design.md`.
+Canli onizleme: `docs/superpowers/specs/2026-11-30-gorsel-taslak.html`.
+
+### Palet ve cerceve - tek yer: `client/css/style.css` `:root`
+
+| Degisken | Renk | Ne icin |
+|---|---|---|
+| `--bg` / `--panel` / `--panel-2` | #1b1622 / #2b2233 / #3a2f45 | zemin, pencere, ic kutu |
+| `--ink` | #140f18 | cerceve dis cizgisi, koyu yazi |
+| `--text` / `--muted` | #f3e8d2 / #b3a5bf | yazi, soluk yazi |
+| `--saffron` / `--saffron-dark` | #e9a93f / #9c6a2c | ana vurgu, ana dugme |
+| `--crocus` / `--crocus-dark` | #a283d8 / #5d4a86 | ikinci vurgu, secili sekme |
+| `--hp` / `--st` / `--hu` | #d0524a / #6fb35a / #e0a24a | can, takat, aclik cubuklari |
+
+Cerceveler `box-shadow` halkalariyla cizilir (`--cerceve-pencere`, `-kutu`,
+`-dugme`, `-dugme-ana`, `-yuva`, `-girdi`, `-girdi-odak`). Iki kural testte
+(`tests/ui-gorsel.test.mjs` 16-17): **bulanik golge yok**, **yuvarlak kose yok**
+(sadece 0 ya da tam daire). Kalite renkleri hala `data/quality.json`'da;
+test 19 koyu pencerede okunur olduklarini (kontrast >= 4.5) olcer.
+
+### Pencere iskeleti
+
+`.window` yatay bosluk vermez; baslik (`header`) kenardan kenara uzanir.
+Liste pencereleri (dukkan, ulasim, arazi, insa, sandik, stant, kira) icin
+tek kural var: `padding: 0 14px 14px`, baslik `margin: 0 -14px 12px`.
+Yeni bir liste penceresi eklersen sinifini o kurala ekle, yoksa icerik
+pencerenin kenarina yapisir.
+
+Hedef ipucu (`#target-info`, "Demirci — E ile gir") masaustunde sol ve sag
+ust kutularin ARASINDA kalir (`max-width: calc(100vw - 500px)`), telefonda
+esya cubugunun altina iner. Uzun ad iki satira kirilir, kutularin ustune binmez.
+
+### Yazi tipleri - yerel, internetten cekilmez
+
+| Dosya | Nerede | Lisans |
+|---|---|---|
+| `assets/fonts/pixelifysans/PixelifySans[wght].ttf` | basliklar, logo, dugme | OFL (yaninda `OFL.txt`) |
+| `assets/fonts/vt323/VT323-Regular.ttf` | govde yazisi, sohbet, ipucu | OFL (yaninda `OFL.txt`) |
+
+Ikisi de Turkce harflerin hepsini tasir (test 2: cmap'te `çğıöşüÇĞİÖŞÜ` var).
+Yeni yazi tipi eklersen lisansini ayni klasore koy - depo herkese acik.
+
+### Esya ikonu duzenlemek
+
+Ikonlar **harf izgarasi**: 16x16, her harf bir renk.
+
+| Dosya | Icinde |
+|---|---|
+| `tools/ikonlar/palet.js` | harf -> renk (K = dis cizgi, 1-9 ahsap/toprak, ...) |
+| `tools/ikonlar/firca.js` | yardimcilar: `bos`, `kutu`, `cizgi`, `top`, `konturla` (dis cizgiyi kendisi cizer) |
+| `tools/ikonlar/esya-1.js` | 0-33: malzeme, gida, iksir |
+| `tools/ikonlar/esya-2.js` | 34-68 + alet/kilic kademeleri |
+| `tools/ikonlar/esya-3.js` | 69-97 + `greatsword:steel` |
+| `tools/ikonlar/hud.js` | hava (4), harita simgeleri (16), yolculuk cizgileri (64x40) |
+
+Bir ikonu degistir, sonra:
+
+```
+npm run gen:ikonlar -- --force
+```
+
+`assets/sprites/items/items.png` (128x208), `ui/weather.png`, `ui/map_icons.png`,
+`ui/line_cart.png`, `ui/line_caravan.png` yeniden yazilir. `--force` olmadan
+var olan dosyaya dokunmaz (kati kural).
+
+**Yeni esya ikonu:** `tools/item-icons.js`'teki `ITEM_ICONS` dizisinin
+**SONUNA** ad ekle (sira = hucre indeksi; ortaya eklersen butun ikonlar kayar),
+o adla bir izgara yaz, `data/items.json`'da esyanin `"icon"`'una yeni indeksi
+koy. Test 22 izgarasi olmayan adi, test 24 bos kalan hucreyi yakalar.
+
+### Giris ekrani manzarasi
+
+`npm run gen:giris -- --force` -> `assets/sprites/ui/giris/`:
+
+| Dosya | Ne |
+|---|---|
+| `gok.png`, `daglar.png`, `gol.png`, `tarla.png` | 320x180 katmanlar, arkadan one |
+| `parcalar.png` + `parcalar.json` | hareketli parcalar: bulut, cigdem (3 kare), kus, yaprak, parilti |
+
+`parcalar.json`'daki `_ufuk` (gol cizgisi), `_gunesX` (parlamanin yogunlastigi
+yer) ve `_cicekler` (her cigdemin yeri ve turu) veridir - cizimi degistirirsen
+buradan duzelt. Kim nerede duruyor hesabi `client/js/ui/girisHareket.js`'te,
+cizim `client/js/ui/giris.js`'te ve **sadece drawImage** ile (kati kural 3).
+Dongu sadece giris ekrani acikken doner; oyuna girince durur.
+
+### Turkce metin kurali
+
+Oyuncunun gordugu her yazi **Turkce harfle**: "Çanta", "Meşe Kütüğü", "akçe".
+Kimlikler **ASCII** kalir: `id`, `item`, `skill`, sprite yolu, CSS secicisi,
+SQL, Tiled obje/katman adi.
+
+| Nerede | Gorunen | Kimlik |
+|---|---|---|
+| `data/*.json` | `name`, `text`, `desc`, `label`, `sign`, `note` | geri kalan her alan |
+| `assets/maps/*.tmj` | `label`, `displayName` ozellikleri | obje/katman adlari, diger ozellikler |
+| `client/`, `server/`, `shared/` | ekrana giden dizgi | anahtar, secici, dosya adi |
+
+Testler: 30 (index.html), 32 (veri ve harita etiketleri - bilinen ASCII
+kaliplari), 33 (gorunen alan DISINDA Turkce harf yok). Haritayi yeniden ureten
+araclar (`gen-biomes`, `gen-indoor-scenes`, `gen-plots`, `gen-rentals`)
+etiketleri Turkce yazar; yeniden uretimde ASCII geri gelmez.
+
+`_` ile baslayan alanlar (`_comment`, `_note`...) gelistirici yorumudur, oyuncu
+gormez; bu belge gibi ASCII yazilabilir.
