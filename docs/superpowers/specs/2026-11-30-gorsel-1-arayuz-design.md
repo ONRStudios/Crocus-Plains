@@ -39,7 +39,7 @@ her pencere ayni aileden gorunsun; yazi rahat okunsun.
 - **Oyuncunun gordugu butun yazilar duzgun Turkceye gecer** (kullanici
   karari, 2026-11-30): "Canta" -> "Çanta", "Mese Kutugu" ->
   "Meşe Kütüğü", "akce" -> "akçe". Bkz. bolum 7b. Bu parcanin SON adimi.
-- Esya ikonlarinin HEPSI (`items.png`, 96 hucre) yeniden cizilir; ayrica
+- Esya ikonlarinin HEPSI (`items.png`, 98 ikon - 0..97; atlas 104 hucre) yeniden cizilir; ayrica
   hava ikonlari (`weather.png`), harita simgeleri (`map_icons.png`) ve
   yolculuk cizgileri (`line_caravan.png`, `line_cart.png`).
 - Giris ekrani: hareketli manzara (gun batimi, karli mor daglar, dag arkasina
@@ -208,7 +208,7 @@ Yeni arac `tools/gen-ikonlar.js` (`--force` olmadan yazmaz):
 
 ## 10. Kurucuya kalanlar
 
-Tam ikon cizimleri (96 + hava + harita), pencerelerin ic yerlesimi (sadece
+Tam ikon cizimleri (98 esya + 4 hava + 16 harita + 2 yolculuk), pencerelerin ic yerlesimi (sadece
 stil degil; sikisik/dagnik olanlar duzenlenebilir ama ISLEV ayni), giris
 manzarasinin piksel piksel cizimi, parcacik sayilari ve hizlari (taslaktaki
 degerler baslangic), bildirim/ilerleme cubugu gibi kucuk ogelerin ayrintisi.
