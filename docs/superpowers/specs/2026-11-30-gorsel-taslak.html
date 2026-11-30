@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crocus Plains - gorunum taslagi</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1622; --panel: #2b2233; --panel-2: #3a2f45; --ink: #140f18;
+    --text: #f3e8d2; --muted: #b3a5bf;
+    --saffron: #e9a93f; --saffron-dark: #9c6a2c; --crocus: #a283d8; --crocus-dark: #5d4a86;
+    --hp: #d0524a; --st: #6fb35a; --hu: #e0a24a;
+    --baslik: 'Pixelify Sans', monospace; --metin: 'VT323', monospace;
+  }
+  body.yazi-a { --baslik: 'Press Start 2P', monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--metin); font-size: 20px; padding: 16px; }
+  h1, h2, h3 { font-family: var(--baslik); color: var(--saffron); font-weight: 600; margin: 0 0 10px; }
+  body.yazi-a h1, body.yazi-a h2, body.yazi-a h3 { font-weight: 400; }
+  h1 { font-size: 26px; } h2 { font-size: 20px; margin-top: 26px; } h3 { font-size: 15px; }
+  body.yazi-a h1 { font-size: 18px; } body.yazi-a h2 { font-size: 14px; } body.yazi-a h3 { font-size: 11px; }
+  p { margin: 4px 0 10px; color: var(--muted); }
+  .kucuk { font-size: 17px; color: var(--muted); }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+  .panel { background: var(--panel); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--saffron-dark), 0 6px 0 6px #0006; padding: 12px 14px; }
+  .btn { font-family: var(--metin); font-size: 20px; color: var(--text); background: var(--panel-2); border: 0; padding: 6px 12px; cursor: pointer;
+         box-shadow: inset -3px -3px 0 #0005, inset 3px 3px 0 #fff2, 0 0 0 3px var(--ink); }
+  .btn.ana { background: var(--saffron); color: var(--ink); font-family: var(--baslik); font-size: 14px; }
+  body.yazi-a .btn.ana { font-size: 10px; }
+  .btn:hover { filter: brightness(1.15); }
+
+  /* sahne */
+  .sahne { position: relative; width: 100%; max-width: 960px; margin: 6px 0 8px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--crocus-dark); }
+  .sahne canvas { width: 100%; height: auto; }
+  .hud { position: absolute; font-size: 17px; line-height: 1; }
+  .hud-sol { left: 1.5%; top: 2.5%; background: #2b2233e6; padding: 6px 8px; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron-dark); width: 30%; }
+  .bar { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .bar b { width: 46px; font-weight: 400; color: var(--muted); }
+  .bar i { flex: 1; height: 8px; background: var(--ink); box-shadow: 0 0 0 1px #0008; position: relative; }
+  .bar i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--d); background: var(--c);
+                  box-shadow: inset 0 2px 0 #fff4, inset 0 -2px 0 #0003; }
+  .hud-sag { right: 1.5%; top: 2.5%; background: #2b2233e6; padding: 6px 10px; text-align: right; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron-dark); }
+  .hud-sag .saat { font-family: var(--baslik); color: var(--saffron); font-size: 15px; }
+  body.yazi-a .hud-sag .saat { font-size: 10px; }
+  .hotbar { left: 50%; bottom: 2.5%; transform: translateX(-50%); display: flex; gap: 4px; }
+  .yuva { width: 34px; height: 34px; background: #241c2bee; box-shadow: inset 2px 2px 0 #0006, 0 0 0 2px var(--ink); position: relative; display: grid; place-items: center; }
+  .yuva.secili { box-shadow: inset 2px 2px 0 #0006, 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron); }
+  .yuva canvas { width: 24px; height: 24px; }
+  .yuva small { position: absolute; left: 2px; top: 1px; font-size: 13px; color: var(--muted); }
+  .yuva em { position: absolute; right: 2px; bottom: 0; font-size: 15px; font-style: normal; color: var(--text); text-shadow: 1px 1px 0 var(--ink); }
+  .menu { right: 1.5%; bottom: 2.5%; display: flex; flex-direction: column; gap: 6px; }
+  .menu .btn { font-size: 16px; padding: 3px 8px; }
+  .rozet { position: absolute; font-family: var(--baslik); font-size: 12px; color: var(--ink); background: var(--saffron); padding: 2px 5px;
+           box-shadow: 0 0 0 2px var(--ink), inset -2px -2px 0 #a8752a; animation: zipla 1.2s steps(2) infinite; transform: translate(-50%, -100%); }
+  body.yazi-a .rozet { font-size: 9px; }
+  @keyframes zipla { 50% { margin-top: -3px; } }
+  .balon { position: absolute; transform: translate(-50%, -100%); background: var(--text); color: var(--ink); padding: 5px 8px; font-size: 15px; max-width: 30%;
+           box-shadow: 0 0 0 2px var(--ink); line-height: 1.05; }
+  .balon::after { content: ''; position: absolute; left: 50%; bottom: -8px; border: 4px solid transparent; border-top-color: var(--ink); transform: translateX(-50%); }
+  .balon b { display: block; font-family: var(--baslik); font-size: 12px; color: var(--crocus-dark); margin-bottom: 2px; font-weight: 600; }
+  body.yazi-a .balon b { font-size: 8px; font-weight: 400; }
+
+  /* canta penceresi */
+  .izgara { display: grid; grid-template-columns: repeat(6, 38px); gap: 5px; margin: 8px 0; }
+  .izgara .yuva { width: 38px; height: 38px; }
+  .izgara .yuva canvas { width: 28px; height: 28px; }
+  .ipucu { background: #1f1826; padding: 8px 10px; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark); max-width: 280px; }
+  .ipucu .ad { font-family: var(--baslik); color: var(--text); font-size: 15px; }
+  body.yazi-a .ipucu .ad { font-size: 10px; }
+  .kalite { color: #7ec8e3; } .satir { display: flex; justify-content: space-between; color: var(--muted); }
+  .satir span:last-child { color: var(--text); }
+  .yan-yana { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+
+  /* secenekler */
+  .secenekler { display: flex; gap: 14px; flex-wrap: wrap; }
+  .secenek { flex: 1; min-width: 250px; cursor: pointer; }
+  .secenek.selected { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--saffron); }
+  .ornek-a h3 { font-family: 'Press Start 2P'; font-weight: 400; font-size: 11px; }
+  .ornek-b h3 { font-family: 'Pixelify Sans'; font-weight: 600; font-size: 16px; }
+  .karakterler { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+  .karakterler figure { margin: 0; text-align: center; font-size: 17px; color: var(--muted); }
+  .karakterler canvas { width: 128px; height: 128px; background: #5f9150; box-shadow: 0 0 0 3px var(--ink); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<h1>✿ Crocus Plains — görünüm taslağı</h1>
+<p>Bu bir TASLAK: renkleri, çerçeveyi, yazı tipini ve karakter boyunu görmek için. Oyunun kendisi değişmedi.</p>
+
+<h2>0. Giriş ekranı</h2>
+<p class="kucuk">Gün batımı: karlı dağlar, göl ve üstünde güneş parıltısı, rüzgârda sallanan safran (çiğdem) tarlası, uçuşan taç yaprakları ve yapraklar, kayan bulutlar, uzakta kuşlar.</p>
+<div class="sahne giris" style="box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--saffron-dark)">
+  <canvas id="girisCanvas" width="320" height="180"></canvas>
+  <div style="position:absolute;left:0;right:0;top:9%;text-align:center">
+    <div style="font-family:var(--baslik);font-weight:600;font-size:clamp(22px,6vw,46px);color:var(--saffron);text-shadow:3px 3px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)">Crocus Plains</div>
+    <div style="color:#fff4df;text-shadow:2px 2px 0 var(--ink);font-size:clamp(15px,2.6vw,20px)">Safranın, dağların ve komşuluğun ovası</div>
+  </div>
+  <div style="position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;gap:8px;align-items:center">
+    <span class="panel" style="padding:4px 10px;font-size:18px">Karakter adın: <b style="color:var(--saffron);font-weight:400">Gece</b></span>
+    <button class="btn ana">Ovaya in</button>
+  </div>
+</div>
+
+<h2>1. Oyun ekranı</h2>
+<p class="kucuk">Çiğdem (crocus) rengi: koyu mor paneller, safran sarısı çerçeve ve düğmeler. Yanına gelince tezgâhın üstünde "E" zıplıyor, konuşanın üstünde isimli balon çıkıyor.</p>
+<div class="sahne" id="sahne">
+  <canvas id="sahneCanvas" width="256" height="144"></canvas>
+  <div class="hud hud-sol">
+    <div class="bar"><b>Can</b><i style="--d:82%;--c:var(--hp)"></i></div>
+    <div class="bar"><b>Takat</b><i style="--d:64%;--c:var(--st)"></i></div>
+    <div class="bar"><b>Açlık</b><i style="--d:45%;--c:var(--hu)"></i></div>
+  </div>
+  <div class="hud hud-sag"><div class="saat">18:40</div><div>Bahar · 3. gün</div><div style="color:var(--saffron)">● 38 akçe</div></div>
+  <div class="hud hotbar" id="hotbar"></div>
+  <div class="hud menu">
+    <button class="btn">Karakter</button><button class="btn">Çanta</button><button class="btn">Uğraşlar</button><button class="btn">Üretim</button>
+  </div>
+  <div class="rozet" id="rozet">E</div>
+  <div class="balon" id="balon"><b>Değirmenci Hasan</b>Unun hazır evlat, akşama sıcak ekmek var!</div>
+</div>
+
+<h2>2. Karakter (B boyu) ve kuşanılan eşya</h2>
+<p class="kucuk">Yürüme animasyonu yok: yürürken bacaklar açılıp kapanıyor, gövde bir piksel sekiyor. Duran biri kıpırdamıyor. Kafa 14 piksele indi (ilk ikisi karşılaştırma). Zırh ve silah ayrı katmanlar (paperdoll).</p>
+<div class="karakterler" id="karakterler"></div>
+
+<h2>3. Açık pencere: Çanta</h2>
+<div class="yan-yana">
+  <div class="panel">
+    <h3>Çanta</h3>
+    <div class="izgara" id="izgara"></div>
+    <div style="display:flex;gap:8px"><button class="btn ana">Kuşan</button><button class="btn">Bırak</button></div>
+  </div>
+  <div class="ipucu">
+    <div class="ad">Bakır Balta</div>
+    <div class="kalite">Kaliteli</div>
+    <div class="satir"><span>Hasar</span><span>6</span></div>
+    <div class="satir"><span>Odun kesme</span><span>+15%</span></div>
+    <div class="satir"><span>Dayanıklılık</span><span>41 / 60</span></div>
+    <div class="kucuk" style="margin-top:4px">Köy demircisinin işi. Sapı biraz gevşek.</div>
+  </div>
+</div>
+
+<h2>4. Yazı tipi — birini seç</h2>
+<p class="kucuk">Tıklayınca bütün taslak o yazı tipine geçer. İkisi de ğ, ş, ı, İ harflerini düzgün yazıyor mu, ona da bak.</p>
+<div class="secenekler">
+  <div class="secenek panel ornek-a" data-choice="yazi-a" onclick="toggleSelect(this); yaziSec('a')">
+    <h3>A · Büyülü Odak gibi</h3>
+    <div>Köşeli, oyun salonu havası. Başlıklar Press Start 2P, metin VT323.</div>
+    <div style="font-family:'Press Start 2P';font-size:10px;margin-top:8px;color:var(--saffron)">ÇANTA · UĞRAŞLAR · İNŞA</div>
+    <div>Ağır zırh · Şövalye kılıcı · Işık · Çiğdem</div>
+  </div>
+  <div class="secenek panel ornek-b selected" data-choice="yazi-b" onclick="toggleSelect(this); yaziSec('b')">
+    <h3>B · Daha yumuşak (önerim)</h3>
+    <div>Yuvarlak hatlı, sıcak köy havası. Başlıklar Pixelify Sans, metin VT323.</div>
+    <div style="font-family:'Pixelify Sans';font-weight:600;font-size:16px;margin-top:8px;color:var(--saffron)">Çanta · Uğraşlar · İnşa</div>
+    <div>Ağır zırh · Şövalye kılıcı · Işık · Çiğdem</div>
+  </div>
+</div>
+
+<script>
+function yaziSec(k) { document.body.classList.toggle('yazi-a', k === 'a'); }
+
+/* ---------------- piksel cizim yardimcilari (sadece TASLAK) ---------------- */
+function grid(c, rows, pal, ox, oy, flip) {
+  for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) {
+    const ch = rows[y][flip ? rows[y].length - 1 - x : x], col = pal[ch];
+    if (col) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); }
+  }
+}
+function hash(a, b) { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+/* ---------------- karakter ---------------- */
+const PAL = { K:'#3b2a2a', S:'#f3c9a4', s:'#d9a27f', B:'#ec9a8c', E:'#2b1f2a', H:'#8a4f2e', h:'#663823', Q:'#b4703f',
+  T:'#6f9a5a', t:'#53783f', C:'#efe0bf', c:'#cdbb94', P:'#6b4a36', p:'#4f3626', F:'#4a3226', f:'#6e4c36' };
+const BAS = {
+  on: ['....KKKKKKKK....','..KKHHHHHHHHKK..','.KHHQQHHHHHHHhK.','.KHQHHHHHHHHHhK.','KHHHHHHHHHHHHHhK','KHHSSHHHSSSHHhhK',
+       'KHSSSSSSSSSSSShK','KhSSESSSSSSESShK','KhSSESSSSSSESShK','KhSBSSSSSSSSBShK','.KhSSSSSSSSSShK.','..KKsSSSSSSsKK..'],
+  arka: ['....KKKKKKKK....','..KKHHHHHHHHKK..','.KHHHHHHHHQQHhK.','.KHHHHHHHHHQHhK.','KHHHHHHHHHHHHHhK','KHHHHHHHHHHHHhhK',
+       'KHHHHHHHHHHHHHhK','KhHHHHHHHHHHHHhK','KhHHHHHHHHHHHhhK','KhhHHHHHHHHHhhhK','.KhhHHHHHHHhhhK.','..KKhhhhhhhhKK..'],
+  yan: ['....KKKKKKKK....','..KKHHHHHHHHKK..','.KHQQHHHHHHHHHK.','.KHQHHHHHHHHHHK.','KHHHHHHHHHHHHHHK','KHHHHHHHHHSSSHHK',
+       'KHHHHHHHSSSSSSSK','KhHHHHHSSSSSESSK','KhHHHHHSSSSSESSK','KhhHHHHSSSSBSSSK','.KhhHHHSSSSSSSK.','..KKhhKKsSSSKK..'],
+};
+const GOVDE = {
+  on: ['....KCccccCK....','...KTTTCCTTTK...','...KTtTTTTtTK...','...KSKtTTtKSK...','....KtttttTK....'],
+  arka: ['....KTTTTTTK....','...KTTTTTTTTK...','...KTtTTTTtTK...','...KSKtTTtKSK...','....KtttttTK....'],
+  yan: ['.....KCccCK.....','.....KTTTTTK....','.....KTTtTTK....','.....KTTKSK.....','.....KtttTK.....'],
+};
+/* Bacaklar govdenin ENI icinde kalir: dururken bitisik, adimda acik. Disari tasan ayak yok. */
+const AYAK = {
+  on: { dur: ['....KPPPPPPK....','.....FF..FF.....','.....FF..FF.....'], adim: ['....KPPPPPPK....','......FFFF......','......FFFF......'] },
+  yan: { dur: ['.....KPPPPK.....','.....FF..FF.....','.....FF..FF.....'], adim: ['.....KPPPPK.....','......FFFF......','......FFFF......'] },
+};
+/* Kafa 14 px: iki yandan birer piksel dar (16'lik eski hal karsilastirma icin BAS16'da) */
+const BAS16 = BAS;
+const BAS14 = {
+  on: ['.....KKKKKK.....','...KKHHHHHHKK...','..KHHQQHHHHHhK..','..KHQHHHHHHHhK..','.KHHHHHHHHHHHhK.','.KHHSSHHSSSHhhK.',
+       '.KHSSSSSSSSSShK.','.KhSESSSSSSEShK.','.KhSESSSSSSEShK.','.KhSBSSSSSSBShK.','..KhSSSSSSSShK..','...KKsSSSSsKK...'],
+  arka: ['.....KKKKKK.....','...KKHHHHHHKK...','..KHHHHHHQQHhK..','..KHHHHHHHQHhK..','.KHHHHHHHHHHHhK.','.KHHHHHHHHHHhhK.',
+       '.KHHHHHHHHHHHhK.','.KhHHHHHHHHHHhK.','.KhHHHHHHHHHhhK.','.KhhHHHHHHHhhhK.','..KhhHHHHHHhhK..','...KKhhhhhhKK...'],
+  yan: ['.....KKKKKK.....','...KKHHHHHHKK...','..KHQQHHHHHHHK..','..KHQHHHHHHHHK..','.KHHHHHHHHHHHHK.','.KHHHHHHHHSSHHK.',
+       '.KHHHHHHHSSSSSK.','.KhHHHHHSSSSESK.','.KhHHHHHSSSSESK.','.KhhHHHHSSSBSSK.','..KhhHHSSSSSSK..','...KKhKsSSSKK...'],
+};
+const MIGFER = ['.....KKKKKK.....','...KKMMMMMMKK...','..KMMNNMMMMMmK..','..KMNMMMMMMMmK..','.KMMMMMMMMMMMmK.','.KmmmmmmmmmmmmK.'];
+const MIGFER16 = ['....KKKKKKKK....','..KKMMMMMMMMKK..','.KMMNNMMMMMMMmK.','.KMNMMMMMMMMMmK.','KMMMMMMMMMMMMMmK','KmmmmmmmmmmmmmmK'];
+const KILIC = ['N......','nN.....','.nN....','..nN.g.','....g..','...g.S.','......g'];   // (5,5) = EL: kabza elin icinde
+const KALKAN = ['.KKKK.','KRRRRK','KRYYRK','KRYYRK','KRRRRK','.KRRK.','..KK..'];
+
+function figur(yon, adim, ek = {}) {
+  const ayak = yon === 'yan' ? AYAK.yan : AYAK.on;
+  const B = ek.kafa16 ? BAS16 : BAS14;
+  const bas = ek.migfer && yon !== 'yan' ? [...(ek.kafa16 ? MIGFER16 : MIGFER), ...B[yon].slice(6)] : B[yon];
+  return [...bas, ...GOVDE[yon], ...(adim ? ayak.adim : ayak.dur)];
+}
+/* 32x32 karenin icine: ayak alt satirda, adim karesi 1 px yukarida */
+function karakterCiz(c, x, y, yon, adim, pal, ek = {}, flip = false) {
+  const g = figur(yon, adim, ek), oy = y - g.length - (adim ? 1 : 0);
+  grid(c, g, pal, x - 8, oy, flip);
+  if (ek.kilic) grid(c, KILIC, { N: '#eef2f6', n: '#8d96a2', g: '#d9a441', S: pal.S }, x - 9, oy + 10);   // el (4,15) <- izgara (5,5)
+  if (ek.kalkan) grid(c, KALKAN, { K: '#3b2a2a', R: '#8b3a3a', Y: '#e9a93f' }, x + 2, oy + 12);           // tutamak el (11,15) uzerinde
+}
+const DERI = { T: '#8b5a34', t: '#6a4226', C: '#b07a46', c: '#8b5a34' };
+const DEMIR = { T: '#9aa3ad', t: '#6f7884', C: '#c9d0d8', c: '#9aa3ad', M: '#b9c0c8', m: '#7d8691', N: '#e6ebf0' };
+const KOYLU = { H: '#c9c3bb', h: '#9a948c', Q: '#e6e1da', T: '#4f6fa0', t: '#3b5580', P: '#5a4a3a' };
+
+/* ---------------- ikonlar 12x12 ---------------- */
+const IKON = {
+  odun: [['............','............','..KKKKKKKKK.','.KcCcKbbBbbK','KcCwCcKbbbBK','KcwCwcKbBbbK','KcCwCcKbbbbK','.KcCcKbBbbbK','..KKKKKKKKK.','............','............','............'],
+         { K:'#3b2a2a', c:'#ecc98e', C:'#d3a466', w:'#a87a48', b:'#8a5a34', B:'#6a4226' }],
+  balta: [['..KKKK......','.KMNMMK.....','KMNMMMMK....','KMMMMMKwK...','.KMMMKwwK...','..KKKwwwK...','.....KwwK...','......KwwK..','.......KwwK.','........KwK.','.........K..','............'],
+         { K:'#3b2a2a', M:'#d98c4a', N:'#f6be86', w:'#9a6a3c' }],
+  ekmek: [['............','............','............','...KKKKKK...','..KYyYyYyK..','.KYyYyYyYyK.','.KYYYYYYYYK.','.KoYYYYYYoK.','..KooooooK..','...KKKKKK...','............','............'],
+         { K:'#3b2a2a', y:'#f6d38a', Y:'#dea155', o:'#b06f34' }],
+  iksir: [['.....KK.....','....KccK....','....KKKK....','....KgwK....','...KgggwK...','..KgGggggK..','.KgGGgggggK.','.KgGGGgggwK.','.KgGGGGgggK.','..KgGGGggK..','...KKKKKK...','............'],
+         { K:'#3b2a2a', c:'#b07a46', g:'#a283d8', G:'#6d55a3', w:'#ece2ff' }],
+  bakir: [['............','............','....KKKK....','..KKrrrrKK..','.KrrRrrorrK.','.KrorrRrrrK.','KrrrrrrorrRK','KRrorrrrrRRK','.KRRRrrRRRK.','..KKKKKKKK..','............','............'],
+         { K:'#3b2a2a', r:'#8a8178', R:'#6b635c', o:'#e08a48' }],
+  mesale: [['.....y......','....yYy.....','....YoY.....','...KyoyK....','...KbbbK....','....KbK.....','....KbK.....','....KBK.....','....KbK.....','....KBK.....','....KKK.....','............'],
+         { K:'#3b2a2a', y:'#ffd36a', Y:'#f2a33a', o:'#e0603a', b:'#8a5a34', B:'#6a4226' }],
+};
+function ikonCanvas(ad) {
+  const cv = document.createElement('canvas'); cv.width = 12; cv.height = 12;
+  if (ad) grid(cv.getContext('2d'), IKON[ad][0], IKON[ad][1], 0, 0);
+  return cv;
+}
+function yuva(ad, no, adet, secili) {
+  const d = document.createElement('div'); d.className = 'yuva' + (secili ? ' secili' : '');
+  d.appendChild(ikonCanvas(ad));
+  if (no) { const s = document.createElement('small'); s.textContent = no; d.appendChild(s); }
+  if (adet) { const e = document.createElement('em'); e.textContent = adet; d.appendChild(e); }
+  return d;
+}
+const hb = document.getElementById('hotbar');
+[['balta', 1], ['odun', 2, 15], ['ekmek', 3, 3], ['mesale', 4, 2], ['iksir', 5, 1], [null, 6], [null, 7], [null, 8]]
+  .forEach(([ad, no, adet], i) => hb.appendChild(yuva(ad, no, adet, i === 0)));
+const iz = document.getElementById('izgara');
+[['balta'], ['odun', 0, 15], ['ekmek', 0, 3], ['mesale', 0, 2], ['iksir', 0, 1], ['bakir', 0, 7], [], [], [], [], [], []]
+  .forEach(([ad, no, adet], i) => iz.appendChild(yuva(ad, null, adet, i === 0)));
+
+/* ---------------- karakter vitrini ---------------- */
+const vitrin = [
+  ['Kafa 16 px (önceki)', 'on', { kafa16: true }, PAL, false], ['Kafa 14 px (yeni)', 'on', {}, PAL, false],
+  ['Önden', 'on', {}, PAL, true], ['Arkadan', 'arka', {}, PAL, true], ['Yandan', 'yan', {}, PAL, true],
+  ['Deri zırh', 'on', {}, { ...PAL, ...DERI }, false], ['Demir zırh + miğfer', 'on', { migfer: true }, { ...PAL, ...DEMIR }, false],
+  ['Kılıç + kalkan', 'on', { kilic: true, kalkan: true }, { ...PAL, ...DERI }, false],
+];
+const kc = document.getElementById('karakterler');
+const vitrinCanvas = vitrin.map(([ad]) => {
+  const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
+  f.appendChild(cv); f.appendChild(document.createTextNode(ad)); kc.appendChild(f); return cv;
+});
+
+/* ---------------- sahne ---------------- */
+const sc = document.getElementById('sahneCanvas'), sx = sc.getContext('2d');
+const W = 256, H = 144;
+const zemin = document.createElement('canvas'); zemin.width = W; zemin.height = H;
+(function zeminCiz() {
+  const c = zemin.getContext('2d');
+  for (let ty = 0; ty < H / 16; ty++) for (let tx = 0; tx < W / 16; tx++) {
+    const X = tx * 16, Y = ty * 16, yol = ty === 6 || (tx === 4 && ty < 6);
+    c.fillStyle = yol ? '#caa36c' : '#78a85a'; c.fillRect(X, Y, 16, 16);
+    for (let k = 0; k < 7; k++) {
+      const px = X + Math.floor(hash(tx * 7 + k, ty) * 15), py = Y + Math.floor(hash(ty * 5 + k, tx) * 15);
+      if (yol) { c.fillStyle = hash(k, tx + ty) > .5 ? '#b38e58' : '#dcb983'; c.fillRect(px, py, 2, 1); }
+      else { c.fillStyle = hash(k, ty) > .5 ? '#6a9a4e' : '#8cba6a'; c.fillRect(px, py, 1, 2); c.fillRect(px + 1, py + 1, 1, 1); }
+    }
+    if (!yol && hash(tx, ty * 3) > 0.62) {           // cigdem
+      const px = X + 3 + Math.floor(hash(ty, tx) * 9), py = Y + 3 + Math.floor(hash(tx + 9, ty) * 9);
+      c.fillStyle = '#4f7d3f'; c.fillRect(px + 1, py + 3, 1, 2);
+      c.fillStyle = '#a283d8'; c.fillRect(px, py, 3, 3); c.fillStyle = '#7b5fb5'; c.fillRect(px + 2, py + 1, 1, 2);
+      c.fillStyle = '#f4c44e'; c.fillRect(px + 1, py + 1, 1, 1);
+    }
+  }
+  // agac
+  const disc = (cx, cy, r, col) => { c.fillStyle = col; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r) c.fillRect(cx + dx, cy + dy, 1, 1); };
+  const agac = (X, Y) => {
+    c.fillStyle = '#00000030'; for (let dx = -9; dx <= 9; dx++) c.fillRect(X + dx, Y + 1, 1, 2);
+    c.fillStyle = '#3b2a2a'; c.fillRect(X - 3, Y - 12, 7, 13); c.fillStyle = '#7a4e2c'; c.fillRect(X - 2, Y - 12, 5, 12); c.fillStyle = '#5c3a22'; c.fillRect(X + 1, Y - 12, 2, 12);
+    const top = [[0, -24, 11], [-8, -18, 8], [8, -18, 8], [-4, -30, 7], [5, -29, 7]];
+    top.forEach(([dx, dy, r]) => disc(X + dx, Y + dy, r + 1, '#1f3a26'));
+    top.forEach(([dx, dy, r]) => disc(X + dx, Y + dy, r, '#3e7444'));
+    top.forEach(([dx, dy, r]) => disc(X + dx - 2, Y + dy - 2, r - 3, '#558e52'));
+    top.forEach(([dx, dy, r]) => disc(X + dx - 3, Y + dy - 4, Math.max(1, r - 7), '#7fb066'));
+  };
+  agac(34, 86); agac(222, 60);
+  // tezgah
+  const T = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  T(150, 70, 30, 3, '#3b2a2a'); T(150, 73, 30, 10, '#3b2a2a'); T(151, 71, 28, 2, '#c08850'); T(151, 73, 28, 6, '#9a6a3c'); T(151, 79, 28, 2, '#7a4e2c');
+  T(152, 81, 3, 8, '#3b2a2a'); T(175, 81, 3, 8, '#3b2a2a'); T(158, 67, 9, 3, '#c9cdd3'); T(166, 66, 2, 5, '#9a6a3c');
+})();
+
+/* ---------------- giris ekrani (TASLAK: oyunda bunlar PNG katmanlari olacak) ---------------- */
+const gc = document.getElementById('girisCanvas'), gx = gc.getContext('2d');
+const GW = 320, GH = 180, UFUK = 104;
+const gok = document.createElement('canvas'); gok.width = GW; gok.height = GH;
+const on = document.createElement('canvas'); on.width = GW; on.height = GH;
+(function girisKatmanlari() {
+  const c = gok.getContext('2d');
+  const bant = ['#2e2650', '#3a2d5e', '#4d356f', '#66407e', '#874c86', '#a95886', '#c96a84', '#e1837c', '#f0a074', '#f7bf78', '#fbd48a'];
+  const bh = UFUK / bant.length;
+  bant.forEach((col, i) => { c.fillStyle = col; c.fillRect(0, Math.round(i * bh), GW, Math.ceil(bh) + 1); });
+  const disc = (cx, cy, r, col) => { c.fillStyle = col; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r) c.fillRect(cx + dx, cy + dy, 1, 1); };
+  disc(236, 56, 22, '#f9c77f'); disc(236, 56, 17, '#fcd894'); disc(236, 56, 13, '#ffe9b0'); disc(236, 56, 10, '#fff4d2');
+  // uzak daglar: mor, karli
+  for (let x = 0; x < GW; x++) {
+    const y = Math.round(70 + 13 * Math.sin(x * 0.028) + 9 * Math.sin(x * 0.067 + 1.3) + 4 * Math.sin(x * 0.17 + 2) - (x > 60 && x < 130 ? 14 * Math.sin((x - 60) / 70 * Math.PI) : 0));
+    c.fillStyle = '#6a4f8e'; c.fillRect(x, y, 1, UFUK - y);
+    c.fillStyle = '#7d62a3'; if (Math.sin(x * 0.028) > 0) c.fillRect(x, y, 1, 3);
+    if (y < 68) { c.fillStyle = '#efe5f7'; c.fillRect(x, y, 1, Math.min(4, 68 - y + 1)); c.fillStyle = '#c9b8e0'; c.fillRect(x, y + Math.min(4, 68 - y + 1), 1, 1); }
+  }
+  // orta tepeler: mavimsi, servi agaclari
+  for (let x = 0; x < GW; x++) {
+    const y = Math.round(94 + 5 * Math.sin(x * 0.045 + 2) + 3 * Math.sin(x * 0.12));
+    c.fillStyle = '#4b5c7e'; c.fillRect(x, y, 1, UFUK - y + 2);
+  }
+  [[18, 92], [26, 94], [150, 95], [158, 97], [290, 93]].forEach(([x, y]) => { c.fillStyle = '#2f3d5a'; for (let k = 0; k < 9; k++) c.fillRect(x - Math.floor((k + 1) / 3), y - 9 + k, 1 + 2 * Math.floor((k + 1) / 3), 1); });
+  // gol
+  const golBant = ['#b77b97', '#9a6a95', '#7e5c8e', '#665087', '#55477e'];
+  golBant.forEach((col, i) => { c.fillStyle = col; c.fillRect(0, UFUK + i * 5, GW, 5); });
+  c.fillStyle = '#e6a98f'; for (let y = UFUK + 1; y < UFUK + 20; y += 3) c.fillRect(229 + (y % 2), y, 14 - (y - UFUK) / 2, 1);
+  // on tepe + safran tarlasi zemini
+  const o = on.getContext('2d');
+  for (let x = 0; x < GW; x++) {
+    const y = Math.round(127 + 5 * Math.sin(x * 0.035) + 2 * Math.sin(x * 0.11 + 1));
+    o.fillStyle = '#3f6b3a'; o.fillRect(x, y, 1, 2); o.fillStyle = '#5b8f48'; o.fillRect(x, y + 2, 1, GH - y);
+    o.fillStyle = '#4b7d3e'; o.fillRect(x, y + 14 + Math.round(3 * Math.sin(x * 0.07)), 1, GH);
+  }
+  for (let i = 0; i < 260; i++) { o.fillStyle = hash(i, 3) > .5 ? '#6ea456' : '#47763a'; o.fillRect(Math.floor(hash(i, 1) * GW), 132 + Math.floor(hash(i, 2) * 48), 1, 2); }
+})();
+const cicekler = Array.from({ length: 70 }, (_, i) => {
+  const y = 134 + Math.floor(hash(i, 11) * 44);
+  return { x: Math.floor(hash(i, 12) * GW), y, buyuk: y > 158, faz: hash(i, 13) * 6 };
+}).sort((a, b) => a.y - b.y);
+const ucan = Array.from({ length: 26 }, (_, i) => ({
+  x: hash(i, 21) * GW, y: 20 + hash(i, 22) * 140, v: 18 + hash(i, 23) * 22, faz: hash(i, 24) * 6,
+  tur: ['tac', 'tac', 'safran', 'yaprak'][Math.floor(hash(i, 25) * 4)],
+}));
+const bulutlar = [[40, 26, 1], [150, 14, 0.6], [260, 34, 0.8]];
+function girisCiz(t) {
+  gx.drawImage(gok, 0, 0);
+  // bulutlar
+  bulutlar.forEach(([bx, by, v], i) => {
+    const x = ((bx - t * 3 * v) % (GW + 60) + GW + 60) % (GW + 60) - 40;
+    const parca = (dx, dy, w, h, col) => { gx.fillStyle = col; gx.fillRect(Math.round(x + dx), by + dy, w, h); };
+    parca(0, 4, 34, 4, '#d99bb0'); parca(4, 0, 18, 5, '#f4c8cf'); parca(16, -3, 12, 4, '#f4c8cf'); parca(0, 4, 32, 2, '#f4c8cf');
+  });
+  // kuslar
+  [[90, 40], [104, 46], [98, 36]].forEach(([bx, by], i) => {
+    const x = Math.round((bx + t * 8) % (GW + 20)) - 10, y = by + Math.round(Math.sin(t * 2 + i) * 2), kanat = Math.floor(t * 4 + i) % 2;
+    gx.fillStyle = '#3a2d5e'; gx.fillRect(x, y, 1, 1); gx.fillRect(x - 1, y - kanat, 1, 1); gx.fillRect(x + 1, y - kanat, 1, 1);
+  });
+  // gol parltisi
+  for (let k = 0; k < 18; k++) {
+    const y = UFUK + 2 + Math.floor(hash(k, 31) * 22), faz = Math.sin(t * 1.6 + k * 1.7);
+    if (faz < 0.2) continue;
+    const x = Math.round((hash(k, 32) * GW + t * 4) % GW);
+    gx.fillStyle = y < UFUK + 10 && Math.abs(x - 236) < 30 ? '#fff4d2' : '#d9a7c4'; gx.fillRect(x, y, 3 + (faz > 0.8 ? 2 : 0), 1);
+  }
+  gx.drawImage(on, 0, 0);
+  // safran cicekleri: ruzgarda sallanir
+  const ruzgar = Math.sin(t * 1.3);
+  cicekler.forEach((f) => {
+    const s = Math.round(Math.sin(t * 2.2 + f.faz + f.x * 0.05) * 0.8 + ruzgar * 0.6);
+    gx.fillStyle = '#3f6b3a'; gx.fillRect(f.x, f.y - 3, 1, 4);
+    if (f.buyuk) {
+      gx.fillStyle = '#7b5fb5'; gx.fillRect(f.x - 2 + s, f.y - 7, 5, 4); gx.fillStyle = '#a283d8'; gx.fillRect(f.x - 1 + s, f.y - 8, 3, 5);
+      gx.fillStyle = '#c2a8ee'; gx.fillRect(f.x - 1 + s, f.y - 8, 1, 2); gx.fillStyle = '#f0782a'; gx.fillRect(f.x + s, f.y - 6, 1, 2); gx.fillStyle = '#ffc94a'; gx.fillRect(f.x + s, f.y - 7, 1, 1);
+    } else {
+      gx.fillStyle = '#a283d8'; gx.fillRect(f.x - 1 + s, f.y - 5, 3, 2); gx.fillStyle = '#f0782a'; gx.fillRect(f.x + s, f.y - 5, 1, 1);
+    }
+  });
+  // ucusan tac yaprak, safran teli ve yapraklar
+  ucan.forEach((p) => {
+    const x = Math.round((p.x + t * p.v) % (GW + 10)) - 5, y = Math.round(p.y + Math.sin(t * 1.8 + p.faz) * 6);
+    if (p.tur === 'tac') { gx.fillStyle = '#b89be6'; gx.fillRect(x, y, 2, 1); }
+    else if (p.tur === 'safran') { gx.fillStyle = '#f0782a'; gx.fillRect(x, y, 1, 2); }
+    else { gx.fillStyle = Math.sin(t * 3 + p.faz) > 0 ? '#7fb066' : '#5b8f48'; gx.fillRect(x, y, 2, 2); gx.fillRect(x + 1, y - 1, 1, 1); }
+  });
+}
+
+let t0 = performance.now();
+function kare(now) {
+  const t = (now - t0) / 1000;
+  const yuru = Math.floor(t / 0.26) % 2 === 1;                  // adim / dur
+  // sahne
+  girisCiz(t);
+  sx.drawImage(zemin, 0, 0);
+  const gidis = (t * 22) % 180, sag = gidis < 90, px = sag ? 70 + gidis : 70 + 180 - gidis;
+  // koylu (durur, ise bakar)
+  karakterCiz(sx, 128, 92, 'on', false, { ...PAL, ...KOYLU });
+  // oyuncu (yurur)
+  karakterCiz(sx, Math.round(px), 122, 'yan', yuru, PAL, {}, !sag);
+  sc.style.setProperty('--x', px);
+  // rozet / balon konumu (yuzde)
+  const kutu = document.getElementById('sahne');
+  const roz = document.getElementById('rozet'), bal = document.getElementById('balon');
+  roz.style.left = (165 / W * 100) + '%'; roz.style.top = (64 / H * 100) + '%';
+  bal.style.left = (128 / W * 100) + '%'; bal.style.top = (58 / H * 100) + '%';
+  // vitrin
+  vitrin.forEach(([, yon, ek, pal, anim], i) => {
+    const c = vitrinCanvas[i].getContext('2d'); c.clearRect(0, 0, 32, 32);
+    karakterCiz(c, 16, 31, yon, anim && yuru, pal, ek);
+  });
+  requestAnimationFrame(kare);
+}
+requestAnimationFrame(kare);
+</script>
+</body>
+</html>
