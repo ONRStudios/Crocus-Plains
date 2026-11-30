@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas } from './png.js';
+import { ITEM_ICONS } from './item-icons.js';
 import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
 import { SKIN_TONES } from '../shared/paperdoll.js';
 import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
@@ -1020,27 +1021,6 @@ function genNodes() {
  * ========================================================================== */
 const ITEM_COLS = 8;
 // === ITEM_ICON_TABLE === (indeks = data/items.json icindeki "icon" degeri)
-const ITEM_ICONS = [
-  'unknown', 'log_oak', 'log_pine', 'log_birch', 'plank', 'stick', 'fiber', 'rope',
-  'stone', 'copper_ore', 'iron_ore', 'coal', 'copper_ingot', 'iron_ingot', 'clay', 'brick',
-  'berry', 'herb', 'wheat', 'seed', 'carrot', 'potato', 'mushroom', 'egg',
-  'fish', 'meat_raw', 'meat_cooked', 'bread', 'stew', 'pie', 'water_flask', 'potion_red',
-  'potion_green', 'potion_blue', 'axe', 'pickaxe', 'hoe', 'fishing_rod', 'hammer', 'knife',
-  'sword', 'bow', 'arrow', 'staff', 'shield', 'helmet', 'chest', 'boots',
-  'gloves', 'ring', 'amulet', 'coin', 'pouch', 'key', 'scroll', 'book',
-  'leather', 'cloth', 'thread', 'wool', 'flower', 'honey', 'milk', 'cheese',
-  'torch', 'bucket',
-  /* --- BLOK V: icerik bosluklarinin ikonlari -----------------------------
-   * "sekil:malzeme" biciminde yazilanlar AYNI KALIBI farkli madenle cizer.
-   * Zirh uc kademede ilerliyor (bakir < demir < celik); her kademe icin
-   * ayri bir cizim fonksiyonu yazmak yerine kalip bir, palet uc. */
-  'steel_ingot', 'wax', 'candle', 'helmet:copper', 'helmet:steel', 'cuirass:copper', 'cuirass:iron', 'cuirass:steel',
-  'greaves:copper', 'greaves:iron', 'greaves:steel', 'metalboots:copper', 'metalboots:iron', 'metalboots:steel', 'gauntlets:copper', 'gauntlets:iron',
-  'gauntlets:steel', 'cuirass:leather', 'helmet:leather', 'shield_iron', 'arrow_iron', 'greatsword', 'greataxe', 'pants',
-  'shirt_red', 'shirt_blue', 'staff_birch', 'hat:linen',
-  // BALIKCILIK: uc balik + iki yemek. Nehir baligi (24) zaten vardi.
-  'fish_carp', 'fish_eel', 'fish_grilled', 'fish_soup',
-];
 // === /ITEM_ICON_TABLE ===
 
 /**

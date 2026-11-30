@@ -1,0 +1,79 @@
+/**
+ * tools/gen-ikonlar.js
+ * ---------------------------------------------------------------------------
+ * ESYA IKONLARI -> assets/sprites/items/items.png  (gorsel yenileme 1. parca)
+ *
+ * Her ikon tools/ikonlar/esya-*.js icinde 16x16 harf izgarasi, renkleri
+ * tools/ikonlar/palet.js. Hucre sirasi tools/item-icons.js (ITEM_ICONS):
+ * data/items.json "icon" alani o siraya bakar - sira DEGISMEZ.
+ *
+ * Izgarasi henuz yazilmamis bir ikon icin ESKI atlastaki hucre aynen kalir
+ * (esyaAtlasi().eksik listesi onlari sayar). Boylece ikonlar gruplar halinde
+ * yenilenirken oyunda bos ikon gorunmez.
+ *
+ *   npm run gen:ikonlar              ne yazacagini soyler, var olani EZMEZ
+ *   npm run gen:ikonlar -- --force   items.png'yi yeniden yazar
+ * ---------------------------------------------------------------------------
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { encodePNG, decodePNG } from './png.js';
+import { ITEM_ICONS } from './item-icons.js';
+import { PALET } from './ikonlar/palet.js';
+import { IKONLAR as GRUP1 } from './ikonlar/esya-1.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
+export const IZGARALAR = { ...GRUP1 };
+
+const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+/** Izgarayi (ox, oy)'ye basar. Palette olmayan harf = hata (sessizce bosluk birakmasin). */
+function basIzgara(rgba, w, ox, oy, satirlar, ad) {
+  satirlar.forEach((s, y) => [...s].forEach((ch, x) => {
+    if (ch === '.') return;
+    const renk = PALET[ch];
+    if (!renk) throw new Error(`${ad}: palette olmayan harf '${ch}' (${x},${y})`);
+    const o = ((oy + y) * w + ox + x) * 4;
+    const [r, g, b] = rgb(renk);
+    rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b; rgba[o + 3] = 255;
+  }));
+}
+
+/**
+ * @param eskiRgba  eski items.png pikselleri (ayni olcu) - izgarasi olmayan hucre buradan
+ * @returns { w, h, rgba, eksik: [ad] }
+ */
+export function esyaAtlasi(eskiRgba = null, izgaralar = IZGARALAR) {
+  const rgba = new Uint8ClampedArray(ATLAS_W * ATLAS_H * 4);
+  const eksik = [];
+  ITEM_ICONS.forEach((ad, i) => {
+    const ox = (i % SUTUN) * HUCRE, oy = Math.floor(i / SUTUN) * HUCRE;
+    if (izgaralar[ad]) { basIzgara(rgba, ATLAS_W, ox, oy, izgaralar[ad], ad); return; }
+    eksik.push(ad);
+    if (!eskiRgba) return;
+    for (let y = 0; y < HUCRE; y++) {
+      const o = ((oy + y) * ATLAS_W + ox) * 4;
+      rgba.set(eskiRgba.subarray(o, o + HUCRE * 4), o);
+    }
+  });
+  return { w: ATLAS_W, h: ATLAS_H, rgba, eksik };
+}
+
+/* --- CLI: sadece dogrudan calistirilinca --------------------------------- */
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const FORCE = process.argv.includes('--force');
+  const hedef = path.join(ROOT, 'assets/sprites/items/items.png');
+  const eski = fs.existsSync(hedef) ? decodePNG(fs.readFileSync(hedef)) : null;
+  const eskiRgba = eski ? (eski.data ?? eski.rgba ?? eski.pixels) : null;
+  const atlas = esyaAtlasi(eskiRgba);
+  console.log(`\nCROCUS PLAINS - esya ikonlari: ${ITEM_ICONS.length - atlas.eksik.length}/${ITEM_ICONS.length} yeni cizim`);
+  if (atlas.eksik.length) console.log(`  eski cizimle kalan: ${atlas.eksik.join(', ')}`);
+  if (eski && !FORCE) {
+    console.log('  items.png zaten var - ustune yazmak icin: npm run gen:ikonlar -- --force');
+  } else {
+    fs.writeFileSync(hedef, encodePNG(atlas.w, atlas.h, atlas.rgba));
+    console.log('  + yazildi: assets/sprites/items/items.png');
+  }
+}

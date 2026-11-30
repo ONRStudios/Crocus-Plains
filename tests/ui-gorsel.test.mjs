@@ -207,5 +207,43 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
     kademeler.length === 6 && okunmaz.length === 0 && ayni.length === 0, [...okunmaz, ...ayni].join(', '));
 }
 
+/* --- 6) Esya ikonlari: harf izgarasi -> items.png (tools/gen-ikonlar.js) --- */
+const ikonModul = await import('../tools/item-icons.js').catch(() => null);
+const ITEM_ICONS = ikonModul?.ITEM_ICONS || [];
+const paletMod = await import('../tools/ikonlar/palet.js').catch(() => null);
+const esyaGruplari = await Promise.all(['esya-1', 'esya-2', 'esya-3'].map((g) =>
+  import(`../tools/ikonlar/${g}.js`).then((m) => m.IKONLAR).catch(() => ({}))));
+const IZGARALAR = Object.assign({}, ...esyaGruplari);
+{
+  ok('20. ITEM_ICONS ayri modulde ve 98 ad', ITEM_ICONS.length === 98
+    && !/const ITEM_ICONS\s*=\s*\[/.test(metin('tools/gen-placeholder-assets.js')), `${ITEM_ICONS.length} ad`);
+
+  const harfler = new Set(['.', ...Object.keys(paletMod?.PALET || {})]);
+  const bozuk = Object.entries(IZGARALAR).filter(([, rows]) =>
+    rows.length !== 16 || rows.some((r) => r.length !== 16 || [...r].some((ch) => !harfler.has(ch)))).map(([ad]) => ad);
+  ok('21. Her izgara 16x16 ve sadece palet harfleri', !!paletMod && Object.keys(IZGARALAR).length > 0 && bozuk.length === 0,
+    bozuk.join(', '));
+
+  const yabanci = Object.keys(IZGARALAR).filter((ad) => !ITEM_ICONS.includes(ad));
+  ok("22. Her izgaranin adi ITEM_ICONS'ta var", yabanci.length === 0, yabanci.join(', '));
+
+  const eksik1 = ITEM_ICONS.slice(0, 34).filter((ad) => !IZGARALAR[ad]);
+  ok('23. Ilk grup (0-33) tamam', ITEM_ICONS.length === 98 && eksik1.length === 0, eksik1.join(', '));
+
+  const atlas = pngOku('assets/sprites/items/items.png');
+  const bosHucre = [];
+  if (atlas) {
+    const d = pikselleri(atlas);
+    for (let i = 0; i < ITEM_ICONS.length; i++) {
+      const ox = (i % 8) * 16, oy = Math.floor(i / 8) * 16;
+      let dolu = false;
+      for (let y = 0; y < 16 && !dolu; y++) for (let x = 0; x < 16; x++) if (d[((oy + y) * atlas.width + ox + x) * 4 + 3]) { dolu = true; break; }
+      if (!dolu) bosHucre.push(i);
+    }
+  }
+  ok('24. items.png 128x208 ve 0-97 her hucre dolu', atlas?.width === 128 && atlas?.height === 208 && bosHucre.length === 0,
+    bosHucre.length ? `bos: ${bosHucre.join(', ')}` : '');
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
