@@ -410,6 +410,4 @@ export const IKONLAR = {
   'pickaxe:iron': boya(KAZMA, METAL.demir),
   'sword:iron': boya(KILIC, METAL.demir),
   'sword:steel': boya(KILIC, METAL.celik),
-  // GECICI: iki elli sekil Task 8'de (esya-3) cizilip bunun yerini alacak
-  'greatsword:steel': boya(KILIC, METAL.celik),
 };

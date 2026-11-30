@@ -23,10 +23,12 @@ import { ITEM_ICONS } from './item-icons.js';
 import { PALET } from './ikonlar/palet.js';
 import { IKONLAR as GRUP1 } from './ikonlar/esya-1.js';
 import { IKONLAR as GRUP2 } from './ikonlar/esya-2.js';
+import { IKONLAR as GRUP3 } from './ikonlar/esya-3.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
-export const IZGARALAR = { ...GRUP1, ...GRUP2 };
+// GRUP3 sonda: greatsword:steel icin GRUP2'deki gecici sekli ezer
+export const IZGARALAR = { ...GRUP1, ...GRUP2, ...GRUP3 };
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 

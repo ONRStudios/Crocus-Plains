@@ -234,6 +234,10 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
   const eksik2 = grup2.filter((ad) => !IZGARALAR[ad]);
   ok('25. Ikinci grup (34-68 + alet/kilic kademeleri) tamam', eksik2.length === 0, eksik2.join(', '));
 
+  const arac = await import('../tools/gen-ikonlar.js').catch(() => null);
+  const eksikHepsi = arac ? arac.esyaAtlasi().eksik : ['gen-ikonlar yok'];
+  ok('26. Butun ikonlar yeni cizim (eski cizimle kalan yok)', eksikHepsi.length === 0, eksikHepsi.join(', '));
+
   const atlas = pngOku('assets/sprites/items/items.png');
   const bosHucre = [];
   if (atlas) {
