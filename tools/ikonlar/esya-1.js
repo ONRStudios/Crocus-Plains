@@ -21,7 +21,7 @@ const KUTUK = doldur(4, [
   '..KKKKKKKKKKKK..',
 ]);
 // Kulce: ust yuz (1), on yuz (2), yan (3), parlama (!)
-const KULCE = doldur(5, [
+export const KULCE = doldur(5, [
   '.....KKKKKKKKK..',
   '....K!1111111K..',
   '...K11111111K3K.',

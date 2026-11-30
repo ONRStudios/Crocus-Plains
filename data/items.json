@@ -77,17 +77,17 @@
     { "id": "potion_focus", "name": "Odak Iksiri",     "icon": 33, "tier": 2, "stack": 20,  "category": "potion",   "value": 90, "weight": 0.3, "buff": { "id": "craft_speed", "durationMs": 600000 } },
 
     { "id": "axe_copper",   "name": "Bakir Balta",     "icon": 34, "tier": 1, "stack": 1, "category": "tool", "value": 60,  "weight": 3.0, "equip": "mainhand", "paperdoll": "held_axe",     "tool": { "type": "axe",     "power": 1, "durability": 220 } },
-    { "id": "axe_iron",     "name": "Demir Balta",     "icon": 34, "tier": 2, "stack": 1, "category": "tool", "value": 180, "weight": 3.6, "equip": "mainhand", "paperdoll": "held_axe",     "tool": { "type": "axe",     "power": 2, "durability": 520 } },
+    { "id": "axe_iron",     "name": "Demir Balta",     "icon": 98, "tier": 2, "stack": 1, "category": "tool", "value": 180, "weight": 3.6, "equip": "mainhand", "paperdoll": "held_axe",     "tool": { "type": "axe",     "power": 2, "durability": 520 } },
     { "id": "pick_copper",  "name": "Bakir Kazma",     "icon": 35, "tier": 1, "stack": 1, "category": "tool", "value": 65,  "weight": 3.4, "equip": "mainhand", "paperdoll": "held_pickaxe", "tool": { "type": "pickaxe", "power": 1, "durability": 220 } },
-    { "id": "pick_iron",    "name": "Demir Kazma",     "icon": 35, "tier": 2, "stack": 1, "category": "tool", "value": 190, "weight": 4.0, "equip": "mainhand", "paperdoll": "held_pickaxe", "tool": { "type": "pickaxe", "power": 2, "durability": 520 } },
+    { "id": "pick_iron",    "name": "Demir Kazma",     "icon": 99, "tier": 2, "stack": 1, "category": "tool", "value": 190, "weight": 4.0, "equip": "mainhand", "paperdoll": "held_pickaxe", "tool": { "type": "pickaxe", "power": 2, "durability": 520 } },
     { "id": "hoe_copper",   "name": "Bakir Capa",      "icon": 36, "tier": 1, "stack": 1, "category": "tool", "value": 50,  "weight": 2.6, "equip": "mainhand", "paperdoll": "held_hoe",     "tool": { "type": "hoe",     "power": 1, "durability": 200 } },
     { "id": "rod_simple",   "name": "Basit Olta",      "icon": 37, "tier": 1, "stack": 1, "category": "tool", "value": 40,  "weight": 1.4, "equip": "mainhand", "paperdoll": null,           "tool": { "type": "rod",     "power": 1, "durability": 180 } },
     { "id": "knife_copper", "name": "Bakir Bicak",     "icon": 39, "tier": 1, "stack": 1, "category": "tool", "value": 45,  "weight": 0.8, "equip": "mainhand", "paperdoll": null,           "tool": { "type": "knife",   "power": 1, "durability": 200 } },
     { "id": "hammer_stone", "name": "Tas Cekic",       "icon": 38, "tier": 1, "stack": 1, "category": "tool", "value": 35,  "weight": 3.2, "equip": "mainhand", "paperdoll": null,           "tool": { "type": "hammer",  "power": 1, "durability": 260 } },
 
     { "id": "sword_copper", "name": "Bakir Kilic",     "icon": 40, "tier": 1, "stack": 1, "category": "weapon", "value": 90,  "weight": 2.4, "equip": "mainhand", "paperdoll": "held_sword", "skill": "one_handed", "stats": { "damage": 7,  "attackMs": 900 } },
-    { "id": "sword_iron",   "name": "Demir Kilic",     "icon": 40, "tier": 2, "stack": 1, "category": "weapon", "value": 260, "weight": 3.0, "equip": "mainhand", "paperdoll": "held_sword", "skill": "one_handed", "stats": { "damage": 14, "attackMs": 900 } },
-    { "id": "sword_steel",  "name": "Celik Kilic",     "icon": 40, "tier": 3, "stack": 1, "category": "weapon", "value": 620, "weight": 3.4, "equip": "mainhand", "paperdoll": "held_sword", "skill": "one_handed", "stats": { "damage": 22, "attackMs": 900 } },
+    { "id": "sword_iron",   "name": "Demir Kilic",     "icon": 100, "tier": 2, "stack": 1, "category": "weapon", "value": 260, "weight": 3.0, "equip": "mainhand", "paperdoll": "held_sword", "skill": "one_handed", "stats": { "damage": 14, "attackMs": 900 } },
+    { "id": "sword_steel",  "name": "Celik Kilic",     "icon": 101, "tier": 3, "stack": 1, "category": "weapon", "value": 620, "weight": 3.4, "equip": "mainhand", "paperdoll": "held_sword", "skill": "one_handed", "stats": { "damage": 22, "attackMs": 900 } },
 
     { "_comment": [
       "IKI ELLI SILAHLAR - 'Cift El' ugrasinin ilk icerigi.",
@@ -99,7 +99,7 @@
       "kalkanin zirhini ve blogunu birakirsin. Secim budur." ],
       "id": "greataxe_copper", "name": "Bakir Savas Baltasi", "icon": 88, "tier": 1, "stack": 1, "category": "weapon", "value": 190, "weight": 5.2, "equip": "mainhand", "paperdoll": "held_axe",   "skill": "two_handed", "twoHanded": true, "stats": { "damage": 14, "attackMs": 1500 } },
     { "id": "greatsword_iron",  "name": "Demir Pala",        "icon": 87, "tier": 2, "stack": 1, "category": "weapon", "value": 500, "weight": 6.0, "equip": "mainhand", "paperdoll": "held_sword", "skill": "two_handed", "twoHanded": true, "stats": { "damage": 26, "attackMs": 1500 } },
-    { "id": "greatsword_steel", "name": "Celik Buyuk Kilic", "icon": 87, "tier": 3, "stack": 1, "category": "weapon", "value": 1150, "weight": 6.8, "equip": "mainhand", "paperdoll": "held_sword", "skill": "two_handed", "twoHanded": true, "stats": { "damage": 38, "attackMs": 1600 } },
+    { "id": "greatsword_steel", "name": "Celik Buyuk Kilic", "icon": 102, "tier": 3, "stack": 1, "category": "weapon", "value": 1150, "weight": 6.8, "equip": "mainhand", "paperdoll": "held_sword", "skill": "two_handed", "twoHanded": true, "stats": { "damage": 38, "attackMs": 1600 } },
 
     { "id": "bow_simple",   "name": "Basit Yay",       "icon": 41, "tier": 1, "stack": 1, "category": "weapon", "value": 85,  "weight": 1.6, "equip": "mainhand", "paperdoll": null,         "skill": "archery",    "stats": { "damage": 6, "attackMs": 1100, "range": 128 } },
     { "id": "arrow_wood",   "name": "Ahsap Ok",        "icon": 42, "tier": 1, "stack": 200, "category": "ammo",  "value": 1,   "weight": 0.05, "equip": "offhand", "stats": { "damage": 2 },

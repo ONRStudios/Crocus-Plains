@@ -29,4 +29,6 @@ export const ITEM_ICONS = [
   'shirt_red', 'shirt_blue', 'staff_birch', 'hat:linen',
   // BALIKCILIK: uc balik + iki yemek. Nehir baligi (24) zaten vardi.
   'fish_carp', 'fish_eel', 'fish_grilled', 'fish_soup',
+  // Kademe ikonlari (gorsel yenileme 1): ayni ikonu paylasan esyalar ayrildi
+  'axe:iron', 'pickaxe:iron', 'sword:iron', 'sword:steel', 'greatsword:steel',
 ];

@@ -22,10 +22,11 @@ import { encodePNG, decodePNG } from './png.js';
 import { ITEM_ICONS } from './item-icons.js';
 import { PALET } from './ikonlar/palet.js';
 import { IKONLAR as GRUP1 } from './ikonlar/esya-1.js';
+import { IKONLAR as GRUP2 } from './ikonlar/esya-2.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
-export const IZGARALAR = { ...GRUP1 };
+export const IZGARALAR = { ...GRUP1, ...GRUP2 };
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -75,5 +76,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else {
     fs.writeFileSync(hedef, encodePNG(atlas.w, atlas.h, atlas.rgba));
     console.log('  + yazildi: assets/sprites/items/items.png');
+    // Duzen dosyasi: ikon eklemek isteyen dogru indeksi gorsun (tests/sprite-format 14)
+    fs.writeFileSync(path.join(ROOT, 'assets/sprites/items/_LAYOUT.txt'),
+      'CROCUS PLAINS - ITEM IKON DUZENI\n================================\n'
+      + `Dosya: items.png   Hucre: ${HUCRE}x${HUCRE}   Sutun: ${SUTUN}\n`
+      + 'Uretici: tools/gen-ikonlar.js (izgaralar tools/ikonlar/esya-*.js)\n\n'
+      + ITEM_ICONS.map((n, i) => `  ${String(i).padStart(3)} : ${n}`).join('\n') + '\n');
+    console.log('  + yazildi: assets/sprites/items/_LAYOUT.txt');
   }
 }

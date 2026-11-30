@@ -215,7 +215,7 @@ const esyaGruplari = await Promise.all(['esya-1', 'esya-2', 'esya-3'].map((g) =>
   import(`../tools/ikonlar/${g}.js`).then((m) => m.IKONLAR).catch(() => ({}))));
 const IZGARALAR = Object.assign({}, ...esyaGruplari);
 {
-  ok('20. ITEM_ICONS ayri modulde ve 98 ad', ITEM_ICONS.length === 98
+  ok('20. ITEM_ICONS ayri modulde ve 103 ad (98 + 5 kademe ikonu)', ITEM_ICONS.length === 103
     && !/const ITEM_ICONS\s*=\s*\[/.test(metin('tools/gen-placeholder-assets.js')), `${ITEM_ICONS.length} ad`);
 
   const harfler = new Set(['.', ...Object.keys(paletMod?.PALET || {})]);
@@ -228,7 +228,11 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
   ok("22. Her izgaranin adi ITEM_ICONS'ta var", yabanci.length === 0, yabanci.join(', '));
 
   const eksik1 = ITEM_ICONS.slice(0, 34).filter((ad) => !IZGARALAR[ad]);
-  ok('23. Ilk grup (0-33) tamam', ITEM_ICONS.length === 98 && eksik1.length === 0, eksik1.join(', '));
+  ok('23. Ilk grup (0-33) tamam', eksik1.length === 0, eksik1.join(', '));
+
+  const grup2 = [...ITEM_ICONS.slice(34, 69), 'axe:iron', 'pickaxe:iron', 'sword:iron', 'sword:steel'];
+  const eksik2 = grup2.filter((ad) => !IZGARALAR[ad]);
+  ok('25. Ikinci grup (34-68 + alet/kilic kademeleri) tamam', eksik2.length === 0, eksik2.join(', '));
 
   const atlas = pngOku('assets/sprites/items/items.png');
   const bosHucre = [];
@@ -241,8 +245,19 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
       if (!dolu) bosHucre.push(i);
     }
   }
-  ok('24. items.png 128x208 ve 0-97 her hucre dolu', atlas?.width === 128 && atlas?.height === 208 && bosHucre.length === 0,
+  ok('24. items.png 128x208 ve kullanilan her hucre dolu', atlas?.width === 128 && atlas?.height === 208 && bosHucre.length === 0,
     bosHucre.length ? `bos: ${bosHucre.join(', ')}` : '');
+
+  /* Eski uretici items.png'ye YAZMAMALI: --force ile calisirsa yeni ikonlari ezerdi. */
+  const eskiUretici = metin('tools/gen-placeholder-assets.js');
+  ok('24b. Eski uretici esya atlasina dokunmuyor', !/genItems|drawItemIcon/.test(eskiUretici));
+
+  /* Ayni ikonu paylasan kademeler ayrildi: bakir balta gri gorunmesin. */
+  const esyalar = JSON.parse(metin('data/items.json'));
+  const esyaListe = Array.isArray(esyalar) ? esyalar : (esyalar.items || Object.values(esyalar).find(Array.isArray));
+  const KADEME = { axe_iron: 'axe:iron', pick_iron: 'pickaxe:iron', sword_iron: 'sword:iron', sword_steel: 'sword:steel', greatsword_steel: 'greatsword:steel' };
+  const yanlisKademe = Object.entries(KADEME).filter(([id, ad]) => esyaListe.find((e) => e.id === id)?.icon !== ITEM_ICONS.indexOf(ad)).map(([id]) => id);
+  ok('24c. Kademe esyalari kendi ikonunda', ITEM_ICONS.includes('axe:iron') && yanlisKademe.length === 0, yanlisKademe.join(', '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

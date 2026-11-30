@@ -1,6 +1,7 @@
 CROCUS PLAINS - ITEM IKON DUZENI
 ================================
 Dosya: items.png   Hucre: 16x16   Sutun: 8
+Uretici: tools/gen-ikonlar.js (izgaralar tools/ikonlar/esya-*.js)
 
     0 : unknown
     1 : log_oak
@@ -100,5 +101,8 @@ Dosya: items.png   Hucre: 16x16   Sutun: 8
    95 : fish_eel
    96 : fish_grilled
    97 : fish_soup
-
-Indeks, data/items.json icindeki "icon" alanidir.
+   98 : axe:iron
+   99 : pickaxe:iron
+  100 : sword:iron
+  101 : sword:steel
+  102 : greatsword:steel
