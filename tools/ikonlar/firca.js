@@ -13,8 +13,9 @@
  */
 export const N = 16;
 
-export function bos() {
-  return Array.from({ length: N }, () => Array(N).fill('.'));
+/** Bos izgara - varsayilan 16x16 ikon; yolculuk resimleri gibi buyukler icin w/h. */
+export function bos(w = N, h = w) {
+  return Array.from({ length: h }, () => Array(w).fill('.'));
 }
 
 /** Duz satirlari (x, y)'den itibaren basar; '.' alttakini silmez. */
@@ -24,7 +25,7 @@ export function bas(g, x, y, satirlar) {
 }
 
 export function nokta(g, x, y, c) {
-  if (x >= 0 && y >= 0 && x < N && y < N) g[y][x] = c;
+  if (x >= 0 && y >= 0 && y < g.length && x < g[0].length) g[y][x] = c;
 }
 
 export function kutu(g, x, y, w, h, c) {
@@ -62,9 +63,10 @@ export function top(g, cx, cy, rx, ry, [isik, orta, golge], parlama = null) {
 
 /** Bos (saydam) ve dolu komsulu her kareye dis cizgi; dolu = K disinda bir sey. */
 export function konturla(g, c = 'K') {
-  const dolu = (x, y) => x >= 0 && y >= 0 && x < N && y < N && g[y][x] !== '.' && g[y][x] !== c;
+  const H = g.length, W = g[0].length;
+  const dolu = (x, y) => x >= 0 && y >= 0 && x < W && y < H && g[y][x] !== '.' && g[y][x] !== c;
   const ekle = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (g[y][x] !== '.') continue;
     if (dolu(x - 1, y) || dolu(x + 1, y) || dolu(x, y - 1) || dolu(x, y + 1)) ekle.push([x, y]);
   }

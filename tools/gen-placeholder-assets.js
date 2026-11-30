@@ -417,45 +417,6 @@ function genTorch(name) {
 }
 
 /**
- * HAVA IKONLARI  (BLOK H)  -> assets/sprites/ui/weather.png
- * Tek sira, 16x16 hucre. Sira data/weather.json icindeki "icon" alanidir.
- */
-function genWeatherIcons() {
-  const N = 4, S = 16;
-  const cv = new Canvas(N * S, S);
-
-  // 0 - acik: gunes
-  cv.circle(8, 8, 4, [238, 196, 84]);
-  cv.circle(8, 8, 3, [252, 226, 140]);
-  for (const [dx, dy] of [[0, -7], [0, 7], [-7, 0], [7, 0]]) cv.set(8 + dx, 8 + dy, [238, 196, 84]);
-
-  // 1 - yagmur: bulut + damlalar
-  cv.rect(S + 3, 4, 10, 4, [176, 182, 196]);
-  cv.rect(S + 4, 3, 8, 2, [206, 212, 224]);
-  for (const x of [S + 4, S + 8, S + 11]) { cv.rect(x, 10, 1, 3, [108, 158, 208]); }
-
-  // 2 - sis: ust uste yatay bantlar
-  for (let i = 0; i < 4; i++) {
-    const y = 4 + i * 3;
-    cv.rect(2 * S + 2 + (i % 2) * 2, y, 10 - (i % 2) * 2, 2, i % 2 ? [178, 184, 192] : [206, 212, 220]);
-  }
-
-  // 3 - firtina: bulut + simsek
-  cv.rect(3 * S + 3, 3, 10, 4, [118, 122, 138]);
-  cv.rect(3 * S + 4, 2, 8, 2, [152, 156, 172]);
-  cv.rect(3 * S + 8, 8, 2, 3, [252, 226, 120]);
-  cv.rect(3 * S + 6, 10, 2, 2, [252, 226, 120]);
-  cv.rect(3 * S + 7, 11, 2, 3, [238, 196, 84]);
-
-  save('assets/sprites/ui/weather.png', cv);
-  saveText('assets/sprites/ui/_WEATHER.txt',
-    `CROCUS PLAINS - HAVA IKONLARI\n=============================\n` +
-    `weather.png  hucre 16x16, tek sira.\n\n` +
-    `  0 : acik\n  1 : yagmur\n  2 : sis\n  3 : firtina\n\n` +
-    `Indeks, data/weather.json icindeki "icon" alanidir.\n`);
-}
-
-/**
  * YIKIK YAPILAR  ->  assets/sprites/resources/*_ruined.png
  *
  * Aidati odenmeyen arazideki yapilar yikik cizilir (bkz. server/game/upkeep.js).
@@ -560,105 +521,6 @@ function genRuins() {
     save(`assets/sprites/${d.spriteRuined}`, cv);
     saveMask(`assets/sprites/${d.spriteRuined}`, cv);
   }
-}
-
-/**
- * HARITA SIMGELERI  ->  assets/sprites/ui/map_icons.png
- *
- * M panelindeki bolge haritasinda kapilarin, duraklarin ve standlarin uzerine
- * konur. Haritaya ISLENMEZ - ustune ayri cizilir, yani bu PNG'yi degistirmek
- * haritayi yeniden uretmeyi gerektirmez.
- *
- * Sira data/mapicons.json icindeki "icons" tablosudur. PNG'deki sirayi
- * degistirirsen orayi da degistir; baska hicbir yere dokunmak gerekmez.
- *
- * Cizimler KUCUK okunmali: harita uzerinde 12 piksele sigiyorlar, o yuzden
- * ayrinti degil SILUET onemli.
- */
-function genMapIcons() {
-  const S = 16, N = 16;
-  const cv = new Canvas(N * S, S);
-  const o = (i) => i * S;                       // hucrenin sol kenari
-  const R = (i, x, y, w, h, c) => cv.rect(o(i) + x, y, w, h, c);
-  const P = (i, x, y, c) => cv.set(o(i) + x, y, c);
-
-  const tas = [150, 146, 140], tasK = [104, 100, 96];
-  const ahsap = [150, 112, 70], ahsapK = [104, 76, 46];
-  const alev = [238, 158, 62], altin = [226, 186, 76];
-
-  // 0 castle - kule ve mazgal
-  R(0, 3, 5, 10, 9, tas); R(0, 3, 3, 2, 3, tas); R(0, 7, 3, 2, 3, tas); R(0, 11, 3, 2, 3, tas);
-  R(0, 6, 9, 4, 5, tasK);
-
-  // 1 smith - ors
-  R(1, 3, 7, 10, 3, tasK); R(1, 5, 10, 6, 2, tasK); R(1, 6, 12, 4, 2, [70, 66, 62]);
-  R(1, 11, 5, 3, 2, tas);
-
-  // 2 shop - tenteli vitrin
-  R(2, 2, 4, 12, 3, [176, 74, 62]); R(2, 3, 7, 10, 7, ahsap); R(2, 6, 9, 4, 5, ahsapK);
-
-  // 3 kitchen - tencere ve bugu
-  R(3, 3, 8, 10, 5, [92, 88, 84]); R(3, 2, 7, 12, 2, tas);
-  P(3, 6, 4, [200, 200, 196]); P(3, 9, 3, [200, 200, 196]); P(3, 7, 2, [200, 200, 196]);
-
-  // 4 inn - yatak
-  R(4, 2, 8, 12, 5, ahsap); R(4, 3, 6, 5, 3, [206, 190, 156]); R(4, 2, 11, 12, 2, ahsapK);
-
-  // 5 seed - filiz
-  R(5, 7, 7, 2, 7, [86, 140, 66]); R(5, 4, 6, 3, 2, [116, 172, 88]); R(5, 9, 4, 3, 2, [116, 172, 88]);
-  R(5, 5, 13, 6, 1, [124, 96, 64]);
-
-  // 6 butcher - satir
-  R(6, 4, 4, 7, 6, [186, 190, 198]); R(6, 5, 10, 2, 4, ahsapK);
-
-  // 7 door - kapi
-  R(7, 4, 3, 8, 11, ahsap); R(7, 5, 4, 6, 9, ahsapK); P(7, 10, 9, altin);
-
-  // 8 gate - iki direk arasi aciklik
-  R(8, 2, 3, 3, 11, tasK); R(8, 11, 3, 3, 11, tasK); R(8, 5, 3, 6, 2, tasK);
-
-  // 9 coach - tekerlek ve sandik
-  R(9, 3, 5, 9, 5, ahsap); cv.circle(o(9) + 5, 12, 2, [60, 52, 44]); cv.circle(o(9) + 11, 12, 2, [60, 52, 44]);
-
-  // 10 market - stant tentesi
-  R(10, 2, 4, 12, 3, [206, 190, 156]);
-  for (let x = 2; x < 14; x += 4) R(10, x, 4, 2, 3, [176, 74, 62]);
-  R(10, 3, 7, 10, 6, ahsap);
-
-  // 11 rental - tabela
-  R(11, 7, 6, 2, 8, ahsapK); R(11, 2, 3, 12, 5, ahsap); R(11, 4, 5, 8, 1, [206, 190, 156]);
-
-  // 12 plot - cerceve (kendi arazin)
-  R(12, 2, 3, 12, 1, [143, 224, 143]); R(12, 2, 12, 12, 1, [143, 224, 143]);
-  R(12, 2, 3, 1, 10, [143, 224, 143]); R(12, 13, 3, 1, 10, [143, 224, 143]);
-
-  // 13 well - kuyu
-  R(13, 3, 8, 10, 6, tas); R(13, 5, 10, 6, 4, [44, 86, 136]);
-  R(13, 3, 4, 10, 2, ahsap); R(13, 4, 5, 1, 4, ahsapK); R(13, 11, 5, 1, 4, ahsapK);
-
-  // 14 craft - cekic ve tezgah
-  R(14, 2, 9, 12, 4, ahsap); R(14, 6, 4, 5, 3, tas); R(14, 8, 6, 1, 4, ahsapK);
-
-  // 15 board - gorev panosu (BLOK G gelince kullanilacak)
-  R(15, 2, 3, 12, 8, ahsap); R(15, 4, 5, 8, 1, [206, 190, 156]); R(15, 4, 7, 5, 1, [206, 190, 156]);
-  R(15, 7, 11, 2, 3, ahsapK);
-
-  // Hepsine koyu bir taban golgesi: acik haritada da secilebilsinler
-  for (let i = 0; i < N; i++) R(i, 4, 14, 8, 1, [0, 0, 0]);
-  // Alev rengi bir nokta: sadece kalede (bayrak) - siluet ayirt edilsin
-  P(0, 7, 2, alev);
-
-  save('assets/sprites/ui/map_icons.png', cv);
-  saveText('assets/sprites/ui/_MAP_ICONS.txt',
-    `CROCUS PLAINS - HARITA SIMGELERI\n================================\n` +
-    `map_icons.png   hucre 16x16, TEK SIRA.\n\n` +
-    `  0 castle   4 inn      8  gate     12 plot\n` +
-    `  1 smith    5 seed     9  coach    13 well\n` +
-    `  2 shop     6 butcher  10 market   14 craft\n` +
-    `  3 kitchen  7 door     11 rental   15 board\n\n` +
-    `Sira data/mapicons.json icindeki "icons" tablosudur; PNG'yi yeniden\n` +
-    `duzenlersen orayi da guncelle. Bir seye simge vermek icin o seyin\n` +
-    `tanimina simge ADINI yaz (scenes/stations/market/buildings -> mapIcon).\n`);
 }
 
 /**
@@ -1015,6 +877,9 @@ function genNodes() {
     `Carpisma kutusu (collision) sprite olcusunden BAGIMSIZDIR - o data dosyasinda.\n` + MASKE_NOTU);
 }
 
+/* HAVA IKONLARI, HARITA SIMGELERI ve YOLCULUK RESIMLERI artik tools/gen-ikonlar.js
+ * (tools/ikonlar/hud.js, gorsel yenileme 1). Bu arac onlara YAZMAZ. */
+
 /* 4) ITEM IKONLARI artik tools/gen-ikonlar.js (harf izgarasi, gorsel yenileme 1).
  *    Bu arac items.png'ye YAZMAZ - --force ile yeni ikonlari ezerdi. */
 
@@ -1317,47 +1182,6 @@ function genMobDead(name, cell, draw) {
   save(`assets/sprites/mobs/${name}_dead.png`, cv);
 }
 
-/* ==========================================================================
- * 5b) ULASIM HAT RESIMLERI -> assets/sprites/ui/line_*.png
- *     Dunyada DEGIL, menude gorunur. Istasyonlarin kendisi tek tip;
- *     oyuncu hangi hatti sectiyse menude o hattin resmi cikar.
- * ========================================================================== */
-function genTravelLineArt() {
-  const W = 64, H = 40;
-
-  // Sehir ici: tek atli hafif araba
-  const cart = new Canvas(W, H);
-  cart.rect(0, H - 4, W, 4, C.grassD);                       // zemin
-  cart.rect(6, 20, 20, 11, C.woodD);                         // sandik
-  cart.rect(6, 20, 20, 2, C.woodL);
-  cart.circle(11, 33, 4, [48, 40, 34]); cart.circle(11, 33, 2, C.woodL);
-  cart.circle(22, 33, 4, [48, 40, 34]); cart.circle(22, 33, 2, C.woodL);
-  cart.rect(26, 24, 8, 2, C.woodD);                          // ok
-  cart.rect(34, 18, 14, 10, [126, 94, 70]);                  // at govdesi
-  cart.rect(46, 14, 7, 7, [126, 94, 70]);                    // at kafasi
-  cart.rect(52, 18, 2, 2, [60, 46, 36]);
-  cart.rect(36, 28, 3, 6, [86, 64, 48]); cart.rect(44, 28, 3, 6, [86, 64, 48]);
-  cart.rect(40, 12, 3, 7, [70, 54, 42]);                     // yele
-
-  // Sehir disi: ustu kapali karavan, iki at
-  const car = new Canvas(W, H);
-  car.rect(0, H - 4, W, 4, C.grassD);
-  car.rect(3, 19, 26, 12, C.woodD);                          // govde
-  for (let x = 3; x < 29; x += 4) car.rect(x, 12, 3, 8, C.linen);   // bez tente
-  car.rect(3, 11, 26, 2, C.linenD);
-  car.circle(9, 33, 4, [48, 40, 34]); car.circle(9, 33, 2, C.woodL);
-  car.circle(24, 33, 4, [48, 40, 34]); car.circle(24, 33, 2, C.woodL);
-  car.rect(29, 24, 6, 2, C.woodD);
-  car.rect(34, 20, 12, 9, [96, 74, 56]);                     // arka at
-  car.rect(38, 17, 12, 9, [126, 94, 70]);                    // on at
-  car.rect(49, 13, 7, 7, [126, 94, 70]);
-  car.rect(55, 17, 2, 2, [60, 46, 36]);
-  car.rect(36, 29, 3, 5, [70, 54, 42]); car.rect(45, 29, 3, 5, [86, 64, 48]);
-
-  save('assets/sprites/ui/line_cart.png', cart);
-  save('assets/sprites/ui/line_caravan.png', car);
-}
-
 function genMobs() {
   genMob('slime', 16, (cv, ox, oy, dir, f) => {
     const squash = f === 1 || f === 3 ? 1 : 0;
@@ -1526,11 +1350,8 @@ genTileset();
 genCharacters();
 genNodes();
 genStations();
-genTravelLineArt();
 genMobs();
 genUI();
-genWeatherIcons();
-genMapIcons();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);

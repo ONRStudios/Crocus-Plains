@@ -264,5 +264,36 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
   ok('24c. Kademe esyalari kendi ikonunda', ITEM_ICONS.includes('axe:iron') && yanlisKademe.length === 0, yanlisKademe.join(', '));
 }
 
+/* --- 7) Hava, harita, yolculuk simgeleri ----------------------------------- */
+{
+  const hud = await import('../tools/ikonlar/hud.js').catch(() => null);
+  const hava = JSON.parse(metin('data/weather.json'));
+  const havaTurleri = (hava.types || hava.weather || Object.values(hava).find(Array.isArray) || []);
+  const haritaAdlari = Object.keys(JSON.parse(metin('data/mapicons.json')).icons);
+  const boyut = (g, w, h) => g && g.length === h && g.every((r) => r.length === w);
+  const H = hud || {};
+  ok('27. Hava ve harita izgaralari sira ve olcude',
+    !!hud && H.HAVA?.length === 4 && H.HAVA.every((g) => boyut(g, 16, 16))
+    && JSON.stringify(Object.keys(H.HARITA || {})) === JSON.stringify(haritaAdlari)
+    && Object.values(H.HARITA || {}).every((g) => boyut(g, 16, 16))
+    && boyut(H.CIZGI?.line_cart, 64, 40) && boyut(H.CIZGI?.line_caravan, 64, 40)
+    && havaTurleri.every((t) => t.icon == null || t.icon < 4),
+    hud ? `${H.HAVA?.length} hava, ${Object.keys(H.HARITA || {}).length} harita` : 'tools/ikonlar/hud.js yok');
+
+  const dolu = (p, ox, oy, w, h) => { const d = pikselleri(p); for (let y = oy; y < oy + h; y++) for (let x = ox; x < ox + w; x++) if (d[(y * p.width + x) * 4 + 3]) return true; return false; };
+  const hv = pngOku('assets/sprites/ui/weather.png'), hr = pngOku('assets/sprites/ui/map_icons.png');
+  const ca = pngOku('assets/sprites/ui/line_cart.png'), kv = pngOku('assets/sprites/ui/line_caravan.png');
+  const olcuTamam = hv?.width === 64 && hv?.height === 16 && hr?.width === 256 && hr?.height === 16
+    && ca?.width === 64 && ca?.height === 40 && kv?.width === 64 && kv?.height === 40;
+  const bosHucreler = olcuTamam ? [
+    ...[0, 1, 2, 3].filter((i) => !dolu(hv, i * 16, 0, 16, 16)).map((i) => `hava ${i}`),
+    ...Array.from({ length: 16 }, (_, i) => i).filter((i) => !dolu(hr, i * 16, 0, 16, 16)).map((i) => `harita ${i}`),
+  ] : ['olcu'];
+  ok('28. Uretilen dosyalar dogru olcude ve dolu', olcuTamam && bosHucreler.length === 0, bosHucreler.join(', '));
+
+  ok('29. Eski uretici bu bolumleri yazmiyor',
+    !/genWeatherIcons|genMapIcons|genTravelLineArt/.test(metin('tools/gen-placeholder-assets.js')));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

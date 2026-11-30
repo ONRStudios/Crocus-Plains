@@ -24,6 +24,7 @@ import { PALET } from './ikonlar/palet.js';
 import { IKONLAR as GRUP1 } from './ikonlar/esya-1.js';
 import { IKONLAR as GRUP2 } from './ikonlar/esya-2.js';
 import { IKONLAR as GRUP3 } from './ikonlar/esya-3.js';
+import { HAVA, HARITA, CIZGI } from './ikonlar/hud.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
@@ -64,6 +65,29 @@ export function esyaAtlasi(eskiRgba = null, izgaralar = IZGARALAR) {
   return { w: ATLAS_W, h: ATLAS_H, rgba, eksik };
 }
 
+/**
+ * Arayuz simge sayfalari (tools/ikonlar/hud.js): tek sira hucreler ya da
+ * tek resim. @returns { 'assets/...png': { w, h, rgba } }
+ */
+export function arayuzSayfalari() {
+  const sira = (izgaralar, hucre) => {
+    const w = izgaralar.length * hucre, rgba = new Uint8ClampedArray(w * hucre * 4);
+    izgaralar.forEach((g, i) => basIzgara(rgba, w, i * hucre, 0, g, `hucre ${i}`));
+    return { w, h: hucre, rgba };
+  };
+  const tek = (g, ad) => {
+    const w = g[0].length, h = g.length, rgba = new Uint8ClampedArray(w * h * 4);
+    basIzgara(rgba, w, 0, 0, g, ad);
+    return { w, h, rgba };
+  };
+  return {
+    'assets/sprites/ui/weather.png': sira(HAVA, HUCRE),
+    'assets/sprites/ui/map_icons.png': sira(Object.values(HARITA), HUCRE),
+    'assets/sprites/ui/line_cart.png': tek(CIZGI.line_cart, 'line_cart'),
+    'assets/sprites/ui/line_caravan.png': tek(CIZGI.line_caravan, 'line_caravan'),
+  };
+}
+
 /* --- CLI: sadece dogrudan calistirilinca --------------------------------- */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const FORCE = process.argv.includes('--force');
@@ -85,5 +109,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       + 'Uretici: tools/gen-ikonlar.js (izgaralar tools/ikonlar/esya-*.js)\n\n'
       + ITEM_ICONS.map((n, i) => `  ${String(i).padStart(3)} : ${n}`).join('\n') + '\n');
     console.log('  + yazildi: assets/sprites/items/_LAYOUT.txt');
+  }
+  for (const [yol, s] of Object.entries(arayuzSayfalari())) {
+    const abs = path.join(ROOT, yol);
+    if (fs.existsSync(abs) && !FORCE) { console.log(`  - atlandi (zaten var): ${yol}`); continue; }
+    fs.writeFileSync(abs, encodePNG(s.w, s.h, s.rgba));
+    console.log(`  + yazildi: ${yol} (${s.w}x${s.h})`);
   }
 }
