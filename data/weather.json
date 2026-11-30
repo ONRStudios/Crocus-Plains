@@ -65,10 +65,10 @@
 
   "types": [
     {
-      "id": "clear", "name": "Acik", "icon": 0
+      "id": "clear", "name": "Açık", "icon": 0
     },
     {
-      "id": "rain", "name": "Yagmur", "icon": 1,
+      "id": "rain", "name": "Yağmur", "icon": 1,
       "lightMult": 0.92,
       "radiusMult": 0.85,
       "fog": 0.20,
@@ -86,7 +86,7 @@
       "fog": 1
     },
     {
-      "id": "storm", "name": "Firtina", "icon": 3,
+      "id": "storm", "name": "Fırtına", "icon": 3,
       "lightMult": 0.70,
       "radiusMult": 0.62,
       "fog": 0.46,

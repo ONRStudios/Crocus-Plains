@@ -36,8 +36,8 @@
       "effect": "dark_gather_speed",
       "max": 20,
       "unit": "%",
-      "name": "Karanlik Alisikligi",
-      "desc": "Karanlikta toplama hizin daha az duser."
+      "name": "Karanlık Alışıklığı",
+      "desc": "Karanlıkta toplama hızın daha az düşer."
     },
     {
       "skill": "mining",
@@ -45,8 +45,8 @@
       "effect": "torch_burn_time",
       "max": 25,
       "unit": "%",
-      "name": "Idareli Mesale",
-      "desc": "Mesalelerin daha uzun yanar."
+      "name": "İdareli Meşale",
+      "desc": "Meşalelerin daha uzun yanar."
     },
     {
       "skill": "smithing",
@@ -54,8 +54,8 @@
       "effect": "melee_damage",
       "max": 12,
       "unit": "%",
-      "name": "Keskin Agiz",
-      "desc": "Kendi dovdugun celigi tanirsin: yakin dovus hasarin artar."
+      "name": "Keskin Ağız",
+      "desc": "Kendi dövdüğün çeliği tanırsın: yakın dövüş hasarın artar."
     },
 
     {
@@ -64,8 +64,8 @@
       "effect": "light_move_speed",
       "max": 12,
       "unit": "%",
-      "name": "Yuksuz",
-      "desc": "Hafif zirhla hizini korursun."
+      "name": "Yüksüz",
+      "desc": "Hafif zırhla hızını korursun."
     },
     {
       "skill": "medium_armor",
@@ -73,8 +73,8 @@
       "effect": "dodge_chance",
       "max": 15,
       "unit": "%",
-      "name": "Savusturma",
-      "desc": "Orta zirhla gelen darbeyi savusturma sansin."
+      "name": "Savuşturma",
+      "desc": "Orta zırhla gelen darbeyi savuşturma şansın."
     },
     {
       "skill": "heavy_armor",
@@ -83,7 +83,7 @@
       "max": 18,
       "unit": "%",
       "name": "Siper",
-      "desc": "Agir zirhla yedigin hasar kirilir."
+      "desc": "Ağır zırhla yediğin hasar kırılır."
     }
   ]
 }

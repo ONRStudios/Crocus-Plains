@@ -28,7 +28,7 @@
   "crops": [
     {
       "id": "wheat",
-      "name": "Bugday",
+      "name": "Buğday",
       "seed": "seed_wheat",
       "sprite": "resources/crop_wheat.png",
       "stages": 4,
@@ -71,7 +71,7 @@
     },
     {
       "id": "carrot",
-      "name": "Havuc",
+      "name": "Havuç",
       "seed": "seed_carrot",
       "sprite": "resources/crop_carrot.png",
       "stages": 4,

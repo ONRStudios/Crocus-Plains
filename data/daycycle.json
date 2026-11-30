@@ -42,7 +42,7 @@
         44,
         58
       ],
-      "label": "Safak"
+      "label": "Şafak"
     },
     {
       "id": "day",
@@ -54,7 +54,7 @@
         78,
         52
       ],
-      "label": "Gunduz",
+      "label": "Gündüz",
       "steady": true
     },
     {
@@ -67,7 +67,7 @@
         38,
         30
       ],
-      "label": "Aksam"
+      "label": "Akşam"
     },
     {
       "id": "night",

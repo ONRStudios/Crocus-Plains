@@ -11,7 +11,7 @@
   "nodes": [
     {
       "id": "tree_oak",
-      "name": "Mese Agaci",
+      "name": "Meşe Ağacı",
       "sprite": "resources/tree_oak.png",
       "spriteEmpty": "resources/tree_oak_stump.png",
       "skill": "woodcutting",
@@ -49,7 +49,7 @@
     },
     {
       "id": "tree_pine",
-      "name": "Cam Agaci",
+      "name": "Çam Ağacı",
       "sprite": "resources/tree_pine.png",
       "spriteEmpty": "resources/tree_pine_stump.png",
       "skill": "woodcutting",
@@ -87,7 +87,7 @@
     },
     {
       "id": "tree_birch",
-      "name": "Hus Agaci",
+      "name": "Huş Ağacı",
       "sprite": "resources/tree_birch.png",
       "spriteEmpty": "resources/tree_birch_stump.png",
       "skill": "woodcutting",
@@ -125,7 +125,7 @@
     },
     {
       "id": "bush_berry",
-      "name": "Yaban Meyvesi Calisi",
+      "name": "Yaban Meyvesi Çalısı",
       "sprite": "resources/bush_berry.png",
       "spriteEmpty": "resources/bush_berry_empty.png",
       "skill": "foraging",
@@ -181,7 +181,7 @@
     },
     {
       "id": "herb_patch",
-      "name": "Ot Obegi",
+      "name": "Ot Öbeği",
       "sprite": "resources/herb_patch.png",
       "spriteEmpty": "resources/herb_patch_empty.png",
       "skill": "foraging",
@@ -259,7 +259,7 @@
         "balikci once nehirde ogrenir, sonra bataklige gider."
       ],
       "id": "fish_spot_swamp",
-      "name": "Bataklik Olta Yeri",
+      "name": "Bataklık Olta Yeri",
       "sprite": "resources/fish_spot_swamp.png",
       "spriteEmpty": "resources/fish_spot_empty.png",
       "skill": "fishing",
@@ -295,7 +295,7 @@
         "kalsin diye; her kovan bir sonrakine kadar yol yurutsun."
       ],
       "id": "hive_wild",
-      "name": "Yaban Kovani",
+      "name": "Yaban Kovanı",
       "sprite": "resources/hive.png",
       "spriteEmpty": "resources/hive_empty.png",
       "skill": "foraging",
@@ -326,7 +326,7 @@
     },
     {
       "id": "glowcap",
-      "name": "Ay Mantari",
+      "name": "Ay Mantarı",
       "sprite": "resources/glowcap.png",
       "spriteEmpty": "resources/glowcap_empty.png",
       "skill": "foraging",
@@ -355,7 +355,7 @@
     },
     {
       "id": "ore_stone",
-      "name": "Tas Yatagi",
+      "name": "Taş Yatağı",
       "sprite": "resources/ore_stone.png",
       "spriteEmpty": "resources/ore_stone_empty.png",
       "skill": "mining",
@@ -386,7 +386,7 @@
     },
     {
       "id": "ore_copper",
-      "name": "Bakir Damari",
+      "name": "Bakır Damarı",
       "sprite": "resources/ore_copper.png",
       "spriteEmpty": "resources/ore_copper_empty.png",
       "skill": "mining",
@@ -432,7 +432,7 @@
         "ulasabilmeli, cunku ilk kulceyi dokmenin sarti bu."
       ],
       "id": "ore_coal",
-      "name": "Komur Damari",
+      "name": "Kömür Damarı",
       "sprite": "resources/ore_coal.png",
       "spriteEmpty": "resources/ore_coal_empty.png",
       "skill": "mining",
@@ -450,7 +450,7 @@
     },
     {
       "id": "ore_iron",
-      "name": "Demir Damari",
+      "name": "Demir Damarı",
       "sprite": "resources/ore_iron.png",
       "spriteEmpty": "resources/ore_iron_empty.png",
       "skill": "mining",

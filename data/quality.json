@@ -41,7 +41,7 @@
 
   "tiers": [
     { "id": "crude",     "name": "Uyduruk",  "stat": 0.85, "value": 0.70, "color": "#9a9186", "weight": 30, "gain": -4.0,  "min": 0 },
-    { "id": "common",    "name": "Siradan",  "stat": 1.00, "value": 1.00, "color": "#d8d2c4", "weight": 55, "gain": -1.0,  "min": 12 },
+    { "id": "common",    "name": "Sıradan",  "stat": 1.00, "value": 1.00, "color": "#d8d2c4", "weight": 55, "gain": -1.0,  "min": 12 },
     { "id": "uncommon",  "name": "Kaliteli", "stat": 1.15, "value": 1.45, "color": "#6fd36f", "weight": 12, "gain":  3.0,  "max": 45 },
     { "id": "rare",      "name": "Ender",    "stat": 1.35, "value": 2.10, "color": "#5aa9ff", "weight": 2,  "gain":  1.6,  "max": 25 },
     { "id": "epic",      "name": "Kusursuz", "stat": 1.60, "value": 3.20, "color": "#b56fe0", "weight": 0,  "gain":  0.6,  "max": 12 },

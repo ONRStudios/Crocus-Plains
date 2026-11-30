@@ -72,68 +72,68 @@
 
   "effects": [
     {
-      "id": "well_fed", "name": "Karni tok", "kind": "buff",
+      "id": "well_fed", "name": "Karnı tok", "kind": "buff",
       "durationMs": 900000,
       "stats": { "hpMax": 10, "staminaMax": 10 },
       "note": "Doyurucu bir yemek yedin"
     },
     {
-      "id": "gather_speed", "name": "Eli cabuk", "kind": "buff",
+      "id": "gather_speed", "name": "Eli çabuk", "kind": "buff",
       "durationMs": 600000,
       "stats": { "gatherSpeed": 10 },
-      "note": "Is elinde cabuk gidiyor"
+      "note": "İş elinde çabuk gidiyor"
     },
     {
-      "id": "craft_speed", "name": "Odaklanmis", "kind": "buff",
+      "id": "craft_speed", "name": "Odaklanmış", "kind": "buff",
       "durationMs": 600000,
       "stats": { "craftSpeed": 12, "craftQuality": 5 },
-      "note": "Kafan tezgaha kilitli"
+      "note": "Kafan tezgâha kilitli"
     },
     {
-      "id": "tipsy", "name": "Cakirkeyif", "kind": "buff",
+      "id": "tipsy", "name": "Çakırkeyif", "kind": "buff",
       "durationMs": 240000,
       "upgradesTo": "drunk",
       "stats": { "armor": 3, "craftQuality": -8 },
       "note": "Cesaret geldi, el biraz titriyor"
     },
     {
-      "id": "drunk", "name": "Sarhos", "kind": "debuff",
+      "id": "drunk", "name": "Sarhoş", "kind": "debuff",
       "durationMs": 300000,
       "stats": { "armor": 5, "gatherSpeed": -15, "craftQuality": -20, "moveSpeed": -8 },
-      "note": "Bir tane daha icmeyecektin"
+      "note": "Bir tane daha içmeyecektin"
     },
 
     {
-      "id": "hungry", "name": "Ac", "kind": "debuff",
+      "id": "hungry", "name": "Aç", "kind": "debuff",
       "stats": { "gatherSpeed": -10, "moveSpeed": -4 },
-      "note": "Karnin guruldiyor - bir seyler ye"
+      "note": "Karnın guruldıyor - bir şeyler ye"
     },
     {
-      "id": "very_hungry", "name": "Cok ac", "kind": "debuff",
+      "id": "very_hungry", "name": "Çok aç", "kind": "debuff",
       "stats": { "gatherSpeed": -22, "moveSpeed": -10, "staminaMax": -20 },
-      "note": "Elin ayagin cekilmeye basladi"
+      "note": "Elin ayağın çekilmeye başladı"
     },
     {
-      "id": "starving", "name": "Aclıktan bitkin", "kind": "debuff",
+      "id": "starving", "name": "Açlıktan bitkin", "kind": "debuff",
       "stats": { "gatherSpeed": -35, "moveSpeed": -18, "staminaMax": -40 },
-      "note": "Bu halde is yapilmaz - canin da eriyor"
+      "note": "Bu halde iş yapılmaz - canın da eriyor"
     },
 
     {
-      "id": "in_the_dark", "name": "Karanlikta", "kind": "debuff",
+      "id": "in_the_dark", "name": "Karanlıkta", "kind": "debuff",
       "stats": { "gatherSpeed": -25, "moveSpeed": -8, "damage": -2, "armor": -2 },
-      "note": "Zifiri karanlikta el ayak tutmuyor - bir isik yak"
+      "note": "Zifiri karanlıkta el ayak tutmuyor - bir ışık yak"
     },
 
     {
-      "id": "weather_rain", "name": "Yagmurda", "kind": "debuff",
+      "id": "weather_rain", "name": "Yağmurda", "kind": "debuff",
       "stats": { "moveSpeed": -5, "gatherSpeed": -6 },
-      "note": "Yer camur, el kayiyor"
+      "note": "Yer çamur, el kayıyor"
     },
     {
-      "id": "weather_storm", "name": "Firtinada", "kind": "debuff",
+      "id": "weather_storm", "name": "Fırtınada", "kind": "debuff",
       "stats": { "moveSpeed": -12, "gatherSpeed": -15, "craftQuality": -5 },
-      "note": "Ruzgar yuruttmuyor - agaclardan uzak dur"
+      "note": "Rüzgâr yürütmüyor - ağaçlardan uzak dur"
     }
   ]
 }

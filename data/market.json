@@ -34,7 +34,7 @@
   "stall": {
     "mapIcon": "market",
     "id": "market_stall",
-    "name": "Pazar Standi",
+    "name": "Pazar Standı",
     "sprite": {
       "down": "resources/stall_down.png",
       "up": "resources/stall_up.png",

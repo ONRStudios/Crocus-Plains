@@ -41,7 +41,7 @@ const HUB_MAP_REL = 'assets/maps/meadowbrook.tmj';
 const HUB_SCENE = 'meadowbrook';
 
 const SCENE_ID = 'homestead';
-const SCENE_NAME = 'Cayir Arazileri';
+const SCENE_NAME = 'Çayır Arazileri';
 const MAP_REL = `assets/maps/${SCENE_ID}.tmj`;
 /** Bolge Meadowbrook'un DOGUSUNDA. Bati/kuzey/guney biyomlara ayrilmis. */
 const SIDE = 'east';

@@ -54,7 +54,7 @@
     },
     {
       "id": "fence_wood",
-      "name": "Ahsap Cit",
+      "name": "Ahşap Çit",
       "kind": "barrier", "interact": false, "shadowBlob": false,
       "category": "sinir",
       "sprite": "resources/fence_wood.png", "spriteRuined": "resources/fence_wood_ruined.png",
@@ -72,7 +72,7 @@
     },
     {
       "id": "gate_wood",
-      "name": "Ahsap Kapi",
+      "name": "Ahşap Kapı",
       "kind": "gate", "interact": true,
       "category": "sinir",
       "sprite": "resources/gate_wood.png", "spriteRuined": "resources/gate_wood_ruined.png",
@@ -91,7 +91,7 @@
     },
     {
       "id": "chest_wood",
-      "name": "Sandik",
+      "name": "Sandık",
       "kind": "storage", "interact": true,
       "category": "depo",
       "sprite": "resources/chest_wood.png", "spriteRuined": "resources/chest_wood_ruined.png",
@@ -110,7 +110,7 @@
 
     {
       "id": "build_workbench",
-      "name": "Tezgah",
+      "name": "Tezgâh",
       "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_workbench",
@@ -124,7 +124,7 @@
     },
     {
       "id": "build_campfire",
-      "name": "Kamp Atesi",
+      "name": "Kamp Ateşi",
       "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_campfire",
@@ -152,7 +152,7 @@
     },
     {
       "id": "build_loom",
-      "name": "Dokuma Tezgahi",
+      "name": "Dokuma Tezgâhı",
       "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_loom",
@@ -166,7 +166,7 @@
     },
     {
       "id": "build_anvil",
-      "name": "Ors",
+      "name": "Örs",
       "kind": "station", "interact": true,
       "category": "uretim",
       "station": "station_anvil",
@@ -195,7 +195,7 @@
 
     {
       "id": "build_torch",
-      "name": "Mesale Diregi",
+      "name": "Meşale Direği",
       "kind": "decor", "interact": false,
       "category": "susleme",
       "sprite": "resources/torch_post.png", "spriteRuined": "resources/torch_post_ruined.png",

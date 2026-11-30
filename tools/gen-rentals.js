@@ -54,9 +54,9 @@ const PLOT_LAYER = 'plots';
  *        uzakligina gore elle secildi, Tiled'dan degistirilebilir.
  * ========================================================================== */
 const RENTALS = [
-  { key: 'kiralik_bati',  door: 'rent_west',  indoor: 'indoor_rent_west',  tier: 'merkez', label: 'Bati Dukkani' },
-  { key: 'kiralik_dogu',  door: 'rent_east',  indoor: 'indoor_rent_east',  tier: 'cevre',  label: 'Dogu Dukkani' },
-  { key: 'kiralik_guney', door: 'rent_south', indoor: 'indoor_rent_south', tier: 'cevre',  label: 'Guney Atolyesi' },
+  { key: 'kiralik_bati',  door: 'rent_west',  indoor: 'indoor_rent_west',  tier: 'merkez', label: 'Batı Dükkânı' },
+  { key: 'kiralik_dogu',  door: 'rent_east',  indoor: 'indoor_rent_east',  tier: 'cevre',  label: 'Doğu Dükkânı' },
+  { key: 'kiralik_guney', door: 'rent_south', indoor: 'indoor_rent_south', tier: 'cevre',  label: 'Güney Atölyesi' },
 ];
 // === /RENTAL_TABLE ===
 

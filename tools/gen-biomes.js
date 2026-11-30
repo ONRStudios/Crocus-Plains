@@ -51,7 +51,7 @@ const HUB_SCENE = 'meadowbrook';
 // === BIOME_TABLE ===
 const BIOMES = [
   {
-    id: 'darkwood', name: 'Karanlik Orman', side: 'west',
+    id: 'darkwood', name: 'Karanlık Orman', side: 'west',
     w: 96, h: 96, seed: 20260827,
     dayLengthMin: 48,
     /**
@@ -80,7 +80,7 @@ const BIOMES = [
     ],
   },
   {
-    id: 'stonepass', name: 'Dag Gecidi', side: 'north',
+    id: 'stonepass', name: 'Dağ Geçidi', side: 'north',
     w: 96, h: 96, seed: 771103,
     dayLengthMin: 48,
     // Cakil tabani; toprak lekeleri ve tas duzlukler. Kar ayrica ekleniyor.
@@ -104,7 +104,7 @@ const BIOMES = [
     ],
   },
   {
-    id: 'mirefen', name: 'Sisli Bataklik', side: 'south',
+    id: 'mirefen', name: 'Sisli Bataklık', side: 'south',
     w: 96, h: 96, seed: 90210,
     dayLengthMin: 48,
     // Camur tabani, aralarda koyu cim adacigi

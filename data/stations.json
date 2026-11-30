@@ -15,7 +15,7 @@
     {
       "id": "station_workbench",
       "station": "workbench",
-      "name": "Tezgah",
+      "name": "Tezgâh",
       "sprite": "resources/workbench.png",
       "collision": {
         "w": 26,
@@ -39,7 +39,7 @@
     {
       "id": "station_campfire",
       "station": "campfire",
-      "name": "Kamp Atesi",
+      "name": "Kamp Ateşi",
       "sprite": "resources/campfire.png",
       "collision": {
         "w": 18,
@@ -55,7 +55,7 @@
     {
       "id": "station_loom",
       "station": "loom",
-      "name": "Dokuma Tezgahi",
+      "name": "Dokuma Tezgâhı",
       "sprite": "resources/loom.png",
       "collision": {
         "w": 24,
@@ -67,7 +67,7 @@
     {
       "id": "station_anvil",
       "station": "anvil",
-      "name": "Ors",
+      "name": "Örs",
       "sprite": "resources/anvil.png",
       "collision": {
         "w": 22,
@@ -103,14 +103,14 @@
       "id": "station_signpost",
       "station": null,
       "name": "Tabela",
-      "sign": "MEADOWBROOK\n\nKale ve tapu masasi kuzeyde.\nPazar guneyde.\nSehrin disina cikarken mesale al.",
+      "sign": "MEADOWBROOK\n\nKale ve tapu masası kuzeyde.\nPazar güneyde.\nŞehrin dışına çıkarken meşale al.",
       "sprite": "resources/signpost.png",
       "collision": null,
       "interactRange": 24
     },
     {
       "id": "station_coach", "mapIcon": "coach",
-      "name": "At Arabasi Istasyonu",
+      "name": "At Arabası İstasyonu",
       "sprite": "resources/coach_station.png",
       "travel": true,
       "interactRange": 6,

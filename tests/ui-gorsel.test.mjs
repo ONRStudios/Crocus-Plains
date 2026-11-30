@@ -301,9 +301,9 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
  * veri dosyalari da ayni listeyi + kendi kaliplarini kullanir. */
 export const ASCII_KALIPLAR = ['Canta', 'Ugras', 'Ugraslar', 'akce', 'Uretim', 'Insa', 'Dukkan', 'Kusan',
   'Kos', 'Tikla', 'Surukle', 'birak', 'adin', 'Sac', 'Yon', 'tuslari', 'Bosluk', 'yakinlastir', 'uzaklastir'];
-const kalipBul = (metinDizisi, kaliplar) => {
+const kalipBul = (metinDizisi, kaliplar, bayrak = 'iu') => {
   const bulunan = new Set();
-  for (const k of kaliplar) if (new RegExp(`(^|[^\\p{L}])${k}($|[^\\p{L}])`, 'iu').test(metinDizisi)) bulunan.add(k);
+  for (const k of kaliplar) if (new RegExp(`(^|[^\\p{L}])${k}($|[^\\p{L}])`, bayrak).test(metinDizisi)) bulunan.add(k);
   return [...bulunan];
 };
 {
@@ -315,6 +315,44 @@ const kalipBul = (metinDizisi, kaliplar) => {
   ok('31. Turkce harfli karakter adi gecerli',
     auth.sanitizeName('Ayşe') === 'Ayşe' && auth.sanitizeName('Gülşen İ.') !== null,
     `${auth.sanitizeName('Ayşe')} / ${auth.sanitizeName('Gülşen İ.')}`);
+}
+
+/* --- 9) Veri ve harita metinleri ------------------------------------------- *
+ * Oyuncuya gorunen alanlar: data/*.json'da name/text/desc/label/sign/note,
+ * .tmj'de label/displayName ozellikleri. Gerisi KIMLIK: ASCII kalmali, yoksa
+ * kod onu bulamaz (id, item, skill, sprite yolu, kat adi...). "_" ile
+ * baslayan anahtarlar gelistirici yorumu - ikisine de girmez. */
+const VERI_GORUNEN = new Set(['name', 'text', 'desc', 'label', 'sign', 'note']);
+const TMJ_GORUNEN = new Set(['label', 'displayName']);
+const VERI_KALIPLAR = ['Kutugu', 'Mese', 'Hus', 'Kumas', 'Celik', 'Bakir', 'Kilic', 'Zirh', 'Gomlek', 'Agac',
+  'Iksir', 'Isik', 'Mesale', 'Sut', 'Yagmur', 'Firtina', 'Acik', 'Kucuk', 'Buyuk', 'Guzel'];
+{
+  const gorunen = [], kimlikHatasi = [];
+  const gez = (v, anahtar, yer, tmj) => {
+    if (typeof v === 'string') {
+      if (anahtar?.startsWith('_')) return;
+      if (tmj ? anahtar === '#gorunen' : VERI_GORUNEN.has(anahtar)) gorunen.push(v);
+      else if (/[^\x00-\x7F]/.test(v)) kimlikHatasi.push(`${yer} ${anahtar}=${v}`);
+    } else if (Array.isArray(v)) v.forEach((x) => gez(x, anahtar, yer, tmj));
+    else if (v && typeof v === 'object') {
+      const tmjOzellik = tmj && TMJ_GORUNEN.has(v.name) && v.type === 'string';
+      for (const [k, x] of Object.entries(v)) gez(x, tmjOzellik && k === 'value' ? '#gorunen' : k, yer, tmj);
+    }
+  };
+  for (const f of fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json'))) {
+    gez(JSON.parse(metin(`data/${f}`)), null, f, false);
+  }
+  for (const f of fs.readdirSync(path.join(ROOT, 'assets/maps')).filter((f) => f.endsWith('.tmj'))) {
+    gez(JSON.parse(metin(`assets/maps/${f}`)), null, f, true);
+  }
+  /* "iksir" kucuk harfle DOGRU Turkce; hata sadece buyuk noktasiz "Iksir"de -> harf duyarli. */
+  const tumu = gorunen.join('\n');
+  const kalan = [...kalipBul(tumu, [...ASCII_KALIPLAR, ...VERI_KALIPLAR.filter((k) => k !== 'Iksir')]),
+    ...kalipBul(tumu, ['Iksir'], 'u')];
+  ok('32. Verideki oyuncu metinlerinde ASCII-Turkce kalinti yok', gorunen.length > 300 && kalan.length === 0,
+    `${gorunen.length} metin / kalan: ${kalan.join(', ')}`);
+  ok('33. Kimlikler ASCII kaldi (gorunen alan disinda Turkce harf yok)', kimlikHatasi.length === 0,
+    kimlikHatasi.slice(0, 6).join(' | '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

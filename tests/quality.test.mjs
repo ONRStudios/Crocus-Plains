@@ -161,7 +161,7 @@ ok('20. Kaliteli esyanin adi kademeyle anilir',
 console.log('\n--- kalite merdiveni ---');
 
 const BEKLENEN = [
-  ['crude', 'Uyduruk'], ['common', 'Siradan'], ['uncommon', 'Kaliteli'],
+  ['crude', 'Uyduruk'], ['common', 'Sıradan'], ['uncommon', 'Kaliteli'],
   ['rare', 'Ender'], ['epic', 'Kusursuz'], ['legendary', 'Efsanevi'],
 ];
 ok('21. Alti kademe, dogru sirada',

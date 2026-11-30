@@ -7,30 +7,30 @@
   ],
   "npcs": [
     {
-      "id": "npc_elder", "name": "Ihtiyar Vesile",
+      "id": "npc_elder", "name": "İhtiyar Vesile",
       "layers": ["base_light", "pants_wool", "boots_leather", "shirt_blue", "hair_long_blonde"],
       "facing": "down", "interactRange": 26,
       "dialog": {
         "root": {
-          "text": "Meadowbrook'a hos geldin. Burada kimse sana kilic tutturmaz. Ne yaparsan yap, iyi yap - gerisi gelir.",
+          "text": "Meadowbrook'a hoş geldin. Burada kimse sana kılıç tutturmaz. Ne yaparsan yap, iyi yap - gerisi gelir.",
           "options": [
-            { "text": "Nereden baslamaliyim?", "goto": "start" },
+            { "text": "Nereden başlamalıyım?", "goto": "start" },
             { "text": "Gece neden tehlikeli?", "goto": "night" },
-            { "text": "Simdilik bu kadar.", "goto": null }
+            { "text": "Şimdilik bu kadar.", "goto": null }
           ]
         },
         "start": {
-          "text": "Ormanda agac kes, tepede tas kir, cayirda ot topla. Tezgahta tahta bic. Her isin kendi seviyesi var.",
-          "options": [{ "text": "Anladim.", "goto": null }]
+          "text": "Ormanda ağaç kes, tepede taş kır, çayırda ot topla. Tezgâhta tahta biç. Her işin kendi seviyesi var.",
+          "options": [{ "text": "Anladım.", "goto": null }]
         },
         "night": {
-          "text": "Gunes battiginda cayirin huyu degisir. Isik tasi, ates yak, ya da eve don. Uyarmadi deme.",
-          "options": [{ "text": "Aklimda olsun.", "goto": null }]
+          "text": "Güneş battığında çayırın huyu değişir. Işık taşı, ateş yak, ya da eve dön. Uyarmadı deme.",
+          "options": [{ "text": "Aklımda olsun.", "goto": null }]
         }
       }
     },
     {
-      "id": "npc_merchant", "name": "Tuccar Sabri",
+      "id": "npc_merchant", "name": "Tüccar Sabri",
       "layers": ["base_tan", "pants_leather", "boots_leather", "shirt_red", "hair_short_black"],
       "facing": "down", "interactRange": 26,
       "shop": { "buysAnyTier": true,
@@ -67,16 +67,16 @@
       },
       "dialog": {
         "root": {
-          "text": "Ucuza alir, biraz daha ucuza satarim. Sakin bana guvenip zengin olmaya calisma - asil para oyunculardadir.",
+          "text": "Ucuza alır, biraz daha ucuza satarım. Sakin bana güvenip zengin olmaya çalışma - asıl para oyunculardadır.",
           "options": [
-            { "text": "Dukkani ac.", "action": "open_shop" },
+            { "text": "Dükkânı aç.", "action": "open_shop" },
             { "text": "Sonra gelirim.", "goto": null }
           ]
         }
       }
     },
     {
-      "id": "npc_smith", "name": "Demirci Sadik",
+      "id": "npc_smith", "name": "Demirci Sadık",
       "layers": ["base_bronze", "pants_leather", "boots_leather", "shirt_red", "hair_short_black"],
       "facing": "down", "interactRange": 26,
       "_comment": "BLOK D1: 'Idare sadece T1 alet satar.' Ust tier alet tamamen oyuncu demircilerinin isi.",
@@ -92,9 +92,9 @@
       },
       "dialog": {
         "root": {
-          "text": "Bakir alet satarim, o kadar. Demir istiyorsan bir oyuncu demircisi bulacaksin - benim ocagim o isi kaldirmaz.",
+          "text": "Bakır alet satarım, o kadar. Demir istiyorsan bir oyuncu demircisi bulacaksın - benim ocağım o işi kaldırmaz.",
           "options": [
-            { "text": "Aletlere bakayim.", "action": "open_shop" },
+            { "text": "Aletlere bakayım.", "action": "open_shop" },
             { "text": "Aletimi onar.", "action": "repair_quote" },
             { "text": "Kolay gelsin.", "goto": null }
           ]
@@ -116,10 +116,10 @@
       },
       "dialog": {
         "root": {
-          "text": "Tohum ucuz, sabir pahali. Ektigini sulamayi unutma; ciftlik kuzeyimde zaten.",
+          "text": "Tohum ucuz, sabır pahalı. Ektiğini sulamayı unutma; çiftlik kuzeyimde zaten.",
           "options": [
-            { "text": "Tohumlara bakayim.", "action": "open_shop" },
-            { "text": "Sonra ugrarim.", "goto": null }
+            { "text": "Tohumlara bakayım.", "action": "open_shop" },
+            { "text": "Sonra uğrarım.", "goto": null }
           ]
         }
       }
@@ -138,10 +138,10 @@
       },
       "dialog": {
         "root": {
-          "text": "Avladigini bana getir, deri de post da para eder. Pisirmek istersen asevi karsida.",
+          "text": "Avladığını bana getir, deri de post da para eder. Pişirmek istersen aşevi karşıda.",
           "options": [
-            { "text": "Tezgaha bakayim.", "action": "open_shop" },
-            { "text": "Simdilik yok.", "goto": null }
+            { "text": "Tezgâha bakayım.", "action": "open_shop" },
+            { "text": "Şimdilik yok.", "goto": null }
           ]
         }
       }
@@ -152,16 +152,16 @@
       "facing": "down", "interactRange": 26,
       "dialog": {
         "root": {
-          "text": "Seviye diye tek bir sey yok burada. Oduncunun seviyesi var, ascinin seviyesi var. Neyi tekrar edersen onda ustalasirsin.",
+          "text": "Seviye diye tek bir şey yok burada. Oduncunun seviyesi var, aşçının seviyesi var. Neyi tekrar edersen onda ustalaşırsın.",
           "options": [
-            { "text": "Ugraslarimi goster.", "action": "open_skills" },
-            { "text": "Tesekkurler.", "goto": null }
+            { "text": "Uğraşlarımı göster.", "action": "open_skills" },
+            { "text": "Teşekkürler.", "goto": null }
           ]
         }
       }
     },
     {
-      "id": "npc_land_clerk", "name": "Tapu Memuru Rifat",
+      "id": "npc_land_clerk", "name": "Tapu Memuru Rıfat",
       "layers": ["base_olive", "pants_wool", "boots_leather", "shirt_linen", "hair_short_brown"],
       "facing": "down", "interactRange": 26,
       "_comment": [
@@ -171,18 +171,18 @@
       ],
       "dialog": {
         "root": {
-          "text": "Kasabanin dogusundaki cayirlik parsellere ayrildi. Bir tanesini adina yazdirabilirsin - ama once bir isin ehli oldugunu gorecegim.",
+          "text": "Kasabanın doğusundaki çayırlık parsellere ayrıldı. Bir tanesini adına yazdırabilirsin - ama önce bir işin ehli olduğunu göreceğim.",
           "options": [
-            { "text": "Bos arazilere bakayim.", "action": "land_office" },
-            { "text": "Sartlar neymis?", "goto": "terms" },
-            { "text": "Simdilik gecerim.", "goto": null }
+            { "text": "Boş arazilere bakayım.", "action": "land_office" },
+            { "text": "Şartlar neymiş?", "goto": "terms" },
+            { "text": "Şimdilik geçerim.", "goto": null }
           ]
         },
         "terms": {
-          "text": "Herhangi bir ugrasta elin isi ogrenmis olacak, biraz da bu topraklarda vakit gecirmis olacaksin. Kim oldugun degil, ne yapabildigin onemli. Bedeli tek seferlik - kira degil, tapu.",
+          "text": "Herhangi bir uğraşta elin işi öğrenmiş olacak, biraz da bu topraklarda vakit geçirmiş olacaksın. Kim olduğun değil, ne yapabildiğin önemli. Bedeli tek seferlik - kira değil, tapu.",
           "options": [
-            { "text": "Anladim, bos arazilere bakayim.", "action": "land_office" },
-            { "text": "Dusunecegim.", "goto": null }
+            { "text": "Anladım, boş arazilere bakayım.", "action": "land_office" },
+            { "text": "Düşüneceğim.", "goto": null }
           ]
         }
       }

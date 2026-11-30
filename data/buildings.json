@@ -43,12 +43,12 @@
     "merkez": {
       "name": "Merkez",
       "rent": 600,
-      "note": "Meydana yakin - musteri cok, kira yuksek."
+      "note": "Meydana yakın - müşteri çok, kira yüksek."
     },
     "cevre": {
-      "name": "Cevre",
+      "name": "Çevre",
       "rent": 250,
-      "note": "Meydandan uzak - kira ucuz, yolun disinda."
+      "note": "Meydandan uzak - kira ucuz, yolun dışında."
     }
   },
   "_tierComment": [
@@ -60,7 +60,7 @@
   "sign": {
     "mapIcon": "rental",
     "id": "rent_sign",
-    "name": "Kiralik Tabelasi",
+    "name": "Kiralık Tabelası",
     "sprite": "resources/rent_sign.png",
     "collision": { "w": 8, "h": 4 },
     "interactRange": 14,

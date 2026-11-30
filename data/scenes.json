@@ -51,7 +51,7 @@
     {
       "id": "indoor_kitchen",
       "mapIcon": "kitchen",
-      "name": "Asevi",
+      "name": "Aşevi",
       "map": "assets/maps/indoor_kitchen.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -71,7 +71,7 @@
     {
       "id": "darkwood",
       "mapIcon": "gate",
-      "name": "Karanlik Orman",
+      "name": "Karanlık Orman",
       "map": "assets/maps/darkwood.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -80,7 +80,7 @@
     {
       "id": "stonepass",
       "mapIcon": "gate",
-      "name": "Dag Gecidi",
+      "name": "Dağ Geçidi",
       "map": "assets/maps/stonepass.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -89,7 +89,7 @@
     {
       "id": "mirefen",
       "mapIcon": "gate",
-      "name": "Sisli Bataklik",
+      "name": "Sisli Bataklık",
       "map": "assets/maps/mirefen.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -118,7 +118,7 @@
     {
       "id": "homestead",
       "mapIcon": "gate",
-      "name": "Cayir Arazileri",
+      "name": "Çayır Arazileri",
       "map": "assets/maps/homestead.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -127,7 +127,7 @@
     {
       "id": "indoor_rent_west",
       "mapIcon": "rental",
-      "name": "Bati Dukkani",
+      "name": "Batı Dükkânı",
       "map": "assets/maps/indoor_rent_west.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -137,7 +137,7 @@
     {
       "id": "indoor_rent_east",
       "mapIcon": "rental",
-      "name": "Dogu Dukkani",
+      "name": "Doğu Dükkânı",
       "map": "assets/maps/indoor_rent_east.tmj",
       "pvp": false,
       "dayLengthMin": 48,
@@ -147,7 +147,7 @@
     {
       "id": "indoor_rent_south",
       "mapIcon": "rental",
-      "name": "Guney Atolyesi",
+      "name": "Güney Atölyesi",
       "map": "assets/maps/indoor_rent_south.tmj",
       "pvp": false,
       "dayLengthMin": 48,

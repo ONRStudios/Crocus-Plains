@@ -24,14 +24,14 @@
   "lineOrder": ["city", "road"],
   "lines": {
     "city": {
-      "name": "Sehir ici",
+      "name": "Şehir içi",
       "image": "ui/line_cart.png",
-      "note": "At arabasi - sehir ve cevresi. Ucuz."
+      "note": "At arabası - şehir ve çevresi. Ucuz."
     },
     "road": {
-      "name": "Sehir disi",
+      "name": "Şehir dışı",
       "image": "ui/line_caravan.png",
-      "note": "Karavan - uzak diyarlar. Orta pahalilikta."
+      "note": "Karavan - uzak diyarlar. Orta pahalılıkta."
     }
   }
 }

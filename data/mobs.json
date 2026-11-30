@@ -69,7 +69,7 @@
     },
     {
       "id": "mob_slime",
-      "name": "Cayir Balcigi",
+      "name": "Çayır Balçığı",
       "sheet": "mobs/slime.png", "spriteDead": "mobs/slime_dead.png",
       "hp": 26,
       "damage": 4,
@@ -199,7 +199,7 @@
     },
     {
       "id": "mob_spitter",
-      "name": "Diken Puskurten",
+      "name": "Diken Püskürten",
       "sheet": "mobs/spitter.png", "spriteDead": "mobs/spitter_dead.png",
       "hp": 34,
       "damage": 7,
@@ -225,7 +225,7 @@
     },
     {
       "id": "mob_nightshade",
-      "name": "Gece Golgesi",
+      "name": "Gece Gölgesi",
       "sheet": "mobs/nightshade.png", "spriteDead": "mobs/nightshade_dead.png",
       "hp": 44,
       "damage": 9,
