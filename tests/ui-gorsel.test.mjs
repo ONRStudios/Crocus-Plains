@@ -164,5 +164,48 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
     eksikId.length ? `yok: ${eksikId.join(', ')}` : (etiket ? '' : 'login-hesap yok'));
 }
 
+/* --- 5) Cerceve kurallari: keskin piksel kenar ---------------------------- *
+ * Yumusak golge ve yuvarlak kose piksel sanati "web sitesi"ne cevirir.
+ * Golge sadece OFSET (bulaniklik 0); kose sadece daire icin (50%). */
+{
+  const yorumsuz = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const golgeler = [...yorumsuz.matchAll(/box-shadow\s*:\s*([^;]+);/g)].map((m) => m[1]);
+  // var(...) / rgba(...) icindeki virgulleri bolmemek icin parantez derinligiyle ayir
+  const parcala = (s) => { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
+  const bulanik = [];
+  for (const g of golgeler) {
+    if (/^\s*none\s*$/.test(g)) continue;
+    for (const p of parcala(g)) {
+      const uzunluk = p.replace(/inset/, '').replace(/#[0-9a-f]{3,8}|var\([^)]*\)|rgba?\([^)]*\)|[a-z-]+\(.*\)/gi, '')
+        .trim().split(/\s+/).filter((t) => /^-?[\d.]+(px|em|rem)?$/.test(t));
+      if (uzunluk.length >= 3 && parseFloat(uzunluk[2]) !== 0) bulanik.push(p.trim());
+    }
+  }
+  ok('16. Bulanik golge yok', bulanik.length === 0, bulanik.slice(0, 5).join(' | '));
+
+  const koseler = [...yorumsuz.matchAll(/border-radius\s*:\s*([^;]+);/g)].map((m) => m[1].trim())
+    .filter((v) => v !== '0' && v !== '50%');
+  ok('17. Yuvarlak kose yok (sadece 0 ya da daire)', koseler.length === 0, koseler.slice(0, 6).join(', '));
+
+  /* ui.png (eski 9-dilim cerceve) arayuzden emekli. Dosya DURUR: oyun dunyasi
+   * hedef cercevesini (renderer drawTargetRing) hala ondan ciziyor - o 5.
+   * parcada (etkilesimler) yeniden cizilecek. */
+  ok('18. ui.png arayuzden emekli (CSS kullanmiyor)', !/var\(--ui\)|ui\.png/.test(yorumsuz));
+
+  /* Kalite renkleri TEK kaynakta: data/quality.json (arayuz adi oradan boyar).
+   * Koyu pencerede okunmali (WCAG kontrast >= 4.5) ve komsu kademeden ayrilmali. */
+  const parlaklik = (h) => {
+    const k = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
+  };
+  const kontrast = (a, b) => { const [x, y] = [parlaklik(a), parlaklik(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const kademeler = JSON.parse(metin('data/quality.json')).tiers || [];
+  const okunmaz = kademeler.filter((t) => kontrast(t.color, PALET['--panel']) < 4.5).map((t) => `${t.id} ${kontrast(t.color, PALET['--panel']).toFixed(1)}`);
+  const ayni = kademeler.slice(1).filter((t, i) => t.color.toLowerCase() === kademeler[i].color.toLowerCase()).map((t) => t.id);
+  ok('19. Kalite renkleri koyu pencerede okunur ve birbirinden ayri',
+    kademeler.length === 6 && okunmaz.length === 0 && ayni.length === 0, [...okunmaz, ...ayni].join(', '));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

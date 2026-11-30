@@ -1,7 +1,7 @@
 /* ==========================================================================
  * CROCUS PLAINS - istemci arayuz stilleri
  * Arayuz DOM tabanli (canvas'a cizilmiyor): metin net, dokunmatik uyumlu,
- * cozunurluge gore olcekleniyor. Pixel-art cerceveler ui.png'den geliyor.
+ * cozunurluge gore olcekleniyor. Cerceveler CSS box-shadow halkalari (keskin piksel).
  * ========================================================================== */
 
 /* YAZI TIPLERI - oyunun icinde, internete baglanmaz. Lisanslari yanlarinda
@@ -45,7 +45,6 @@
   --xp: #4c7ac8;
   --shadow: 0 4px 0 rgba(0,0,0,.45);
   --tip-notr: #b9b2a6;
-  --ui: url('/assets/sprites/ui/ui.png');
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -74,13 +73,30 @@ canvas#game {
 
 .hidden { display: none !important; }
 
-/* --- Genel panel gorunumu ------------------------------------------------ */
+/* --- Genel panel gorunumu ------------------------------------------------
+ * KESKIN PIKSEL CERCEVE: kenarlar box-shadow halkalari, golge sadece ofset
+ * (bulaniklik 0), kose yuvarlanmaz (tests/ui-gorsel.test.mjs 16-17).
+ * Halkalar tek yerde; her pencere/kutu/dugme bunlari kullanir. */
+:root {
+  --cerceve-pencere: 0 0 0 3px var(--ink), 0 0 0 6px var(--saffron-dark), 0 6px 0 6px #0006;
+  --cerceve-kutu: 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark);
+  --cerceve-dugme: inset -3px -3px 0 #0005, inset 3px 3px 0 #fff2, 0 0 0 3px var(--ink);
+  --cerceve-dugme-ana: inset -3px -3px 0 #a8752a, inset 3px 3px 0 #ffe28a, 0 0 0 3px var(--ink);
+  --cerceve-yuva: inset 2px 2px 0 #0006, 0 0 0 2px var(--ink);
+  --cerceve-girdi: inset 2px 2px 0 #0009, 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark);
+  --cerceve-girdi-odak: inset 2px 2px 0 #0009, 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron);
+  --yuva-ic: #241c2b;
+  --girdi-ic: #1f1826;
+}
 .panel {
   background: var(--panel);
-  border: 2px solid var(--border);
-  box-shadow: var(--shadow), inset 0 0 0 1px var(--border-dim);
-  border-radius: 3px;
+  box-shadow: var(--cerceve-pencere);
 }
+/* Kaydirma cubugu da palette: koyu oluk, mor tutamak, keskin kenar */
+* { scrollbar-color: var(--crocus-dark) var(--ink); scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--crocus-dark); box-shadow: inset 0 0 0 2px var(--ink); }
 
 .window {
   position: fixed;
@@ -95,18 +111,43 @@ canvas#game {
 }
 .window header {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px;
+  padding: 8px 14px;
   background: var(--panel-2);
-  border-bottom: 2px solid var(--border-dim);
+  border-bottom: 3px solid var(--ink);
   position: sticky; top: 0; z-index: 2;
 }
-.window h2 { font-size: 17px; letter-spacing: .5px; color: var(--gold); }
+.window h2 { font-family: var(--baslik); font-weight: 600; font-size: 22px; letter-spacing: .5px; color: var(--saffron); }
 .window .close {
-  background: none; border: none; color: var(--text-dim);
-  font-size: 24px; line-height: 1; cursor: pointer; padding: 0 6px;
+  background: none; border: none; color: var(--muted);
+  font-family: var(--baslik); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 6px;
 }
-.window .close:hover { color: var(--text); }
-.panel-hint { padding: 8px 14px 0; font-size: 12px; color: var(--text-dim); }
+.window .close:hover { color: var(--saffron); }
+.panel-hint { padding: 8px 14px 0; font-size: 18px; color: var(--muted); }
+
+/* ORTAK DUGME: pencerelerdeki butun dugmeler bu aileden. .ana = safran. */
+.btn, .shop-btn, .qty-ok, .qty-cancel, .qty-step, .qty-quick, #dialog-options button, .build-mode {
+  font-family: var(--metin); font-size: 20px; line-height: 1.1; cursor: pointer;
+  color: var(--text); background: var(--panel-2); border: 0;
+  box-shadow: var(--cerceve-dugme);
+}
+.btn:hover, .shop-btn:hover:not(:disabled), .qty-ok:hover, .qty-cancel:hover, .qty-step:hover,
+.qty-quick:hover, #dialog-options button:hover, .build-mode:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:active, .shop-btn:active:not(:disabled), .qty-ok:active, #dialog-options button:active { transform: translateY(2px); }
+.btn.ana, .qty-ok {
+  font-family: var(--baslik); font-weight: 600; font-size: 18px;
+  color: var(--ink); background: var(--saffron); box-shadow: var(--cerceve-dugme-ana);
+}
+.btn:disabled, .shop-btn:disabled { opacity: .45; cursor: default; filter: none; }
+
+/* ORTAK GIRDI: metin kutulari koyu ic, mor halka; odakta safran. */
+.craft-filter input, .stall-price, .qty-row input[type="number"], .sign-edit textarea {
+  font-family: var(--metin); font-size: 20px; color: var(--text);
+  background: var(--girdi-ic); border: 0; outline: none;
+  box-shadow: var(--cerceve-girdi);
+}
+.craft-filter input:focus, .stall-price:focus, .qty-row input[type="number"]:focus, .sign-edit textarea:focus {
+  box-shadow: var(--cerceve-girdi-odak);
+}
 
 /* --- Sahne gecis perdesi -------------------------------------------------
    Kapidan girerken ekrani orter. z-index HUD'in (20) ve pencerelerin (40)
@@ -222,7 +263,7 @@ canvas#game {
 .hud-box {
   position: absolute; padding: 8px 10px;
   background: rgba(24,20,26,.72);
-  border: 2px solid var(--border-dim); border-radius: 3px;
+  border: 2px solid var(--border-dim);
   font-size: 12px;
 }
 #hud-top-left { top: 10px; left: 10px; width: 176px; }
@@ -243,7 +284,7 @@ canvas#game {
 .bar-label { width: 38px; font-size: 10px; color: var(--text-dim); }
 .bar {
   flex: 1; height: 9px; background: #0e0c10;
-  border: 1px solid #000; border-radius: 2px; overflow: hidden;
+  border: 1px solid #000; overflow: hidden;
 }
 .fill { display: block; height: 100%; width: 100%; transition: width .18s linear; }
 .fill.hp { background: var(--hp); }
@@ -253,7 +294,7 @@ canvas#game {
 #target-info {
   position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
   padding: 6px 12px; font-size: 13px;
-  background: rgba(24,20,26,.8); border: 2px solid var(--border-dim); border-radius: 3px;
+  background: rgba(24,20,26,.8); border: 2px solid var(--border-dim);
 }
 #target-info b { color: var(--gold); }
 #target-info .req { color: var(--hp); }
@@ -263,7 +304,7 @@ canvas#game {
   width: min(260px, 70vw); text-align: center;
 }
 .progress-label { font-size: 12px; margin-bottom: 4px; text-shadow: 0 1px 2px #000; }
-.progress-track { height: 12px; background: #0e0c10; border: 2px solid var(--border-dim); border-radius: 3px; overflow: hidden; }
+.progress-track { height: 12px; background: #0e0c10; border: 2px solid var(--border-dim); overflow: hidden; }
 .progress-fill { display: block; height: 100%; width: 0%; background: var(--hu); }
 
 #toasts {
@@ -272,7 +313,7 @@ canvas#game {
   pointer-events: none;
 }
 .toast {
-  padding: 5px 10px; font-size: 12px; border-radius: 3px;
+  padding: 5px 10px; font-size: 12px;
   background: rgba(24,20,26,.85); border-left: 3px solid var(--gold);
   animation: toastIn .18s ease-out;
 }
@@ -286,12 +327,12 @@ canvas#game {
   color: #fff2c2;
   font-weight: bold;
   letter-spacing: .5px;
-  box-shadow: 0 0 10px rgba(226, 186, 76, .55);
+  box-shadow: 0 0 0 2px rgba(233, 169, 63, .55);
   animation: toastIn .18s ease-out, rarePulse 1.1s ease-in-out infinite;
 }
 @keyframes rarePulse {
-  0%, 100% { box-shadow: 0 0 6px rgba(226, 186, 76, .35); }
-  50%      { box-shadow: 0 0 16px rgba(226, 186, 76, .8); }
+  0%, 100% { box-shadow: 0 0 0 2px rgba(233, 169, 63, .35); }
+  50%      { box-shadow: 0 0 0 4px rgba(233, 169, 63, .8); }
 }
 @keyframes toastIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 
@@ -302,11 +343,12 @@ canvas#game {
 }
 .slot {
   position: relative; width: 44px; height: 44px;
-  background: var(--ui) no-repeat -48px 0 / 512px 384px;
+  background: var(--yuva-ic);
+  box-shadow: var(--cerceve-yuva);
   image-rendering: pixelated;
   cursor: pointer;
 }
-.slot.sel { background-position: -192px 0; }
+.slot.sel { box-shadow: var(--cerceve-yuva), 0 0 0 4px var(--saffron); }
 .slot .icon {
   position: absolute; inset: 6px;
   background: var(--sheet) no-repeat;
@@ -321,7 +363,7 @@ canvas#game {
   position: absolute; left: 3px; top: 1px;
   font-size: 9px; color: var(--text-dim);
 }
-.slot.drag-over { outline: 2px solid var(--gold); }
+.slot.drag-over { box-shadow: var(--cerceve-yuva), 0 0 0 4px var(--crocus); }
 /* Dokunmatikte surukleme: parmak kaydirma sayfayi kaydirmasin (BLOK L #15) */
 .slot { touch-action: none; }
 /* Sirt cantasi olmadan acilmayan slotlar */
@@ -331,9 +373,9 @@ canvas#game {
   position: fixed; width: 40px; height: 40px; z-index: 999;
   pointer-events: none; transform: translate(-50%, -50%);
   image-rendering: pixelated; opacity: .92;
-  filter: drop-shadow(0 3px 3px #000a);
+  filter: drop-shadow(0 3px 0 #000a);
 }
-.weight-slots { color: var(--text-dim); font-size: 11px; }
+.weight-slots { color: var(--muted); font-size: 17px; }
 
 /* --- Sohbet -------------------------------------------------------------- */
 #chat { position: absolute; left: 10px; bottom: 10px; width: min(360px, 52vw); }
@@ -350,21 +392,21 @@ canvas#game {
   position: fixed; z-index: 90;
   min-width: 150px; padding: 4px;
   background: var(--panel-2);
-  border: 1px solid var(--border); border-radius: 4px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 0 2px #0006;
   display: flex; flex-direction: column;
 }
 .chat-menu button {
   background: none; border: none; cursor: pointer;
   padding: 6px 10px; text-align: left;
-  font: inherit; font-size: 12px; border-radius: 3px;
+  font: inherit; font-size: 12px;
 }
 .chat-menu button:hover { background: rgba(255, 255, 255, .10); }
 #chat-log .system { color: var(--text-dim); font-style: italic; }
 #chat-input {
   width: 100%; padding: 6px 8px; font-size: 13px;
   background: rgba(20,18,22,.92); color: var(--text);
-  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
+  border: 2px solid var(--border-dim); outline: none;
 }
 
 /* --- Menu dugmeleri ------------------------------------------------------ */
@@ -372,95 +414,86 @@ canvas#game {
 #menu-buttons button, #touch-buttons button {
   padding: 9px 12px; font-size: 12px; cursor: pointer;
   color: var(--text); background: var(--panel-2);
-  border: 2px solid var(--border-dim); border-radius: 3px;
+  border: 2px solid var(--border-dim);
 }
 #menu-buttons button:hover { border-color: var(--gold); }
 
 /* --- Envanter paneli ----------------------------------------------------- */
-.inv-wrap { display: flex; gap: 16px; padding: 14px; }
-.equip-col { width: 132px; flex-shrink: 0; }
-.equip-col h3 { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
-#equip-slots { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
-#weight { margin-top: 10px; font-size: 11px; color: var(--text-dim); }
+.inv-wrap { display: flex; gap: 18px; padding: 14px; }
+.equip-col { width: 148px; flex-shrink: 0; }
+.equip-col h3 { font-family: var(--baslik); font-weight: 600; font-size: 17px; color: var(--muted); margin-bottom: 10px; }
+#equip-slots { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+#weight { margin-top: 12px; font-size: 18px; color: var(--muted); }
 #weight.over { color: var(--hp); }
-.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; flex: 1; align-content: start; }
-.equip-slot-label { font-size: 8px; color: var(--text-dim); position: absolute; bottom: -1px; left: 2px; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 6px; flex: 1; align-content: start; padding: 2px; }
+.equip-slot-label { font-size: 14px; color: var(--muted); position: absolute; bottom: -1px; left: 3px; pointer-events: none; }
 
 /* --- Ugraslar ------------------------------------------------------------ */
 #skill-list { padding: 6px 14px 0; }
-.skill-group { margin-top: 12px; }
-.skill-group > h3 { font-size: 12px; color: var(--gold); margin-bottom: 6px; letter-spacing: .5px; }
+.skill-group { margin-top: 14px; }
+.skill-group > h3 { font-family: var(--baslik); font-weight: 600; font-size: 17px; color: var(--saffron); margin-bottom: 6px; letter-spacing: .5px; }
 /* --- Karakter penceresi (BLOK C) ---------------------------------------- */
-.char-head { display: flex; gap: 12px; padding: 12px 14px 4px; align-items: flex-start; }
+.char-head { display: flex; gap: 14px; padding: 14px 14px 4px; align-items: flex-start; }
 .char-head .preview { flex: 0 0 auto; }
 .char-id { flex: 1; min-width: 0; }
-.char-name { font-size: 16px; color: var(--gold); font-weight: bold; margin-bottom: 2px; }
+.char-name { font-family: var(--baslik); font-weight: 600; font-size: 22px; color: var(--saffron); margin-bottom: 2px; }
 .char-id .panel-hint { padding: 0 0 8px; }
-.char-vitals .bar-row { margin-bottom: 4px; }
-.char-vitals .bar-label { width: 44px; }
-.bar-num { font-size: 10px; color: var(--text-dim); width: 62px; text-align: right; }
-.char-section { padding: 10px 14px 4px; font-size: 13px; color: var(--gold); }
+.char-vitals .bar-row { margin-bottom: 5px; }
+.char-vitals .bar-label { width: 58px; }
+.bar-num { font-size: 17px; color: var(--muted); width: 84px; text-align: right; }
+.char-section { padding: 12px 14px 4px; font-family: var(--baslik); font-weight: 600; font-size: 17px; color: var(--saffron); }
 .stat-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 2px 12px; padding: 8px 14px 4px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 14px; padding: 8px 14px 4px;
 }
 .stat-row {
   display: flex; justify-content: space-between; gap: 8px;
-  font-size: 12px; padding: 3px 0; border-bottom: 1px solid #ffffff0d;
+  font-size: 19px; padding: 2px 0; border-bottom: 1px solid #ffffff10;
 }
-.stat-name { color: var(--text-dim); }
-.stat-val { font-weight: bold; }
+.stat-name { color: var(--muted); }
+.stat-val { color: var(--text); }
 .effect-list { padding: 0 14px 12px; }
 .effect {
-  display: flex; align-items: baseline; gap: 8px; font-size: 12px;
-  padding: 4px 6px; margin-bottom: 3px; border-radius: 3px; background: #ffffff0a;
+  display: flex; align-items: baseline; gap: 8px; font-size: 18px;
+  padding: 3px 8px; margin-bottom: 4px; background: #ffffff0a;
   border-left: 3px solid var(--st);
 }
 .effect.bad { border-left-color: var(--hp); }
-.effect-name { font-weight: bold; }
-.effect-note { flex: 1; color: var(--text-dim); }
-.effect-time { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.effect-name { color: var(--text); }
+.effect-note { flex: 1; color: var(--muted); }
+.effect-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.skill-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
-.skill-row .nm { width: 108px; font-size: 13px; }
-.skill-row .lv { width: 34px; text-align: right; font-weight: bold; color: var(--gold); }
-.skill-row .track { flex: 1; height: 8px; background: #0e0c10; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
-.skill-row .track i { display: block; height: 100%; background: var(--xp); }
-.skill-row .xp { width: 96px; text-align: right; font-size: 10px; color: var(--text-dim); }
+.skill-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.skill-row .nm { width: 140px; font-size: 19px; }
+.skill-row .lv { width: 40px; text-align: right; font-family: var(--baslik); font-weight: 600; font-size: 17px; color: var(--saffron); }
+.skill-row .track { flex: 1; height: 10px; background: var(--ink); box-shadow: 0 0 0 1px #000; overflow: hidden; }
+.skill-row .track i { display: block; height: 100%; background: var(--crocus); box-shadow: inset 0 2px 0 #fff3, inset 0 -2px 0 #0003; }
+.skill-row .xp { width: 120px; text-align: right; font-size: 17px; color: var(--muted); }
 
 /* --- Uretim -------------------------------------------------------------- */
-.craft-filter { display: flex; gap: 10px; align-items: center; padding: 12px 14px 6px; }
-.craft-filter input {
-  flex: 1; padding: 7px 10px; font-size: 13px;
-  background: #1c1820; color: var(--text);
-  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
-}
-#craft-station { font-size: 12px; color: var(--gold); }
+.craft-filter { display: flex; gap: 12px; align-items: center; padding: 14px 14px 8px; }
+.craft-filter input { flex: 1; padding: 4px 10px; }
+#craft-station { font-size: 18px; color: var(--saffron); }
 #recipe-list { padding: 6px 14px 0; }
 .recipe {
-  display: flex; align-items: center; gap: 10px; padding: 8px;
-  border: 2px solid transparent; border-radius: 3px; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 2px;
+  cursor: pointer; box-shadow: inset 0 0 0 2px transparent;
 }
-.recipe:hover { border-color: var(--border-dim); background: #00000030; }
+.recipe:hover { background: #ffffff0a; box-shadow: inset 0 0 0 2px var(--crocus-dark); }
 .recipe.locked { opacity: .45; cursor: not-allowed; }
-.recipe .out-icon { width: 32px; height: 32px; flex-shrink: 0; }
-.recipe .body { flex: 1; }
-.recipe .title { font-size: 13px; }
-.recipe .meta { font-size: 11px; color: var(--text-dim); }
-.recipe .ing { font-size: 11px; margin-top: 2px; }
+.recipe .out-icon { width: 32px; height: 32px; flex-shrink: 0; image-rendering: pixelated; }
+.recipe .body { flex: 1; min-width: 0; }
+.recipe .title { font-size: 20px; color: var(--text); }
+.recipe .meta { font-size: 17px; color: var(--muted); }
+.recipe .ing { font-size: 17px; margin-top: 1px; }
 .recipe .ing .ok { color: var(--st); }
 .recipe .ing .missing { color: var(--hp); }
 
 /* --- Diyalog ------------------------------------------------------------- */
-.dialog { min-width: min(460px, 92vw); }
-#dialog-text { padding: 14px; font-size: 14px; line-height: 1.6; }
-#dialog-options { padding: 0 14px; display: flex; flex-direction: column; gap: 6px; }
-#dialog-options button {
-  text-align: left; padding: 9px 12px; font-size: 13px; cursor: pointer;
-  color: var(--text); background: var(--panel-2);
-  border: 2px solid var(--border-dim); border-radius: 3px;
-}
-#dialog-options button:hover { border-color: var(--gold); }
+.dialog { min-width: min(480px, 92vw); }
+#dialog-text { padding: 14px; font-size: 21px; line-height: 1.2; }
+#dialog-options { padding: 0 14px; display: flex; flex-direction: column; gap: 10px; }
+#dialog-options button { text-align: left; padding: 6px 12px; }
 
 /* --- Dokunmatik ---------------------------------------------------------- */
 #touch { position: absolute; inset: 0; pointer-events: none; }
@@ -496,78 +529,63 @@ canvas#game {
  * DUKKAN VE ULASIM
  * Ikisi de ayni satir duzenini kullanir: ikon / ad + fiyat / eylem dugmesi.
  * ========================================================================== */
-.shop-tabs { display: flex; gap: 4px; margin: 0 0 8px; }
+.shop-tabs { display: flex; gap: 6px; margin: 2px 0 10px; }
 .shop-tabs button {
-  flex: 1; padding: 5px 8px; font: inherit; cursor: pointer;
-  background: #241d17; color: #cbbba4; border: 1px solid #3c3026;
+  flex: 1; padding: 3px 8px; font-family: var(--metin); font-size: 19px; cursor: pointer;
+  background: var(--panel-2); color: var(--muted); border: 0; box-shadow: 0 0 0 2px var(--ink);
 }
-.shop-tabs button.on { background: #3c3026; color: #f2e6d0; }
+.shop-tabs button.on { background: var(--saffron); color: var(--ink); }
 
-.shop-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+.shop-list { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; padding: 2px; }
 
 .shop-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 4px 6px; background: #201a15; border: 1px solid #33291f;
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 8px; background: var(--yuva-ic); box-shadow: 0 0 0 2px var(--ink);
 }
 .shop-icon { width: 32px; height: 32px; flex: 0 0 32px; image-rendering: pixelated; }
-.shop-text { flex: 1; min-width: 0; }
-.shop-item { color: #f2e6d0; }
-.shop-price { color: #b39b74; font-size: 12px; }
-.shop-btn {
-  padding: 4px 12px; font: inherit; cursor: pointer;
-  background: #3c3026; color: #f2e6d0; border: 1px solid #5a4838;
-}
-.shop-btn:disabled { opacity: 0.4; cursor: default; }
+.shop-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shop-item { color: var(--text); font-size: 20px; }
+.shop-price { color: var(--saffron); font-size: 17px; }
+.shop-btn { padding: 3px 12px; flex: none; }
 
 /* Ulasim: secili hattin resmi. Istasyonlar ayni gorunur, MENU degisir. */
-.travel-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.travel-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
 #travel-image {
   width: 128px; height: 80px; image-rendering: pixelated;
-  background: #1a1512; border: 1px solid #33291f;
+  background: var(--girdi-ic); box-shadow: var(--cerceve-kutu);
 }
-#travel-note { flex: 1; color: #b39b74; font-size: 12px; margin: 0; }
+#travel-note { flex: 1; color: var(--muted); font-size: 18px; margin: 0; }
 
 /* --- Kalite (BLOK D) ----------------------------------------------------- */
-.quality-line { font-size: 11px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
-.quality-label { color: var(--text-dim); }
-.quality-chance { font-weight: bold; }
+.quality-line { font-size: 17px; margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; }
+.quality-label { color: var(--muted); }
+.quality-chance { color: var(--text); }
 
 /* --- Tapu masasi (BLOK E1) ------------------------------------------------
    Arazi sehir merkezinden, tek seferlik bedelle alinir. Sartlar listenin
    ustunde durur: neyi tuttugun, neyi tutmadigin bir bakista gorunsun. */
-.land-status { display: flex; flex-direction: column; gap: 3px; margin: 0 0 10px; }
+.land-status { display: flex; flex-direction: column; gap: 3px; margin: 0 0 12px; }
 .land-req {
   display: flex; align-items: center; gap: 8px;
-  font-size: 12px; color: var(--text-dim);
+  font-size: 18px; color: var(--muted);
 }
 .land-req.ok { color: #8ce89a; }
-.land-req-mark { width: 12px; text-align: center; opacity: .8; }
+.land-req-mark { width: 14px; text-align: center; opacity: .8; }
 .land-req-text { flex: 1; }
 .land-req-val { font-variant-numeric: tabular-nums; opacity: .85; }
-.land-mine {
-  padding: 8px 10px; border-radius: 4px;
-  background: rgba(120, 230, 140, .10);
-  border: 1px solid rgba(140, 240, 160, .35);
-  color: #8ce89a; font-size: 13px;
+/* Durum kutulari: yesil "tamam", sari "dikkat", kirmizi "olmaz" - ayni kalip */
+.land-mine, .build-warn, .stall-warn, .rental-warn {
+  padding: 6px 10px; font-size: 18px;
 }
+.land-mine { background: rgba(120, 230, 140, .10); box-shadow: inset 3px 0 0 #8ce89a; color: #8ce89a; }
 
 /* --- Insa ve sandik (BLOK E2) --------------------------------------------
    Arazi ici sandbox: yapi secme paneli ve sandik izgarasi. */
-.build-status { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
-.build-ok { font-size: 12px; color: #8ce89a; }
-.build-warn {
-  font-size: 12px; color: #e8c07a;
-  padding: 6px 8px; border-radius: 4px;
-  background: rgba(226, 186, 76, .10);
-  border: 1px solid rgba(226, 186, 76, .30);
-}
-.build-mode {
-  align-self: flex-start;
-  padding: 4px 12px; border-radius: 4px; cursor: pointer;
-  background: #2a2420; color: var(--text-dim);
-  border: 1px solid #3c3026; font-size: 12px;
-}
-.build-mode.on { background: #5a3230; color: #ffd7c2; border-color: #7a4038; }
+.build-status { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; }
+.build-ok { font-size: 18px; color: #8ce89a; }
+.build-warn { color: #f0cf86; background: rgba(233, 169, 63, .10); box-shadow: inset 3px 0 0 var(--saffron); }
+.build-mode { align-self: flex-start; padding: 3px 12px; color: var(--muted); }
+.build-mode.on { background: #6a3230; color: #ffd7c2; }
 .build-mode:disabled { opacity: .45; cursor: default; }
 .build-icon {
   width: 34px; height: 34px; flex: none;
@@ -576,53 +594,39 @@ canvas#game {
 }
 .storage-grid {
   display: grid; grid-template-columns: repeat(6, 44px);
-  gap: 4px; margin-bottom: 10px;
+  gap: 6px; margin-bottom: 12px; padding: 2px;
 }
 .storage-grid .slot.clickable { cursor: pointer; }
-.storage-grid .slot.clickable:hover { outline: 1px solid var(--gold); }
+.storage-grid .slot.clickable:hover { box-shadow: var(--cerceve-yuva), 0 0 0 4px var(--crocus); }
 .storage-sub {
-  font-size: 12px; color: var(--text-dim); text-transform: uppercase;
-  letter-spacing: 1px; margin: 2px 0 6px;
+  font-family: var(--baslik); font-weight: 600; font-size: 16px; color: var(--muted);
+  letter-spacing: 1px; margin: 2px 0 8px;
 }
 
 /* --- Pazar standi (BLOK E3) ----------------------------------------------
    Tek panel dort hali gosterir; ust satirin rengi hangi halde oldugunu
    bir bakista soyler. */
-.stall-status { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
-.stall-note { font-size: 12px; color: var(--text-dim); }
-.stall-ok { font-size: 12px; color: #8ce89a; }
-.stall-warn {
-  font-size: 12px; color: #e89a8c;
-  padding: 6px 8px; border-radius: 4px;
-  background: rgba(200, 90, 80, .12);
-  border: 1px solid rgba(200, 90, 80, .35);
-}
+.stall-status { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.stall-note { font-size: 18px; color: var(--muted); }
+.stall-ok { font-size: 18px; color: #8ce89a; }
+.stall-warn { color: #f0a090; background: rgba(208, 82, 74, .12); box-shadow: inset 3px 0 0 var(--hp); }
 .shop-btn.wide { width: 100%; }
 .stall-price {
-  width: 66px; flex: none; text-align: right;
-  background: #1b1714; color: var(--text);
-  border: 1px solid #3c3026; border-radius: 3px;
-  padding: 3px 6px; font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  width: 76px; flex: none; text-align: right;
+  padding: 1px 6px; font-variant-numeric: tabular-nums;
 }
-.stall-price:focus { outline: none; border-color: var(--gold); }
-#stall-bag .shop-row { gap: 6px; }
+#stall-bag .shop-row { gap: 8px; }
 
 /* --- Kiralik bina (BLOK E4) ----------------------------------------------- */
-.rental-status { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
-.rental-actions { display: flex; flex-direction: column; gap: 6px; }
+.rental-status { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.rental-actions { display: flex; flex-direction: column; gap: 10px; }
 .rental-tier {
-  font-size: 13px; color: var(--gold);
+  font-family: var(--baslik); font-weight: 600; font-size: 18px; color: var(--saffron);
   letter-spacing: .5px; font-variant-numeric: tabular-nums;
 }
-.rental-note { font-size: 12px; color: var(--text-dim); }
-.rental-ok { font-size: 12px; color: #8ce89a; }
-.rental-warn {
-  font-size: 12px; color: #e89a8c;
-  padding: 6px 8px; border-radius: 4px;
-  background: rgba(200, 90, 80, .12);
-  border: 1px solid rgba(200, 90, 80, .35);
-}
+.rental-note { font-size: 18px; color: var(--muted); }
+.rental-ok { font-size: 18px; color: #8ce89a; }
+.rental-warn { color: #f0a090; background: rgba(208, 82, 74, .12); box-shadow: inset 3px 0 0 var(--hp); }
 
 /* --- HARITA PANELI (M) ---------------------------------------------------
  * Bolge haritasi tuvale cizilir (pixel art, yumusatma kapali); dunya sekmesi
@@ -631,40 +635,40 @@ canvas#game {
  * panel ne kadar genisse o kadar yuksek oluyor. 560'ta panel ekrana sigmiyor
  * ve KOORDINAT SATIRI katlanip gorunmez oluyordu. */
 #panel-map { min-width: 0; width: min(420px, 94vw); }
+#panel-map .shop-tabs { margin: 10px 14px 0; }
 #map-body {
   position: relative;
-  margin: 8px 14px;
+  margin: 12px 16px;
   background: #0d1020;
-  border: 1px solid var(--border-dim);
+  box-shadow: var(--cerceve-kutu);
 }
 #map-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 #map-placeholder {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: center; gap: 8px;
   padding: 24px; text-align: center;
-  font-size: 12px; color: var(--text-dim); line-height: 1.5;
+  font-size: 18px; color: var(--muted); line-height: 1.2;
 }
-#map-placeholder strong { color: var(--gold); font-size: 13px; }
-#map-placeholder code { color: var(--text); background: rgba(0,0,0,.35); padding: 1px 4px; }
+#map-placeholder strong { color: var(--saffron); font-size: 20px; font-weight: 400; }
+#map-placeholder code { color: var(--text); background: rgba(0,0,0,.35); padding: 1px 4px; font-family: var(--metin); }
 #map-coords {
-  margin: 0 14px 12px;
-  padding: 6px 8px;
-  background: rgba(0,0,0,.25);
-  border: 1px solid var(--border-dim);
-  text-align: center;
+  margin: 0 16px 12px;
+  padding: 4px 8px;
+  background: var(--girdi-ic);
+  box-shadow: 0 0 0 2px var(--ink);
+  text-align: center; font-size: 19px;
   font-variant-numeric: tabular-nums;
-  color: var(--gold);
+  color: var(--saffron);
   letter-spacing: .5px;
 }
 /* Harita simgesi ipucu - simgenin hemen ustunde belirir */
 #map-tip {
   position: absolute;
   transform: translate(-50%, -100%);
-  padding: 2px 6px;
-  background: rgba(12, 10, 16, .92);
-  border: 1px solid var(--border-dim);
-  color: var(--text);
-  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--text); color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+  font-size: 18px;
   white-space: nowrap;
   pointer-events: none;
   z-index: 2;
@@ -675,58 +679,36 @@ canvas#game {
    Yigin halindeki esyayi atarken/satarken/tasirken kac tane oldugunu sorar.
    "Hepsi" varsayilani kazaya davetiyeydi.
    ========================================================================== */
-.window.qty { min-width: min(360px, 92vw); z-index: 60; }
-.qty-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.qty-row { display: flex; align-items: center; gap: 8px; }
-.qty-row input[type="range"] { flex: 1; accent-color: var(--gold); }
-.qty-row input[type="number"] {
-  width: 84px; padding: 6px 8px; text-align: center;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 4px;
-}
-.qty-max { color: var(--ink-dim); font-size: 12px; flex: 1; }
-.qty-step {
-  width: 30px; height: 30px; font-size: 18px; line-height: 1;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
-}
-.qty-step:hover, .qty-quick:hover { border-color: var(--gold); }
-.qty-quick {
-  padding: 5px 10px; font-size: 12px;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
-}
-.qty-actions { display: flex; gap: 8px; justify-content: flex-end; }
-.qty-ok, .qty-cancel {
-  padding: 7px 16px; border-radius: 4px; cursor: pointer;
-  border: 1px solid var(--line);
-}
-.qty-ok { background: var(--gold); color: #2a2118; border-color: var(--gold); font-weight: 600; }
-.qty-cancel { background: var(--panel-2); color: var(--ink); }
+.window.qty { min-width: min(380px, 92vw); z-index: 60; }
+.qty-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.qty-row { display: flex; align-items: center; gap: 10px; }
+.qty-row input[type="range"] { flex: 1; accent-color: var(--saffron); }
+.qty-row input[type="number"] { width: 88px; padding: 2px 8px; text-align: center; }
+.qty-max { color: var(--muted); font-size: 18px; flex: 1; }
+.qty-step { width: 32px; height: 32px; font-size: 22px; padding: 0; }
+.qty-quick { padding: 2px 10px; font-size: 18px; }
+.qty-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.qty-ok, .qty-cancel { padding: 4px 16px; }
 
 /* ==========================================================================
    TABELA
    Dunyadakiler sabit yazar; arazidekini sahibi duzenler.
    ========================================================================== */
-.window.sign { min-width: min(420px, 92vw); }
-.sign-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.window.sign { min-width: min(440px, 92vw); }
+.sign-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+/* Tabela yazisi ahsap levha gibi: sicak zemin, koyu yazi */
 .sign-text {
-  margin: 0; padding: 12px 14px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px;
-  color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.5;
+  margin: 0; padding: 10px 14px;
+  background: #c79a62; color: #3b2a2a;
+  box-shadow: inset 0 -3px 0 #9a6a3c, inset 0 3px 0 #e0b47a, 0 0 0 3px var(--ink);
+  font-family: var(--metin); font-size: 22px; line-height: 1.15;
   white-space: pre-wrap; word-break: break-word; min-height: 48px;
 }
-.sign-text.bos { color: var(--ink-dim); font-style: italic; }
-.sign-edit { display: flex; flex-direction: column; gap: 8px; }
-.sign-edit textarea {
-  width: 100%; padding: 8px 10px; resize: vertical;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 4px;
-  font-family: inherit; font-size: 13px; line-height: 1.5;
-}
-.sign-edit textarea:focus { outline: none; border-color: var(--gold); }
-.sign-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
-.sign-count { color: var(--ink-dim); font-size: 12px; margin-right: auto; }
+.sign-text.bos { color: #6b4a36; font-style: italic; }
+.sign-edit { display: flex; flex-direction: column; gap: 10px; }
+.sign-edit textarea { width: 100%; padding: 6px 10px; resize: vertical; line-height: 1.15; }
+.sign-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+.sign-count { color: var(--muted); font-size: 18px; margin-right: auto; }
 
 /* ==========================================================================
    UGRAS IPUCU
@@ -735,18 +717,17 @@ canvas#game {
    ========================================================================== */
 .skill-tip {
   position: fixed; z-index: 80; pointer-events: none;
-  max-width: 280px; padding: 10px 12px;
-  background: var(--panel-2); color: var(--ink);
-  border: 1px solid var(--gold); border-radius: 5px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
-  font-size: 12px; line-height: 1.5;
+  max-width: 300px; padding: 8px 12px;
+  background: var(--girdi-ic); color: var(--text);
+  box-shadow: var(--cerceve-kutu), 0 6px 0 4px #0006;
+  font-size: 18px; line-height: 1.15;
 }
-.skill-tip h4 { margin: 0 0 2px; font-size: 13px; color: var(--gold); }
-.skill-tip .tip-desc { color: var(--ink-dim); margin-bottom: 8px; }
+.skill-tip h4 { margin: 0 0 2px; font-family: var(--baslik); font-weight: 600; font-size: 18px; color: var(--saffron); }
+.skill-tip .tip-desc { color: var(--muted); margin-bottom: 8px; }
 .skill-tip .tip-passive { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
-.skill-tip .tip-passive b { color: var(--gold); font-weight: 600; white-space: nowrap; }
-.skill-tip .tip-passive-desc { color: var(--ink-dim); font-size: 11px; margin-top: 1px; }
-.skill-tip .tip-none { color: var(--ink-dim); font-style: italic; }
+.skill-tip .tip-passive b { color: var(--saffron); font-weight: 400; white-space: nowrap; }
+.skill-tip .tip-passive-desc { color: var(--muted); font-size: 17px; margin-top: 1px; }
+.skill-tip .tip-none { color: var(--muted); font-style: italic; }
 
 /* ==========================================================================
    ESYA IPUCU
@@ -755,52 +736,51 @@ canvas#game {
    ========================================================================== */
 .item-tip {
   position: fixed; z-index: 80; pointer-events: none;
-  min-width: 190px; max-width: 280px; padding: 9px 11px;
-  background: var(--panel-2); color: var(--text);
-  border: 1px solid var(--border-dim); border-radius: 5px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
-  font-size: 12px; line-height: 1.45;
+  min-width: 210px; max-width: 300px; padding: 8px 12px;
+  background: var(--girdi-ic); color: var(--text);
+  box-shadow: var(--cerceve-kutu), 0 6px 0 4px #0006;
+  font-size: 18px; line-height: 1.15;
 }
-.item-tip h4 { margin: 0 0 4px; font-size: 13px; }
+.item-tip h4 { margin: 0 0 4px; font-family: var(--baslik); font-weight: 600; font-size: 18px; }
 
 /* Iki sutunlu satir: solda ne oldugu, sagda degeri. Tek cocuklu
    kullanildiginda (duz bilgi satiri) dogal olarak sola yaslanir. */
 .item-tip .tip-line {
   display: flex; justify-content: space-between; gap: 10px;
-  color: var(--text-dim);
+  color: var(--muted);
 }
-.item-tip .tip-dim { opacity: .75; font-size: 11px; }
+.item-tip .tip-dim { opacity: .8; font-size: 17px; }
 
 /* Statlar kendi blogunda, ustunde ince bir ayrac. */
-.item-tip .tip-stats { margin: 6px 0 2px; padding-top: 5px; border-top: 1px solid var(--border-dim); }
+.item-tip .tip-stats { margin: 6px 0 2px; padding-top: 5px; border-top: 2px solid var(--crocus-dark); }
 .item-tip .tip-stat-row { display: flex; justify-content: space-between; gap: 8px; color: #9fd8a4; }
-.item-tip .tip-stat-row > span:first-child { color: var(--text-dim); flex: 1; }
+.item-tip .tip-stat-row > span:first-child { color: var(--muted); flex: 1; }
 
 /* KARSILASTIRMA ROZETI: yesil "takarsan iyilesir", kirmizi "kotulesir".
    Sayinin SAGINDA durur ki once mevcut deger, sonra degisim okunsun. */
-.item-tip .tip-fark { min-width: 46px; text-align: right; font-weight: 700; }
+.item-tip .tip-fark { min-width: 50px; text-align: right; }
 .item-tip .tip-fark.iyi { color: #6fd36f; }
 .item-tip .tip-fark.kotu { color: #e06f6f; }
 
 /* Agirlik / deger en altta, ince bir ayracin ardinda. */
-.item-tip .tip-alt { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--border-dim); }
+.item-tip .tip-alt { margin-top: 6px; padding-top: 5px; border-top: 2px solid var(--crocus-dark); }
 
 /* Takili esyanin kutusu: ayni bicim, biraz geride dursun ki hangisinin
    uzerine gelindigi karismasin. */
-.item-tip-cmp { opacity: .92; border-color: var(--border); }
+.item-tip-cmp { opacity: .92; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron-dark); }
 .item-tip-cmp .tip-cmp-baslik {
-  font-size: 10px; letter-spacing: .6px; text-transform: uppercase;
-  color: var(--gold); opacity: .8; margin-bottom: 3px;
+  font-family: var(--baslik); font-weight: 600; font-size: 14px; letter-spacing: .6px;
+  color: var(--saffron); opacity: .85; margin-bottom: 3px;
 }
 
 /* Sure cubugu: dolu YESIL, bosaldikca KIRMIZI. Renk gecisi JS'te
    hesaplaniyor (dolulukla birlikte kayiyor), burasi sadece kabi cizer. */
 .item-tip .tip-bar-label {
   display: flex; justify-content: space-between; gap: 8px;
-  margin-top: 8px; font-size: 11px; color: var(--text-dim);
+  margin-top: 8px; font-size: 17px; color: var(--muted);
 }
 .item-tip .tip-bar {
-  height: 6px; margin-top: 3px; border-radius: 3px; overflow: hidden;
-  background: rgba(0, 0, 0, .45); border: 1px solid var(--border-dim);
+  height: 8px; margin-top: 3px; overflow: hidden;
+  background: var(--ink); box-shadow: 0 0 0 1px #000;
 }
 .item-tip .tip-bar i { display: block; height: 100%; transition: none; }
