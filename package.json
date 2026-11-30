@@ -32,7 +32,8 @@
     "map:preview": "node tools/map-preview.js",
     "admin": "node tools/admin.js",
     "db:reset": "node tools/db-reset.js",
-    "dev:night": "node --env-file=config/night.env --watch server/index.js"
+    "dev:night": "node --env-file=config/night.env --watch server/index.js",
+    "gen:giris": "node tools/gen-giris.js"
   },
   "dependencies": {
     "ws": "^8.21.3"
