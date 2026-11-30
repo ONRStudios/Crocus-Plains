@@ -91,19 +91,19 @@ export function validateBuildings(world) {
     const gorulen = new Set();
     for (const b of list) {
       const yer = `${scene.id}/${b.key}`;
-      if (gorulen.has(b.key)) err.push(`${yer}: ayni adli iki bina var - bina adlari BENZERSIZ olmali`);
+      if (gorulen.has(b.key)) err.push(`${yer}: aynı adlı iki bina var - bina adları BENZERSİZ olmalı`);
       gorulen.add(b.key);
 
       const ic = world.scenes.get(b.indoor);
-      if (!ic) { err.push(`${yer}: "${b.indoor}" adli ic mekan sahnesi yok (data/scenes.json)`); continue; }
+      if (!ic) { err.push(`${yer}: "${b.indoor}" adlı iç mekân sahnesi yok (data/scenes.json)`); continue; }
 
       /* IC MEKAN SANDBOX OLMALI: yoksa kiraci binayi kiralar ama icine
        * hicbir sey koyamaz - kirayi neye odedigi belirsiz kalir. */
       const parsel = (ic.plots || []).find((p) => p.key === b.plotKey);
       if (!parsel) {
-        err.push(`${yer}: "${b.indoor}" icinde "${b.plotKey}" adli parsel yok - ic mekan sandbox olmaz`);
+        err.push(`${yer}: "${b.indoor}" içinde "${b.plotKey}" adlı parsel yok - iç mekân sandbox olmaz`);
       } else if (parsel.type !== 'building') {
-        err.push(`${yer}: "${b.plotKey}" parseli kind="building" olmali (yoksa tapu masasinda satilik gorunur)`);
+        err.push(`${yer}: "${b.plotKey}" parseli kind="building" olmalı (yoksa tapu masasında satılık görünür)`);
       }
 
       const tier = world.content.buildings.tiers[b.tier];
@@ -112,7 +112,7 @@ export function validateBuildings(world) {
     toplam += list.length;
   }
 
-  if (err.length) throw new Error(`KIRALIK BINA DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+  if (err.length) throw new Error(`KİRALIK BİNA DOĞRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
   if (toplam) console.log(`[bina] ${toplam} kiralik bina dogrulandi`);
   return toplam;
 }
@@ -133,7 +133,7 @@ export function loadRentals(world) {
     const sonuc = syncBuildingDefs(scene.id, harita);
     if (sonuc.kiracisiVar.length) {
       console.warn(
-        `[bina] ${scene.id}: haritadan kalkmis ama KIRACISI OLAN ${sonuc.kiracisiVar.length} bina ` +
+        `[bina] ${scene.id}: haritadan kalkmış ama KİRACISI OLAN ${sonuc.kiracisiVar.length} bina ` +
         `(${sonuc.kiracisiVar.join(', ')}).`,
       );
     }
@@ -156,9 +156,9 @@ export function loadRentals(world) {
 
     const dolu = scene.rentals.filter((s) => s.ownerId).length;
     console.log(
-      `[bina] ${scene.id}: ${scene.rentals.length} kiralik bina, ${dolu} kirali, ${scene.rentals.length - dolu} bos` +
+      `[bina] ${scene.id}: ${scene.rentals.length} kiralık bina, ${dolu} kiralı, ${scene.rentals.length - dolu} boş` +
       (sonuc.eklenen ? ` | ${sonuc.eklenen} yeni` : '') +
-      (sonuc.degisen ? ` | ${sonuc.degisen} guncellendi` : ''),
+      (sonuc.degisen ? ` | ${sonuc.degisen} güncellendi` : ''),
     );
   }
 }
@@ -326,7 +326,7 @@ export function requestRent(world, scene, player, { signId }) {
   syncInteriorOwner(world, sign);
 
   player.session.send(S2C.TOAST, {
-    text: `${sign.label} senin - ${tier.rent} akce. Icini istedigin gibi kur.`, kind: 'levelup',
+    text: `${sign.label} senin - ${tier.rent} akçe. İçini istediğin gibi kur.`, kind: 'levelup',
   });
   return openRental(world, scene, player, sign);
 }
@@ -361,7 +361,7 @@ export function requestPayRent(world, scene, player, { signId }) {
     detail: { scene: scene.id, building: sign.key, renew: true, late: yikiktiysa },
   });
   player.session.send(S2C.TOAST, {
-    text: yikiktiysa ? `Bina kurtarildi - ${bedel} akce. Icerideki yikiklari onarman gerek.` : `Kira odendi - ${bedel} akce.`,
+    text: yikiktiysa ? `Bina kurtarıldı - ${bedel} akçe. İçerideki yıkıkları onarman gerek.` : `Kira ödendi - ${bedel} akçe.`,
     kind: yikiktiysa ? 'levelup' : 'info',
   });
   return openRental(world, scene, player, sign);
@@ -378,7 +378,7 @@ export function requestLeave(world, scene, player, { signId }) {
   syncInteriorOwner(world, sign);
 
   player.session.send(S2C.TOAST, {
-    text: `${sign.label} birakildi - iceride biraktigin her sey orada kaldi.`, kind: 'warn',
+    text: `${sign.label} bırakıldı - içeride bıraktığın her şey orada kaldı.`, kind: 'warn',
   });
   return openRental(world, scene, player, sign);
 }

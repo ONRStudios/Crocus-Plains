@@ -42,9 +42,9 @@ export class World {
       const abs = path.join(this.rootDir, def.map);
       if (!fs.existsSync(abs)) {
         throw new Error(
-          `Harita bulunamadi: ${def.map}\n` +
-          `  Once haritayi uret:  npm run gen:map\n` +
-          `  (Harita KOD ILE URETILMEZ; diskteki Tiled dosyasidir.)`
+          `Harita bulunamadı: ${def.map}\n` +
+          `  Önce haritayı üret:  npm run gen:map\n` +
+          `  (Harita KOD İLE ÜRETİLMEZ; diskteki Tiled dosyasıdır.)`
         );
       }
       const json = JSON.parse(fs.readFileSync(abs, 'utf8'));

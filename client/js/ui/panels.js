@@ -52,8 +52,8 @@ function kalanSure(ms) {
 }
 
 const EQUIP_LABEL = {
-  head: 'Bas', chest: 'Govde', legs: 'Bacak', feet: 'Ayak', hands: 'El',
-  mainhand: 'Sag el', offhand: 'Sol el', back: 'Sirt', ring: 'Yuzuk', neck: 'Boyun',
+  head: 'Baş', chest: 'Gövde', legs: 'Bacak', feet: 'Ayak', hands: 'El',
+  mainhand: 'Sağ el', offhand: 'Sol el', back: 'Sırt', ring: 'Yüzük', neck: 'Boyun',
 };
 
 export class Panels {
@@ -146,7 +146,7 @@ export class Panels {
     const gosterge = $('#sign-text');
     const bos = !m.text?.trim();
     gosterge.textContent = bos
-      ? (m.canEdit ? 'Tabela bos. Asagiya yazabilirsin.' : 'Tabela bos.')
+      ? (m.canEdit ? 'Tabela boş. Aşağıya yazabilirsin.' : 'Tabela boş.')
       : m.text;
     gosterge.classList.toggle('bos', bos);
 
@@ -341,7 +341,7 @@ export class Panels {
         const s = this.inventory.slots[i];
         if (!s) return;
         // Kac tane atacagini SOR - "hepsi" varsayilani yigini kaza ile bitiriyordu
-        this.miktarSor({ baslik: 'Kac tane atilsin?', item: s.item, max: s.qty, shift: e.shiftKey },
+        this.miktarSor({ baslik: 'Kaç tane atılsın?', item: s.item, max: s.qty, shift: e.shiftKey },
           (n) => this.net.send(C2S.DROP_ITEM, { slot: i, qty: n }));
       });
       this.invSlots.appendChild(slot);
@@ -543,7 +543,7 @@ export class Panels {
       if (kilitli) {
         icon.style.backgroundImage = 'none';
         qty.textContent = '';
-        slot.title = 'Sirt cantasi kusanirsan bu slot acilir';
+        slot.title = 'Sırt çantası kuşanırsan bu slot açılır';
         return;
       }
       if (!s) {
@@ -563,7 +563,7 @@ export class Panels {
     [...this.equipSlots.children].forEach((slot) => {
       const e = this.inventory.equip[slot.dataset.equip];
       const icon = slot.querySelector('.icon');
-      if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Bos'; boyaKalite(slot, null); return; }
+      if (!e) { icon.style.backgroundImage = 'none'; slot.title = 'Boş'; boyaKalite(slot, null); return; }
       applyItemIcon(icon, itemIcon(e.item), 32);
       icon.style.position = 'absolute'; icon.style.left = '6px'; icon.style.top = '6px';
       ipucuBagla(slot, e);
@@ -574,7 +574,7 @@ export class Panels {
     const dolu = this.inventory.slots.filter(Boolean).length;
     this.weightEl.innerHTML = '';
     this.weightEl.append(
-      el('div', null, `Agirlik: ${this.inventory.weight} / ${this.inventory.maxWeight}`),
+      el('div', null, `Ağırlık: ${this.inventory.weight} / ${this.inventory.maxWeight}`),
       el('div', 'weight-slots', `Slot: ${dolu} / ${usable}`),
     );
     this.weightEl.classList.toggle('over', over);
@@ -634,19 +634,19 @@ export class Panels {
     };
     const yuzde = (v) => `${v > 0 ? '+' : ''}%${Math.round(v)}`;
 
-    satir('Tasima', `${s.weight} / ${s.maxWeight} kg`, 'Kapasiteyi asarsan yavaslarsin.');
+    satir('Taşıma', `${s.weight} / ${s.maxWeight} kg`, 'Kapasiteyi aşarsan yavaşlarsın.');
     satir(STAT_LABELS.damage, s.physicalDamage,
-      'Silah + o silahin ugras seviyesi. Ciftcilik seviyesi savasta ise yaramaz.');
-    satir(STAT_LABELS.magicDamage, s.magicDamage, 'Asa/buyu esyasi + Buyu ugrasi.');
-    satir('Vurus araligi', `${(s.attackMs / 1000).toFixed(1)} sn`);
-    satir(STAT_LABELS.armor, s.armor, 'Gelen fiziksel hasari azaltir.');
+      'Silah + o silahın uğraş seviyesi. Çiftçilik seviyesi savaşta ise yaramaz.');
+    satir(STAT_LABELS.magicDamage, s.magicDamage, 'Asa/büyü eşyası + Büyü uğraşı.');
+    satir('Vuruş aralığı', `${(s.attackMs / 1000).toFixed(1)} sn`);
+    satir(STAT_LABELS.armor, s.armor, 'Gelen fiziksel hasarı azaltır.');
     satir(STAT_LABELS.magicResist, s.magicResist);
-    satir(STAT_LABELS.gatherSpeed, yuzde(s.gatherSpeed), 'Ekipman ve etkilerden gelen toplama hizi.');
+    satir(STAT_LABELS.gatherSpeed, yuzde(s.gatherSpeed), 'Ekipman ve etkilerden gelen toplama hızı.');
     satir(STAT_LABELS.craftSpeed, yuzde(s.craftSpeed));
     satir(STAT_LABELS.craftQuality, yuzde(s.craftQuality));
     satir(STAT_LABELS.moveSpeed, yuzde(s.moveSpeed));
-    satir('Akce', m.coins ?? 0);
-    satir('Oynama suresi', sureMetni(m.playtimeMs ?? 0));
+    satir('Akçe', m.coins ?? 0);
+    satir('Oynama süresi', sureMetni(m.playtimeMs ?? 0));
 
     this._renderEffects(s.effects || []);
   }
@@ -678,7 +678,7 @@ export class Panels {
     box.innerHTML = '';
     this._effectRows = [];
     if (!list.length) {
-      box.appendChild(el('p', 'panel-hint', 'Su an aktif bir etki yok. Yemek ve iksirler buraya duser.'));
+      box.appendChild(el('p', 'panel-hint', 'Su an aktif bir etki yok. Yemek ve iksirler buraya düşer.'));
       return;
     }
     const simdi = Date.now() + (this.net.serverTimeOffset || 0);
@@ -780,7 +780,7 @@ export class Panels {
 
     const pasifler = s?.passives || [];
     if (!pasifler.length) {
-      tip.appendChild(el('div', 'tip-none', 'Bu ugrasin pasifi yok.'));
+      tip.appendChild(el('div', 'tip-none', 'Bu uğraşın pasifi yok.'));
     } else {
       for (const p of pasifler) {
         const satir = el('div', 'tip-passive');
@@ -817,7 +817,7 @@ export class Panels {
   setNearStation(station) {
     const changed = (this.nearStation?.station || null) !== (station?.station || null);
     this.nearStation = station;
-    this.craftStation.textContent = station ? `Yakindaki: ${station.name}` : 'Elde yapilabilenler';
+    this.craftStation.textContent = station ? `Yakındaki: ${station.name}` : 'Elde yapılabilenler';
     if (changed && !this.elCraft.classList.contains('hidden')) this.renderRecipes();
   }
 
@@ -839,7 +839,7 @@ export class Panels {
 
     if (!list.length) {
       this.recipeList.appendChild(el('p', 'panel-hint',
-        stationKey ? 'Bu istasyonda gosterilecek tarif yok.' : 'Elde yapabilecegin bir sey yok. Bir tezgah/ocak bul.'));
+        stationKey ? 'Bu istasyonda gösterilecek tarif yok.' : 'Elde yapabileceğin bir şey yok. Bir tezgâh/ocak bul.'));
       return;
     }
 
@@ -871,7 +871,7 @@ export class Panels {
       body.appendChild(el('div', 'meta',
         `${skillName} sv.${r.reqLevel ?? 1}${levelOk ? '' : ` (senin: ${lvl})`}` +
         `${r.station ? ` · ${r.station}` : ' · elde'} · ${(r.timeMs / 1000).toFixed(1)} sn` +
-        `${ucret > 0 ? ` · ${ucret} akce` : ''}`));
+        `${ucret > 0 ? ` · ${ucret} akçe` : ''}`));
 
       /* KALITE ONIZLEMESI (BLOK D)
        * Zari sunucu atar; burasi sadece "bu seviyede ne cikar" diye gosterir.
@@ -883,7 +883,7 @@ export class Panels {
           .filter((t) => t.pct >= 0.5 && t.id !== Data.qualityDefault);
         if (sans.length) {
           const kutu = el('div', 'quality-line');
-          kutu.appendChild(el('span', 'quality-label', 'Iscilik:'));
+          kutu.appendChild(el('span', 'quality-label', 'İşçilik:'));
           for (const t of sans) {
             const s = el('span', 'quality-chance', `%${Math.round(t.pct)} ${t.name}`);
             const renk = qualityColor(t.id);
@@ -909,7 +909,7 @@ export class Panels {
         row.addEventListener('click', () => this.net.send(C2S.CRAFT, { recipeId: r.id }));
       } else {
         row.classList.add('locked');
-        row.title = levelOk ? 'Malzemen eksik' : 'Ugras seviyen yetersiz';
+        row.title = levelOk ? 'Malzemen eksik' : 'Uğraş seviyen yetersiz';
       }
       this.recipeList.appendChild(row);
     }
@@ -921,7 +921,7 @@ export class Panels {
 
   showDialog(m) {
     if (!m.node) { this.close('dialog'); return; }
-    $('#dialog-name').textContent = m.name || 'Konusma';
+    $('#dialog-name').textContent = m.name || 'Konuşma';
     $('#dialog-text').textContent = m.node.text || '';
     const opts = $('#dialog-options');
     opts.innerHTML = '';
@@ -943,7 +943,7 @@ export class Panels {
   showShop(m) {
     this.shop = m;
     this.shopTab = (m.sells || []).length ? 'sells' : 'buys';
-    $('#shop-name').textContent = m.name || 'Dukkan';
+    $('#shop-name').textContent = m.name || 'Dükkân';
     this.open('shop');
   }
 
@@ -974,7 +974,7 @@ export class Panels {
       const baslik = el('div', 'shop-item', qualityName(itemId, q));
       if (qualityColor(q)) baslik.style.color = qualityColor(q);
       ad.appendChild(baslik);
-      ad.appendChild(el('div', 'shop-price', `${fiyat} akce`));
+      ad.appendChild(el('div', 'shop-price', `${fiyat} akçe`));
       row.appendChild(ad);
       const btn = el('button', 'shop-btn', sagYazi);
       btn.disabled = !alinabilir;
@@ -990,11 +990,11 @@ export class Panels {
            * bir sayiyi surgude gostermek bos umut olurdu. */
           const akce = this.hud.coinCount ?? 0;
           const alabilir = Math.max(1, Math.min(MAX_TRADE_QTY, Math.floor(akce / Math.max(1, s.price))));
-          this.miktarSor({ baslik: 'Kac tane alinsin?', item: s.item, max: alabilir, varsayilan: 1, shift: e?.shiftKey },
+          this.miktarSor({ baslik: 'Kaç tane alınsın?', item: s.item, max: alabilir, varsayilan: 1, shift: e?.shiftKey },
             (n) => this.net.send(C2S.BUY, { npcId: this.shop.npcId, item: s.item, qty: n }));
         }, true);
       }
-      if (!(this.shop.sells || []).length) list.appendChild(el('p', 'panel-hint', 'Satilik bir sey yok.'));
+      if (!(this.shop.sells || []).length) list.appendChild(el('p', 'panel-hint', 'Satılık bir şey yok.'));
     } else {
       // Alinan mallar: cantanda olani goster, yoksa gri
       for (const b of this.shop.buys || []) {
@@ -1005,11 +1005,11 @@ export class Panels {
         const fiyat = Math.max(1, Math.floor(b.price * valueMultiplier(Data.qualityTiers, q)));
         satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', (e) => {
           if (slot < 0) return;
-          this.miktarSor({ baslik: 'Kac tane satilsin?', item: b.item, max: adet, shift: e?.shiftKey },
+          this.miktarSor({ baslik: 'Kaç tane satılsın?', item: b.item, max: adet, shift: e?.shiftKey },
             (n) => this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: n }));
         }, adet > 0, q);
       }
-      if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir sey alinmiyor.'));
+      if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir şey alınmıyor.'));
     }
   }
 
@@ -1022,7 +1022,7 @@ export class Panels {
     // Once dolu olan hatti sec: tek duraklı bir sahnede sehir ici bos olabilir
     const dolu = (m.lines || []).find((l) => l.stops.length);
     this.travelTab = (dolu || m.lines?.[0])?.id ?? null;
-    $('#travel-name').textContent = m.name || 'Istasyon';
+    $('#travel-name').textContent = m.name || 'İstasyon';
     this.open('travel');
   }
 
@@ -1055,7 +1055,7 @@ export class Panels {
       const row = el('div', 'shop-row');
       const ad = el('div', 'shop-text');
       ad.appendChild(el('div', 'shop-item', st.name));
-      ad.appendChild(el('div', 'shop-price', st.where ? `${st.where} · ${st.price} akce` : `${st.price} akce`));
+      ad.appendChild(el('div', 'shop-price', st.where ? `${st.where} · ${st.price} akçe` : `${st.price} akçe`));
       row.appendChild(ad);
       const btn = el('button', 'shop-btn', 'Git');
       btn.disabled = this.travel.coins < st.price;
@@ -1083,7 +1083,7 @@ export class Panels {
     // Once bos parseli olan bolgeyi sec
     const dolu = (m.regions || []).find((r) => r.free > 0);
     this.landTab = (dolu || m.regions?.[0])?.sceneId ?? null;
-    $('#land-name').textContent = m.name || 'Tapu Masasi';
+    $('#land-name').textContent = m.name || 'Tapu Masası';
     this.open('land');
   }
 
@@ -1110,27 +1110,27 @@ export class Panels {
         const yikik = u.status === 'derelict';
         durum.appendChild(el('div', yikik ? 'rental-warn' : 'rental-ok',
           yikik
-            ? `ARAZIN YIKINTIDA — aidat odenmedi. Kilitler tutmuyor, yapilarin yikik ve yagmalanabilir. `
-              + `${sureMetni(u.loseIn ?? 0)} icinde odemezsen arazi elinden gider.`
-            : `Aidat: ${u.perPeriod} akce · bir sonraki odeme ${sureMetni(u.dueIn ?? 0)} sonra`));
+            ? `ARAZİN YIKINTIDA — aidat ödenmedi. Kilitler tutmuyor, yapıların yıkık ve yağmalanabilir. `
+              + `${sureMetni(u.loseIn ?? 0)} içinde ödemezsen arazi elinden gider.`
+            : `Aidat: ${u.perPeriod} akçe · bir sonraki ödeme ${sureMetni(u.dueIn ?? 0)} sonra`));
 
         const btn = el('button', 'shop-btn wide',
-          yikik ? `Arazini kurtar — ${u.cost} akce (${u.perPeriod} aidat + ${u.penalty} gecikme)`
-                : `Aidati ode — ${u.cost} akce`);
+          yikik ? `Arazini kurtar — ${u.cost} akçe (${u.perPeriod} aidat + ${u.penalty} gecikme)`
+                : `Aidatı öde — ${u.cost} akçe`);
         btn.disabled = (m.coins ?? 0) < u.cost;
         btn.onclick = () => this.net.send(C2S.PLOT_UPKEEP, {});
         durum.appendChild(btn);
 
         if (yikik) {
           list.appendChild(el('p', 'panel-hint',
-            'Aidati odemek araziyi kurtarir ama YIKIKLARI ONARMAZ - yapilarini tek tek, '
-            + 'malzemeyle onarman gerekir. Arazi elinden giderse yikiklar yerinde kalir '
-            + 'ama yeni sahip onlari tamir edemez, sokup kendi duzenini kurar.'));
+            'Aidatı ödemek araziyi kurtarır ama YIKIKLARI ONARMAZ - yapılarını tek tek, '
+            + 'malzemeyle onarman gerekir. Arazi elinden giderse yıkıklar yerinde kalır '
+            + 'ama yeni sahip onları tamir edemez, söküp kendi düzenini kurar.'));
         }
       }
 
       list.appendChild(el('p', 'panel-hint',
-        'Her oyuncuya bir arazi. Yenisini almak icin once bundan vazgecmen gerekir.'));
+        'Her oyuncuya bir arazi. Yenisini almak için önce bundan vazgeçmen gerekir.'));
       return;
     }
 
@@ -1146,12 +1146,12 @@ export class Panels {
     const pr = m.progress || {};
     const rq = m.requires || {};
     satir(
-      `Bir ugrasta seviye ${rq.anySkillLevel}`,
+      `Bir uğraşta seviye ${rq.anySkillLevel}`,
       pr.bestSkillName ? `${pr.bestSkillName} sv.${pr.bestLevel}` : `sv.${pr.bestLevel ?? 1}`,
       !m.missing.includes('level'),
     );
     satir(`${rq.playtimeMin} dakika oynama`, `${pr.playtimeMin ?? 0} dk`, !m.missing.includes('playtime'));
-    satir(`Bedel ${m.price} akce`, `${m.coins} akce`, !m.missing.includes('coins'));
+    satir(`Bedel ${m.price} akçe`, `${m.coins} akçe`, !m.missing.includes('coins'));
 
     /* --- Bolge sekmeleri ------------------------------------------------ */
     for (const r of m.regions || []) {
@@ -1161,9 +1161,9 @@ export class Panels {
     }
 
     const bolge = (m.regions || []).find((r) => r.sceneId === this.landTab);
-    if (!bolge) { list.appendChild(el('p', 'panel-hint', 'Su an satilik arazi yok.')); return; }
+    if (!bolge) { list.appendChild(el('p', 'panel-hint', 'Su an satılık arazi yok.')); return; }
     if (!bolge.plots.length) {
-      list.appendChild(el('p', 'panel-hint', `${bolge.name} bolgesinde bos arazi kalmamis.`));
+      list.appendChild(el('p', 'panel-hint', `${bolge.name} bölgesinde boş arazi kalmamış.`));
       return;
     }
 
@@ -1182,7 +1182,7 @@ export class Panels {
 
     if (bolge.free > bolge.plots.length) {
       list.appendChild(el('p', 'panel-hint',
-        `${bolge.free} bos araziden ilk ${bolge.plots.length} tanesi listelendi.`));
+        `${bolge.free} boş araziden ilk ${bolge.plots.length} tanesi listelendi.`));
     }
   }
 
@@ -1234,7 +1234,7 @@ export class Panels {
       $('#build-status').innerHTML = '';
       $('#build-tabs').innerHTML = '';
       $('#build-list').innerHTML = '';
-      $('#build-list').appendChild(el('p', 'panel-hint', 'Insa listesi aliniyor...'));
+      $('#build-list').appendChild(el('p', 'panel-hint', 'İnşa listesi alınıyor...'));
       return;
     }
     const durum = $('#build-status');
@@ -1247,40 +1247,40 @@ export class Panels {
     /* --- Nerede duruyorum? --------------------------------------------- */
     if (!m.onPlot) {
       durum.appendChild(el('div', 'build-warn',
-        'Kendi arazinin uzerinde degilsin. Yapi ancak kendi arazine kurulur.'));
+        'Kendi arazinin üzerinde değilsin. Yapı ancak kendi arazine kurulur.'));
     } else {
       durum.appendChild(el('div', 'build-ok',
-        `${m.plotKey} · ${m.used}/${m.max} yapi`));
+        `${m.plotKey} · ${m.used}/${m.max} yapı`));
     }
 
     /* --- Sokme modu ----------------------------------------------------- */
     const sok = el('button', this.buildMode?.kind === 'remove' ? 'build-mode on' : 'build-mode',
-      this.buildMode?.kind === 'remove' ? 'Sokme modu ACIK — cik' : 'Sok');
+      this.buildMode?.kind === 'remove' ? 'Sökme modu AÇIK — çık' : 'Sök');
     sok.disabled = !m.onPlot;
     sok.onclick = () => this.onBuildMode?.(this.buildMode?.kind === 'remove' ? null : { kind: 'remove' });
     durum.appendChild(sok);
 
     /* --- Tamir modu (aidat odenmemis arazide yikilan yapilar) ----------- */
     const tamir = el('button', this.buildMode?.kind === 'repair' ? 'build-mode on' : 'build-mode',
-      this.buildMode?.kind === 'repair' ? 'Tamir modu ACIK — cik' : 'Tamir et');
+      this.buildMode?.kind === 'repair' ? 'Tamir modu AÇIK — çık' : 'Tamir et');
     tamir.disabled = !m.onPlot;
     tamir.onclick = () => this.onBuildMode?.(this.buildMode?.kind === 'repair' ? null : { kind: 'repair' });
     durum.appendChild(tamir);
 
     if (this.buildMode?.kind === 'place') {
       durum.appendChild(el('div', 'panel-hint',
-        `${this.buildMode.def.name} yerlestiriliyor — tikla, Esc ile vazgec.`));
+        `${this.buildMode.def.name} yerleştiriliyor — tıkla, Esc ile vazgeç.`));
     } else if (this.buildMode?.kind === 'remove') {
       durum.appendChild(el('div', 'panel-hint',
-        'Sokmek istedigin yapiya tikla. Sadece kendi yapilarini sokebilirsin.'));
+        'Sökmek istediğin yapıya tıkla. Sadece kendi yapılarını sökebilirsin.'));
     } else if (this.buildMode?.kind === 'repair') {
       durum.appendChild(el('div', 'panel-hint',
-        'Yikik yapiya tikla - insa malzemesinin yarisiyla onarilir. '
-        + 'Araziyi baskasi aldiysa yikiklari onaramaz, sadece sokebilir.'));
+        'Yıkık yapıya tıkla - inşa malzemesinin yarısıyla onarılır. '
+        + 'Araziyi başkası aldıysa yıkıkları onaramaz, sadece sökebilir.'));
     }
 
     /* --- Kategoriler ---------------------------------------------------- */
-    const KAT = { sinir: 'Sinir', uretim: 'Uretim', depo: 'Depo', susleme: 'Susleme' };
+    const KAT = { sinir: 'Sınır', uretim: 'Üretim', depo: 'Depo', susleme: 'Süsleme' };
     const kategoriler = [...new Set((m.objects || []).map((o) => o.category))];
     for (const k of kategoriler) {
       const b = el('button', k === this.buildTab ? 'on' : null, KAT[k] || k);
@@ -1314,7 +1314,7 @@ export class Panels {
       list.appendChild(row);
     }
 
-    if (!list.children.length) list.appendChild(el('p', 'panel-hint', 'Bu baslikta yapi yok.'));
+    if (!list.children.length) list.appendChild(el('p', 'panel-hint', 'Bu başlıkta yapı yok.'));
   }
 
   /* ======================================================================
@@ -1382,7 +1382,7 @@ export class Panels {
     for (let i = 0; i < m.size; i++) {
       const s = dolu[i] || null;
       ust.appendChild(slotYap(s, (e) => {
-        this.miktarSor({ baslik: 'Kac tane alinsin?', item: s.item, max: s.qty, shift: e?.shiftKey },
+        this.miktarSor({ baslik: 'Kaç tane alınsın?', item: s.item, max: s.qty, shift: e?.shiftKey },
           (n) => this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'out', slot: i, qty: n }));
       }, 'bos', { kind: 'storage', index: i }));
     }
@@ -1396,16 +1396,16 @@ export class Panels {
          * reddediyor ama tiklanabilir gorunmesi yanlis bir soz olurdu. */
         if (m.readOnly) return;
         // Yabancinin sandigina da koyabilirsin - hediye de birakabilirsin, cop de
-        this.miktarSor({ baslik: 'Kac tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
+        this.miktarSor({ baslik: 'Kaç tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
           (n) => this.net.send(C2S.STORAGE_MOVE, { targetId: m.targetId, dir: 'in', slot: i, qty: n }));
       }, 'bos', { kind: 'inv', index: i }));
     }
 
     $('#storage-hint').textContent = m.readOnly
-      ? 'Lesin uzerindekiler. Al ya da birak - bekleyen les bir sure sonra cozulur.'
+      ? 'Leşin üzerindekiler. Al ya da bırak - bekleyen leş bir süre sonra çözülür.'
       : m.mine
-        ? 'Kapiyi acik birakirsan iceri giren bu sandigi bosaltabilir - ya da icine bir seyler birakabilir.'
-        : 'Kapi acik kalmis. Istedigini al, istedigini birak.';
+        ? 'Kapıyı açık bırakırsan içeri giren bu sandığı boşaltabilir - ya da içine bir şeyler bırakabilir.'
+        : 'Kapı açık kalmış. İstediğini al, istediğini bırak.';
   }
 
   /* ======================================================================
@@ -1440,24 +1440,24 @@ export class Panels {
 
     /* --- Ust satir: bu stant ne halde? --------------------------------- */
     if (m.mode === 'free') {
-      durum.appendChild(el('div', 'stall-note', 'Bu stant bos. Kiralarsan tezgahina mal dizebilirsin.'));
-      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akce · ${m.leaseMin} dk`);
+      durum.appendChild(el('div', 'stall-note', 'Bu stant boş. Kiralarsan tezgâhına mal dizebilirsin.'));
+      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akçe · ${m.leaseMin} dk`);
       b.disabled = m.coins < m.rent;
       b.onclick = () => this.net.send(C2S.STALL_RENT, { stallId: m.stallId });
       durum.appendChild(b);
     } else if (m.mode === 'own') {
       const dk = Math.max(0, Math.round((m.expiresIn ?? 0) / 60000));
-      durum.appendChild(el('div', 'stall-ok', `Senin standin · kira bitimine ~${dk} dk`));
+      durum.appendChild(el('div', 'stall-ok', `Senin standın · kira bitimine ~${dk} dk`));
       durum.appendChild(el('div', 'panel-hint',
-        'Satis icin tezgahin basinda durman gerekir. Ayrilirsan tezgahta kalan mal sahipsiz kalir.'));
-      const b = el('button', 'build-mode', 'Standi birak');
+        'Satış için tezgâhın başında durman gerekir. Ayrılırsan tezgâhta kalan mal sahipsiz kalır.'));
+      const b = el('button', 'build-mode', 'Standı bırak');
       b.onclick = () => this.net.send(C2S.STALL_RELEASE, { stallId: m.stallId });
       durum.appendChild(b);
     } else if (m.mode === 'buy') {
-      durum.appendChild(el('div', 'stall-ok', `${m.owner} tezgahin basinda — alisverise acik.`));
+      durum.appendChild(el('div', 'stall-ok', `${m.owner} tezgâhın başında — alışverişe açık.`));
     } else {
       durum.appendChild(el('div', 'stall-warn',
-        `${m.owner || 'Kiraci'} tezgahin basinda degil. Buradaki mal korumasiz.`));
+        `${m.owner || 'Kiracı'} tezgâhın başında değil. Buradaki mal korumasız.`));
     }
 
     /* --- Tezgah --------------------------------------------------------- */
@@ -1475,7 +1475,7 @@ export class Panels {
       if (qualityColor(l.q)) baslik.style.color = qualityColor(l.q);
       ad.appendChild(baslik);
       ad.appendChild(el('div', 'shop-price',
-        m.mode === 'loot' ? 'sahipsiz' : `${l.price} akce / adet`));
+        m.mode === 'loot' ? 'sahipsiz' : `${l.price} akçe / adet`));
       row.appendChild(ad);
 
       let btn;
@@ -1495,7 +1495,7 @@ export class Panels {
       list.appendChild(row);
     }
     if (!(m.listings || []).length) {
-      list.appendChild(el('p', 'panel-hint', 'Tezgah bos.'));
+      list.appendChild(el('p', 'panel-hint', 'Tezgâh boş.'));
     }
 
     /* --- Kendi cantan: mal koy ------------------------------------------ */
@@ -1504,7 +1504,7 @@ export class Panels {
     const doluCesit = (m.listings || []).length;
     if (doluCesit >= m.maxListings) {
       bag.appendChild(el('p', 'panel-hint',
-        `Tezgah doldu (${doluCesit}/${m.maxListings} cesit). Bir seyi geri al, yenisini koy.`));
+        `Tezgâh doldu (${doluCesit}/${m.maxListings} çeşit). Bir şeyi geri al, yenisini koy.`));
       return;
     }
 
@@ -1528,7 +1528,7 @@ export class Panels {
       fiyat.min = '1';
       fiyat.max = String(m.maxUnitPrice);
       fiyat.value = String(Math.max(1, Data.items[s.item]?.value ?? 1));
-      fiyat.title = 'Birim fiyat (akce)';
+      fiyat.title = 'Birim fiyat (akçe)';
       fiyat.addEventListener('focus', () => this.hud.input.setTextFocus(true));
       fiyat.addEventListener('blur', () => this.hud.input.setTextFocus(false));
       fiyat.addEventListener('keydown', (e) => e.stopPropagation());
@@ -1537,7 +1537,7 @@ export class Panels {
       const btn = el('button', 'shop-btn', 'Koy');
       btn.onclick = (e) => {
         // Yiginin TAMAMINI koymak zorunda degilsin - elinde de kalsin
-        this.miktarSor({ baslik: 'Kac tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
+        this.miktarSor({ baslik: 'Kaç tane konsun?', item: s.item, max: s.qty, shift: e?.shiftKey },
           (n) => this.net.send(C2S.STALL_LIST, {
             stallId: m.stallId, slot: i, qty: n, price: Number(fiyat.value) | 0,
           }));
@@ -1545,7 +1545,7 @@ export class Panels {
       row.appendChild(btn);
       bag.appendChild(row);
     }
-    if (!konabilir) bag.appendChild(el('p', 'panel-hint', 'Cantanda satilacak bir sey yok.'));
+    if (!konabilir) bag.appendChild(el('p', 'panel-hint', 'Çantanda satılacak bir şey yok.'));
   }
 
   /* ======================================================================
@@ -1574,14 +1574,14 @@ export class Panels {
     eylem.innerHTML = '';
 
     /* Kademe: "merkeze yakin pahali, cevre ucuz" (BLOK E) */
-    const kademe = el('div', 'rental-tier', `${m.tierName} · ${m.rent} akce / ${sureMetni(m.periodMin * 60000)}`);
+    const kademe = el('div', 'rental-tier', `${m.tierName} · ${m.rent} akçe / ${sureMetni(m.periodMin * 60000)}`);
     durum.appendChild(kademe);
     if (m.tierNote) durum.appendChild(el('div', 'panel-hint', m.tierNote));
 
     if (m.mode === 'free') {
       durum.appendChild(el('div', 'rental-note',
-        'Bina bos. Kiralarsan ici tamamen senin: tezgah kur, sandik koy, dukkanini ac.'));
-      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akce`);
+        'Bina boş. Kiralarsan içi tamamen senin: tezgâh kur, sandık koy, dükkânını aç.'));
+      const b = el('button', 'shop-btn wide', `Kirala — ${m.rent} akçe`);
       b.disabled = m.coins < m.rent;
       b.onclick = () => this.net.send(C2S.RENT_BUILDING, { signId: m.signId });
       eylem.appendChild(b);
@@ -1590,22 +1590,22 @@ export class Panels {
       const bitti = kalan <= 0;
       durum.appendChild(el('div', bitti ? 'rental-warn' : 'rental-ok',
         bitti
-          ? `Kira DOLDU. ${sureMetni(m.graceMin * 60000)} icinde odemezsen bina yeniden kiraya cikar.`
+          ? `Kira DOLDU. ${sureMetni(m.graceMin * 60000)} içinde ödemezsen bina yeniden kiraya çıkar.`
           : `Senin binan · kira bitimine ${sureMetni(kalan)}`));
       durum.appendChild(el('div', 'panel-hint',
-        'Icini kurmak icin kapidan gir ve B tusuna bas. Birakirsan iceridekiler orada kalir.'));
+        'İçini kurmak için kapıdan gir ve B tuşuna bas. Bırakırsan içeridekiler orada kalır.'));
 
-      const ode = el('button', 'shop-btn wide', `Kirayi ode — ${m.rent} akce`);
+      const ode = el('button', 'shop-btn wide', `Kirayı öde — ${m.rent} akçe`);
       ode.disabled = m.coins < m.rent;
       ode.onclick = () => this.net.send(C2S.PAY_RENT, { signId: m.signId });
       eylem.appendChild(ode);
 
-      const birak = el('button', 'build-mode', 'Binayi birak');
+      const birak = el('button', 'build-mode', 'Binayı bırak');
       birak.onclick = () => this.net.send(C2S.LEAVE_BUILDING, { signId: m.signId });
       eylem.appendChild(birak);
     } else {
       durum.appendChild(el('div', 'rental-note',
-        `${m.owner || 'Biri'} burayi kiralamis. Kapi acik - iceri girip bakabilirsin.`));
+        `${m.owner || 'Biri'} burayı kiralamış. Kapı açık - içeri girip bakabilirsin.`));
     }
   }
 
@@ -1629,7 +1629,7 @@ export class Panels {
   renderMap() {
     const tabs = $('#map-tabs');
     tabs.innerHTML = '';
-    for (const [id, ad] of [['region', 'Bolge'], ['world', 'Dunya']]) {
+    for (const [id, ad] of [['region', 'Bölge'], ['world', 'Dünya']]) {
       const b = el('button', this.mapTab === id ? 'on' : '', ad);
       b.onclick = () => { this.mapTab = id; this.renderMap(); };
       tabs.appendChild(b);
@@ -1841,12 +1841,12 @@ export class Panels {
         // yerine "Bati Kapisi", "Kasaba Meydani"...
         if (def?.mapIcon) koy(e.x, e.y, def.mapIcon, e.n || def.name);
       } else if (e.t === ENTITY.STALL && Data.stallDef?.mapIcon) {
-        koy(e.x, e.y, Data.stallDef.mapIcon, e.n ? `${e.n} standi` : 'Bos pazar standi');
+        koy(e.x, e.y, Data.stallDef.mapIcon, e.n ? `${e.n} standı` : 'Boş pazar standı');
       } else if (e.t === ENTITY.RENTAL && Data.rentSign?.mapIcon) {
         /* Tabelanin "n" alani kiraliyken KIRACININ adidir. Haritada tek
          * basina bir oyuncu adi gormek anlamsiz olurdu - burada tabelanin
          * ne SOYLEDIGI yaziyor: bos mu, kimin mi. */
-        koy(e.x, e.y, Data.rentSign.mapIcon, e.o ? `Kiraci: ${e.n}` : 'Kiralik bina (bos)');
+        koy(e.x, e.y, Data.rentSign.mapIcon, e.o ? `Kiracı: ${e.n}` : 'Kiralık bina (boş)');
       }
     }
   }

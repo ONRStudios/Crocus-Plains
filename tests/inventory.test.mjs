@@ -162,11 +162,11 @@ ok('23. Miktar penceresi arayuzde var',
 
 /* HER yigin islemi soruyor mu? Biri unutulursa o yol hala hepsini goturur. */
 const yollar = [
-  ['yere atma', 'Kac tane atilsin?'],
-  ['sandik/lesten alma', 'Kac tane alinsin?'],
-  ['dukkandan satin alma', 'Kac tane alinsin?'],
-  ['dukkana satma', 'Kac tane satilsin?'],
-  ['sandiga/tezgaha koyma', 'Kac tane konsun?'],
+  ['yere atma', 'Kaç tane atılsın?'],
+  ['sandik/lesten alma', 'Kaç tane alınsın?'],
+  ['dukkandan satin alma', 'Kaç tane alınsın?'],
+  ['dukkana satma', 'Kaç tane satılsın?'],
+  ['sandiga/tezgaha koyma', 'Kaç tane konsun?'],
 ];
 for (const [ad, metin] of yollar) {
   ok(`24. Miktar soruluyor - ${ad}`, panelSrc.includes(metin));
@@ -343,7 +343,7 @@ console.log('\n--- esya kutusu ---');
 
   /* --- Q6: agirlik ------------------------------------------------------ */
   ok('57. Yigin toplam agirligi yaziliyor',
-    kutuSrc.includes("'Agirlik'") && kutuSrc.includes('yigin '));
+    kutuSrc.includes("'Ağırlık'") && kutuSrc.includes('yığın '));
 
   /* --- Kalite kutuda dogru yansiyor ------------------------------------- */
   ok('58. Kalitesiz esya NOTR renk aliyor (Efsanevi Kutuk yok)',

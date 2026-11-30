@@ -142,7 +142,7 @@ function serveStatic(req, res) {
   const abs = resolveStaticPath(req.url || '/');
   if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('404 - bulunamadi');
+    return res.end('404 - bulunamadı');
   }
 
   const ext = path.extname(abs).toLowerCase();
@@ -219,12 +219,12 @@ const httpServer = http.createServer(serveStatic);
 httpServer.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     console.error(`
-PORT DOLU: ${PORT} portunu baska bir surec kullaniyor.
-Neredeyse her zaman sebebi: onceki sunucu hala calisiyor.
+PORT DOLU: ${PORT} portunu başka bir süreç kullanıyor.
+Neredeyse her zaman sebebi: önceki sunucu hâlâ çalışıyor.
 
-  Kimin tuttugunu bul :  netstat -ano | findstr :${PORT}
+  Kimin tuttuğunu bul :  netstat -ano | findstr :${PORT}
   Kapat               :  taskkill /PID <pid> /F
-  Ya da baska port    :  set PORT=8081 && npm start
+  Ya da başka port    :  set PORT=8081 && npm start
 `);
   } else {
     console.error(`\nSUNUCU BASLATILAMADI: ${e.message}\n`);

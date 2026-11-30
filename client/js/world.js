@@ -308,8 +308,8 @@ export class ClientWorld {
       case ENTITY.MOB: return Data.mobs[e.k]?.name ?? e.k;
       case ENTITY.STATION: return Data.stations[e.k]?.name ?? e.k;
       case ENTITY.BUILD: return Data.buildables[e.k]?.name ?? e.k;
-      case ENTITY.STALL: return Data.stallDef?.name ?? 'Pazar Standi';
-      case ENTITY.RENTAL: return e.n || (Data.rentSign?.name ?? 'Kiralik');
+      case ENTITY.STALL: return Data.stallDef?.name ?? 'Pazar Standı';
+      case ENTITY.RENTAL: return e.n || (Data.rentSign?.name ?? 'Kiralık');
       case ENTITY.DROP: return `${Data.items[e.it]?.name ?? e.it} x${e.q}`;
       default: return '';
     }

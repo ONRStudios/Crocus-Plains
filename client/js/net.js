@@ -102,7 +102,7 @@ export class Net {
         this._stopPing();
         const h = this.handlers.get('close');
         if (h) h(ev);
-        if (!settled) { settled = true; reject(new Error('Sunucuya baglanilamadi.')); }
+        if (!settled) { settled = true; reject(new Error('Sunucuya bağlanılamadı.')); }
       };
 
       ws.onerror = () => { /* onclose zaten tetiklenecek */ };

@@ -151,7 +151,7 @@ export class TiledMap {
    *        (bugunku davranis), yani dosya bos olabilir.
    */
   constructor(json, sourcePath = '', opts = {}) {
-    if (json.type !== 'map') throw new Error(`Tiled harita degil: ${sourcePath}`);
+    if (json.type !== 'map') throw new Error(`Tiled harita değil: ${sourcePath}`);
     if (json.infinite) throw new Error(`Sonsuz (infinite) harita desteklenmiyor: ${sourcePath}`);
 
     this.sourcePath = sourcePath;

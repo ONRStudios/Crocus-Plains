@@ -93,14 +93,14 @@ export function validateStalls(world) {
     const gorulen = new Set();
     for (const s of list) {
       const yer = `${scene.id}/${s.key}`;
-      if (gorulen.has(s.key)) err.push(`${yer}: ayni adli iki stant var - stant adlari BENZERSIZ olmali`);
+      if (gorulen.has(s.key)) err.push(`${yer}: aynı adlı iki stant var - stant adları BENZERSİZ olmalı`);
       gorulen.add(s.key);
-      if (!scene.map.inBounds(s.tileX, s.tileY)) err.push(`${yer}: stant harita disinda`);
+      if (!scene.map.inBounds(s.tileX, s.tileY)) err.push(`${yer}: stant harita dışında`);
     }
     toplam += list.length;
   }
 
-  if (err.length) throw new Error(`PAZAR DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+  if (err.length) throw new Error(`PAZAR DOĞRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
   if (toplam) console.log(`[pazar] ${toplam} stant dogrulandi`);
   return toplam;
 }
@@ -119,7 +119,7 @@ export function loadStalls(world) {
     const sonuc = syncStallDefs(scene.id, harita);
     if (sonuc.kiracisiVar.length) {
       console.warn(
-        `[pazar] ${scene.id}: haritadan kalkmis ama KIRACISI OLAN ${sonuc.kiracisiVar.length} stant ` +
+        `[pazar] ${scene.id}: haritadan kalkmış ama KİRACISI OLAN ${sonuc.kiracisiVar.length} stant ` +
         `(${sonuc.kiracisiVar.join(', ')}). Tiled'da objeyi geri koyunca yerine oturur.`,
       );
     }
@@ -139,9 +139,9 @@ export function loadStalls(world) {
 
     const dolu = scene.stalls.filter((s) => s.ownerId).length;
     console.log(
-      `[pazar] ${scene.id}: ${scene.stalls.length} stant, ${dolu} kirali, ${scene.stalls.length - dolu} bos` +
+      `[pazar] ${scene.id}: ${scene.stalls.length} stant, ${dolu} kiralı, ${scene.stalls.length - dolu} boş` +
       (sonuc.eklenen ? ` | ${sonuc.eklenen} yeni` : '') +
-      (sonuc.tasinan ? ` | ${sonuc.tasinan} tasinmis` : ''),
+      (sonuc.tasinan ? ` | ${sonuc.tasinan} taşınmış` : ''),
     );
   }
 }
@@ -273,7 +273,7 @@ export function requestRent(world, scene, player, { stallId }) {
   stall.tenantPresent = true;
 
   player.session.send(S2C.TOAST, {
-    text: `${stall.key} senin - ${cfg.leaseMin} dakika, ${cfg.rent} akce.`, kind: 'info',
+    text: `${stall.key} senin - ${cfg.leaseMin} dakika, ${cfg.rent} akçe.`, kind: 'info',
   });
   refresh(world, scene, player, stall);
   return true;
@@ -294,8 +294,8 @@ export function requestRelease(world, scene, player, { stallId }) {
 
   player.session.send(S2C.TOAST, {
     text: stall.listingCount > 0
-      ? `Standi biraktin - tezgahta kalan ${stall.listingCount} mal artik korumasiz.`
-      : 'Standi biraktin.',
+      ? `Standı bıraktın - tezgâhta kalan ${stall.listingCount} mal artık korumasız.`
+      : 'Standı bıraktın.',
     kind: stall.listingCount > 0 ? 'warn' : 'info',
   });
   refresh(world, scene, player, stall);
@@ -382,7 +382,7 @@ export function requestTake(world, scene, player, { stallId, listingId, qty }) {
 
   if (calindi) {
     player.session.send(S2C.TOAST, {
-      text: `Sahipsiz tezgahtan ${gecen} ${world.content.item(row.item_id)?.name ?? row.item_id} aldin.`,
+      text: `Sahipsiz tezgâhtan ${gecen} ${world.content.item(row.item_id)?.name ?? row.item_id} aldın.`,
       kind: 'loot',
     });
   }
@@ -430,8 +430,8 @@ export function requestBuy(world, scene, player, { stallId, listingId, qty }) {
   });
 
   const ad = world.content.item(row.item_id)?.name ?? row.item_id;
-  player.session.send(S2C.TOAST, { text: `${gecen} ${ad} - ${tutar} akce`, kind: 'info' });
-  satici.session.send(S2C.TOAST, { text: `${player.name}: ${gecen} ${ad} sattin, +${tutar} akce`, kind: 'loot' });
+  player.session.send(S2C.TOAST, { text: `${gecen} ${ad} - ${tutar} akçe`, kind: 'info' });
+  satici.session.send(S2C.TOAST, { text: `${player.name}: ${gecen} ${ad} sattın, +${tutar} akçe`, kind: 'loot' });
 
   refresh(world, scene, player, stall);
   return true;

@@ -127,7 +127,7 @@ export function interactFarm(world, scene, player, e, now = Date.now()) {
   if (bucketWater(content, player) > 0) return water(world, scene, player, e, durum, now);
 
   player.session.send(S2C.TOAST, {
-    text: `${durum.crop.name} buyuyor - ${kalanDk(durum.crop, e.state, now)} dk kaldi`,
+    text: `${durum.crop.name} büyüyor - ${kalanDk(durum.crop, e.state, now)} dk kaldı`,
     kind: 'info',
   });
   return true;
@@ -172,7 +172,7 @@ function water(world, scene, player, e, durum, now) {
   const enCok = durum.crop.waterPerDay ?? 1;
   const buGun = e.state.wateredDay === gun ? (e.state.wateredCount ?? 1) : 0;
   if (buGun >= enCok) {
-    player.session.send(S2C.TOAST, { text: 'Bu tarla bugun sulandi.', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Bu tarla bugün sulandı.', kind: 'warn' });
     return true;
   }
 
@@ -192,7 +192,7 @@ function water(world, scene, player, e, durum, now) {
   player.dirtyInventory = true;
 
   player.session.send(S2C.TOAST, {
-    text: `Sulandi - ${kalanDk(durum.crop, e.state, now)} dk kaldi. Kovada ${kova.durability} sulama.`,
+    text: `Sulandı - ${kalanDk(durum.crop, e.state, now)} dk kaldı. Kovada ${kova.durability} sulama.`,
     kind: 'info',
   });
   return true;
@@ -236,12 +236,12 @@ function harvest(world, scene, player, e, durum, now) {
 /** Bos tarlayi kaldirir - tarlayi acan sey neyse onu kapatir da: capa. */
 function removeFarm(world, scene, player, e) {
   if (!hasHoe(world.content, player)) {
-    player.session.send(S2C.TOAST, { text: 'Tarlayi kaldirmak icin capa gerek.', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Tarlayı kaldırmak için çapa gerek.', kind: 'warn' });
     return true;
   }
   deletePlotObject(e.rowId);
   scene.removeEntity(e);
-  player.session.send(S2C.TOAST, { text: 'Tarla kaldirildi.', kind: 'info' });
+  player.session.send(S2C.TOAST, { text: 'Tarla kaldırıldı.', kind: 'info' });
   return true;
 }
 
@@ -253,7 +253,7 @@ export function fillBucket(world, player) {
   const e = player.inventory.equip.offhand;
   const def = e && world.content.item(e.item);
   if (!def?.water) {
-    player.session.send(S2C.TOAST, { text: 'Once kovayi eline al.', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Önce kovayı eline al.', kind: 'warn' });
     return true;
   }
   const enCok = def.water.uses ?? 8;

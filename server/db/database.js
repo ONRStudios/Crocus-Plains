@@ -52,7 +52,7 @@ function migrate(db, schema) {
   if (!kolonlar('plots').includes('plot_key')) {
     if (sayi('plots') > 0) {
       throw new Error(
-        'Veritabani gocu gerekiyor: plots tablosunda "plot_key" kolonu yok ama icinde kayit var.\n' +
+        'Veritabanı göçü gerekiyor: plots tablosunda "plot_key" kolonu yok ama içinde kayıt var.\n' +
         '  Yedek al, sonra:  npm run db:reset -- --yes'
       );
     }
@@ -69,7 +69,7 @@ function migrate(db, schema) {
   if (!kolonlar('market_stalls').includes('stall_key')) {
     if (sayi('market_stalls') > 0) {
       throw new Error(
-        'Veritabani gocu gerekiyor: market_stalls tablosunda "stall_key" kolonu yok ama icinde kayit var.' + String.fromCharCode(10) +
+        'Veritabanı göçü gerekiyor: market_stalls tablosunda "stall_key" kolonu yok ama içinde kayıt var.' + String.fromCharCode(10) +
         '  Yedek al, sonra:  npm run db:reset -- --yes'
       );
     }
@@ -96,7 +96,7 @@ function migrate(db, schema) {
   if (!kolonlar('buildings').includes('building_key')) {
     if (sayi('buildings') > 0) {
       throw new Error(
-        'Veritabani gocu gerekiyor: buildings tablosunda "building_key" kolonu yok ama icinde kayit var.' + String.fromCharCode(10) +
+        'Veritabanı göçü gerekiyor: buildings tablosunda "building_key" kolonu yok ama içinde kayıt var.' + String.fromCharCode(10) +
         '  Yedek al, sonra:  npm run db:reset -- --yes'
       );
     }
@@ -151,7 +151,7 @@ function migrate(db, schema) {
 }
 
 export function getDb() {
-  if (!db) throw new Error('Veritabani henuz acilmadi (openDatabase cagrilmadi).');
+  if (!db) throw new Error('Veritabanı henüz açılmadı (openDatabase çağrılmadı).');
   return db;
 }
 

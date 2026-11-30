@@ -99,7 +99,7 @@ export function validatePlots(world) {
     // a) Anahtarlar benzersiz mi? (sahiplik buna bagli - cakisma felakettir)
     const gorulen = new Set();
     for (const p of hepsi) {
-      if (gorulen.has(p.key)) err.push(`${yer(p.key)}: ayni adli iki parsel var - parsel adlari BENZERSIZ olmali`);
+      if (gorulen.has(p.key)) err.push(`${yer(p.key)}: aynı adlı iki parsel var - parsel adları BENZERSİZ olmalı`);
       gorulen.add(p.key);
     }
 
@@ -109,17 +109,17 @@ export function validatePlots(world) {
     const farkli = list.filter((p) => p.w !== ilk.w || p.h !== ilk.h);
     if (farkli.length) {
       err.push(
-        `${scene.id}: parseller esit olcude degil - ${list.length} parselin ${farkli.length} tanesi ` +
-        `${ilk.w}x${ilk.h} disinda (ornek: ${farkli[0].key} = ${farkli[0].w}x${farkli[0].h})`,
+        `${scene.id}: parseller eşit ölçüde değil - ${list.length} parselin ${farkli.length} tanesi ` +
+        `${ilk.w}x${ilk.h} dışında (örnek: ${farkli[0].key} = ${farkli[0].w}x${farkli[0].h})`,
       );
     } else if (beklenen && (ilk.w !== beklenen.w || ilk.h !== beklenen.h)) {
-      warn.push(`${scene.id}: parsel olcusu ${ilk.w}x${ilk.h}, data/plots.json ise ${beklenen.w}x${beklenen.h} bekliyor`);
+      warn.push(`${scene.id}: parsel ölçüsü ${ilk.w}x${ilk.h}, data/plots.json ise ${beklenen.w}x${beklenen.h} bekliyor`);
     }
 
     // c) Harita disina tasan var mi?
     for (const p of hepsi) {
       if (p.tileX < 0 || p.tileY < 0 || p.tileX + p.w > scene.map.width || p.tileY + p.h > scene.map.height) {
-        err.push(`${yer(p.key)}: parsel harita disina tasiyor`);
+        err.push(`${yer(p.key)}: parsel harita dışına taşıyor`);
       }
     }
 
@@ -128,7 +128,7 @@ export function validatePlots(world) {
       for (let j = i + 1; j < hepsi.length; j++) {
         const a = hepsi[i], b = hepsi[j];
         if (a.px < b.px + b.pw && b.px < a.px + a.pw && a.py < b.py + b.ph && b.py < a.py + a.ph) {
-          err.push(`${yer(a.key)} ile ${yer(b.key)} ust uste biniyor`);
+          err.push(`${yer(a.key)} ile ${yer(b.key)} üst üste biniyor`);
         }
       }
     }
@@ -138,7 +138,7 @@ export function validatePlots(world) {
 
   for (const w of warn) console.warn(`[arazi] ${w}`);
   if (err.length) {
-    throw new Error(`ARAZI DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+    throw new Error(`ARAZİ DOĞRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
   }
   if (toplam) console.log(`[arazi] ${toplam} parsel dogrulandi (hepsi esit olcude)`);
   return toplam;
@@ -208,10 +208,10 @@ export function loadPlots(world) {
     const dolu = scene.plots.filter((p) => p.ownerId).length;
     console.log(
       `[arazi] ${scene.id}: ${scene.plots.length} parsel` +
-      (scene.plotSize ? ` (${scene.plotSize.w}x${scene.plotSize.h} tile)` : ' (bina ici)') + ', ' +
-      `${dolu} sahipli, ${scene.plots.length - dolu} bos` +
-      (sonuc.eklenen ? ` | ${sonuc.eklenen} yeni kayit` : '') +
-      (sonuc.tasinan ? ` | ${sonuc.tasinan} parsel tasinmis` : ''),
+      (scene.plotSize ? ` (${scene.plotSize.w}x${scene.plotSize.h} tile)` : ' (bina içi)') + ', ' +
+      `${dolu} sahipli, ${scene.plots.length - dolu} boş` +
+      (sonuc.eklenen ? ` | ${sonuc.eklenen} yeni kayıt` : '') +
+      (sonuc.tasinan ? ` | ${sonuc.tasinan} parsel taşınmış` : ''),
     );
   }
 }
@@ -368,7 +368,7 @@ function officePayload(world, player, npc = null) {
 
   return {
     npcId: npc?.id ?? null,
-    name: npc?.def?.name ?? 'Tapu Masasi',
+    name: npc?.def?.name ?? 'Tapu Masası',
     ...uygunluk,
     mine: benim
       ? {
@@ -466,7 +466,7 @@ export function requestClaim(world, scene, player, { sceneId, plotKey }) {
   broadcastPlot(hedefSahne, parsel);
 
   player.session.send(S2C.TOAST, {
-    text: `${hedefSahne.def.name} - ${key} senin oldu. ${fiyat} akce.`, kind: 'levelup',
+    text: `${hedefSahne.def.name} - ${key} senin oldu. ${fiyat} akçe.`, kind: 'levelup',
   });
   // Masayi tazele: artik "arazin var" gorunsun
   player.session.send(S2C.LAND_OFFICE, officePayload(world, player, memur));

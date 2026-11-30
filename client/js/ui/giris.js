@@ -30,7 +30,7 @@ const UCAN = Array.from({ length: 26 }, (_, i) => ({
 const resimYukle = (src) => new Promise((ok, hata) => {
   const im = new Image();
   im.onload = () => ok(im);
-  im.onerror = () => hata(new Error(`yuklenemedi: ${src}`));
+  im.onerror = () => hata(new Error(`yüklenemedi: ${src}`));
   im.src = src;
 });
 

@@ -65,7 +65,7 @@ function lootRet(scene, player, e, now = Date.now()) {
 export function corpseNet(e, oldurenMi) {
   return {
     targetId: e.id,
-    name: `${e.def.name} lesi`,
+    name: `${e.def.name} leşi`,
     owner: null,
     mine: oldurenMi,
     readOnly: true,

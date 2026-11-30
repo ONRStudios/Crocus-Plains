@@ -23,7 +23,7 @@
   <div class="login-icerik">
   <header class="login-logo">
     <h1>Crocus Plains</h1>
-    <p class="tagline">Zorunlu savas yok. Ne yaparsan yap, iyi yap.</p>
+    <p class="tagline">Zorunlu savaş yok. Ne yaparsan yap, iyi yap.</p>
   </header>
 
   <!-- HESAP ADIMI - 2. parca (Firebase e-posta kaydi) acar ve baglar.
@@ -44,7 +44,7 @@
 
   <!-- KARAKTER ADIMI - ad, ten, sac, onizleme. -->
   <div id="login-karakter" class="panel login-panel">
-    <label for="name">Karakter adin</label>
+    <label for="name">Karakter adın</label>
     <input id="name" type="text" maxlength="16" autocomplete="off" placeholder="Gezgin" />
 
     <!-- Ten rengi 9 secenek, aciktan koyuya - ve TAMAMEN KOZMETIK.
@@ -56,7 +56,7 @@
           <div class="choices" id="choice-base"></div>
         </div>
         <div class="app-row">
-          <span>Sac</span>
+          <span>Saç</span>
           <div class="choices" id="choice-hair"></div>
         </div>
       </div>
@@ -70,13 +70,13 @@
     <details class="hint">
       <summary>Kontroller</summary>
       <ul>
-        <li><b>WASD / Yon tuslari</b> - hareket</li>
-        <li><b>Shift</b> - kos (takat harcar)</li>
-        <li><b>E</b> veya <b>fare tiklama</b> - en yakin seyle etkilesim (kes, kaz, topla, konus)</li>
-        <li><b>Bosluk</b> - saldiri</li>
-        <li><b>P</b> - karakter &nbsp; <b>I</b> - canta &nbsp; <b>K</b> - ugraslar &nbsp; <b>C</b> - uretim</li>
+        <li><b>WASD / Yön tuşları</b> - hareket</li>
+        <li><b>Shift</b> - koş (takat harcar)</li>
+        <li><b>E</b> veya <b>fare tıklama</b> - en yakın şeyle etkileşim (kes, kaz, topla, konuş)</li>
+        <li><b>Boşluk</b> - saldırı</li>
+        <li><b>P</b> - karakter &nbsp; <b>I</b> - çanta &nbsp; <b>K</b> - uğraşlar &nbsp; <b>C</b> - üretim</li>
         <li><b>Enter</b> - sohbet &nbsp; <b>Esc</b> - iptal / kapat</li>
-        <li><b>+ / -</b> - yakinlastir / uzaklastir</li>
+        <li><b>+ / -</b> - yakınlaştır / uzaklaştır</li>
       </ul>
     </details>
   </div>
@@ -96,14 +96,14 @@
   <div id="hud-top-left" class="hud-box">
     <div class="bar-row"><span class="bar-label">Can</span><div class="bar"><i id="bar-hp" class="fill hp"></i></div></div>
     <div class="bar-row"><span class="bar-label">Takat</span><div class="bar"><i id="bar-st" class="fill st"></i></div></div>
-    <div class="bar-row"><span class="bar-label">Aclik</span><div class="bar"><i id="bar-hu" class="fill hu"></i></div></div>
+    <div class="bar-row"><span class="bar-label">Açlık</span><div class="bar"><i id="bar-hu" class="fill hu"></i></div></div>
   </div>
 
   <div id="hud-top-right" class="hud-box">
     <div id="clock">06:00</div>
     <div id="weather" class="hidden"><i class="weather-icon"></i><span class="weather-name"></span></div>
     <div id="netinfo">-- ms</div>
-    <div id="coins">0 akce</div>
+    <div id="coins">0 akçe</div>
   </div>
 
   <div id="target-info" class="hidden"></div>
@@ -135,25 +135,25 @@
   <!-- Alt menu dugmeleri -->
   <div id="menu-buttons">
     <button data-panel="character" title="Karakter (P)">Karakter</button>
-    <button data-panel="inventory" title="Canta (I)">Canta</button>
-    <button data-panel="skills" title="Ugraslar (K)">Ugraslar</button>
-    <button data-panel="craft" title="Uretim (C)">Uretim</button>
-    <button data-panel="build" title="Insa (B)">Insa</button>
+    <button data-panel="inventory" title="Çanta (I)">Çanta</button>
+    <button data-panel="skills" title="Uğraşlar (K)">Uğraşlar</button>
+    <button data-panel="craft" title="Üretim (C)">Üretim</button>
+    <button data-panel="build" title="İnşa (B)">İnşa</button>
   </div>
 </div>
 
 <!-- ===================== PANELLER ===================== -->
 <div id="panel-inventory" class="panel window hidden">
-  <header><h2>Canta</h2><button class="close">×</button></header>
+  <header><h2>Çanta</h2><button class="close">×</button></header>
   <div class="inv-wrap">
     <div class="equip-col">
-      <h3>Kusanilan</h3>
+      <h3>Kuşanılan</h3>
       <div id="equip-slots"></div>
       <div id="weight"></div>
     </div>
     <div id="inv-slots" class="slot-grid"></div>
   </div>
-  <p class="panel-hint">Tikla: kullan/kusan &nbsp;·&nbsp; Surukle: tasi &nbsp;·&nbsp; Sag tik: yere birak</p>
+  <p class="panel-hint">Tıkla: kullan/kuşan &nbsp;·&nbsp; Sürükle: taşı &nbsp;·&nbsp; Sağ tık: yere bırak</p>
 </div>
 
 <!-- Karakter penceresi (BLOK C): statlar sunucudan gelir, istemci hesaplamaz -->
@@ -163,7 +163,7 @@
     <canvas id="char-doll" width="96" height="96" class="preview"></canvas>
     <div class="char-id">
       <div id="char-name" class="char-name">-</div>
-      <div id="char-sub" class="panel-hint">Tek bir seviye yok - her ugrasin kendi seviyesi var (K).</div>
+      <div id="char-sub" class="panel-hint">Tek bir seviye yok - her uğraşın kendi seviyesi var (K).</div>
       <div class="char-vitals" id="char-vitals"></div>
     </div>
   </div>
@@ -180,24 +180,24 @@
     <canvas id="map-canvas" width="384" height="384"></canvas>
     <div id="map-tip" class="hidden"></div>
     <div id="map-placeholder" class="hidden">
-      <strong>Dunya haritasi cizimi bekleniyor</strong>
-      <span>Kendi pixel-art cizimini <code>assets/sprites/ui/world_map.png</code>
-      olarak koy. Bolgelerin resmin neresinde durdugu
-      <code>data/worldmap.json</code> icinde yazar; bulundugun bolgeye
-      kirmizi carpi kendiliginden konur.</span>
+      <strong>Dünya haritası çizimi bekleniyor</strong>
+      <span>Kendi pixel-art çizimini <code>assets/sprites/ui/world_map.png</code>
+      olarak koy. Bölgelerin resmin neresinde durduğu
+      <code>data/worldmap.json</code> içinde yazar; bulunduğun bölgeye
+      kırmızı çarpı kendiliğinden konur.</span>
     </div>
   </div>
   <div id="map-coords"></div>
 </div>
 
 <div id="panel-skills" class="panel window hidden">
-  <header><h2>Ugraslar</h2><button class="close">×</button></header>
-  <p class="panel-hint">Tek bir seviye yok. Her ugrasin kendi seviyesi var.</p>
+  <header><h2>Uğraşlar</h2><button class="close">×</button></header>
+  <p class="panel-hint">Tek bir seviye yok. Her uğraşın kendi seviyesi var.</p>
   <div id="skill-list"></div>
 </div>
 
 <div id="panel-craft" class="panel window hidden">
-  <header><h2>Uretim</h2><button class="close">×</button></header>
+  <header><h2>Üretim</h2><button class="close">×</button></header>
   <div class="craft-filter">
     <input id="craft-search" type="text" placeholder="Ara..." />
     <span id="craft-station"></span>
@@ -213,18 +213,18 @@
 
 <!-- NPC dukkani: idare sadece TIER 1 alip satar (BLOK D) -->
 <div id="panel-shop" class="panel window hidden shop">
-  <header><h2 id="shop-name">Dukkan</h2><button class="close">×</button></header>
+  <header><h2 id="shop-name">Dükkân</h2><button class="close">×</button></header>
   <div class="shop-tabs">
-    <button data-tab="sells" class="on">Satiliyor</button>
-    <button data-tab="buys">Aliniyor</button>
+    <button data-tab="sells" class="on">Satılıyor</button>
+    <button data-tab="buys">Alınıyor</button>
   </div>
   <div id="shop-list" class="shop-list"></div>
-  <p class="panel-hint">Idare sadece temel mallari alir satar. Ustu oyuncu pazarinda.</p>
+  <p class="panel-hint">İdare sadece temel malları alır satar. Üstü oyuncu pazarında.</p>
 </div>
 
 <!-- Ulasim: tek tip istasyon, iki hat. Fark menudeki resimde (BLOK B) -->
 <div id="panel-travel" class="panel window hidden travel">
-  <header><h2 id="travel-name">Istasyon</h2><button class="close">×</button></header>
+  <header><h2 id="travel-name">İstasyon</h2><button class="close">×</button></header>
   <div id="travel-tabs" class="shop-tabs"></div>
   <div class="travel-head">
     <img id="travel-image" alt="" />
@@ -235,17 +235,17 @@
 
 <!-- Tapu masasi: arazi SEHIR MERKEZINDEN alinir, tek seferlik bedelle (BLOK E) -->
 <div id="panel-land" class="panel window hidden land">
-  <header><h2 id="land-name">Tapu Masasi</h2><button class="close">×</button></header>
+  <header><h2 id="land-name">Tapu Masası</h2><button class="close">×</button></header>
   <div id="land-status" class="land-status"></div>
   <div id="land-tabs" class="shop-tabs"></div>
   <div id="land-list" class="shop-list"></div>
-  <p class="panel-hint">Arazi bir kere alinir, kirasi yoktur. Icini istedigin gibi kurarsin.</p>
+  <p class="panel-hint">Arazi bir kere alınır, kirası yoktur. İçini istediğin gibi kurarsın.</p>
 </div>
 
 <!-- Insa: arazi ici sandbox (BLOK E2). Panel secer, yeri fare belirler,
      kurulup kurulamayacagina SUNUCU karar verir. -->
 <div id="panel-build" class="panel window hidden build">
-  <header><h2>Insa</h2><button class="close">×</button></header>
+  <header><h2>İnşa</h2><button class="close">×</button></header>
   <div id="build-status" class="build-status"></div>
   <div id="build-tabs" class="shop-tabs"></div>
   <div id="build-list" class="shop-list"></div>
@@ -274,7 +274,7 @@
   <div class="sign-body">
     <pre id="sign-text" class="sign-text"></pre>
     <div id="sign-edit" class="sign-edit hidden">
-      <textarea id="sign-input" rows="4" placeholder="Tabelaya ne yazsin?"></textarea>
+      <textarea id="sign-input" rows="4" placeholder="Tabelaya ne yazsın?"></textarea>
       <div class="sign-actions">
         <span id="sign-count" class="sign-count"></span>
         <button id="sign-save" class="qty-ok">Yaz</button>
@@ -293,16 +293,16 @@
     <div class="qty-row">
       <button id="qty-minus" class="qty-step" title="Azalt">-</button>
       <input id="qty-range" type="range" min="1" value="1" step="1">
-      <button id="qty-plus" class="qty-step" title="Arttir">+</button>
+      <button id="qty-plus" class="qty-step" title="Arttır">+</button>
     </div>
     <div class="qty-row">
       <input id="qty-num" type="number" min="1" value="1">
       <span id="qty-max" class="qty-max"></span>
-      <button id="qty-half" class="qty-quick">Yarisi</button>
+      <button id="qty-half" class="qty-quick">Yarısı</button>
       <button id="qty-all" class="qty-quick">Hepsi</button>
     </div>
     <div class="qty-actions">
-      <button id="qty-cancel" class="qty-cancel">Vazgec</button>
+      <button id="qty-cancel" class="qty-cancel">Vazgeç</button>
       <button id="qty-ok" class="qty-ok">Tamam</button>
     </div>
   </div>
@@ -310,9 +310,9 @@
 
 <!-- Sandik: yagmanin hedefi. Ustte sandik, altta cantan. -->
 <div id="panel-storage" class="panel window hidden storage">
-  <header><h2 id="storage-name">Sandik</h2><button class="close">×</button></header>
+  <header><h2 id="storage-name">Sandık</h2><button class="close">×</button></header>
   <div class="storage-grid" id="storage-slots"></div>
-  <h3 class="storage-sub">Cantan</h3>
+  <h3 class="storage-sub">Çantan</h3>
   <div class="storage-grid" id="storage-bag"></div>
   <p class="panel-hint" id="storage-hint"></p>
 </div>
@@ -320,17 +320,17 @@
 <!-- Pazar standi (BLOK E3). Tek panel, dort hal: bos / benim / satista / sahipsiz.
      Hangisi oldugunu sunucu soyler. -->
 <div id="panel-stall" class="panel window hidden stall">
-  <header><h2 id="stall-name">Pazar Standi</h2><button class="close">×</button></header>
+  <header><h2 id="stall-name">Pazar Standı</h2><button class="close">×</button></header>
   <div id="stall-status" class="stall-status"></div>
   <div id="stall-list" class="shop-list"></div>
-  <h3 class="storage-sub hidden" id="stall-bag-title">Cantandan tezgaha</h3>
+  <h3 class="storage-sub hidden" id="stall-bag-title">Çantandan tezgâha</h3>
   <div id="stall-bag" class="shop-list"></div>
 </div>
 
 <!-- Kiralik bina (BLOK E4). Kapinin yanindaki tabeladan acilir; ici E2'nin
      insa sistemiyle doldurulur. -->
 <div id="panel-rental" class="panel window hidden rental">
-  <header><h2 id="rental-name">Kiralik Bina</h2><button class="close">×</button></header>
+  <header><h2 id="rental-name">Kiralık Bina</h2><button class="close">×</button></header>
   <div id="rental-status" class="rental-status"></div>
   <div id="rental-actions" class="rental-actions"></div>
 </div>

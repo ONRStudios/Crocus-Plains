@@ -243,7 +243,7 @@ try {
   A.send('chat', { text: '/w YokBoyleBiri merhaba' });
   await sleep(400);
   ok('27. Cevrimici olmayana fisilti uyari veriyor',
-    A.chats.some((c) => c.channel === 'system' && c.text.includes('cevrimici degil')),
+    A.chats.some((c) => c.channel === 'system' && c.text.includes('çevrimiçi değil')),
     A.chats.map((c) => c.text).join(' | '));
 
   /* --- Dunya kanali ve bekleme suresi --- */

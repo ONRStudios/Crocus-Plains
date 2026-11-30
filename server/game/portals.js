@@ -194,19 +194,19 @@ export function validatePortals(world) {
     for (const p of scene.map.portals) {
       const where = `${scene.id}/${p.name}`;
 
-      if (!p.to) { warn.push(`${where}: "to" ozelligi yok - gecit su an olu`); continue; }
+      if (!p.to) { warn.push(`${where}: "to" özelliği yok - geçit şu an ölü`); continue; }
 
       const target = world.scenes.get(p.to);
       if (!target) {
-        err.push(`${where}: "${p.to}" adli sahne data/scenes.json icinde yok`);
+        err.push(`${where}: "${p.to}" adlı sahne data/scenes.json içinde yok`);
         continue;
       }
       if (p.toEntry && !target.map.findEntry(p.toEntry)) {
-        err.push(`${where}: "${p.to}" sahnesinde "${p.toEntry}" adli entry objesi yok`);
+        err.push(`${where}: "${p.to}" sahnesinde "${p.toEntry}" adlı entry objesi yok`);
         continue;
       }
       if (p.mode === 'walk' && p.isPoint) {
-        err.push(`${where}: yuruyerek gecilen gecit DIKDORTGEN olmali (nokta konmus)`);
+        err.push(`${where}: yürüyerek geçilen geçit DİKDÖRTGEN olmalı (nokta konmuş)`);
         continue;
       }
       live++;
@@ -215,7 +215,7 @@ export function validatePortals(world) {
 
   for (const w of warn) console.warn(`[portal] ${w}`);
   if (err.length) {
-    throw new Error(`GECIT DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+    throw new Error(`GEÇİT DOĞRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
   }
   console.log(`[portal] ${live} calisan gecit, ${warn.length} olu gecit`);
 }

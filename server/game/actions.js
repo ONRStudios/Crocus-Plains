@@ -70,7 +70,7 @@ export function handleInteract(scene, player, { targetId }) {
    */
   if (target instanceof Mob) {
     if (!target.isAlive()) return openCorpse(scene, player, target);
-    return fail(player, ERR.INVALID, { message: 'Saldirmak icin Bosluk tusu.' });
+    return fail(player, ERR.INVALID, { message: 'Saldırmak için Boşluk tuşu.' });
   }
   if (target instanceof Npc) return talkToNpc(scene, player, target);
   if (target instanceof Station) return openStation(scene, player, target);
@@ -117,7 +117,7 @@ export function startGather(scene, player, node) {
       player.dirtyInventory = true;
       player.refreshVitals();               // elde alet degisti -> statlar tazelensin
       const toolName = scene.content.item(player.inventory.equip.mainhand.item)?.name ?? def.tool;
-      player.session.send(S2C.TOAST, { text: `${toolName} eline alindi`, kind: 'info' });
+      player.session.send(S2C.TOAST, { text: `${toolName} eline alındı`, kind: 'info' });
     }
   }
 
@@ -190,7 +190,7 @@ function completeGather(scene, player, action) {
 
   // Alet asinmasi
   if (def.tool && player.inventory.wearMainhand(1)) {
-    player.session.send(S2C.TOAST, { text: 'Aletin kirildi!', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Aletin kırıldı!', kind: 'warn' });
   }
 
   player.dirtyInventory = true;
@@ -296,7 +296,7 @@ export function attackMob(scene, player, mob) {
        * ses ve ayri bir renk. Esik veride: rare:true, ya da cok dusuk sans. */
       if (l.rare === true || (l.chance ?? 1) <= 0.05) {
         const ad = scene.content.item(l.item)?.name ?? l.item;
-        player.session.send(S2C.TOAST, { text: `NADIR BULUS: ${ad} x${qty}`, kind: 'rare' });
+        player.session.send(S2C.TOAST, { text: `NADİR BULUŞ: ${ad} x${qty}`, kind: 'rare' });
       }
     }
     /* XP'YI SILAH BELIRLER, MOB DEGIL.
@@ -312,7 +312,7 @@ export function attackMob(scene, player, mob) {
    * o vurus okun hasarini almali, sonraki vurus almamali. */
   if (okBitti) {
     player.refreshVitals();
-    player.session.send(S2C.TOAST, { text: 'Okun kalmadi.', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Okun kalmadı.', kind: 'warn' });
   }
   return true;
 }
@@ -384,14 +384,14 @@ export function handleDialog(scene, player, { npcId, option }) {
     const teklif = repairQuote(scene.content, player.inventory.equip.mainhand);
     const node = teklif
       ? {
-        text: `${teklif.name} epey yipranmis. ${teklif.cost} akceye yenisi gibi yaparim.`,
+        text: `${teklif.name} epey yıpranmış. ${teklif.cost} akçeye yenisi gibi yaparım.`,
         options: [
-          { text: `Onar (${teklif.cost} akce)`, action: 'repair' },
-          { text: 'Sonra ugrarim.', goto: null },
+          { text: `Onar (${teklif.cost} akçe)`, action: 'repair' },
+          { text: 'Sonra uğrarım.', goto: null },
         ],
       }
       : {
-        text: 'Elindekine bakayim... Bunda onaracak bir sey yok. Yipraninca gel.',
+        text: 'Elindekine bakayım... Bunda onaracak bir şey yok. Yıpranınca gel.',
         options: [{ text: 'Peki.', goto: null }],
       };
     return sendDialog(player, npc, node);
@@ -401,8 +401,8 @@ export function handleDialog(scene, player, { npcId, option }) {
     const sonuc = repairMainhand(scene.content, player);
     if (!sonuc.ok && sonuc.reason === 'akce') return fail(player, ERR.NO_COINS);
     const node = sonuc.ok
-      ? { text: `${sonuc.name} tamam. ${sonuc.cost} akce.`, options: [{ text: 'Saol usta.', goto: null }] }
-      : { text: 'Onaracak bir sey yok.', options: [{ text: 'Peki.', goto: null }] };
+      ? { text: `${sonuc.name} tamam. ${sonuc.cost} akçe.`, options: [{ text: 'Sağ ol usta.', goto: null }] }
+      : { text: 'Onaracak bir şey yok.', options: [{ text: 'Peki.', goto: null }] };
     return sendDialog(player, npc, node);
   }
 
@@ -446,7 +446,7 @@ export function openStation(scene, player, station) {
     return true;
   }
   const recipes = scene.content.recipeList.filter((r) => r.station === stationKey).map((r) => r.id);
-  player.session.send(S2C.TOAST, { text: `${station.def.name} acildi`, kind: 'info' });
+  player.session.send(S2C.TOAST, { text: `${station.def.name} açıldı`, kind: 'info' });
   player.session.send(S2C.PROGRESS, { active: false });
   player.session.send(S2C.STATION, { stationId: station.id, station: stationKey, name: station.def.name, recipes });
   return true;
@@ -459,7 +459,7 @@ export function pickupDrop(scene, player, drop) {
    * cuzdana eklenir - envanterde yer kaplamaz, slot doluysa bile alinir. */
   if (scene.content.isCurrency(drop.item)) {
     player.coins += drop.qty;
-    player.session.send(S2C.TOAST, { text: `+${drop.qty} akce`, kind: 'loot' });
+    player.session.send(S2C.TOAST, { text: `+${drop.qty} akçe`, kind: 'loot' });
     logTransaction({ kind: 'pickup_coin', characterId: player.characterId, coins: drop.qty });
     scene.removeEntity(drop);
     return true;
@@ -645,7 +645,7 @@ export function handleUnequip(scene, player, { equipSlot }) {
   if (!EQUIP_SLOTS.includes(equipSlot)) return fail(player, ERR.INVALID);
   // Sirt cantasi cikarilinca acilmis slotlar kilitlenir - once bosaltilmali
   if (equipSlot === 'back' && !player.inventory.canRemoveBack()) {
-    return fail(player, ERR.NO_SPACE, { message: 'Once cantanin actigi fazladan slotlari bosalt.' });
+    return fail(player, ERR.NO_SPACE, { message: 'Önce çantanın açtığı fazladan slotları boşalt.' });
   }
   if (!player.inventory.unequip(equipSlot)) return fail(player, ERR.NO_SPACE);
   player.dirtyInventory = true;
@@ -681,7 +681,7 @@ export function handleUseItem(scene, player, { slot }) {
   player.inventory.removeFromSlot(slot | 0, 1);
   player.dirtyInventory = true;
   player.session.send(S2C.TOAST, {
-    text: `${qualifiedName(tiers, def.name, s.meta)} kullanildi`, kind: 'use',
+    text: `${qualifiedName(tiers, def.name, s.meta)} kullanıldı`, kind: 'use',
   });
 
   /* BLOK C - IHTIYAC SISTEMI

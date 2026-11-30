@@ -35,9 +35,9 @@ export const LAYER_ORDER = ['base', 'back', 'legs', 'feet', 'chest', 'hands', 'h
  * ========================================================================== */
 export const SKIN_TONES = [
   { id: 'base_porcelain', label: 'Porselen' },
-  { id: 'base_light',     label: 'Acik' },
+  { id: 'base_light',     label: 'Açık' },
   { id: 'base_fair',      label: 'Bal' },
-  { id: 'base_tan',       label: 'Bugday' },
+  { id: 'base_tan',       label: 'Buğday' },
   { id: 'base_olive',     label: 'Zeytin' },
   { id: 'base_bronze',    label: 'Bronz' },
   { id: 'base_dark',      label: 'Koyu' },
@@ -46,9 +46,9 @@ export const SKIN_TONES = [
 ];
 
 export const HAIR_STYLES = [
-  { id: 'hair_short_brown', label: 'Kisa kumral' },
-  { id: 'hair_short_black', label: 'Kisa siyah' },
-  { id: 'hair_long_blonde', label: 'Uzun sarisin' },
+  { id: 'hair_short_brown', label: 'Kısa kumral' },
+  { id: 'hair_short_black', label: 'Kısa siyah' },
+  { id: 'hair_long_blonde', label: 'Uzun sarışın' },
 ];
 
 /** Varsayilan gorunum (yeni karakter). */

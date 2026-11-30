@@ -174,7 +174,7 @@ export function requestBuild(world, scene, player, { objectId, tx, ty }) {
    * mesaj yazmak yerine buraya tek sart eklendi. Yeni bir "alet gerektiren
    * yapi" turu cikarsa ayni satir onu da karsilar. */
   if (def.kind === 'farm' && !hasHoe(world.content, player)) {
-    player.session.send(S2C.TOAST, { text: 'Toprak islemek icin capa gerek.', kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: 'Toprak işlemek için çapa gerek.', kind: 'warn' });
     return false;
   }
 
@@ -286,7 +286,7 @@ export function requestRemove(world, scene, player, { targetId }) {
     detail: { plot: e.plotKey },
   });
   player.session.send(S2C.TOAST, {
-    text: iade.length ? `${e.def.name} sokuldu: ${iade.join(', ')}` : `${e.def.name} sokuldu`,
+    text: iade.length ? `${e.def.name} söküldü: ${iade.join(', ')}` : `${e.def.name} söküldü`,
     kind: 'info',
   });
   openBuildMenu(world, scene, player);
@@ -360,7 +360,7 @@ export function requestSignSet(scene, player, { targetId, text }) {
   player.session.send(S2C.SIGN, {
     targetId: e.id, title: e.def.name, text: temiz, canEdit: true, owner: e.ownerName || null,
   });
-  player.session.send(S2C.TOAST, { text: 'Tabela yazildi.', kind: 'info' });
+  player.session.send(S2C.TOAST, { text: 'Tabela yazıldı.', kind: 'info' });
   return true;
 }
 
@@ -375,7 +375,7 @@ function toggleGate(scene, player, e) {
   // gecilir (ya da acik kapi gorunmez duvar olarak kalir).
   scene.refreshBlocker(e);
   player.session.send(S2C.TOAST, {
-    text: e.open ? 'Kapi acildi - arazine girilebilir.' : 'Kapi kilitlendi.',
+    text: e.open ? 'Kapı açıldı - arazine girilebilir.' : 'Kapı kilitlendi.',
     kind: e.open ? 'warn' : 'info',
   });
   return true;
@@ -413,7 +413,7 @@ export function openStorage(scene, player, e) {
   const mine = e.ownerId === player.characterId;
   player.openStorageId = e.id;
   if (!mine) {
-    player.session.send(S2C.TOAST, { text: `${e.ownerName || 'Birinin'} sandigi - kapi acik kalmis.`, kind: 'warn' });
+    player.session.send(S2C.TOAST, { text: `${e.ownerName || 'Birinin'} sandığı - kapı açık kalmış.`, kind: 'warn' });
   }
   player.session.send(S2C.STORAGE, storageNet(e, mine));
   return true;

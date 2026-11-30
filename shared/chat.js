@@ -38,10 +38,10 @@ export const WORLD_COOLDOWN_SEC = 15;
  *   one   - tek kisi
  */
 export const CHANNELS = {
-  local:   { cmd: null,      ad: 'Yakin',   scope: 'near',  color: '#f0e6d2' },
-  zone:    { cmd: '/z',      ad: 'Bolge',   scope: 'scene', color: '#7ec8f0' },
-  world:   { cmd: '/world',  ad: 'Dunya',   scope: 'world', color: '#e2ba4c' },
-  whisper: { cmd: '/w',      ad: 'Fisilti', scope: 'one',   color: '#c68ee0' },
+  local:   { cmd: null,      ad: 'Yakın',   scope: 'near',  color: '#f0e6d2' },
+  zone:    { cmd: '/z',      ad: 'Bölge',   scope: 'scene', color: '#7ec8f0' },
+  world:   { cmd: '/world',  ad: 'Dünya',   scope: 'world', color: '#e2ba4c' },
+  whisper: { cmd: '/w',      ad: 'Fısıltı', scope: 'one',   color: '#c68ee0' },
   system:  { cmd: null,      ad: 'Sistem',  scope: 'scene', color: '#b3a68f' },
 };
 
@@ -72,12 +72,12 @@ export function parseChat(satir) {
 
   if (channel === 'whisper') {
     /* /w Ahmet merhaba  ->  hedef "Ahmet", metin "merhaba" */
-    if (!kalan) return { hata: 'Kime? Ornek: /w Ahmet merhaba' };
+    if (!kalan) return { hata: 'Kime? Örnek: /w Ahmet merhaba' };
     const ikinci = kalan.indexOf(' ');
-    if (ikinci < 0) return { hata: 'Ne diyeceksin? Ornek: /w Ahmet merhaba' };
+    if (ikinci < 0) return { hata: 'Ne diyeceksin? Örnek: /w Ahmet merhaba' };
     const hedef = kalan.slice(0, ikinci).trim();
     const metin = kalan.slice(ikinci + 1).trim();
-    if (!hedef || !metin) return { hata: 'Ornek: /w Ahmet merhaba' };
+    if (!hedef || !metin) return { hata: 'Örnek: /w Ahmet merhaba' };
     return { channel, text: metin, hedef };
   }
 

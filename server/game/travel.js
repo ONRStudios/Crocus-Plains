@@ -165,7 +165,7 @@ export function requestTravel(world, scene, player, { stationId, stopId }) {
   }, 'coach');
 
   player.session.send(S2C.TOAST, {
-    text: `${hedef.station.label} - ${ucret} akce`, kind: 'info',
+    text: `${hedef.station.label} - ${ucret} akçe`, kind: 'info',
   });
   return true;
 }

@@ -295,5 +295,27 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
     !/genWeatherIcons|genMapIcons|genTravelLineArt/.test(metin('tools/gen-placeholder-assets.js')));
 }
 
+/* --- 8) Turkce harfler (oyuncuya gorunen metin) ---------------------------- *
+ * Bugune kadar yazilar Turkce harfsiz yaziliyordu ("Canta", "Mese Kutugu").
+ * Bilinen ASCII kaliplari oyuncunun gordugu yerde KALMAMALI. Liste tek yerde;
+ * veri dosyalari da ayni listeyi + kendi kaliplarini kullanir. */
+export const ASCII_KALIPLAR = ['Canta', 'Ugras', 'Ugraslar', 'akce', 'Uretim', 'Insa', 'Dukkan', 'Kusan',
+  'Kos', 'Tikla', 'Surukle', 'birak', 'adin', 'Sac', 'Yon', 'tuslari', 'Bosluk', 'yakinlastir', 'uzaklastir'];
+const kalipBul = (metinDizisi, kaliplar) => {
+  const bulunan = new Set();
+  for (const k of kaliplar) if (new RegExp(`(^|[^\\p{L}])${k}($|[^\\p{L}])`, 'iu').test(metinDizisi)) bulunan.add(k);
+  return [...bulunan];
+};
+{
+  const govde = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
+  const kalan = kalipBul(govde, ASCII_KALIPLAR);
+  ok('30. index.html metninde ASCII-Turkce kalinti yok', kalan.length === 0, kalan.join(', '));
+
+  const auth = await import('../server/auth/auth.js');
+  ok('31. Turkce harfli karakter adi gecerli',
+    auth.sanitizeName('Ayşe') === 'Ayşe' && auth.sanitizeName('Gülşen İ.') !== null,
+    `${auth.sanitizeName('Ayşe')} / ${auth.sanitizeName('Gülşen İ.')}`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

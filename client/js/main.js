@@ -222,7 +222,7 @@ let transitionShownAt = 0;
 function showTransition(on, name = '') {
   if (on) {
     transitionShownAt = performance.now();
-    transitionLabel.textContent = name || 'Yukleniyor...';
+    transitionLabel.textContent = name || 'Yükleniyor...';
     transitionScreen.classList.remove('hidden');
   } else {
     transitionScreen.classList.add('hidden');
@@ -260,7 +260,7 @@ async function enterScene(m) {
     hud.addChat({ text: `${world.sceneName}`, channel: 'system' });
   } catch (e) {
     console.error(e);
-    hud.toast('Harita yuklenemedi. Sayfayi yenile.', 'err');
+    hud.toast('Harita yüklenemedi. Sayfayı yenile.', 'err');
   } finally {
     // Harita hazir olsa bile kart suresini doldur - nereye vardigin okunsun
     await transitionHold();
@@ -278,17 +278,17 @@ async function startGame() {
   if (name.length < 2) { statusLine.textContent = 'En az 2 karakterlik bir isim yaz.'; return; }
 
   playBtn.disabled = true;
-  statusLine.textContent = 'Gorseller yukleniyor...';
+  statusLine.textContent = 'Görseller yükleniyor...';
 
   try {
     await loadImages(buildImageManifest(APPEARANCE_OPTIONS));
     // Yuzey maskeleri (BLOK W3): yoksa sprite on yuz sayilir, oyun bekletmez
     await loadSurfaceMasks(buildMaskManifest());
 
-    statusLine.textContent = 'Sunucuya baglaniliyor...';
+    statusLine.textContent = 'Sunucuya bağlanılıyor...';
     const welcome = await net.connect({ name, appearance });
 
-    statusLine.textContent = 'Harita yukleniyor...';
+    statusLine.textContent = 'Harita yükleniyor...';
     await loadScene(welcome.scene);
 
     world.selfId = welcome.you.id;
@@ -318,16 +318,16 @@ async function startGame() {
     // Hata ayiklama kolu: tarayici konsolundan __crocus ile her seye bakabilirsin
     window.__crocus = { net, input, world, local, renderer, hud, panels, Data };
 
-    hud.addChat({ text: `${world.sceneName}, hos geldin ${name}.`, channel: 'system' });
+    hud.addChat({ text: `${world.sceneName}, hoş geldin ${name}.`, channel: 'system' });
     if (welcome.you.isNew) {
-      hud.toast('Cantanda bir balta ve kazma var. E ile agac kes.', 'info');
+      hud.toast('Çantanda bir balta ve kazma var. E ile ağaç kes.', 'info');
     }
 
     running = true;
     requestAnimationFrame(loop);
   } catch (e) {
     console.error(e);
-    statusLine.textContent = e.message || 'Baglanti kurulamadi.';
+    statusLine.textContent = e.message || 'Bağlantı kurulamadı.';
     playBtn.disabled = false;
   }
 }
@@ -454,7 +454,7 @@ function wireNet() {
 
   net.on('close', () => {
     running = false;
-    statusLine.textContent = 'Baglanti koptu. Sayfayi yenile.';
+    statusLine.textContent = 'Bağlantı koptu. Sayfayı yenile.';
     loginScreen.classList.remove('hidden');
     girisSahnesi.baslat();
     playBtn.disabled = false;
@@ -474,7 +474,7 @@ function setBuildMode(mode) {
   buildMode = mode;
   renderer.ghost = null;
   panels.setBuildMode(mode);
-  if (mode?.kind === 'place') hud.toast(`${mode.def.name} — yeri sec, Esc ile vazgec`, 'info');
+  if (mode?.kind === 'place') hud.toast(`${mode.def.name} — yeri seç, Esc ile vazgeç`, 'info');
 }
 
 /** Bir yapinin kapladigi tile'lar (sol-ust kosesinden). */
@@ -578,14 +578,14 @@ function handleBuildClick() {
     const w = renderer.toWorld(input.mouse.x, input.mouse.y);
     const hit = pickEntityAt(w.x, w.y);
     if (hit && hit.t === ENTITY.BUILD) net.send(C2S.PLOT_REMOVE, { targetId: hit.id });
-    else hud.toast('Sokulecek bir yapiya tikla.', 'err');
+    else hud.toast('Sökülecek bir yapıya tıkla.', 'err');
     return true;
   }
   if (buildMode?.kind === 'repair') {
     const w = renderer.toWorld(input.mouse.x, input.mouse.y);
     const hit = pickEntityAt(w.x, w.y);
-    if (!hit || hit.t !== ENTITY.BUILD) hud.toast('Yikik bir yapiya tikla.', 'err');
-    else if (hit.d !== 1) hud.toast('Bu yapi zaten saglam.', 'err');
+    if (!hit || hit.t !== ENTITY.BUILD) hud.toast('Yıkık bir yapıya tıkla.', 'err');
+    else if (hit.d !== 1) hud.toast('Bu yapı zaten sağlam.', 'err');
     else net.send(C2S.PLOT_REPAIR, { targetId: hit.id });
     return true;
   }
@@ -711,15 +711,15 @@ function updateTarget() {
   }
 
   if (portalTarget) {
-    hud.setTarget(`<b>${portalTarget.label || 'Gecit'}</b> — <b>E</b> ile gir`);
+    hud.setTarget(`<b>${portalTarget.label || 'Geçit'}</b> — <b>E</b> ile gir`);
   } else if (!target) {
     // Hedef yoksa: uzerinde durdugun arazi (BLOK E1). Sinirlar zaten cizili;
     // burasi kimin oldugunu yaziyla soyler.
     const parsel = world.plotAt(px, py);
     if (!parsel) hud.setTarget(null);
     else if (parsel.oid === world.selfCharacterId) hud.setTarget(`<b>${parsel.k}</b> — senin arazin`);
-    else if (parsel.o) hud.setTarget(`<b>${parsel.k}</b> — ${parsel.o} adina kayitli`);
-    else hud.setTarget(`<b>${parsel.k}</b> — bos arazi, Kale'deki tapu masasindan alinir`);
+    else if (parsel.o) hud.setTarget(`<b>${parsel.k}</b> — ${parsel.o} adına kayıtlı`);
+    else hud.setTarget(`<b>${parsel.k}</b> — boş arazi, Kale'deki tapu masasından alınır`);
   }
   else {
     const name = world.displayName(target);
@@ -735,19 +735,19 @@ function updateTarget() {
         hint = ' — <b>E</b> ile topla';
       }
     } else if (target.t === ENTITY.MOB) {
-      hint = target.s === 'dead' ? ' — <b>E</b> ile yagmala' : ' — <b>Bosluk</b> ile saldir';
+      hint = target.s === 'dead' ? ' — <b>E</b> ile yağmala' : ' — <b>Boşluk</b> ile saldır';
     }
-    else if (target.t === ENTITY.NPC) hint = ' — <b>E</b> ile konus';
-    else if (target.t === ENTITY.STATION) hint = ' — <b>E</b> ile ac';
+    else if (target.t === ENTITY.NPC) hint = ' — <b>E</b> ile konuş';
+    else if (target.t === ENTITY.STATION) hint = ' — <b>E</b> ile aç';
     else if (target.t === ENTITY.BUILD) {
       const def = Data.buildables[target.k];
       const benim = target.o === world.selfCharacterId;
       if (def?.kind === 'gate') {
         hint = benim
-          ? (target.s === 'open' ? ' — <b>E</b> ile kilitle' : ' — <b>E</b> ile ac')
-          : (target.s === 'open' ? ' — kapi acik' : ' — kilitli');
+          ? (target.s === 'open' ? ' — <b>E</b> ile kilitle' : ' — <b>E</b> ile aç')
+          : (target.s === 'open' ? ' — kapı açık' : ' — kilitli');
       } else if (def?.kind === 'storage' || def?.kind === 'station') {
-        hint = ' — <b>E</b> ile ac';
+        hint = ' — <b>E</b> ile aç';
       }
       if (!benim && target.n) hint += ' · ' + target.n;
     }
@@ -757,8 +757,8 @@ function updateTarget() {
     else if (target.t === ENTITY.STALL) {
       // Pazar standi (BLOK E3): bos mu, satista mi, sahipsiz mi?
       if (target.s === 'free') hint = ' — <b>E</b> ile kirala';
-      else if (target.o === world.selfCharacterId) hint = ' — <b>E</b> ile tezgahini ac';
-      else if (target.s === 'open') hint = ' — <b>E</b> ile alisveris';
+      else if (target.o === world.selfCharacterId) hint = ' — <b>E</b> ile tezgâhını aç';
+      else if (target.s === 'open') hint = ' — <b>E</b> ile alışveriş';
       else hint = ' — sahipsiz, <b>E</b> ile bak';
     }
 
@@ -856,12 +856,12 @@ function loop(now) {
   girisSahnesi.baslat();
   girisSahnesi.yukle().catch((e) => console.warn('[giris] manzara yuklenemedi:', e.message));
   try {
-    statusLine.textContent = 'Icerik yukleniyor...';
+    statusLine.textContent = 'İçerik yükleniyor...';
     await loadContentData();
     statusLine.textContent = '';
     initLogin();
   } catch (e) {
     console.error(e);
-    statusLine.textContent = `Icerik yuklenemedi: ${e.message}`;
+    statusLine.textContent = `İçerik yüklenemedi: ${e.message}`;
   }
 })();

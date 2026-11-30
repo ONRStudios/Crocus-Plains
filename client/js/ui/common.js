@@ -134,10 +134,10 @@ function cubukRengi(oran) {
 function sayacMetni(def, dur, durMax) {
   if (def?.light?.burnSec) {
     const dk = Math.floor(dur / 60), sn = Math.round(dur % 60);
-    return { ad: 'Yanma suresi', deger: `${dk}:${String(sn).padStart(2, '0')}` };
+    return { ad: 'Yanma süresi', deger: `${dk}:${String(sn).padStart(2, '0')}` };
   }
   if (def?.water?.uses) return { ad: 'Su', deger: `${dur} / ${durMax} sulama` };
-  return { ad: 'Dayaniklilik', deger: `${dur} / ${durMax}` };
+  return { ad: 'Dayanıklılık', deger: `${dur} / ${durMax}` };
 }
 
 
@@ -150,16 +150,16 @@ function sayacMetni(def, dur, durMax) {
  */
 /** Ekipman slotunun insan dili karsiligi - "mainhand" kimseye bir sey demez. */
 const EQUIP_SLOT_NAMES = {
-  mainhand: 'Silah eli', offhand: 'Bos el', head: 'Bas', chest: 'Govde',
-  legs: 'Bacak', feet: 'Ayak', hands: 'El', ring: 'Yuzuk', neck: 'Boyun', back: 'Sirt',
+  mainhand: 'Silah eli', offhand: 'Boş el', head: 'Baş', chest: 'Gövde',
+  legs: 'Bacak', feet: 'Ayak', hands: 'El', ring: 'Yüzük', neck: 'Boyun', back: 'Sırt',
 };
 
 /** Alet turleri. "Alet: chopping (guc 1)" yerine "Balta - guc 1". */
 const TOOL_NAMES = {
-  axe: 'Balta', pickaxe: 'Kazma', hoe: 'Capa', rod: 'Olta', knife: 'Bicak', hammer: 'Cekic',
+  axe: 'Balta', pickaxe: 'Kazma', hoe: 'Çapa', rod: 'Olta', knife: 'Bıçak', hammer: 'Çekiç',
 };
 
-const ARMOR_CLASS_NAMES = { light: 'Hafif', medium: 'Orta', heavy: 'Agir' };
+const ARMOR_CLASS_NAMES = { light: 'Hafif', medium: 'Orta', heavy: 'Ağır' };
 
 /** Ondaliksiz gosterilebiliyorsa ondaliksiz yaz (2.0 degil 2). */
 function sayi(v) { return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10); }
@@ -211,13 +211,13 @@ function kutuyuDoldur(kap, s, d, ek, karsi) {
   /* IKI ELLI SILAH sol eli kapatir - bunu SATIN ALMADAN once bilmeli.
    * Yoksa oyuncu palasini alir, kalkanini takamaz ve sebebini ancak
    * denedigi anda ogrenir. */
-  if (d.twoHanded) kap.appendChild(el('div', 'tip-line', 'Iki elli - sol el kapali'));
+  if (d.twoHanded) kap.appendChild(el('div', 'tip-line', 'İki elli - sol el kapalı'));
   if (d.armorClass) {
-    kap.appendChild(el('div', 'tip-line', `${ARMOR_CLASS_NAMES[d.armorClass] || d.armorClass} zirh`));
+    kap.appendChild(el('div', 'tip-line', `${ARMOR_CLASS_NAMES[d.armorClass] || d.armorClass} zırh`));
   }
   if (d.tool) {
     kap.appendChild(el('div', 'tip-line',
-      `${TOOL_NAMES[d.tool.type] || d.tool.type} - guc ${d.tool.power ?? 1}`));
+      `${TOOL_NAMES[d.tool.type] || d.tool.type} - güç ${d.tool.power ?? 1}`));
   }
   if (d.food) kap.appendChild(el('div', 'tip-line', 'Yiyecek'));
 
@@ -240,7 +240,7 @@ function kutuyuDoldur(kap, s, d, ek, karsi) {
 
   /* 4) ISCILIK - kalitenin ne yaptigini acikca yaz. */
   if (t) {
-    kap.appendChild(ikiSutun('tip-line tip-dim', 'Iscilik', `statlar x${t.stat}, deger x${t.value}`));
+    kap.appendChild(ikiSutun('tip-line tip-dim', 'İşçilik', `statlar x${t.stat}, değer x${t.value}`));
   }
 
   /* 5) AGIRLIK VE DEGER en altta, kendi satirlarinda. Yigin varsa toplami da:
@@ -248,12 +248,12 @@ function kutuyuDoldur(kap, s, d, ek, karsi) {
   const alt = el('div', 'tip-alt');
   if (d.weight != null) {
     const tek = sayi(d.weight);
-    const toplam = s.qty > 1 ? `  (yigin ${sayi(Math.round(d.weight * s.qty * 10) / 10)})` : '';
-    alt.appendChild(ikiSutun('tip-line', 'Agirlik', `${tek}${toplam}`));
+    const toplam = s.qty > 1 ? `  (yığın ${sayi(Math.round(d.weight * s.qty * 10) / 10)})` : '';
+    alt.appendChild(ikiSutun('tip-line', 'Ağırlık', `${tek}${toplam}`));
   }
   if (d.value) {
     const carpan = qualityTier(s.q)?.value ?? 1;
-    alt.appendChild(ikiSutun('tip-line', 'Deger', `~${Math.max(1, Math.round(d.value * carpan))} akce`));
+    alt.appendChild(ikiSutun('tip-line', 'Değer', `~${Math.max(1, Math.round(d.value * carpan))} akçe`));
   }
   if (alt.childElementCount) kap.appendChild(alt);
 
@@ -315,7 +315,7 @@ export function showItemTip(s, ev, ek = '') {
 
   cmp.innerHTML = '';
   if (karsi) {
-    cmp.appendChild(el('div', 'tip-cmp-baslik', 'Su an takili'));
+    cmp.appendChild(el('div', 'tip-cmp-baslik', 'Su an takılı'));
     kutuyuDoldur(cmp, karsi.slot, karsi.def, '', null);
     cmp.classList.remove('hidden');
   } else {
@@ -368,7 +368,7 @@ export function bindItemTip(node, getSlot, ek = '') {
 
 export const SKILL_CATEGORY_NAMES = {
   gathering: 'Toplama',
-  crafting: 'Uretim',
-  combat: 'Savas',
-  life: 'Yasam',
+  crafting: 'Üretim',
+  combat: 'Savaş',
+  life: 'Yaşam',
 };

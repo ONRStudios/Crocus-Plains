@@ -163,7 +163,7 @@ export function tickEffects(player, content, now = Date.now()) {
       if (t.endsAt > now) { kalanlar.push(t); continue; }
       degisti = true;
       const def = content.effect(t.id);
-      player.session?.send(S2C.TOAST, { text: `${def?.name || t.id} gecti`, kind: 'info' });
+      player.session?.send(S2C.TOAST, { text: `${def?.name || t.id} geçti`, kind: 'info' });
     }
     if (degisti) player.timedEffects = kalanlar;
   }
@@ -175,9 +175,9 @@ export function tickEffects(player, content, now = Date.now()) {
     degisti = true;
     if (olmasiGereken) {
       const def = content.effect(olmasiGereken);
-      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
+      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statların düştü'}`, kind: 'warn' });
     } else {
-      player.session?.send(S2C.TOAST, { text: 'Karnin doydu, kendine geldin.', kind: 'buff' });
+      player.session?.send(S2C.TOAST, { text: 'Karnın doydu, kendine geldin.', kind: 'buff' });
     }
   }
 
@@ -188,9 +188,9 @@ export function tickEffects(player, content, now = Date.now()) {
     degisti = true;
     if (karanlikOlmali) {
       const def = content.effect(karanlikOlmali);
-      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
+      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statların düştü'}`, kind: 'warn' });
     } else {
-      player.session?.send(S2C.TOAST, { text: 'Isiga cikinca rahatladin.', kind: 'buff' });
+      player.session?.send(S2C.TOAST, { text: 'Işığa çıkınca rahatladın.', kind: 'buff' });
     }
   }
 
@@ -201,9 +201,9 @@ export function tickEffects(player, content, now = Date.now()) {
     degisti = true;
     if (havaOlmali) {
       const def = content.effect(havaOlmali);
-      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statlarin dustu'}`, kind: 'warn' });
+      player.session?.send(S2C.TOAST, { text: `${def.name}: ${def.note || 'statların düştü'}`, kind: 'warn' });
     } else {
-      player.session?.send(S2C.TOAST, { text: 'Hava acti.', kind: 'buff' });
+      player.session?.send(S2C.TOAST, { text: 'Hava açtı.', kind: 'buff' });
     }
   }
 

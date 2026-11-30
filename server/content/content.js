@@ -20,7 +20,7 @@ function readJson(rootDir, rel) {
   try {
     return JSON.parse(fs.readFileSync(abs, 'utf8'));
   } catch (e) {
-    throw new Error(`Icerik dosyasi okunamadi: ${rel}\n  ${e.message}`);
+    throw new Error(`İçerik dosyası okunamadı: ${rel}\n  ${e.message}`);
   }
 }
 
@@ -141,8 +141,8 @@ this.mobSettings = {
      * olmustu (120 sn koruma, 45-90 sn les) ve sessizce yanlis calisiyordu. */
     if (this.mobSettings.lootProtectSec >= this.mobSettings.corpseSec) {
       console.warn(`[icerik] UYARI: ganimet korumasi (${this.mobSettings.lootProtectSec} sn) `
-        + `lesin omrunden (${this.mobSettings.corpseSec} sn) kisa olmali - `
-        + 'yoksa les kimseye acilmadan cozulur.');
+        + `leşin ömründen (${this.mobSettings.corpseSec} sn) kısa olmalı - `
+        + 'yoksa leş kimseye açılmadan çözülür.');
     }
     this.stations = byId(this.stationList);
     this.npcs = byId(this.npcList);
@@ -202,14 +202,14 @@ this.mobSettings = {
     const err = [];
     const warn = (m) => this.warnings.push(m);
     const needItem = (id, where) => { if (id && !this.items[id]) err.push(`${where}: bilinmeyen item "${id}"`); };
-    const needSkill = (id, where) => { if (id && !this.skills[id]) err.push(`${where}: bilinmeyen ugras "${id}"`); };
+    const needSkill = (id, where) => { if (id && !this.skills[id]) err.push(`${where}: bilinmeyen uğraş "${id}"`); };
 
     for (const r of this.recipeList) {
       needSkill(r.skill, `recipes/${r.id}`);
       for (const i of r.inputs || []) needItem(i.item, `recipes/${r.id}.inputs`);
       for (const o of r.outputs || []) needItem(o.item, `recipes/${r.id}.outputs`);
       if (r.station && !this.stationList.some((s) => s.station === r.station)) {
-        err.push(`recipes/${r.id}: "${r.station}" adli istasyon data/stations.json icinde yok`);
+        err.push(`recipes/${r.id}: "${r.station}" adlı istasyon data/stations.json içinde yok`);
       }
     }
 
@@ -227,25 +227,25 @@ this.mobSettings = {
       needSkill(m.xpSkill, `mobs/${m.id}`);
       for (const l of m.loot || []) needItem(l.item, `mobs/${m.id}.loot`);
       if (m.temperament && !MOB_TEMPERAMENTS.includes(m.temperament)) {
-        err.push(`mobs/${m.id}: bilinmeyen mizac "${m.temperament}" (${MOB_TEMPERAMENTS.join(' | ')})`);
+        err.push(`mobs/${m.id}: bilinmeyen mizaç "${m.temperament}" (${MOB_TEMPERAMENTS.join(' | ')})`);
       }
       if (m.nightBuff?.temperament && !MOB_TEMPERAMENTS.includes(m.nightBuff.temperament)) {
-        err.push(`mobs/${m.id}.nightBuff: bilinmeyen mizac "${m.nightBuff.temperament}"`);
+        err.push(`mobs/${m.id}.nightBuff: bilinmeyen mizaç "${m.nightBuff.temperament}"`);
       }
       if (m.attackType && m.attackType !== 'melee' && m.attackType !== 'ranged') {
-        err.push(`mobs/${m.id}: "attackType" melee veya ranged olmali`);
+        err.push(`mobs/${m.id}: "attackType" melee veya ranged olmalı`);
       }
       if (m.attackType === 'ranged' && !(m.attackRange > 0)) {
-        err.push(`mobs/${m.id}: menzilli canlinin "attackRange" degeri olmali`);
+        err.push(`mobs/${m.id}: menzilli canlının "attackRange" değeri olmalı`);
       }
       // Korkak canlinin kacacak yeri olmali; aggro menzili onun icin anlamsizdir
       if (m.temperament === 'skittish' && !(m.fleeRange > 0)) {
-        warn(`mobs/${m.id}: korkak canlida "fleeRange" yok, varsayilan kullanilacak`);
+        warn(`mobs/${m.id}: korkak canlıda "fleeRange" yok, varsayılan kullanılacak`);
       }
     }
 
     for (const it of this.itemList) {
-      if (it.icon === undefined) warn(`items/${it.id}: "icon" alani yok, bilinmeyen ikon kullanilacak`);
+      if (it.icon === undefined) warn(`items/${it.id}: "icon" alanı yok, bilinmeyen ikon kullanılacak`);
       if (it.skill) needSkill(it.skill, `items/${it.id}`);
       // Yiyecek/iksir bir etki veriyorsa o etki gercekten tanimli olmali
       if (it.buff?.id && !this.effects[it.buff.id]) {
@@ -253,7 +253,7 @@ this.mobSettings = {
       }
       // Isik veren esya (BLOK H): yaricapsiz mesale sessizce hicbir sey yapmaz
       if (it.light && !(it.light.radius > 0)) {
-        err.push(`items/${it.id}.light: "radius" 0'dan buyuk olmali`);
+        err.push(`items/${it.id}.light: "radius" 0'dan büyük olmalı`);
       }
     }
 
@@ -262,7 +262,7 @@ this.mobSettings = {
      * calisma zamaninda fark etmek zor - o yuzden acilista yakaliyoruz.
      */
     for (const e of this.effectList) {
-      if (e.kind !== 'buff' && e.kind !== 'debuff') err.push(`effects/${e.id}: "kind" buff veya debuff olmali`);
+      if (e.kind !== 'buff' && e.kind !== 'debuff') err.push(`effects/${e.id}: "kind" buff veya debuff olmalı`);
       if (e.upgradesTo && !this.effects[e.upgradesTo]) {
         err.push(`effects/${e.id}.upgradesTo: bilinmeyen etki "${e.upgradesTo}"`);
       }
@@ -273,13 +273,13 @@ this.mobSettings = {
       }
     }
     /* --- Kalite kademeleri --------------------------------------------- */
-    if (!this.qualityTiers.length) err.push('data/quality.json: hic kalite kademesi yok');
+    if (!this.qualityTiers.length) err.push('data/quality.json: hiç kalite kademesi yok');
     if (!this.qualityTiers.some((t) => t.id === this.defaultQuality)) {
-      err.push(`data/quality.json: varsayilan kalite "${this.defaultQuality}" kademeler arasinda yok`);
+      err.push(`data/quality.json: varsayılan kalite "${this.defaultQuality}" kademeler arasında yok`);
     }
     for (const t of this.qualityTiers) {
       if (typeof t.stat !== 'number' || typeof t.value !== 'number') {
-        err.push(`quality/${t.id}: "stat" ve "value" sayi olmali`);
+        err.push(`quality/${t.id}: "stat" ve "value" sayı olmalı`);
       }
     }
 
@@ -288,26 +288,26 @@ this.mobSettings = {
      * ikisi de calisma zamaninda fark edilmesi zor hatalar. */
     {
       const pl = this.plots || {};
-      if (typeof pl.price !== 'number' || pl.price < 0) err.push('plots.json: "price" sifir ya da pozitif bir sayi olmali');
-      if (typeof pl.maxPerCharacter !== 'number' || pl.maxPerCharacter < 1) err.push('plots.json: "maxPerCharacter" en az 1 olmali');
+      if (typeof pl.price !== 'number' || pl.price < 0) err.push('plots.json: "price" sıfır ya da pozitif bir sayı olmalı');
+      if (typeof pl.maxPerCharacter !== 'number' || pl.maxPerCharacter < 1) err.push('plots.json: "maxPerCharacter" en az 1 olmalı');
       const req = pl.requires || {};
       if (req.anySkillLevel != null && (typeof req.anySkillLevel !== 'number' || req.anySkillLevel < 1)) {
-        err.push('plots.json/requires: "anySkillLevel" en az 1 olmali');
+        err.push('plots.json/requires: "anySkillLevel" en az 1 olmalı');
       }
       if (req.anySkillLevel > this.maxSkillLevel) {
-        err.push(`plots.json/requires: "anySkillLevel" (${req.anySkillLevel}) ugras tavaninin (${this.maxSkillLevel}) ustunde - arazi hic acilmaz`);
+        err.push(`plots.json/requires: "anySkillLevel" (${req.anySkillLevel}) uğraş tavanının (${this.maxSkillLevel}) üstünde - arazi hiç açılmaz`);
       }
       if (req.playtimeMin != null && (typeof req.playtimeMin !== 'number' || req.playtimeMin < 0)) {
-        err.push('plots.json/requires: "playtimeMin" sifir ya da pozitif olmali');
+        err.push('plots.json/requires: "playtimeMin" sıfır ya da pozitif olmalı');
       }
       const memur = pl.office?.npc;
-      if (!memur) err.push('plots.json/office: "npc" alani yok - arazi alinacak bir masa olmaz');
+      if (!memur) err.push('plots.json/office: "npc" alanı yok - arazi alınacak bir masa olmaz');
       else if (!this.npcs[memur]) err.push(`plots.json/office: bilinmeyen NPC "${memur}" (data/npcs.json)`);
     }
 
     for (const t of this.hungerTiers) {
       if (!this.effects[t.effect]) err.push(`effects.json/hungerTiers: bilinmeyen etki "${t.effect}"`);
-      if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayi olmali`);
+      if (typeof t.below !== 'number') err.push(`effects.json/hungerTiers: "below" bir sayı olmalı`);
     }
 
     /* --- Gun dongusu (BLOK H) -------------------------------------------
@@ -315,17 +315,17 @@ this.mobSettings = {
      * geldiginde son faza duser ve isik aniden siçrar - fark etmesi zor,
      * o yuzden acilista yakaliyoruz.
      */
-    if (!this.dayPhases.length) err.push('daycycle.json: "phases" bos');
+    if (!this.dayPhases.length) err.push('daycycle.json: "phases" boş');
     else {
       let sinir = 0;
       for (const p of this.dayPhases) {
         if (Math.abs(p.from - sinir) > 0.0001) {
-          err.push(`daycycle.json/${p.id}: faz ${sinir} yerine ${p.from} noktasinda basliyor - fazlar kesintisiz olmali`);
+          err.push(`daycycle.json/${p.id}: faz ${sinir} yerine ${p.from} noktasında başlıyor - fazlar kesintisiz olmalı`);
         }
-        if (!(p.light >= 0 && p.light <= 1)) err.push(`daycycle.json/${p.id}: "light" 0 ile 1 arasinda olmali`);
+        if (!(p.light >= 0 && p.light <= 1)) err.push(`daycycle.json/${p.id}: "light" 0 ile 1 arasında olmalı`);
         sinir = p.to;
       }
-      if (Math.abs(sinir - 1) > 0.0001) err.push(`daycycle.json: fazlar 1.0 yerine ${sinir} noktasinda bitiyor`);
+      if (Math.abs(sinir - 1) > 0.0001) err.push(`daycycle.json: fazlar 1.0 yerine ${sinir} noktasında bitiyor`);
     }
 
     /* --- Can yenilenmesi -------------------------------------------------
@@ -335,24 +335,24 @@ this.mobSettings = {
      */
     if (this.regen) {
       const r = this.regen;
-      if (!(r.perSec > 0)) err.push('effects.json/regen: "perSec" 0\'dan buyuk olmali');
+      if (!(r.perSec > 0)) err.push('effects.json/regen: "perSec" 0\'dan büyük olmalı');
       if (!(r.outOfCombatMs >= 0)) err.push('effects.json/regen: "outOfCombatMs" eksi olamaz');
       if (r.minHunger !== undefined && !(r.minHunger >= 0 && r.minHunger <= 100)) {
-        err.push('effects.json/regen: "minHunger" 0 ile 100 arasinda olmali');
+        err.push('effects.json/regen: "minHunger" 0 ile 100 arasında olmalı');
       }
       // Takattan hizli iyilesen can, takati anlamsiz kilar
-      if (r.perSec >= 4) warn('effects.json/regen: can takattan hizli yenileniyor - kasitli mi?');
+      if (r.perSec >= 4) warn('effects.json/regen: can takattan hızlı yenileniyor - kasıtlı mi?');
     }
 
     if (this.nightPenalty) {
       const np = this.nightPenalty;
       if (!this.effects[np.effect]) err.push(`effects.json/nightPenalty: bilinmeyen etki "${np.effect}"`);
       if (!(np.belowLight > 0 && np.belowLight <= 1)) {
-        err.push('effects.json/nightPenalty: "belowLight" 0 ile 1 arasinda olmali');
+        err.push('effects.json/nightPenalty: "belowLight" 0 ile 1 arasında olmalı');
       }
       for (const f of np.phases || []) {
         if (!this.dayPhases.some((p) => p.id === f)) {
-          err.push(`effects.json/nightPenalty.phases: "${f}" diye bir gun fazi yok (data/daycycle.json)`);
+          err.push(`effects.json/nightPenalty.phases: "${f}" diye bir gün fazı yok (data/daycycle.json)`);
         }
       }
     }
@@ -361,19 +361,19 @@ this.mobSettings = {
     const havaSanslari = [this.weather.default || {}, ...Object.values(this.weather.byScene || {})];
     for (const grup of havaSanslari) {
       for (const [tur, ayar] of Object.entries(grup)) {
-        if (!this.weatherTypes[tur]) err.push(`weather.json: "${tur}" diye bir hava turu tanimli degil`);
+        if (!this.weatherTypes[tur]) err.push(`weather.json: "${tur}" diye bir hava türü tanımlı değil`);
         if (ayar.chance !== undefined && !(ayar.chance >= 0 && ayar.chance <= 1)) {
-          err.push(`weather.json/${tur}: "chance" 0 ile 1 arasinda olmali`);
+          err.push(`weather.json/${tur}: "chance" 0 ile 1 arasında olmalı`);
         }
         const d = ayar.durationMin;
         if (d && (!Array.isArray(d) || d.length !== 2 || d[0] > d[1])) {
-          err.push(`weather.json/${tur}: "durationMin" [en az, en cok] olmali`);
+          err.push(`weather.json/${tur}: "durationMin" [en az, en çok] olmalı`);
         }
       }
     }
     for (const sahne of Object.keys(this.weather.byScene || {})) {
       if (!this.sceneList.some((s) => s.id === sahne)) {
-        warn(`weather.json/byScene: "${sahne}" diye bir sahne yok - bu ayar hicbir zaman kullanilmayacak`);
+        warn(`weather.json/byScene: "${sahne}" diye bir sahne yok - bu ayar hiçbir zaman kullanılmayacak`);
       }
     }
     for (const t of this.weather.types || []) {
@@ -381,17 +381,17 @@ this.mobSettings = {
         err.push(`weather.json/${t.id}: bilinmeyen etki "${t.effect}" (data/effects.json)`);
       }
       if (t.lightMult !== undefined && !(t.lightMult > 0 && t.lightMult <= 1)) {
-        err.push(`weather.json/${t.id}: "lightMult" 0 ile 1 arasinda olmali`);
+        err.push(`weather.json/${t.id}: "lightMult" 0 ile 1 arasında olmalı`);
       }
     }
-    if (!this.weatherTypes.clear) err.push('weather.json: "clear" turu zorunlu - havanin acik hali de bir hava');
+    if (!this.weatherTypes.clear) err.push('weather.json: "clear" türü zorunlu - havanın açık hali de bir hava');
 
     for (const npc of this.npcList) {
       for (const s of npc.shop?.sells || []) needItem(s.item, `npcs/${npc.id}.shop.sells`);
       for (const b of npc.shop?.buys || []) needItem(b, `npcs/${npc.id}.shop.buys`);
     }
 
-    if (!this.sceneList.some((s) => s.default)) err.push('data/scenes.json: hicbir sahne "default": true degil');
+    if (!this.sceneList.some((s) => s.default)) err.push('data/scenes.json: hiçbir sahne "default": true değil');
 
     /* --- Sprite dosyalari gercekten var mi? -----------------------------
      * Sprite olculeri artik JSON'da degil, PNG'nin kendisinde. Bu, yolun
@@ -402,25 +402,25 @@ this.mobSettings = {
       if (rel === undefined || rel === null) return;
       if (typeof rel !== 'string') {
         // Eski sema sayisal atlas indeksi kullaniyordu. Bir yerde kalmis olabilir.
-        err.push(`${where}: dosya yolu bekleniyor, sayi geldi (${rel}). ` +
-          `Atlas indeksi artik kullanilmiyor -> "resources/xxx.png" yaz.`);
+        err.push(`${where}: dosya yolu bekleniyor, sayı geldi (${rel}). ` +
+          `Atlas indeksi artık kullanılmıyor -> "resources/xxx.png" yaz.`);
         return;
       }
       const abs = path.join(this.rootDir, 'assets', 'sprites', rel);
-      if (!fs.existsSync(abs)) err.push(`${where}: sprite dosyasi yok -> assets/sprites/${rel}`);
+      if (!fs.existsSync(abs)) err.push(`${where}: sprite dosyası yok -> assets/sprites/${rel}`);
     };
     for (const n of this.nodeList) {
       needSprite(n.sprite, `resource_nodes/${n.id}.sprite`);
       needSprite(n.spriteEmpty, `resource_nodes/${n.id}.spriteEmpty`);
-      if (!n.sprite) err.push(`resource_nodes/${n.id}: "sprite" alani zorunlu`);
+      if (!n.sprite) err.push(`resource_nodes/${n.id}: "sprite" alanı zorunlu`);
     }
     for (const s of this.stationList) {
       needSprite(s.sprite, `stations/${s.id}.sprite`);
-      if (!s.sprite) err.push(`stations/${s.id}: "sprite" alani zorunlu`);
+      if (!s.sprite) err.push(`stations/${s.id}: "sprite" alanı zorunlu`);
     }
     for (const m of this.mobList) {
       needSprite(m.sheet, `mobs/${m.id}.sheet`);
-      if (!m.sheet) err.push(`mobs/${m.id}: "sheet" alani zorunlu`);
+      if (!m.sheet) err.push(`mobs/${m.id}: "sheet" alanı zorunlu`);
     }
 
     /* --- Ariziye kurulabilen yapilar (BLOK E2) --------------------------
@@ -430,33 +430,33 @@ this.mobSettings = {
     const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign', 'farm'];
     for (const b of this.buildableList) {
       const yer = `buildables/${b.id}`;
-      if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" su olmali: ${KINDS.join(' | ')}`);
+      if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" şu olmalı: ${KINDS.join(' | ')}`);
       needSkill(b.skill, yer);
-      if (!b.sprite) err.push(`${yer}: "sprite" alani zorunlu`);
+      if (!b.sprite) err.push(`${yer}: "sprite" alanı zorunlu`);
       needSprite(b.sprite, `${yer}.sprite`);
       for (const c of b.cost || []) needItem(c.item, `${yer}.cost`);
       if (!(b.cost || []).length) warn(`${yer}: malzemesi yok - bedavaya kurulur`);
 
       if (b.kind === 'gate') {
-        if (!b.spriteOpen) err.push(`${yer}: kapinin "spriteOpen" (acik hali) PNG'si zorunlu`);
+        if (!b.spriteOpen) err.push(`${yer}: kapının "spriteOpen" (açık hali) PNG'si zorunlu`);
         needSprite(b.spriteOpen, `${yer}.spriteOpen`);
-        if (!b.collision) err.push(`${yer}: kapinin kapaliyken carpisma kutusu olmali, yoksa kilit ise yaramaz`);
+        if (!b.collision) err.push(`${yer}: kapının kapalıyken çarpışma kutusu olmalı, yoksa kilit işe yaramaz`);
       }
-      if (b.kind === 'storage' && !(b.slots > 0)) err.push(`${yer}: sandigin "slots" degeri pozitif olmali`);
+      if (b.kind === 'storage' && !(b.slots > 0)) err.push(`${yer}: sandığın "slots" değeri pozitif olmalı`);
       if (b.kind === 'station') {
         const st = this.stations[b.station];
         if (!st) err.push(`${yer}: bilinmeyen istasyon "${b.station}" (data/stations.json)`);
-        else if (!st.station) err.push(`${yer}: "${b.station}" bir uretim istasyonu degil`);
+        else if (!st.station) err.push(`${yer}: "${b.station}" bir üretim istasyonu değil`);
         else if (b.fee !== 0) {
-          err.push(`${yer}: arazine kurdugun istasyon UCRETSIZ olmali - "fee": 0 yaz (BLOK E)`);
+          err.push(`${yer}: arazine kurduğun istasyon ÜCRETSİZ olmalı - "fee": 0 yaz (BLOK E)`);
         }
       }
     }
     if (typeof this.buildSettings.maxPerPlot !== 'number' || this.buildSettings.maxPerPlot < 1) {
-      err.push('buildables.json: "maxPerPlot" en az 1 olmali');
+      err.push('buildables.json: "maxPerPlot" en az 1 olmalı');
     }
     if (this.buildSettings.refundRatio < 0 || this.buildSettings.refundRatio > 1) {
-      err.push('buildables.json: "refundRatio" 0 ile 1 arasinda olmali');
+      err.push('buildables.json: "refundRatio" 0 ile 1 arasında olmalı');
     }
 
     /* --- Pazar standi (BLOK E3) ------------------------------------------
@@ -464,20 +464,20 @@ this.mobSettings = {
      * ya kilitler ya da sonsuz yapar. Ikisi de acilista yakalanmali. */
     {
       const m = this.market;
-      if (!(m.rent >= 0)) err.push('market.json: "rent" sifir ya da pozitif olmali');
-      if (!(m.leaseMin > 0)) err.push('market.json: "leaseMin" pozitif olmali');
-      if (!(m.maxListings >= 1)) err.push('market.json: "maxListings" en az 1 olmali');
-      if (!(m.maxUnitPrice > 0)) err.push('market.json: "maxUnitPrice" pozitif olmali');
+      if (!(m.rent >= 0)) err.push('market.json: "rent" sıfır ya da pozitif olmalı');
+      if (!(m.leaseMin > 0)) err.push('market.json: "leaseMin" pozitif olmalı');
+      if (!(m.maxListings >= 1)) err.push('market.json: "maxListings" en az 1 olmalı');
+      if (!(m.maxUnitPrice > 0)) err.push('market.json: "maxUnitPrice" pozitif olmalı');
 
       const sd = this.stallDef;
-      if (!sd) err.push('market.json: "stall" tanimi yok');
+      if (!sd) err.push('market.json: "stall" tanımı yok');
       else {
         for (const yon of ['down', 'up', 'left', 'right']) {
           const rel = sd.sprite?.[yon];
-          if (!rel) err.push(`market.json/stall.sprite: "${yon}" yonu icin PNG yok`);
+          if (!rel) err.push(`market.json/stall.sprite: "${yon}" yönü için PNG yok`);
           else needSprite(rel, `market.json/stall.sprite.${yon}`);
         }
-        if (!sd.id) err.push('market.json/stall: "id" alani zorunlu');
+        if (!sd.id) err.push('market.json/stall: "id" alanı zorunlu');
       }
     }
 
@@ -485,30 +485,30 @@ this.mobSettings = {
      * Kademe tablosu bozuksa bina ya bedavaya gider ya hic kiralanmaz. */
     {
       const bcfg = this.buildings;
-      if (!(bcfg.periodMin > 0)) err.push('buildings.json: "periodMin" pozitif olmali');
-      if (!(bcfg.derelictMin > 0)) err.push('buildings.json: "derelictMin" pozitif olmali');
-      if (!(bcfg.latePenalty >= 0)) err.push('buildings.json: "latePenalty" sifir ya da pozitif olmali');
-      if (!(bcfg.maxPerCharacter >= 1)) err.push('buildings.json: "maxPerCharacter" en az 1 olmali');
+      if (!(bcfg.periodMin > 0)) err.push('buildings.json: "periodMin" pozitif olmalı');
+      if (!(bcfg.derelictMin > 0)) err.push('buildings.json: "derelictMin" pozitif olmalı');
+      if (!(bcfg.latePenalty >= 0)) err.push('buildings.json: "latePenalty" sıfır ya da pozitif olmalı');
+      if (!(bcfg.maxPerCharacter >= 1)) err.push('buildings.json: "maxPerCharacter" en az 1 olmalı');
       const kademeler = Object.entries(bcfg.tiers);
-      if (!kademeler.length) err.push('buildings.json: hic kira kademesi yok');
+      if (!kademeler.length) err.push('buildings.json: hiç kira kademesi yok');
       for (const [id, t] of kademeler) {
-        if (!(t.rent >= 0)) err.push(`buildings.json/tiers.${id}: "rent" sifir ya da pozitif olmali`);
-        if (!t.name) err.push(`buildings.json/tiers.${id}: "name" alani zorunlu`);
+        if (!(t.rent >= 0)) err.push(`buildings.json/tiers.${id}: "rent" sıfır ya da pozitif olmalı`);
+        if (!t.name) err.push(`buildings.json/tiers.${id}: "name" alanı zorunlu`);
       }
       /* BLOK E: "Merkeze yakin = YUKSEK kira, cevre = UCUZ." Iki kademe ayni
        * fiyattaysa kural yazilmis ama uygulanmamis demektir. */
       if (kademeler.length >= 2 && new Set(kademeler.map(([, t]) => t.rent)).size === 1) {
-        warn('buildings.json: butun kademeler ayni fiyatta - "merkez pahali, cevre ucuz" kurali islemiyor');
+        warn('buildings.json: bütün kademeler aynı fiyatta - "merkez pahalı, çevre ucuz" kuralı işlemiyor');
       }
-      if (!this.rentSign) err.push('buildings.json: "sign" tanimi yok');
+      if (!this.rentSign) err.push('buildings.json: "sign" tanımı yok');
       else {
-        if (!this.rentSign.id) err.push('buildings.json/sign: "id" alani zorunlu');
+        if (!this.rentSign.id) err.push('buildings.json/sign: "id" alanı zorunlu');
         needSprite(this.rentSign.sprite, 'buildings.json/sign.sprite');
       }
     }
 
     if (err.length) {
-      throw new Error(`ICERIK DOGRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
+      throw new Error(`İÇERİK DOĞRULAMA HATASI (${err.length}):\n  - ${err.join('\n  - ')}`);
     }
   }
 

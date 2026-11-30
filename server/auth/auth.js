@@ -42,7 +42,7 @@ async function verifyFirebaseToken(idToken, config) {
       firebaseAdmin = authMod.getAuth(app);
     } catch {
       throw new Error(
-        'Firebase modu secili ama "firebase-admin" kurulu degil.\n' +
+        'Firebase modu seçili ama "firebase-admin" kurulu değil.\n' +
         '  npm install firebase-admin\n' +
         '  ve config/server.config.json -> auth.firebase.projectId doldur.'
       );
@@ -67,13 +67,13 @@ export async function authenticate(hello, config) {
   if (mode === 'dev') {
     const name = sanitizeName(hello?.name);
     if (!name) {
-      throw new Error('Gecersiz isim. 2-16 karakter, harf/rakam/bosluk kullan.');
+      throw new Error('Geçersiz isim. 2-16 karakter, harf/rakam/boşluk kullan.');
     }
     return { provider: 'dev', uid: name.toLowerCase(), email: null, displayName: name, name };
   }
 
   if (mode === 'firebase') {
-    if (!hello?.token) throw new Error('Google giris tokeni eksik.');
+    if (!hello?.token) throw new Error('Google giriş tokeni eksik.');
     const id = await verifyFirebaseToken(hello.token, config.auth);
     const name = sanitizeName(hello.name) || sanitizeName(id.displayName) || `Gezgin${id.uid.slice(0, 4)}`;
     return { ...id, name };

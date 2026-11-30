@@ -1341,13 +1341,13 @@ export class Renderer {
       else if (e.t === ENTITY.NPC) { label = e.n; color = '#a8e6a0'; }
       else if (e.t === ENTITY.RENTAL) {
         // Kiralik bina: bos ise dikkat cekmeli, kiraliysa kimin oldugu yazsin
-        if (e.s === 'free') { label = 'KIRALIK'; color = '#e2ba4c'; }
-        else { label = e.n || 'Kirali'; color = '#9dc0ff'; }
+        if (e.s === 'free') { label = 'KİRALIK'; color = '#e2ba4c'; }
+        else { label = e.n || 'Kiralı'; color = '#9dc0ff'; }
       }
       else if (e.t === ENTITY.STALL) {
         // Pazar standi: bos mu, satici basinda mi, mal sahipsiz mi?
-        if (e.s === 'free') { label = 'KIRALIK'; color = '#e2ba4c'; }
-        else if (e.s === 'open') { label = e.n || 'Satici'; color = '#8ce89a'; }
+        if (e.s === 'free') { label = 'KİRALIK'; color = '#e2ba4c'; }
+        else if (e.s === 'open') { label = e.n || 'Satıcı'; color = '#8ce89a'; }
         else { label = `${e.n || 'Sahipsiz'} · sahipsiz`; color = '#e89a8c'; }
       }
       if (!label) continue;

@@ -111,7 +111,7 @@ export class Scene {
     this._spawnFromMap();
     this._syncNightCreatures(this.isNight());
 
-    const gates = map.portals.length ? `, ${map.portals.length} gecit` : '';
+    const gates = map.portals.length ? `, ${map.portals.length} geçit` : '';
     console.log(`[scene:${this.id}] ${map.width}x${map.height} tile, ${this.entities.size} entity${gates}${this.lights.length ? `, ${this.lights.length} isik` : ``}, baslangic (${this.startPoint.x | 0}, ${this.startPoint.y | 0})`);
   }
 
@@ -424,7 +424,7 @@ export class Scene {
       if (dist(p.x, p.y, agac.x, agac.y) > r) continue;
       p.hp = Math.max(0, p.hp - (ly.damage ?? 40));
       this.markCombat(p, now);
-      p.session.send(S2C.TOAST, { text: `Yildirim carpti! -${ly.damage ?? 40} can`, kind: 'damage' });
+      p.session.send(S2C.TOAST, { text: `Yıldırım çarptı! -${ly.damage ?? 40} can`, kind: 'damage' });
       if (p.hp <= 0) this._playerDown(p);
     }
 
@@ -479,7 +479,7 @@ export class Scene {
         /* Uyari saniyede bir: her tick bildirim yollamak ekrani doldururdu. */
         if (!p.atesUyariAt || now >= p.atesUyariAt) {
           p.atesUyariAt = now + 1000;
-          p.session?.send(S2C.TOAST, { text: 'Alevlerin icindesin!', kind: 'damage' });
+          p.session?.send(S2C.TOAST, { text: 'Alevlerin içindesin!', kind: 'damage' });
         }
         if (p.hp <= 0) this._playerDown(p);
         break;                              // ic ice atesler iki kat yakmasin
@@ -677,7 +677,7 @@ export class Scene {
 
     const uyari = isik.warnSec ?? 60;
     if (once > uyari && e.durability <= uyari) {
-      p.session?.send(S2C.TOAST, { text: 'Mesalen bitmek uzere.', kind: 'warn' });
+      p.session?.send(S2C.TOAST, { text: 'Meşalen bitmek üzere.', kind: 'warn' });
     }
 
     if (e.durability <= 0) {
@@ -685,7 +685,7 @@ export class Scene {
       p.dirtyInventory = true;
       p.refreshVitals();                 // isik gitti -> statlar ve karanlik yeniden
       p.darkCheckAt = 0;                 // karanlik kontrolu beklemesin
-      p.session?.send(S2C.TOAST, { text: 'Mesalen sondu.', kind: 'warn' });
+      p.session?.send(S2C.TOAST, { text: 'Meşalen söndü.', kind: 'warn' });
     }
   }
 
@@ -1081,7 +1081,7 @@ export class Scene {
     const kacinma = target.passiveOf('dodge_chance');
     if (kacinma > 0 && Math.random() * 100 < kacinma) {
       applied = 0;
-      target.session?.send(S2C.TOAST, { text: 'Savusturdun!', kind: 'info', x: target.x, y: target.y });
+      target.session?.send(S2C.TOAST, { text: 'Savuşturdun!', kind: 'info', x: target.x, y: target.y });
     } else {
       const kirma = target.passiveOf('damage_reduction');
       if (kirma > 0) applied = Math.max(1, Math.round(applied * (1 - kirma / 100)));
@@ -1131,7 +1131,7 @@ export class Scene {
     p.x = this.startPoint.x; p.y = this.startPoint.y;
     this.cancelAction(p, 'down');
     this._indexChunk(p);
-    p.session.send(S2C.TOAST, { text: `Bayildin. ${this.def.name} baslangicinda kendine geldin.`, kind: 'down' });
+    p.session.send(S2C.TOAST, { text: `Bayıldın. ${this.def.name} başlangıcında kendine geldin.`, kind: 'down' });
     // BLOK D/F - bayilmanin bedeli: cuzdandan bir miktar + aletin yipranmasi.
     // Esya DUSMEZ; oran data/economy.json icinde.
     faintPenalty(this.content, p);

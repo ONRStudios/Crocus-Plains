@@ -22,7 +22,7 @@ const MAX_CACHED_CHUNKS = 96;
 
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${url} yuklenemedi (${res.status})`);
+  if (!res.ok) throw new Error(`${url} yüklenemedi (${res.status})`);
   return res.json();
 }
 

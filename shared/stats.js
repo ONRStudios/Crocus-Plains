@@ -49,22 +49,22 @@ export const EQUIP_STAT_KEYS = [
 
 /** Arayuzde gorunecek adlar - sunucu ve istemci ayni sozlugu kullanir. */
 export const STAT_LABELS = {
-  armor: 'Zirh',
-  magicResist: 'Buyu direnci',
+  armor: 'Zırh',
+  magicResist: 'Büyü direnci',
   damage: 'Fiziksel hasar',
-  magicDamage: 'Buyu hasari',
+  magicDamage: 'Büyü hasarı',
   hpMax: 'Ek can',
   staminaMax: 'Ek takat',
-  moveSpeed: 'Hareket hizi',
-  gatherSpeed: 'Toplama hizi',
-  craftSpeed: 'Uretim hizi',
-  craftQuality: 'Uretim kalitesi',
+  moveSpeed: 'Hareket hızı',
+  gatherSpeed: 'Toplama hızı',
+  craftSpeed: 'Üretim hızı',
+  craftQuality: 'Üretim kalitesi',
   block: 'Blok',
   /* Asagidakiler items.json'da var ama karakter penceresinde toplanmiyor
    * (silaha ozgu sayilar). Esya kutusu bunlari da yaziyor. */
-  attackMs: 'Vurus araligi',
+  attackMs: 'Vuruş aralığı',
   range: 'Menzil',
-  carrySlots: 'Canta slotu',
+  carrySlots: 'Çanta slotu',
 };
 
 /**

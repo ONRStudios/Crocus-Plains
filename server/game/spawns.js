@@ -35,16 +35,16 @@ export const EXTRA_SPAWNS = {
      * Her istasyon ayni zamanda bir DURAKTIR; "label" menude gorunen addir.
      * Ayni sahnedeki duraklar arasi = sehir ici (ucuz), baska sahne = karavan.
      * Kapi agizlarindaki duraklar ileride arazi bolgesine acilacak. */
-    { kind: 'station_coach', tx: 68, ty: 62, label: 'Kasaba Meydani' },
+    { kind: 'station_coach', tx: 68, ty: 62, label: 'Kasaba Meydanı' },
     // Kapi duraklari KORIDORUN YANINDA durur, icinde degil.
     // Gecit acikligi 6 tile (merkez +-3); durak orada olursa oyuncu
     // gecide giderken yandan siyrilmak zorunda kalir.
-    { kind: 'station_coach', tx: 10, ty: 69, label: 'Bati Kapisi' },
-    { kind: 'station_coach', tx: 69, ty: 10, label: 'Kuzey Kapisi' },
-    { kind: 'station_coach', tx: 69, ty: 118, label: 'Guney Kapisi' },
+    { kind: 'station_coach', tx: 10, ty: 69, label: 'Batı Kapısı' },
+    { kind: 'station_coach', tx: 69, ty: 10, label: 'Kuzey Kapısı' },
+    { kind: 'station_coach', tx: 69, ty: 118, label: 'Güney Kapısı' },
     // BLOK E1: dogu kapisi arazi bolgesine acilir - sehir <-> arazi gidis
     // gelisi UCUZ olmali, yoksa kimse arazisinde oturmaz.
-    { kind: 'station_coach', tx: 118, ty: 69, label: 'Dogu Kapisi' },
+    { kind: 'station_coach', tx: 118, ty: 69, label: 'Doğu Kapısı' },
     // Ors ve kazan BLOK B2'de IC MEKANA tasindi:
     //   station_anvil    -> indoor_smithy
     //   station_cauldron -> indoor_kitchen

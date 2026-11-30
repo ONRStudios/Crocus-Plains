@@ -72,7 +72,7 @@ export class Hud {
     if (s.coins !== undefined) {
       // Sayisi da saklanir: miktar secici "kac tane alabilirim"i bundan hesapliyor
       this.coinCount = s.coins;
-      this.coins.textContent = `${s.coins} akce`;
+      this.coins.textContent = `${s.coins} akçe`;
     }
   }
 
@@ -143,7 +143,7 @@ export class Hud {
       return;
     }
     this.activeProgress = p;
-    this.progressLabel.textContent = p.label || (p.kind === 'craft' ? 'Uretiliyor...' : 'Toplaniyor...');
+    this.progressLabel.textContent = p.label || (p.kind === 'craft' ? 'Üretiliyor...' : 'Toplanıyor...');
     this.progress.classList.remove('hidden');
   }
 
@@ -259,7 +259,7 @@ export class Hud {
       /* FISILTININ YONU yazilir: iki taraf ayni satiri gorseydi kim kime
        * yazdi belli olmazdi. */
       const basi = channel === 'whisper'
-        ? (giden ? `[${to}'a] ` : `[${from} fisildiyor] `)
+        ? (giden ? `[${to}'a] ` : `[${from} fısıldıyor] `)
         : (channel === 'local' ? `${from}: ` : `[${kanal.ad}] ${from}: `);
       const f = el('span', 'from', basi);
       f.style.color = kanal.color;

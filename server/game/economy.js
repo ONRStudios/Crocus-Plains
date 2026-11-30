@@ -98,7 +98,7 @@ export function faintPenalty(content, player) {
 
   if (kayip > 0) {
     player.coins -= kayip;
-    parcalar.push(`${kayip} akce`);
+    parcalar.push(`${kayip} akçe`);
     logTransaction({ kind: 'faint', characterId: player.characterId, coins: -kayip });
   }
 
@@ -108,16 +108,16 @@ export function faintPenalty(content, player) {
   if (entry && max && entry.durability != null) {
     const dus = Math.max(1, Math.round(max * (cfg.durabilityLoss ?? 0)));
     entry.durability = Math.max(0, entry.durability - dus);
-    parcalar.push(`${def.name} yiprandi`);
+    parcalar.push(`${def.name} yıprandı`);
     if (entry.durability <= 0) {
       delete player.inventory.equip.mainhand;
-      parcalar.push('alet kirildi');
+      parcalar.push('alet kırıldı');
     }
     player.dirtyInventory = true;
   }
 
   if (parcalar.length) {
-    player.session?.send(S2C.TOAST, { text: `Bayilma bedeli: ${parcalar.join(', ')}`, kind: 'warn' });
+    player.session?.send(S2C.TOAST, { text: `Bayılma bedeli: ${parcalar.join(', ')}`, kind: 'warn' });
   }
   return { coins: kayip };
 }

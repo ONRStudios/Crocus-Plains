@@ -101,7 +101,7 @@ export class Session {
     if (this.closed) return;
 
     if (isBinary || data.length > MAX_MSG_BYTES) {
-      this.error(ERR.BAD_PROTOCOL, 'Gecersiz paket.');
+      this.error(ERR.BAD_PROTOCOL, 'Geçersiz paket.');
       return this.close('bad packet');
     }
 
@@ -128,13 +128,13 @@ export class Session {
        * MAX_INPUTS_PER_TICK isliyor. */
       if (--this.inputBudget < 0) return;
     } else if (--this.actionBudget < 0) {
-      this.error(ERR.RATE_LIMIT, 'Cok fazla istek.');
+      this.error(ERR.RATE_LIMIT, 'Çok fazla istek.');
       return;
     }
 
     // HELLO ve PING giris oncesi serbest; digerleri icin once kimlik gerekir.
     if (!this.authed && m.t !== C2S.HELLO && m.t !== C2S.PING) {
-      return this.error(ERR.AUTH_FAILED, 'Once giris yap.');
+      return this.error(ERR.AUTH_FAILED, 'Önce giriş yap.');
     }
 
     try {
@@ -143,12 +143,12 @@ export class Session {
       if (r && typeof r.catch === 'function') {
         r.catch((e) => {
           console.error(`[session ${this.id}] async hata (${m.t}):`, e);
-          this.error(ERR.INVALID, 'Istek islenemedi.');
+          this.error(ERR.INVALID, 'İstek işlenemedi.');
         });
       }
     } catch (e) {
       console.error(`[session ${this.id}] hata (${m.t}):`, e);
-      this.error(ERR.INVALID, 'Istek islenemedi.');
+      this.error(ERR.INVALID, 'İstek işlenemedi.');
     }
   }
 
@@ -297,7 +297,7 @@ export class Session {
       const now = Date.now();
       if (now < (this.worldChatAt ?? 0)) {
         const kalan = Math.ceil((this.worldChatAt - now) / 1000);
-        this.send(S2C.CHAT, { from: '', text: `Dunya kanali icin ${kalan} saniye daha bekle.`, channel: 'system' });
+        this.send(S2C.CHAT, { from: '', text: `Dünya kanalı için ${kalan} saniye daha bekle.`, channel: 'system' });
         return;
       }
       this.worldChatAt = now + WORLD_COOLDOWN_SEC * 1000;
@@ -309,7 +309,7 @@ export class Session {
       /* Hedef BASKA BIR SAHNEDE de olabilir - fisilti mesafe tanimaz. */
       const alici = this.ctx.world.playerByName?.(hedef);
       if (!alici) {
-        this.send(S2C.CHAT, { from: '', text: `"${hedef}" cevrimici degil.`, channel: 'system' });
+        this.send(S2C.CHAT, { from: '', text: `"${hedef}" çevrimiçi değil.`, channel: 'system' });
         return;
       }
       alici.session.send(S2C.CHAT, { ...paket, to: alici.name });
@@ -327,7 +327,7 @@ export class Session {
     const { world, content, config } = this.ctx;
 
     if (m.v !== PROTOCOL_VERSION) {
-      this.error(ERR.BAD_PROTOCOL, `Surum uyusmuyor (istemci ${m.v}, sunucu ${PROTOCOL_VERSION}). Sayfayi yenile.`);
+      this.error(ERR.BAD_PROTOCOL, `Sürüm uyuşmuyor (istemci ${m.v}, sunucu ${PROTOCOL_VERSION}). Sayfayı yenile.`);
       return this.close('version');
     }
 
@@ -348,7 +348,7 @@ export class Session {
     const account = findOrCreatePlayer(identity);
 
     if (account.banned_until && account.banned_until > Date.now()) {
-      this.error(ERR.AUTH_FAILED, 'Hesabin gecici olarak kapali.');
+      this.error(ERR.AUTH_FAILED, 'Hesabın geçici olarak kapalı.');
       return this.close('banned');
     }
 
@@ -373,7 +373,7 @@ export class Session {
     for (const s of world.scenes.values()) {
       for (const other of s.players.values()) {
         if (other.characterId === character.id) {
-          other.session.error(ERR.AUTH_FAILED, 'Baska bir yerden giris yapildi.');
+          other.session.error(ERR.AUTH_FAILED, 'Başka bir yerden giriş yapıldı.');
           other.session.close('replaced');
         }
       }
@@ -442,7 +442,7 @@ export class Session {
       // Gezdigi yerler kaybolmasin - kesif sisi de bir kalicilik (harita paneli)
       fogLeave(p);
       scene.removePlayer(p);
-      scene.broadcast(S2C.CHAT, { from: '', text: `${p.name} ayrildi.`, channel: 'system' });
+      scene.broadcast(S2C.CHAT, { from: '', text: `${p.name} ayrıldı.`, channel: 'system' });
       console.log(`[cikis] ${p.name} | cevrimici: ${world.playerCount()}`);
     }
     this.player = null;

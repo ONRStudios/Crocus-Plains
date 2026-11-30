@@ -40,7 +40,7 @@ export const Data = {
 
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${url} yuklenemedi (${res.status})`);
+  if (!res.ok) throw new Error(`${url} yüklenemedi (${res.status})`);
   return res.json();
 }
 
@@ -141,7 +141,7 @@ export function loadImage(url) {
   const p = new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Gorsel yuklenemedi: ${url}`));
+    img.onerror = () => reject(new Error(`Görsel yüklenemedi: ${url}`));
     img.src = url;
   });
   imageCache.set(url, p);

@@ -175,8 +175,8 @@ export function requestUpkeepPayment(world, scene, player, clerkNear) {
 
   player.session.send(S2C.TOAST, {
     text: yikiktiysa
-      ? `Arazi kurtarildi - ${bedel} akce. Yikik yapilari tek tek onarman gerek.`
-      : `Aidat odendi - ${bedel} akce.`,
+      ? `Arazi kurtarıldı - ${bedel} akçe. Yıkık yapıları tek tek onarman gerek.`
+      : `Aidat ödendi - ${bedel} akçe.`,
     kind: yikiktiysa ? 'levelup' : 'info',
   });
   console.log(`[arazi] ${player.name}: ${plotScene.id}/${plot.key} aidati odendi (${bedel} akce${yikiktiysa ? ', yikintidan kurtarildi' : ''})`);
@@ -226,7 +226,7 @@ export function requestRepair(world, scene, player, { targetId }) {
   // Onarilan kapi yeniden kilit tutar - carpisma da buna gore tazelenir
   scene.refreshBlocker(e);
 
-  player.session.send(S2C.TOAST, { text: `${e.def.name} onarildi.`, kind: 'info' });
+  player.session.send(S2C.TOAST, { text: `${e.def.name} onarıldı.`, kind: 'info' });
   return true;
 }
 

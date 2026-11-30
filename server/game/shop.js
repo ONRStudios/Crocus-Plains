@@ -106,7 +106,7 @@ export function buyFromNpc(scene, player, { npcId, item, qty }) {
     itemId: item, qty: n, coins: -toplam, detail: { npc: npc.def.id },
   });
   player.session.send(S2C.TOAST, {
-    text: `${n} x ${scene.content.item(item)?.name ?? item}  -${toplam} akce`, kind: 'loot',
+    text: `${n} x ${scene.content.item(item)?.name ?? item}  -${toplam} akçe`, kind: 'loot',
   });
   return true;
 }
@@ -150,6 +150,6 @@ export function sellToNpc(scene, player, { npcId, slot, qty }) {
     itemId, qty: n, coins: toplam, detail: { npc: npc.def.id },
   });
   const ad = qualifiedName(scene.content.qualityTiers || [], scene.content.item(itemId)?.name ?? itemId, kalite);
-  player.session.send(S2C.TOAST, { text: `${n} x ${ad}  +${toplam} akce`, kind: 'loot' });
+  player.session.send(S2C.TOAST, { text: `${n} x ${ad}  +${toplam} akçe`, kind: 'loot' });
   return true;
 }

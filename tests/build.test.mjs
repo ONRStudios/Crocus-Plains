@@ -239,7 +239,7 @@ ok('31. B tusu da ayni yoldan geciyor (panels.open)',
 
 /* Veri gelmeden panel BOS kalmamali - kullanici neyi bekledigini bilsin. */
 ok('32. Veri gelmeden bilgilendirme ciziliyor (sessiz bos pencere yok)',
-  panelSrc.includes("Insa listesi aliniyor..."));
+  panelSrc.includes("İnşa listesi alınıyor..."));
 
 /* Sunucu tarafi: menu her cagrildiginda listeyi TAZE kuruyor mu? */
 const OBJECTS = BUILD.objects;
