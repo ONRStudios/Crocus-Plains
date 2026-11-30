@@ -27,7 +27,7 @@ import { nadirDrop } from './sfx.js';
  * HUD'da FAZ ADI YAZMAZ - sadece saat. Ama saatin rengi gunun nerede
  * oldugunu bir bakista soyler: gunduz sicak sari, gece soguk mavi.
  */
-const PHASE_COLOR = { dawn: '#e8a860', day: '#e2ba4c', dusk: '#e08a58', night: '#9db4ff' };
+const PHASE_COLOR = { dawn: '#e8a860', day: '#e9a93f', dusk: '#e08a58', night: '#9db4ff' };
 const iki = (n) => String(n).padStart(2, '0');
 
 export class Hud {
