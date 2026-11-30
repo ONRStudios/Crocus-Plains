@@ -30,6 +30,7 @@ import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
 import { $ } from './ui/common.js';
+import { GirisSahnesi } from './ui/giris.js';
 
 const canvas = $('#game');
 const loginScreen = $('#login');
@@ -38,6 +39,8 @@ const nameInput = $('#name');
 const playBtn = $('#play');
 const transitionScreen = $('#transition');
 const transitionLabel = $('#transition-label');
+/* Giris ekraninin hareketli manzarasi - sadece giris gorunurken doner. */
+const girisSahnesi = new GirisSahnesi($('#login-bg'));
 
 const net = new Net();
 const input = new Input();
@@ -307,6 +310,7 @@ async function startGame() {
     input.attach(canvas);
 
     loginScreen.classList.add('hidden');
+    girisSahnesi.durdur();
     hud.show();
     applySceneTime();                       // saat uzunlugu + hava (BLOK H)
     hud.setTime({ tod: world.timeOfDay, phase: world.phase, light: world.light });
@@ -452,6 +456,7 @@ function wireNet() {
     running = false;
     statusLine.textContent = 'Baglanti koptu. Sayfayi yenile.';
     loginScreen.classList.remove('hidden');
+    girisSahnesi.baslat();
     playBtn.disabled = false;
   });
 }
@@ -847,6 +852,9 @@ function loop(now) {
  * BASLAT
  * ========================================================================== */
 (async function boot() {
+  // Manzara icerikten bagimsiz yuklenir: PNG gelmezse giris yine calisir
+  girisSahnesi.baslat();
+  girisSahnesi.yukle().catch((e) => console.warn('[giris] manzara yuklenemedi:', e.message));
   try {
     statusLine.textContent = 'Icerik yukleniyor...';
     await loadContentData();

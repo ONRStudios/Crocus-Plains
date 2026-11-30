@@ -16,10 +16,34 @@
 
 <!-- ===================== GIRIS EKRANI ===================== -->
 <div id="login" class="screen">
-  <div class="panel login-panel">
+  <!-- Hareketli manzara: PNG katmanlari assets/sprites/ui/giris/ (uretici
+       tools/gen-giris.js), yerlestiren client/js/ui/giris.js. -->
+  <canvas id="login-bg" width="320" height="180"></canvas>
+
+  <div class="login-icerik">
+  <header class="login-logo">
     <h1>Crocus Plains</h1>
     <p class="tagline">Zorunlu savas yok. Ne yaparsan yap, iyi yap.</p>
+  </header>
 
+  <!-- HESAP ADIMI - 2. parca (Firebase e-posta kaydi) acar ve baglar.
+       Simdilik GIZLI: dev modunda giris asagidaki karakter adimindan. -->
+  <div id="login-hesap" class="panel login-panel hidden">
+    <h2>Giriş</h2>
+    <label for="hesap-eposta">E-posta</label>
+    <input id="hesap-eposta" type="email" autocomplete="email" placeholder="ornek@posta.com" />
+    <label for="hesap-sifre">Şifre</label>
+    <input id="hesap-sifre" type="password" autocomplete="current-password" />
+    <button id="hesap-giris" class="btn-primary">Giriş yap</button>
+    <div class="login-baglar">
+      <button id="hesap-kayit" class="btn">Kayıt ol</button>
+      <button id="hesap-unuttum" class="btn-bag">Şifremi unuttum</button>
+    </div>
+    <p id="hesap-durum" class="status"></p>
+  </div>
+
+  <!-- KARAKTER ADIMI - ad, ten, sac, onizleme. -->
+  <div id="login-karakter" class="panel login-panel">
     <label for="name">Karakter adin</label>
     <input id="name" type="text" maxlength="16" autocomplete="off" placeholder="Gezgin" />
 
@@ -55,6 +79,7 @@
         <li><b>+ / -</b> - yakinlastir / uzaklastir</li>
       </ul>
     </details>
+  </div>
   </div>
 </div>
 

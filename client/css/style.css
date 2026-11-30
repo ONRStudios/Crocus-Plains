@@ -137,59 +137,83 @@ canvas#game {
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* --- Giris ekrani -------------------------------------------------------- */
+/* --- Giris ekrani --------------------------------------------------------
+ * Arka plan hareketli manzara (#login-bg, client/js/ui/giris.js): tuval 320x180,
+ * JS onu ekrani KAPLAYAN tam sayi olcege buyutur; burada ortalanir, tasan kenar
+ * kirpilir. Ustunde logo + iki adim (hesap - 2. parca, karakter). */
 .screen {
   position: fixed; inset: 0; z-index: 100;
   display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 35%, #2a4030, #12100f 70%);
+  background: var(--bg);
   padding: 16px;
+  overflow: hidden;
 }
-.login-panel { width: min(420px, 94vw); padding: 24px 22px; text-align: center; }
-.login-panel h1 {
-  font-size: 30px; color: var(--gold); letter-spacing: 1px; margin-bottom: 4px;
-  text-shadow: 0 3px 0 #00000066;
+#login-bg {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  image-rendering: pixelated; image-rendering: crisp-edges;
 }
-.tagline { color: var(--text-dim); font-size: 13px; margin-bottom: 20px; }
-.login-panel label { display: block; text-align: left; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
-.login-panel input[type=text] {
-  width: 100%; padding: 10px 12px; font-size: 15px;
-  background: #1c1820; color: var(--text);
-  border: 2px solid var(--border-dim); border-radius: 3px; outline: none;
+.login-icerik {
+  position: relative; max-height: 100%; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
-.login-panel input[type=text]:focus { border-color: var(--gold); }
+.login-logo { text-align: center; }
+.login-logo h1 {
+  font-family: var(--baslik); font-weight: 600; letter-spacing: 1px;
+  font-size: clamp(34px, 7vw, 64px); line-height: 1; color: var(--saffron);
+  text-shadow: 4px 4px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
+}
+.tagline { color: #fff4df; font-size: 22px; margin-top: 6px; text-shadow: 2px 2px 0 var(--ink); }
 
-.appearance { display: flex; gap: 14px; align-items: center; margin: 16px 0 6px; text-align: left; }
+.login-panel {
+  width: min(440px, 94vw); padding: 16px 20px; text-align: center;
+  background: #2b2233f0;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--saffron-dark), 0 6px 0 6px #0006;
+}
+.login-panel h2 { font-family: var(--baslik); font-weight: 600; font-size: 22px; color: var(--saffron); margin-bottom: 8px; }
+.login-panel label { display: block; text-align: left; font-size: 19px; color: var(--muted); margin: 6px 0 4px; }
+.login-panel input[type=text], .login-panel input[type=email], .login-panel input[type=password] {
+  width: 100%; padding: 4px 10px; font-family: var(--metin); font-size: 24px;
+  background: #1f1826; color: var(--text); border: 0; outline: none;
+  box-shadow: inset 2px 2px 0 #0009, 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark);
+}
+.login-panel input:focus { box-shadow: inset 2px 2px 0 #0009, 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron); }
+
+.appearance { display: flex; gap: 16px; align-items: center; margin: 16px 0 6px; text-align: left; }
 .appearance .app-cols { flex: 1; min-width: 0; }
 .appearance .app-row { margin-bottom: 10px; }
-.appearance .app-row > span { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px; }
-.choices { display: flex; gap: 6px; flex-wrap: wrap; }
+.appearance .app-row > span { font-size: 19px; color: var(--muted); display: block; margin-bottom: 4px; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px; }
 .choices button {
-  width: 26px; height: 26px; border-radius: 3px; cursor: pointer;
-  border: 2px solid var(--border-dim); background: var(--panel-2);
+  width: 26px; height: 26px; cursor: pointer; border: 0;
+  background-color: var(--panel-2); box-shadow: 0 0 0 2px var(--ink);
 }
-.choices button.on { border-color: var(--gold); }
+.choices button.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--saffron); }
 .preview {
-  width: 96px; height: 96px; image-rendering: pixelated;
-  background: #1c1820; border: 2px solid var(--border-dim); border-radius: 3px;
-  flex: 0 0 auto;
+  width: 96px; height: 96px; image-rendering: pixelated; flex: 0 0 auto;
+  background: #5f9150; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--crocus-dark);
 }
-.appearance-note {
-  font-size: 12px; color: var(--text-dim); text-align: left; margin-bottom: 12px;
-}
+.appearance-note { font-size: 18px; color: var(--muted); text-align: left; margin-bottom: 12px; }
 
 .btn-primary {
-  width: 100%; margin-top: 6px; padding: 12px;
-  font-size: 16px; font-weight: bold; letter-spacing: .5px; cursor: pointer;
-  color: #2a2018; background: var(--gold);
-  border: 2px solid #8a6f28; border-radius: 3px;
-  box-shadow: 0 3px 0 #6d5620;
+  width: 100%; margin-top: 10px; padding: 8px 12px; cursor: pointer; border: 0;
+  font-family: var(--baslik); font-weight: 600; font-size: 20px; letter-spacing: .5px;
+  color: var(--ink); background: var(--saffron);
+  box-shadow: inset -3px -3px 0 #a8752a, inset 3px 3px 0 #ffe28a, 0 0 0 3px var(--ink);
 }
-.btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #6d5620; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: translateY(2px); }
 .btn-primary:disabled { opacity: .55; cursor: default; }
-.status { margin-top: 10px; font-size: 13px; min-height: 18px; color: var(--hu); }
-.hint { margin-top: 16px; text-align: left; font-size: 12px; color: var(--text-dim); }
-.hint summary { cursor: pointer; color: var(--gold); }
-.hint ul { margin: 8px 0 0 16px; line-height: 1.7; }
+.login-baglar { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.login-panel .btn {
+  font-family: var(--metin); font-size: 20px; color: var(--text); background: var(--panel-2); border: 0; padding: 4px 12px; cursor: pointer;
+  box-shadow: inset -3px -3px 0 #0005, inset 3px 3px 0 #fff2, 0 0 0 3px var(--ink);
+}
+.btn-bag { font-family: var(--metin); font-size: 19px; color: var(--crocus); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.status { margin-top: 10px; font-size: 19px; min-height: 22px; color: var(--hu); }
+.hint { margin-top: 14px; text-align: left; font-size: 18px; color: var(--muted); }
+.hint summary { cursor: pointer; color: var(--saffron); }
+.hint ul { margin: 8px 0 0 18px; line-height: 1.25; }
+.hint b { color: var(--text); font-weight: 400; }
 
 /* --- HUD ----------------------------------------------------------------- */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; }

@@ -20,6 +20,9 @@ const oku = (f) => fs.readFileSync(path.join(ROOT, f));
 const metin = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const var_ = (f) => fs.existsSync(path.join(ROOT, f));
 
+/** Testte rastgele ama tekrarlanabilir sayilar (0..1) */
+const hash01 = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
 let pass = 0, fail = 0;
 const ok = (ad, kosul, detay = '') => {
   if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
@@ -106,6 +109,59 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
   ok('9. Tarla cicek listesi dolu',
     cicek.length >= 60 && cicek.every(([, y, tur]) => y > harita._ufuk && (tur === 'k' || tur === 'b')),
     `${cicek.length} cicek, ufuk ${harita?._ufuk}`);
+}
+
+/* --- 4) Giris sahnesi (istemci) ------------------------------------------- */
+{
+  const hareket = await import('../client/js/ui/girisHareket.js').catch(() => null);
+  const sahneMod = await import('../client/js/ui/giris.js').catch(() => null);
+  const h = hareket || {};
+
+  const olcek = [[1920, 1080, 6], [1366, 768, 5], [375, 812, 5], [320, 180, 1], [100, 50, 1]];
+  const olcekYanlis = olcek.filter(([w, hh, k]) => h.olcekHesapla?.(w, hh) !== k);
+  ok('10. olcekHesapla ekrani kaplayan tam sayi olcek', !!hareket && olcekYanlis.length === 0,
+    olcekYanlis.map(([w, hh, k]) => `${w}x${hh}: ${h.olcekHesapla?.(w, hh)} != ${k}`).join(', '));
+
+  ok('11. sarmala negatifte de [0, w) araligina doner',
+    !!hareket && h.sarmala(330, 320) === 10 && h.sarmala(-5, 320) === 315 && h.sarmala(0, 320) === 0);
+
+  let dolasma = !!hareket;
+  if (hareket) {
+    for (let i = 0; i < 1000; i++) {
+      const p = { x0: hash01(i, 1) * 320, y0: 20 + hash01(i, 2) * 140, v: 18 + hash01(i, 3) * 22, faz: hash01(i, 4) * 6, genlik: 6 };
+      const { x, y } = h.parcaKonumu(p, hash01(i, 5) * 1000, 320);
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < -10 || x >= 330) { dolasma = false; break; }
+    }
+  }
+  ok('12. parcaKonumu tam sayi ve ekrani dolasiyor', dolasma);
+
+  /* Sahte rAF: istekleri sayar, iptalleri kaydeder. Gercek tarayici gerekmez. */
+  const sahteRaf = () => {
+    const s = { bekleyen: new Map(), iptal: [], sira: 0 };
+    s.raf = (cb) => { const id = ++s.sira; s.bekleyen.set(id, cb); return id; };
+    s.caf = (id) => { s.iptal.push(id); s.bekleyen.delete(id); };
+    return s;
+  };
+  if (sahneMod) {
+    const r = sahteRaf();
+    const sahne = new sahneMod.GirisSahnesi(null, { raf: r.raf, caf: r.caf });
+    sahne.baslat(); sahne.baslat();
+    ok('13. GirisSahnesi iki kez baslatilinca tek dongu', r.bekleyen.size === 1 && r.sira === 1,
+      `${r.bekleyen.size} bekleyen, ${r.sira} istek`);
+    sahne.durdur();
+    const durdu = !sahne.calisiyor && r.iptal.length === 1 && r.bekleyen.size === 0;
+    sahne.baslat();
+    ok('14. durdur donguyu keser, baslat yeniden acar', durdu && sahne.calisiyor && r.bekleyen.size === 1);
+  } else {
+    ok('13. GirisSahnesi iki kez baslatilinca tek dongu', false, 'client/js/ui/giris.js yok');
+    ok('14. durdur donguyu keser, baslat yeniden acar', false, 'client/js/ui/giris.js yok');
+  }
+
+  const etiket = html.match(/<[^>]*id="login-hesap"[^>]*>/)?.[0] || '';
+  const idler = ['login-hesap', 'hesap-eposta', 'hesap-sifre', 'hesap-giris', 'hesap-kayit', 'hesap-unuttum', 'hesap-durum'];
+  const eksikId = idler.filter((id) => !html.includes(`id="${id}"`));
+  ok('15. Hesap adimi isaretlemede var ve gizli', /class="[^"]*\bhidden\b/.test(etiket) && eksikId.length === 0,
+    eksikId.length ? `yok: ${eksikId.join(', ')}` : (etiket ? '' : 'login-hesap yok'));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
