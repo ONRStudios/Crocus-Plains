@@ -159,10 +159,27 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
   }
 
   const etiket = html.match(/<[^>]*id="login-hesap"[^>]*>/)?.[0] || '';
-  const idler = ['login-hesap', 'hesap-eposta', 'hesap-sifre', 'hesap-giris', 'hesap-kayit', 'hesap-unuttum', 'hesap-durum'];
+  const idler = ['login-hesap', 'hesap-eposta', 'hesap-sifre', 'hesap-giris', 'hesap-kayit', 'hesap-unuttum', 'hesap-durum',
+    'hesap-google', 'login-dogrula', 'dogrula-metin', 'dogrula-tamam', 'dogrula-tekrar', 'dogrula-cikis', 'dogrula-durum',
+    'login-karakter', 'karakter-yeni', 'yeni-cikis', 'karakter-donen', 'donen-ad', 'donen-gir', 'donen-cikis', 'donen-durum'];
+  const gizliMi = (id) => /class="[^"]*\bhidden/.test(html.match(new RegExp(`<[^>]*id="${id}"[^>]*>`))?.[0] || '');
   const eksikId = idler.filter((id) => !html.includes(`id="${id}"`));
-  ok('15. Hesap adimi isaretlemede var ve gizli', /class="[^"]*\bhidden\b/.test(etiket) && eksikId.length === 0,
+  ok('15. Hesap adimi isaretlemede var ve gizli', /class="[^"]*\bhidden\b/.test(etiket) && eksikId.length === 0
+    && gizliMi('login-dogrula') && gizliMi('karakter-donen'),
     eksikId.length ? `yok: ${eksikId.join(', ')}` : (etiket ? '' : 'login-hesap yok'));
+}
+
+/* --- 4b) Google dugmesi (Google marka kurallari: acik tema, logo degismez) --- */
+{
+  const dugme = html.match(/<button[^>]*id="hesap-google"[^>]*>([\s\S]*?)<\/button>/);
+  const ic = dugme ? dugme[1] : '';
+  const img = ic.match(/<img[^>]*src="([^"]+)"/);
+  const dosya = img ? img[1].replace(/^\//, '') : '';
+  const kural = css.match(/\.btn-google\s*\{([^}]*)\}/);
+  ok('34. Google dugmesi: metin, logo dosyasi, beyaz zemin',
+    !!dugme && ic.replace(/<[^>]+>/g, '').trim() === 'Google ile giriş yap' && !!dosya && var_(dosya)
+    && !!kural && /background(-color)?\s*:\s*#(fff|ffffff)/i.test(kural[1]),
+    `${dugme ? '' : 'dugme yok; '}${dosya} ${var_(dosya || 'yok') ? '' : 'dosya yok; '}${kural ? '' : 'css yok'}`);
 }
 
 /* --- 5) Cerceve kurallari: keskin piksel kenar ---------------------------- *

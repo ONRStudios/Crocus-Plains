@@ -1,0 +1,15 @@
+GOOGLE "G" LOGOSU - g-logo.png (80x80)
+
+Kaynak : Google'in resmi "Sign in with Google" marka sayfasindaki indirme paketi
+         https://developers.google.com/static/identity/images/signin-assets.zip
+         (sayfa: https://developers.google.com/identity/branding-guidelines)
+Tarih  : 2026-12-01
+Dosya  : "Android + Web/PNG @4x/Light/Theme=Light, Show text=No, Shape=Square,
+         Platform=Android+Web@4x.png" (160x160) - logonun durdugu orta 80x80
+         bolge (SVG'de 10..30 birim) OLDUGU GIBI kirpildi; beyaz zemin ve gri
+         kenar atildi, logo piksellerine dokunulmadi.
+
+KURAL  : Google marka kurallari geregi bu logo DEGISTIRILMEZ (renk, oran,
+         piksel cizimine cevirme yok). Sadece "Google ile giriş yap" dugmesinde
+         kullanilir; dugmenin ici Google'in acik temasi (zemin #FFFFFF, kenar
+         #747775, yazi #1F1F1F).

@@ -26,8 +26,7 @@
     <p class="tagline">Zorunlu savaş yok. Ne yaparsan yap, iyi yap.</p>
   </header>
 
-  <!-- HESAP ADIMI - 2. parca (Firebase e-posta kaydi) acar ve baglar.
-       Simdilik GIZLI: dev modunda giris asagidaki karakter adimindan. -->
+  <!-- HESAP ADIMI: yalnizca firebase modunda gorunur (dev modunda gizli kalir). -->
   <div id="login-hesap" class="panel login-panel hidden">
     <h2>Giriş</h2>
     <label for="hesap-eposta">E-posta</label>
@@ -39,11 +38,26 @@
       <button id="hesap-kayit" class="btn">Kayıt ol</button>
       <button id="hesap-unuttum" class="btn-bag">Şifremi unuttum</button>
     </div>
+    <div class="login-ayirici"><span>ya da</span></div>
+    <button id="hesap-google" class="btn-google"><img src="/assets/ui/google/g-logo.png" alt="" width="20" height="20" />Google ile giriş yap</button>
     <p id="hesap-durum" class="status"></p>
   </div>
 
-  <!-- KARAKTER ADIMI - ad, ten, sac, onizleme. -->
+  <!-- E-POSTA DOGRULAMA ADIMI -->
+  <div id="login-dogrula" class="panel login-panel hidden">
+    <h2>E-postanı doğrula</h2>
+    <p id="dogrula-metin" class="login-metin"></p>
+    <button id="dogrula-tamam" class="btn-primary">Doğruladım</button>
+    <div class="login-baglar">
+      <button id="dogrula-tekrar" class="btn">Tekrar gönder</button>
+      <button id="dogrula-cikis" class="btn-bag">Çıkış</button>
+    </div>
+    <p id="dogrula-durum" class="status"></p>
+  </div>
+
+  <!-- KARAKTER ADIMI: yeni karakter (ad, gorunum) ya da donen oyuncu. -->
   <div id="login-karakter" class="panel login-panel">
+    <div id="karakter-yeni">
     <label for="name">Karakter adın</label>
     <input id="name" type="text" maxlength="16" autocomplete="off" placeholder="Gezgin" />
 
@@ -65,7 +79,16 @@
     <p id="appearance-note" class="appearance-note"></p>
 
     <button id="play" class="btn-primary">Meadowbrook'a gir</button>
+    <button id="yeni-cikis" class="btn-bag btn-bag-blok hidden">Çıkış</button>
     <p id="login-status" class="status"></p>
+    </div>
+
+    <div id="karakter-donen" class="hidden">
+      <h2 id="donen-ad"></h2>
+      <button id="donen-gir" class="btn-primary">Gir</button>
+      <button id="donen-cikis" class="btn-bag btn-bag-blok">Çıkış</button>
+      <p id="donen-durum" class="status"></p>
+    </div>
 
     <details class="hint">
       <summary>Kontroller</summary>

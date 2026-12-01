@@ -31,6 +31,7 @@ import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
 import { $ } from './ui/common.js';
 import { GirisSahnesi } from './ui/giris.js';
+import { girisAyariniAl, girisAkisiKur } from './ui/girisAkisi.js';
 
 const canvas = $('#game');
 const loginScreen = $('#login');
@@ -51,6 +52,7 @@ let hud = null;
 let panels = null;
 
 const appearance = { ...DEFAULT_APPEARANCE };
+let girisAkisi = null;     // firebase modunda hesap adimlari (dev modunda null)
 let running = false;
 let target = null;          // etkilesime girilecek entity
 let portalTarget = null;    // etkilesime girilecek kapi (haritanin parcasi, entity degil)
@@ -158,6 +160,24 @@ function initLogin() {
   nameInput.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Enter') startGame();
+  });
+}
+
+/* ==========================================================================
+ * HESAP GIRISI (firebase modu)
+ * Dev modunda hicbir sey yapmaz: giris yukaridaki ad + gorunus akisidir.
+ * Adimlarin DOM baglantisi client/js/ui/girisAkisi.js'te, kurallar ui/hesap.js'te.
+ * ========================================================================== */
+
+async function hesapGirisiniKur() {
+  const ayar = await girisAyariniAl();
+  if (ayar.mode !== 'firebase') return;
+  girisAkisi = girisAkisiKur({
+    firebase: ayar.firebase,
+    input,
+    oyunaGir: startGame,
+    oyundaMi: () => running,
+    adKutusu: nameInput,
   });
 }
 
@@ -273,22 +293,32 @@ async function enterScene(m) {
  * OYUNA GIRIS
  * ========================================================================== */
 
-async function startGame() {
+/**
+ * ayar yoksa DEV girisi (ad + gorunus, bugunku gibi). Firebase modunda
+ * girisAkisi.js su alanlari verir: durum (mesaj satiri), hello (token + ad),
+ * adGerekli, hata(e), basarili(welcome).
+ */
+async function startGame(ayar = null) {
+  const durum = ayar ? ayar.durum : statusLine;
   const name = nameInput.value.trim();
-  if (name.length < 2) { statusLine.textContent = 'En az 2 karakterlik bir isim yaz.'; return; }
+  const adGerekli = ayar ? ayar.adGerekli : true;
+  if (adGerekli && name.length < 2) { durum.textContent = 'En az 2 karakterlik bir isim yaz.'; return; }
 
-  playBtn.disabled = true;
-  statusLine.textContent = 'Görseller yükleniyor...';
+  if (!ayar) playBtn.disabled = true; // firebase modunda kilidi kilitliCalistir yonetir
+  durum.textContent = 'Görseller yükleniyor...';
 
   try {
     await loadImages(buildImageManifest(APPEARANCE_OPTIONS));
     // Yuzey maskeleri (BLOK W3): yoksa sprite on yuz sayilir, oyun bekletmez
     await loadSurfaceMasks(buildMaskManifest());
 
-    statusLine.textContent = 'Sunucuya bağlanılıyor...';
-    const welcome = await net.connect({ name, appearance });
+    durum.textContent = 'Sunucuya bağlanılıyor...';
+    const hello = ayar ? await ayar.hello() : { name };
+    if (adGerekli) hello.appearance = appearance;
+    const welcome = await net.connect(hello);
+    if (ayar) ayar.basarili(welcome);
 
-    statusLine.textContent = 'Harita yükleniyor...';
+    durum.textContent = 'Harita yükleniyor...';
     await loadScene(welcome.scene);
 
     world.selfId = welcome.you.id;
@@ -296,7 +326,7 @@ async function startGame() {
     world.selfCharacterId = welcome.you.characterId;
     local.reset(welcome.you.x, welcome.you.y);
 
-    localStorage.setItem('crocus.name', name);
+    localStorage.setItem('crocus.name', welcome.you.name);
     localStorage.setItem('crocus.appearance', JSON.stringify(appearance));
 
     hud = new Hud(net, input);
@@ -318,7 +348,7 @@ async function startGame() {
     // Hata ayiklama kolu: tarayici konsolundan __crocus ile her seye bakabilirsin
     window.__crocus = { net, input, world, local, renderer, hud, panels, Data };
 
-    hud.addChat({ text: `${world.sceneName}, hoş geldin ${name}.`, channel: 'system' });
+    hud.addChat({ text: `${world.sceneName}, hoş geldin ${welcome.you.name}.`, channel: 'system' });
     if (welcome.you.isNew) {
       hud.toast('Çantanda bir balta ve kazma var. E ile ağaç kes.', 'info');
     }
@@ -327,8 +357,8 @@ async function startGame() {
     requestAnimationFrame(loop);
   } catch (e) {
     console.error(e);
-    statusLine.textContent = e.message || 'Bağlantı kurulamadı.';
-    playBtn.disabled = false;
+    if (ayar) ayar.hata(e);
+    else { statusLine.textContent = e.message || 'Bağlantı kurulamadı.'; playBtn.disabled = false; }
   }
 }
 
@@ -454,10 +484,11 @@ function wireNet() {
 
   net.on('close', () => {
     running = false;
-    statusLine.textContent = 'Bağlantı koptu. Sayfayı yenile.';
     loginScreen.classList.remove('hidden');
     girisSahnesi.baslat();
     playBtn.disabled = false;
+    if (girisAkisi) girisAkisi.baglantiKoptu(); // adimSec'in sectigi adima don
+    else statusLine.textContent = 'Bağlantı koptu. Sayfayı yenile.';
   });
 }
 
@@ -860,6 +891,7 @@ function loop(now) {
     await loadContentData();
     statusLine.textContent = '';
     initLogin();
+    await hesapGirisiniKur();
   } catch (e) {
     console.error(e);
     statusLine.textContent = `İçerik yüklenemedi: ${e.message}`;

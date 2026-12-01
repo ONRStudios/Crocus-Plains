@@ -86,7 +86,12 @@ export class Net {
           return;
         }
         if (m.t === S2C.WELCOME && !settled) { settled = true; this._startPing(); resolve(m); }
-        if (m.t === S2C.ERROR && !settled) { settled = true; reject(new Error(m.message || m.code)); }
+        if (m.t === S2C.ERROR && !settled) {
+          settled = true;
+          const err = new Error(m.message || m.code);
+          err.code = m.code; // need_character / name_taken / auth_failed (giris akisi buna bakar)
+          reject(err);
+        }
 
         if (this._buffering && !this.handlers.has(m.t)) {
           // Dinleyici henuz yok - dusurme, sirada beklet (bkz. ready())

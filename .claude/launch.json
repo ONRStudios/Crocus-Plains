@@ -27,6 +27,15 @@
         "server/index.js"
       ],
       "port": 8097
+    },
+    {
+      "name": "dev-tasarim-hesap",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=config/tasarim-hesap.env",
+        "server/index.js"
+      ],
+      "port": 8095
     }
   ]
 }
