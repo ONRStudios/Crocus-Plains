@@ -148,7 +148,7 @@ function initLogin() {
   buildAppearanceChoices();
   drawPreview();
 
-  playBtn.addEventListener('click', startGame);
+  playBtn.addEventListener('click', () => { if (!girisAkisi) startGame(); });
 
   /**
    * ISIM KUTUSU (BLOK L #31: "e, t gibi harfler yazilmiyordu")
@@ -159,7 +159,7 @@ function initLogin() {
   nameInput.addEventListener('blur', () => input.setTextFocus(false));
   nameInput.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (e.key === 'Enter') startGame();
+    if (e.key === 'Enter') { if (girisAkisi) playBtn.click(); else startGame(); }
   });
 }
 
@@ -175,7 +175,7 @@ async function hesapGirisiniKur() {
   girisAkisi = girisAkisiKur({
     firebase: ayar.firebase,
     input,
-    oyunaGir: startGame,
+    oyunaGir,
     oyundaMi: () => running,
     adKutusu: nameInput,
   });
@@ -298,7 +298,17 @@ async function enterScene(m) {
  * girisAkisi.js su alanlari verir: durum (mesaj satiri), hello (token + ad),
  * adGerekli, hata(e), basarili(welcome).
  */
-async function startGame(ayar = null) {
+/** DEV girisi: ad + gorunus. Parametre ALMAZ - olay nesnesi hicbir zaman ayar sanilmasin. */
+async function startGame() {
+  return girisCekirdegi(null);
+}
+
+/** Firebase girisi (girisAkisi.js'ten): ayar zorunlu. */
+async function oyunaGir(ayar) {
+  return girisCekirdegi(ayar);
+}
+
+async function girisCekirdegi(ayar) {
   const durum = ayar ? ayar.durum : statusLine;
   const name = nameInput.value.trim();
   const adGerekli = ayar ? ayar.adGerekli : true;

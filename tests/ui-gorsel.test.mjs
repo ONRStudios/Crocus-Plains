@@ -366,5 +366,17 @@ const VERI_KALIPLAR = ['Kutugu', 'Mese', 'Hus', 'Kumas', 'Celik', 'Bakir', 'Kili
     kimlikHatasi.slice(0, 6).join(' | '));
 }
 
+/* --- 10) Dev giris yolu: olay nesnesi firebase yoluna sizmaz ---------------- *
+ * startGame dev yoludur ve parametre ALMAZ; firebase girisi ayri oyunaGir(ayar)
+ * fonksiyonundan gecer. Dugme/Enter dinleyicisi startGame'i dogrudan baglarsa
+ * MouseEvent ayar sanilir ve dev girisi cokerdi. */
+{
+  const main = metin('client/js/main.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  ok('35. Dev girisi: startGame parametresiz, dinleyiciye dogrudan baglanmaz',
+    /async function startGame\(\)/.test(main) && /async function oyunaGir\(ayar\)/.test(main)
+    && !/addEventListener\([^)]*,\s*startGame\s*\)/.test(main) && !/oyunaGir:\s*startGame/.test(main),
+    'startGame() ve oyunaGir(ayar) ayri olmali');
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

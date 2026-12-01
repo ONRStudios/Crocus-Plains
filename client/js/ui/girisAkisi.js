@@ -222,6 +222,12 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
       if (durum.kullanici) depoSil(KARAKTER_ANAHTARI + durum.kullanici.uid);
       goster();
       durumYaz('karakter-yeni', e.message);
+    } else if (e && e.code === 'auth_failed') {
+      // Oturum kullanilamaz: hesap adimina don, sunucunun sebebi orada gorunsun.
+      durum.kullanici = null;
+      goster();
+      durumYaz('hesap', e.message || 'Giriş yapılamadı.');
+      hesap.cikis().catch(() => { /* zaten cikis yapilmis olabilir */ });
     } else if (e && e.code === 'name_taken') {
       durumYaz(hedef, 'Bu ad alınmış.');
     } else {
