@@ -9,6 +9,7 @@
  * Tasarim: docs/superpowers/specs/2026-11-30-gorsel-1-arayuz-design.md
  * ---------------------------------------------------------------------------
  */
+import { ASCII_KALIPLAR, kalipBul } from './_turkce.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -299,13 +300,6 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
  * Bugune kadar yazilar Turkce harfsiz yaziliyordu ("Canta", "Mese Kutugu").
  * Bilinen ASCII kaliplari oyuncunun gordugu yerde KALMAMALI. Liste tek yerde;
  * veri dosyalari da ayni listeyi + kendi kaliplarini kullanir. */
-export const ASCII_KALIPLAR = ['Canta', 'Ugras', 'Ugraslar', 'akce', 'Uretim', 'Insa', 'Dukkan', 'Kusan',
-  'Kos', 'Tikla', 'Surukle', 'birak', 'adin', 'Sac', 'Yon', 'tuslari', 'Bosluk', 'yakinlastir', 'uzaklastir'];
-const kalipBul = (metinDizisi, kaliplar, bayrak = 'iu') => {
-  const bulunan = new Set();
-  for (const k of kaliplar) if (new RegExp(`(^|[^\\p{L}])${k}($|[^\\p{L}])`, bayrak).test(metinDizisi)) bulunan.add(k);
-  return [...bulunan];
-};
 {
   const govde = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
   const kalan = kalipBul(govde, ASCII_KALIPLAR);

@@ -13,6 +13,10 @@ import {
   belgeDogrula, anahtarCevir, sabitAnahtarKaynagi, googleAnahtarKaynagi, SAAT_PAYI_SN,
 } from '../server/auth/firebaseBelge.js';
 import { anahtarCiftiUret, standartGovde, imzala } from './_belge.mjs';
+import { ASCII_KALIPLAR, kalipBul } from './_turkce.mjs';
+import {
+  FIREBASE_SURUM, SIFIRLAMA_MESAJI, HATA_METINLERI, hataMesaji, adimSec, kilitliCalistir, Hesap,
+} from '../client/js/ui/hesap.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -270,6 +274,153 @@ const SERT = fs.readFileSync(path.join(ROOT, 'tests/fixtures/google-test-cert.pe
   const bul = googleAnahtarKaynagi({ fetchFn: async (a, s) => { imza = s; return new Response(JSON.stringify({ k1: SERT }), { status: 200 }); } });
   await bul('k1');
   ok('39b. Cekmeye zaman asimi sinyali verilir', !!imza && !!imza.signal && typeof imza.signal.aborted === 'boolean');
+}
+
+/* --- Istemci hesap modulu (sahte kit) --------------------------------------- */
+const GENEL_HATA = 'Giriş yapılamadı. Biraz sonra tekrar dene.';
+const hatali = (kod) => Object.assign(new Error('Firebase: Error (' + kod + ').'), { code: kod });
+function sahteKit(ozel = {}) {
+  const cagrilar = [];
+  const kayit = (ad, ...a) => cagrilar.push([ad, ...a]);
+  const kullanici = {
+    uid: 'u1', email: 'a@b.c', emailVerified: false,
+    getIdToken: async (...a) => { kayit('getIdToken', ...a); return 'JETON'; },
+  };
+  const auth = { languageCode: null, currentUser: null };
+  const kit = {
+    initializeApp: (ayar) => { kayit('initializeApp', ayar); return { ayar }; },
+    getAuth: () => auth,
+    browserLocalPersistence: 'LOKAL',
+    setPersistence: async (a, p) => { kayit('setPersistence', p); },
+    onAuthStateChanged: (a, fn) => { kayit('onAuthStateChanged'); kit._dinleyici = fn; },
+    signInWithEmailAndPassword: async (a, e, s) => { kayit('signIn', e, s); auth.currentUser = kullanici; return { user: kullanici }; },
+    createUserWithEmailAndPassword: async (a, e, s) => { kayit('create', e, s); auth.currentUser = kullanici; return { user: kullanici }; },
+    sendEmailVerification: async (u) => { kayit('sendVerif', u); },
+    sendPasswordResetEmail: async (a, e) => { kayit('reset', e); },
+    GoogleAuthProvider: class { },
+    signInWithPopup: async () => { kayit('popup'); auth.currentUser = kullanici; return { user: kullanici }; },
+    signOut: async () => { kayit('signOut'); auth.currentUser = null; },
+    reload: async (u) => { kayit('reload', u); u.emailVerified = true; },
+    ...ozel,
+  };
+  return { kit, cagrilar, kullanici, auth };
+}
+const AYAR = { apiKey: 'k', authDomain: 'd', projectId: 'p', appId: 'a' };
+async function hazirHesap(ozel) {
+  const s = sahteKit(ozel);
+  const h = new Hesap({ kitYukle: async () => s.kit });
+  await h.kur(AYAR);
+  return { h, ...s };
+}
+const hataYakala = async (fn) => { try { await fn(); return null; } catch (e) { return e; } };
+
+/* 40 */
+{
+  const k = { kullanici: { uid: 'u', email: 'e', dogrulandi: true } };
+  const dogru = adimSec({ mode: 'dev', hazir: false }) === 'karakter-yeni'
+    && adimSec({ mode: 'firebase', hazir: false }) === 'yukleniyor'
+    && adimSec({ mode: 'firebase', hazir: true, kullanici: null }) === 'hesap'
+    && adimSec({ mode: 'firebase', hazir: true, kullanici: { dogrulandi: false } }) === 'dogrula'
+    && adimSec({ mode: 'firebase', hazir: true, ...k, karakterVar: true }) === 'karakter-donen'
+    && adimSec({ mode: 'firebase', hazir: true, ...k, karakterVar: false }) === 'karakter-yeni';
+  ok('40. adimSec tablosu', dogru);
+}
+/* 41 */
+{
+  const anahtarlar = Object.keys(HATA_METINLERI);
+  const hepsi = anahtarlar.length >= 15 && anahtarlar.every((a) => hataMesaji({ code: a }) === HATA_METINLERI[a] && HATA_METINLERI[a] !== GENEL_HATA);
+  ok('41. hataMesaji', hepsi
+    && hataMesaji({ code: 'auth/yok-boyle' }) === GENEL_HATA
+    && hataMesaji('Firebase: Error (auth/xyz).') === GENEL_HATA
+    && hataMesaji(null) === GENEL_HATA
+    && hataMesaji({ code: 'auth/invalid-credential' }) === 'E-posta ya da şifre yanlış.'
+    && hataMesaji('auth/weak-password') === 'Şifre en az 6 karakter olmalı.');
+}
+/* 42 */
+{
+  const { h, cagrilar, kullanici } = await hazirHesap();
+  await h.kayitOl('a@b.c', 'sifre1');
+  const ad = cagrilar.map((c) => c[0]);
+  const v = cagrilar.find((c) => c[0] === 'sendVerif');
+  ok('42. kayitOl dogrulama postasi yollar', ad.indexOf('create') >= 0 && ad.indexOf('sendVerif') > ad.indexOf('create') && v[1] === kullanici);
+}
+/* 43 */
+{
+  const { h, cagrilar, kullanici } = await hazirHesap();
+  await h.girisYap('a@b.c', 'sifre1');
+  const sonuc = await h.dogrulandiMi();
+  const jeton = cagrilar.find((c) => c[0] === 'getIdToken');
+  ok('43. dogrulandiMi belgeyi yeniler', sonuc === true && cagrilar.some((c) => c[0] === 'reload' && c[1] === kullanici) && jeton && jeton[1] === true);
+}
+/* 44 */
+{
+  const a = await hazirHesap({ sendPasswordResetEmail: async () => { throw hatali('auth/user-not-found'); } });
+  const m1 = await a.h.sifreSifirla('x@y.z');
+  const b = await hazirHesap({ sendPasswordResetEmail: async () => { throw hatali('auth/invalid-email'); } });
+  const e2 = await hataYakala(() => b.h.sifreSifirla('xx'));
+  const c = await hazirHesap();
+  const m3 = await c.h.sifreSifirla('x@y.z');
+  ok('44. sifreSifirla sizdirmaz', m1 === SIFIRLAMA_MESAJI && m3 === SIFIRLAMA_MESAJI
+    && e2 && e2.message === 'Geçerli bir e-posta adresi yaz.' && e2.code === 'auth/invalid-email');
+}
+/* 45 */
+{
+  const { h } = await hazirHesap({ signInWithPopup: async () => { throw hatali('auth/operation-not-allowed'); } });
+  const e = await hataYakala(() => h.googleIleGiris());
+  ok('45. Google kapali', e && e.message === 'Google ile giriş henüz açık değil.' && e.code === 'auth/operation-not-allowed');
+}
+/* 46 */
+{
+  const { cagrilar, auth } = await hazirHesap();
+  const p = cagrilar.find((c) => c[0] === 'setPersistence');
+  const ia = cagrilar.find((c) => c[0] === 'initializeApp');
+  ok('46. kur Turkce ve kalici', auth.languageCode === 'tr' && p && p[1] === 'LOKAL' && ia && ia[1].apiKey === 'k');
+}
+/* 47 */
+{
+  const { h, cagrilar } = await hazirHesap();
+  await h.girisYap('a@b.c', 'sifre1');
+  const j = await h.belge();
+  const c = cagrilar.filter((x) => x[0] === 'getIdToken');
+  ok('47. belge() zorlamadan alir', j === 'JETON' && c.length === 1 && c[0].length === 1);
+}
+/* 48 */
+{
+  const sabitler = [...Object.values(HATA_METINLERI), SIFIRLAMA_MESAJI, GENEL_HATA];
+  const kalan = kalipBul(sabitler.join(' | '), ASCII_KALIPLAR);
+  const bul = (dizin) => fs.readdirSync(dizin, { withFileTypes: true }).flatMap((d) => {
+    const yol = path.join(dizin, d.name);
+    if (d.isDirectory()) return bul(yol);
+    return /\.(js|mjs|html|css|json)$/.test(d.name) && fs.readFileSync(yol, 'utf8').includes(FIREBASE_SURUM) ? [yol] : [];
+  });
+  const dosyalar = bul(path.join(ROOT, 'client')).map((y) => path.relative(ROOT, y).split(path.sep).join('/'));
+  ok('48. Metinler Turkce, surum tek yerde', kalan.length === 0 && FIREBASE_SURUM === '13.4.0'
+    && dosyalar.length === 1 && dosyalar[0] === 'client/js/ui/hesap.js', kalan.join(',') + '|' + dosyalar.join(','));
+}
+/* 49 */
+{
+  const h = new Hesap({ kitYukle: async () => { throw new Error('ag yok'); } });
+  const e = await hataYakala(() => h.kur(AYAR));
+  ok('49. Kit yuklenemezse', e && e.message === 'Giriş kiti yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', e && e.message);
+}
+/* 50 */
+{
+  const d = { disabled: false };
+  let icerde = null;
+  await kilitliCalistir([d], async () => { icerde = d.disabled; });
+  const d2 = { disabled: false };
+  const e = await hataYakala(() => kilitliCalistir([d2], async () => { throw new Error('x'); }));
+  let sayac = 0, birak;
+  const bekle = new Promise((r) => { birak = r; });
+  const d3 = { disabled: false };
+  const ilk = kilitliCalistir([d3], async () => { sayac++; await bekle; return 'a'; });
+  const ikinci = await kilitliCalistir([d3], async () => { sayac++; return 'b'; });
+  birak();
+  const r1 = await ilk;
+  const onceki = { disabled: true };
+  await kilitliCalistir([onceki, { disabled: false }], async () => { });
+  ok('50. kilitliCalistir', icerde === true && d.disabled === false && e && e.message === 'x' && d2.disabled === false
+    && sayac === 1 && ikinci === undefined && r1 === 'a' && d3.disabled === false && onceki.disabled === true);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
