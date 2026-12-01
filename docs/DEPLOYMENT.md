@@ -322,6 +322,15 @@ Proje acmak, giris yapmak ve sifreler sana aittir; asistan sadece yol gosterir.
    (`mode` degerini bu asamada `dev` birak; gecis gununde cevrilir, asagida.)
 5. **Authentication -> Settings -> Authorized domains**: oyunun acildigi alan
    adini ekle (ornek `crocusplains.com`). `localhost` zaten ekli gelir.
+6. (Onerilir) `apiKey` depoda herkese acik durur. Gizli degildir ama baskasinin
+   kendi sitesinde senin kotani harcamasini zorlastirmak icin **Google Cloud
+   console -> APIs & Services -> Credentials** altinda Firebase'in olusturdugu
+   "Browser key"i ac, **Application restrictions -> Websites (HTTP referrers)**
+   sec ve sadece oyunun adreslerini yaz (ornek `https://crocusplains.com/*`,
+   ev sunucusu icin `http://<ip-ya-da-alan-adi>:8080/*`, denemeler icin
+   `http://localhost:*/*`). Yanlis yazarsan tarayicida giris "Giriş yapılamadı"
+   der ve tarayici konsolunda `auth/requests-from-referer-...-are-blocked`
+   gorunur; adresi duzeltince gecer (degisiklik birkac dakikada yayilir).
 
 Ayni degerler ortam degiskeniyle de verilebilir ve dosyayi ezer: `AUTH_MODE`,
 `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
@@ -350,9 +359,37 @@ kenara kaldirilir (geri donus mumkun). Adimlar:
 Korumalar:
 - `firebase` modu ama `projectId` bos ise sunucu **acilmaz** ve ne yapilacagini
   Turkce soyler.
+- `firebase` modu ama `apiKey`, `authDomain` ya da `appId` bos ise sunucu acilir
+  ama hangi alanlarin bos oldugunu acilista yazar (tarayicida giris calismaz).
 - `dev` modu ve sunucu disaridan erisilebilir (`host` `0.0.0.0` gibi) ise
   acilista buyuk bir uyari yazar: isim yazan herkes istedigi hesaba girebilir.
   Internete acik sunucuda `dev` kalmamali.
+- **Ters vekil (nginx, 2.6) arkasinda bu koruma SUSAR.** Orada sunucu
+  `127.0.0.1`'i dinler (`proxy_pass http://127.0.0.1:8080`), yani "yerel" gorunur
+  ama internete aciktir. Bu yuzden: `dev` uyarisi yazilmaz (gercek sunucu MUTLAKA
+  `firebase` modunda olmali, acilis ciktisinda modu kontrol et) ve
+  `FIREBASE_TEST_KEYS` reddedilmez (orada ASLA tanimlama: test anahtarini bilen
+  herkes istedigi hesaba girer).
+
+### Giris sorunlarini sunucu gunlugunde gormek
+
+- Her reddedilen giris bir satir yazar:
+  `[giris reddedildi] <ip> <kod>: <sebep>` (ornek
+  `[giris reddedildi] 85.1.2.3 auth_failed: E-posta adresin henüz doğrulanmadı.`).
+  Kimlik belgesi (token) gunluge ASLA yazilmaz. `auth_temporary` kodlu retler
+  (sunucu dolu, anahtar cekilemedi, belge suresi dolmus) oyuncuyu cikis
+  yaptirmaz; tarayici bir kez kendiliginden tekrar dener.
+- Google'in anahtarlari cekilemezse her basarisiz cekmede bir uyari cikar:
+  `Uyarı: Google giriş anahtarları alınamadı (<sebep>) ...`. Sebep ag hatasi,
+  `HTTP <durum>` ya da `anahtar yok` olabilir. Windows'ta antivirusun HTTPS
+  taramasi `fetch failed: unable to verify the first certificate` gibi bir
+  sertifika hatasi verebilir; o zaman antiviruste Node icin HTTPS taramasini
+  kapat ya da `googleapis.com`'u istisnaya ekle. Elde anahtar yokken girisler
+  "Giriş şu an doğrulanamıyor, biraz sonra dene." ile reddedilir.
+- `Uyarı: sunucu saati ... sn ileride olabilir` (suresi gecmis belge) ya da
+  `... sn geride olabilir` (belge gelecekte duzenlenmis) gorursen sunucu saatini
+  esitle (Windows: Ayarlar -> Saat ve dil -> Simdi esitle; Ubuntu:
+  `timedatectl set-ntp true`).
 
 ### Bilinen risk: ciplak IP ile Google girisi
 
@@ -371,6 +408,10 @@ domains listesine ekle. `localhost` uzerinde Google girisi sorunsuz denenir.
   `AUTH_MODE=dev` ile calisir; gercek sunucu `firebase`e gecince bozulmazlar.
   Testler internete ya da gercek bir Firebase projesine baglanmaz; kendi
   urettikleri RSA anahtariyla belge imzalarlar.
+- Gecis gununden sonra `npm test -- --running` (ayaktaki 8080 sunucusuna karsi)
+  CALISMAZ: cevrimici testler `dev` girisiyle (ad yazarak) baglanir, `firebase`
+  modundaki gercek sunucu bunlari reddeder. Duz `npm test` kullan; kendi
+  sunucusunu ayri portta, ayri veritabaniyla ve `dev` modunda kurar.
 - `FIREBASE_TEST_KEYS` sadece testler icindir (belgeleri Google'in yerine test
   anahtariyla dogrulatir). Sunucu bunu yalnizca `127.0.0.1`, `localhost` ya da
   `::1` dinlerken kabul eder, baska adreste acilmaz. **Gercek sunucuda ASLA

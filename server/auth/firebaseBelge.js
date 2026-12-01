@@ -13,6 +13,9 @@
  *     karisikligi saldirisi yok, cunku alg'e gore anahtar secilmez).
  *   - Imza govde okunmadan once dogrulanir (govde sadece JSON'a cevrilir).
  *   - Disariya sadece Turkce mesajli Error sizar.
+ *   - Tekrar denenince gecebilecek hatalar (anahtar cekilemedi, belge suresi
+ *     dolmus) `gecici = true` tasir; session.js bunu ERR.AUTH_TEMPORARY yapar.
+ *     Ayrim Turkce metne bakarak YAPILMAZ.
  * ---------------------------------------------------------------------------
  */
 import crypto from 'node:crypto';
@@ -35,6 +38,13 @@ const MSG_EPOSTA = 'E-posta adresin henüz doğrulanmadı.';
 const MSG_DOGRULANAMIYOR = 'Giriş şu an doğrulanamıyor, biraz sonra dene.';
 
 const sayi = (x) => typeof x === 'number' && Number.isFinite(x);
+
+/** Istemcinin belgeyi yenileyip tekrar deneyebilecegi hata (oturumu kapatmaz). */
+function geciciHata(mesaj) {
+  const e = new Error(mesaj);
+  e.gecici = true;
+  return e;
+}
 
 function jsonNesne(b64) {
   try {
@@ -67,7 +77,7 @@ export async function belgeDogrula(token, { projectId, anahtarBul, simdiMs = Dat
   try {
     anahtar = await anahtarBul(baslik.kid);
   } catch {
-    throw new Error(MSG_DOGRULANAMIYOR);
+    throw geciciHata(MSG_DOGRULANAMIYOR);
   }
   if (!anahtar) throw new Error(MSG_TANINMADI);
 
@@ -89,7 +99,12 @@ export async function belgeDogrula(token, { projectId, anahtarBul, simdiMs = Dat
   // 5) sure ve zamanlar (saat payi iki yone de SAAT_PAYI_SN)
   const simdi = Math.floor(simdiMs / 1000);
   if (!sayi(govde.exp) || !sayi(govde.iat)) throw new Error(MSG_GECERSIZ);
-  if (govde.exp < simdi - SAAT_PAYI_SN) throw new Error(MSG_SURE);
+  if (govde.exp < simdi - SAAT_PAYI_SN) {
+    /* Firebase kiti belgeyi suresi dolmadan kendisi yeniler; suresi gecmis belge
+     * cogu zaman sunucu saatinin ileri kaydigini gosterir. */
+    console.warn(`Uyarı: sunucu saati ${simdi - govde.exp} sn ileride olabilir (belgenin süresi geçmiş görünüyor).`);
+    throw geciciHata(MSG_SURE);
+  }
   if (govde.iat > simdi + SAAT_PAYI_SN) {
     console.warn(`Uyarı: sunucu saati ${govde.iat - simdi} sn geride olabilir (belgenin düzenlenme zamanı gelecekte).`);
     throw new Error(MSG_GECERSIZ);
@@ -134,8 +149,12 @@ function maxAgeSn(basliklar) {
  *  - Bilinmeyen kid en cok 60 sn'de bir yeniden cekmeyi tetikler.
  *  - Es zamanli sorgular tek cekmeyi paylasir.
  *  - Cekme hatasinda eski anahtarlar kullanilir; hic yoksa Turkce hata.
+ *  - Her basarisiz cekme operatore BIR kez sebebiyle yazilir (uyar). Siklik
+ *    zaten 30 sn / 60 sn beklemeleriyle sinirli.
  */
-export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres = GOOGLE_ANAHTAR_ADRESI } = {}) {
+export function googleAnahtarKaynagi({
+  fetchFn = fetch, simdi = Date.now, adres = GOOGLE_ANAHTAR_ADRESI, uyar = console.warn,
+} = {}) {
   let anahtarlar = null;      // Map kid -> KeyObject
   let gecerliyseMs = 0;       // onbellek bu ana kadar taze
   let sonCekmeMs = -Infinity;
@@ -147,20 +166,26 @@ export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres 
     sonCekmeMs = t;
     try {
       const res = await fetchFn(adres, { signal: AbortSignal.timeout(CEKME_ZAMAN_ASIMI_MS) });
-      if (!res || res.status !== 200) throw new Error('google yaniti basarisiz');
+      if (!res || res.status !== 200) throw new Error(`HTTP ${res ? res.status : 'yanit yok'}`);
       const veri = await res.json();
       const yeni = new Map();
       for (const [kid, pem] of Object.entries(veri || {})) {
         try { yeni.set(kid, anahtarCevir(pem)); } catch { /* bozuk kaydi atla */ }
       }
-      if (yeni.size === 0) throw new Error('google anahtar vermedi');
+      if (yeni.size === 0) throw new Error('anahtar yok');
       anahtarlar = yeni;
       gecerliyseMs = t + maxAgeSn(res.headers) * 1000;
-    } catch {
+    } catch (e) {
       const bitis = simdi(); // sure cekmenin SONUNDAN sayilir
+      /* Sebep operatore: ag hatasi (Windows'ta antivirus HTTPS taramasi sertifika
+       * hatasi verebilir - alt sebep e.cause'ta), HTTP durumu ya da bos yanit. */
+      const neden = [e && e.message, e && e.cause && e.cause.message].filter(Boolean).join(': ') || String(e);
+      uyar(`Uyarı: Google giriş anahtarları alınamadı (${neden}). ${anahtarlar
+        ? 'Eldeki eski anahtarlarla devam ediliyor.'
+        : 'Elde anahtar yok: girişler "Giriş şu an doğrulanamıyor" ile reddediliyor.'} Adres: ${adres}`);
       if (!anahtarlar) {
         beklemeBitisMs = bitis + BASARISIZ_CEKME_BEKLEME_MS;
-        throw new Error(MSG_DOGRULANAMIYOR);
+        throw geciciHata(MSG_DOGRULANAMIYOR);
       }
       gecerliyseMs = bitis + BILINMEYEN_KID_ARALIGI_MS; // eskiyi kullan, hemen tekrar yorma
     }
@@ -179,7 +204,7 @@ export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres 
       await yolda;
       return (anahtarlar && anahtarlar.get(kid)) || null;
     }
-    if (!anahtarlar && t < beklemeBitisMs) throw new Error(MSG_DOGRULANAMIYOR);
+    if (!anahtarlar && t < beklemeBitisMs) throw geciciHata(MSG_DOGRULANAMIYOR);
     const cekmeGerek = !anahtarlar || !taze || t - sonCekmeMs >= BILINMEYEN_KID_ARALIGI_MS;
     if (cekmeGerek) await cekPaylasimli();
     return (anahtarlar && anahtarlar.get(kid)) || null;

@@ -40,6 +40,11 @@ export const HATA_METINLERI = {
   'auth/invalid-api-key': AYAR_HATASI,
   'auth/api-key-not-valid.-please-pass-a-valid-api-key.': AYAR_HATASI,
   'auth/operation-not-allowed': 'Bu giriş yöntemi henüz açık değil.',
+  'auth/missing-email': 'E-posta adresini yaz.',
+  'auth/password-does-not-meet-requirements': 'Şifre gereken kurallara uymuyor.',
+  'auth/user-token-expired': 'Oturumun süresi dolmuş, tekrar giriş yap.',
+  'auth/quota-exceeded': 'Çok fazla istek var. Biraz sonra tekrar dene.',
+  'auth/internal-error': GENEL_HATA, // bilerek genel: Firebase'in ic hatasi, oyuncunun yapacagi bir sey yok
 };
 
 /** Hata nesnesi (ya da kod metni) -> Turkce mesaj. Bilinmeyen -> genel mesaj. */
@@ -56,6 +61,25 @@ export function adimSec({ mode, hazir, kullanici, karakterVar }) {
   if (!kullanici) return 'hesap';
   if (!kullanici.dogrulandi) return 'dogrula';
   return karakterVar ? 'karakter-donen' : 'karakter-yeni';
+}
+
+/**
+ * Sunucu girisi reddetti: giris ekrani ne yapsin? (saf; DOM'u girisAkisi.js uygular)
+ *   'tekrar-dene'   auth_temporary ilk kez: belgeyi zorla yenile, BIR kez daha dene
+ *   'goster'        mesaji o anki adimda goster, oturum ACIK kalir
+ *   'cikis'         auth_failed (kalici): oturumu kapat, hesap adiminda mesaj
+ *   'karakter-yeni' need_character: bu cihazdaki "karakter var" notu yanlis
+ *   'ad-alinmis'    name_taken
+ * Gecici bir hatanin tekrar denemesi (deneme >= 2) ne donerse donsun CIKIS YAPMAZ.
+ * @param {string|undefined} kod  sunucunun hata kodu (ya da Firebase / ag hatasi)
+ * @param {number} deneme         1 = ilk deneme, 2 = otomatik tekrar
+ */
+export function girisHatasiKarari(kod, deneme = 1) {
+  if (kod === 'need_character') return 'karakter-yeni';
+  if (kod === 'name_taken') return 'ad-alinmis';
+  if (kod === 'auth_temporary') return deneme <= 1 ? 'tekrar-dene' : 'goster';
+  if (kod === 'auth_failed') return deneme <= 1 ? 'cikis' : 'goster';
+  return 'goster';
 }
 
 /**
@@ -96,9 +120,24 @@ export class Hesap {
     this._auth = null;
     this._dinleyiciler = [];
     this._son = undefined; // son bildirilen durum (undefined = henuz yok)
+    this._kurHatasi = null; // kur() basarisizsa asil sebep (sonraki cagrilar da onu soyler)
+  }
+
+  /** kur() bitmediyse: asil kurulum hatasini (kit/ayar) ya da genel mesaji firlatir. */
+  _hazirOl() {
+    if (!this._kit) throw this._kurHatasi || sar(null);
   }
 
   async kur(firebaseAyar) {
+    try {
+      await this._kurIc(firebaseAyar);
+    } catch (e) {
+      this._kurHatasi = e;
+      throw e;
+    }
+  }
+
+  async _kurIc(firebaseAyar) {
     let kit;
     try {
       kit = await this._kitYukle(FIREBASE_SURUM);
@@ -128,7 +167,7 @@ export class Hesap {
   }
 
   async _calistir(is) {
-    if (!this._kit) throw sar(null);
+    this._hazirOl();
     try {
       return await is(this._kit, this._auth);
     } catch (e) {
@@ -148,7 +187,7 @@ export class Hesap {
   }
 
   async googleIleGiris() {
-    if (!this._kit) throw sar(null);
+    this._hazirOl();
     try {
       await this._kit.signInWithPopup(this._auth, new this._kit.GoogleAuthProvider());
     } catch (e) {
@@ -173,7 +212,7 @@ export class Hesap {
 
   /** Adres kayitli olsun olmasin ayni cevabi verir (hesap sizdirmaz). */
   async sifreSifirla(eposta) {
-    if (!this._kit) throw sar(null);
+    this._hazirOl();
     try {
       await this._kit.sendPasswordResetEmail(this._auth, eposta);
     } catch (e) {
@@ -182,11 +221,22 @@ export class Hesap {
     return SIFIRLAMA_MESAJI;
   }
 
-  /** Sunucuya gidecek kimlik belgesi; SDK suresi dolmaya yakinsa kendisi yeniler. */
-  belge() {
+  /**
+   * Sunucuya gidecek kimlik belgesi; SDK suresi dolmaya yakinsa kendisi yeniler.
+   * Sayfa yenilenince SDK kullaniciyi tazeler (emailVerified true) ama onbellekteki
+   * belge hala email_verified:false tasiyabilir -> o zaman belge zorla yenilenir,
+   * yoksa sunucu dogrulanmis oyuncuyu "doğrulanmadı" diye reddederdi.
+   * zorla: sunucu auth_temporary dedi (ornegin suresi dolmus), tekrar denemeden once.
+   */
+  belge({ zorla = false } = {}) {
     return this._calistir(async (k, a) => {
-      if (!a.currentUser) throw new Error('no user');
-      return a.currentUser.getIdToken();
+      const u = a.currentUser;
+      if (!u) throw sar(null);
+      if (zorla) return u.getIdToken(true);
+      const sonuc = await u.getIdTokenResult();
+      const iddia = sonuc && sonuc.claims && sonuc.claims.email_verified;
+      if (u.emailVerified === true && iddia !== true) return u.getIdToken(true);
+      return u.getIdToken();
     });
   }
 

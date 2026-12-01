@@ -99,7 +99,8 @@ export const S2C = {
 /* --- Hata kodlari -------------------------------------------------------- */
 export const ERR = {
   BAD_PROTOCOL:   'bad_protocol',
-  AUTH_FAILED:    'auth_failed',
+  AUTH_FAILED:    'auth_failed',      // kalici: istemci oturumu kapatir
+  AUTH_TEMPORARY: 'auth_temporary',   // gecici (sunucu dolu, anahtar cekilemedi, belge suresi dolmus): istemci yeniler, tekrar dener
   NEED_CHARACTER: 'need_character',   // firebase: hesap var, karakter yok
   NAME_TAKEN:     'name_taken',
   RATE_LIMIT:     'rate_limit',
@@ -138,6 +139,7 @@ export const ERR = {
 };
 
 export const ERR_TEXT = {
+  [ERR.AUTH_TEMPORARY]: 'Giriş şu an yapılamıyor, biraz sonra tekrar dene.',
   [ERR.NEED_CHARACTER]: 'Karakterini oluştur.',
   [ERR.NAME_TAKEN]:   'Bu ad alınmış.',
   [ERR.TOO_FAR]:      'Çok uzaksın.',

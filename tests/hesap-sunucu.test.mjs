@@ -149,10 +149,13 @@ try {
   {
     const s = Math.floor(Date.now() / 1000);
     const r = await dene(belge({ iat: s - 7300, auth_time: s - 7300, exp: s - 3600 }), 'Ayşe');
-    ok('9. Süresi geçmiş belge', r.code === 'auth_failed' && r.message === 'Oturumun süresi dolmuş, tekrar giriş yap.', JSON.stringify(r));
+    ok('9. Süresi geçmiş belge -> auth_temporary (istemci belgeyi yenileyip tekrar dener)',
+      r.code === 'auth_temporary' && r.message === 'Oturumun süresi dolmuş, tekrar giriş yap.', JSON.stringify(r));
   }
   /* 10 */
   ok('10. Sunucu çıktısında TEST ANAHTARI uyarısı var', log.includes('TEST ANAHTARI'));
+  /* 10b: test sunucusunun web ayari bos -> acildi ama uyardi */
+  ok('10b. Boş apiKey/authDomain/appId uyarısı', /apiKey.*authDomain.*appId/.test(log), log.slice(0, 600));
   /* 11 */
   {
     const db = new DatabaseSync(DB_MUTLAK, { readOnly: true });
@@ -209,6 +212,23 @@ try {
     ok('15. Ayni baglantida iki HELLO: tek welcome, tek oyuncu, kapaninca hayalet kalmaz',
       welcome === 1 && sonra - once === 1 && kapaninca === once,
       JSON.stringify({ welcome, once, sonra, kapaninca }));
+  }
+  /* 16: anahtar haritasinda olmayan kid -> kalici ret (auth_failed) */
+  {
+    const r = await dene(imzala(standartGovde(PROJE), { ozelAnahtar, kid: 'bilinmeyen' }), 'Ayşe');
+    ok('16. Bilinmeyen kid -> auth_failed', r.code === 'auth_failed' && r.message === 'Giriş belgesi tanınmadı.', JSON.stringify(r));
+  }
+  /* 17: operator reddi gunlukte gorur (ip, kod, sebep), belgenin kendisi ASLA yazilmaz */
+  {
+    const gizli = belge({ email_verified: false, sub: 'uid-gunluk' });
+    await dene(gizli, 'Ayşe');
+    await new Promise((r) => setTimeout(r, 200));
+    ok('17. Giriş reddi günlükte, belge günlükte yok',
+      log.includes('[giris reddedildi] 127.0.0.1 auth_failed: E-posta adresin henüz doğrulanmadı.')
+      && log.includes('[giris reddedildi] 127.0.0.1 auth_temporary: Oturumun süresi dolmuş, tekrar giriş yap.')
+      && log.includes('ileride olabilir')
+      && !log.includes(gizli) && !log.includes(gizli.split('.')[2]),
+      log.split(/\r?\n/).filter((l) => l.includes('reddedildi') || l.includes('saat')).join(' / '));
   }
 } catch (e) {
   fail++;

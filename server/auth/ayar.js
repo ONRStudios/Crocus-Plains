@@ -52,6 +52,13 @@ export function kimlikAyari(config, env, host) {
     uyarilar.push(`Giriş modu "dev" ve sunucu dışarıya açık (${host}): isim yazan HERKES istediği hesaba girebilir. İnternete açacaksan modu "firebase" yap (docs/DEPLOYMENT.md).`);
   }
 
+  /* Bos web ayari sunucuyu DURDURMAZ (test sunucusu ve tasarim-hesap bilerek
+   * bos calisir) ama tarayicida giris kiti kurulamaz: operator bilsin. */
+  const bosAlanlar = mode === 'firebase' ? ['apiKey', 'authDomain', 'appId'].filter((a) => !firebase[a]) : [];
+  if (bosAlanlar.length) {
+    uyarilar.push(`Giriş modu "firebase" ama ${bosAlanlar.join(', ')} boş: tarayıcıda giriş çalışmaz. config/server.config.json içindeki auth.firebase alanlarını ya da FIREBASE_API_KEY / FIREBASE_AUTH_DOMAIN / FIREBASE_APP_ID ortam değişkenlerini doldur (docs/DEPLOYMENT.md 2.8).`);
+  }
+
   if (mode === 'firebase' && env.FIREBASE_TEST_KEYS) {
     if (!yerel) {
       throw new Error(`FIREBASE_TEST_KEYS sadece yerel makinede (127.0.0.1, localhost, ::1) kullanılabilir; sunucu şu an "${host}" adresini dinliyor. Test anahtarı dışarıya açık sunucuda kimlik doğrulamayı delerdi.`);

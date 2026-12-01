@@ -493,6 +493,10 @@ function wireNet() {
   net.on(S2C.ERROR, (m) => hud.toast(m.message || m.code, 'err'));
 
   net.on('close', () => {
+    /* Oyun acik degilken gelen kapanis (bu dinleyici ONCEKI oturumdan kalma,
+     * yeni bir giris denemesi reddedildi): giris akisinin gercek hata mesajini
+     * "Bağlantı koptu" ile ezme. Oyun aciksa (dev dahil) davranis aynen. */
+    if (!running) return;
     running = false;
     loginScreen.classList.remove('hidden');
     girisSahnesi.baslat();

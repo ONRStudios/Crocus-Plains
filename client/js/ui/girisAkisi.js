@@ -8,7 +8,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { Hesap, adimSec, kilitliCalistir, TEKRAR_GONDER_SN } from './hesap.js';
+import { Hesap, adimSec, kilitliCalistir, girisHatasiKarari, TEKRAR_GONDER_SN } from './hesap.js';
 import { $ } from './common.js';
 
 const KARAKTER_ANAHTARI = 'crocus.karakter.';
@@ -80,6 +80,10 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
   const hesapDugmeleri = [girisBtn, kayitBtn, unuttumBtn, googleBtn];
 
   let adim = 'yukleniyor';
+  /* Oyun bir kez acilip baglanti koptuysa sayfa "kirli": Hud/Panels kurulu, eski
+   * dinleyiciler bagli. Tekrar girmek sayfayi yeniler (hatirlanan oturum
+   * karakter-donen adimina duser), ikinci Hud kurulmaz. */
+  let koptu = false;
 
   const karakterAdi = (uid) => depoOku(KARAKTER_ANAHTARI + uid);
 
@@ -111,8 +115,11 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
     hesapDugmeleri.forEach((d) => { d.disabled = adim === 'yukleniyor'; });
     if (adim === 'yukleniyor') durumYaz('hesap', 'Giriş kiti yükleniyor...');
     else if (adim === 'hesap' && durumSatiri.hesap.textContent === 'Giriş kiti yükleniyor...') durumYaz('hesap', '');
+    // Geri sayim sadece Dogrula adiminda yasar (baska hesap eski sayaci gormesin)
+    if (adim !== 'dogrula') tekrarSayaciDurdur();
     if (adim === 'dogrula') {
-      $('#dogrula-metin').textContent = `${durum.kullanici.email || 'E-posta adresine'} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya bastıktan sonra buraya dönüp "Doğruladım"a bas.`;
+      const kime = durum.kullanici.email ? `${durum.kullanici.email} adresine` : 'E-posta adresine';
+      $('#dogrula-metin').textContent = `${kime} bir doğrulama bağlantısı gönderdik. Bağlantıya bastıktan sonra buraya dönüp "Doğruladım"a bas.`;
     }
     if (adim === 'karakter-donen') {
       $('#donen-ad').textContent = `Hoş geldin, ${karakterAdi(durum.kullanici.uid)}`;
@@ -142,16 +149,27 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
       }
     }, 1000);
   }
+  /** Sayaci durdurur, dugmeyi ilk haline getirir (adim degisti ya da cikis). */
+  function tekrarSayaciDurdur() {
+    if (sayac) clearInterval(sayac);
+    sayac = null;
+    tekrarBtn.disabled = false;
+    tekrarBtn.textContent = 'Tekrar gönder';
+  }
 
-  /* ---- Hesap adimi ---- */
+  /* ---- Hesap adimi (ortak bilgisayar: basarili giris/kayittan sonra sifre kutuda kalmaz) ---- */
   async function girisYap() {
     durumYaz('hesap', '');
-    try { await hesap.girisYap(eposta.value.trim(), sifre.value); } catch (e) { hataYaz('hesap', e); }
+    try {
+      await hesap.girisYap(eposta.value.trim(), sifre.value);
+      sifre.value = '';
+    } catch (e) { hataYaz('hesap', e); }
   }
   async function kayitOl() {
     durumYaz('hesap', '');
     try {
       await hesap.kayitOl(eposta.value.trim(), sifre.value);
+      sifre.value = '';
       return true;
     } catch (e) { hataYaz('hesap', e); return false; }
   }
@@ -186,52 +204,63 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
     } catch (e) { hataYaz('dogrula', e); return false; }
   }
 
-  /* ---- Cikis ---- */
+  /* ---- Cikis (ortak bilgisayar: sifre ve eski mesajlar ekranda kalmaz) ---- */
   async function cikis(hedef) {
+    sifre.value = '';
+    durumYaz('hesap', '');
+    durumYaz('dogrula', '');
     try { await hesap.cikis(); } catch (e) { hataYaz(hedef, e); }
   }
 
-  /* ---- Oyuna gir ---- */
-  async function girYeni() {
-    const hedef = 'karakter-yeni';
-    await oyunaGir({
-      durum: durumSatiri[hedef],
-      hello: async () => ({ token: await hesap.belge(), name: adKutusu.value.trim() }),
-      adGerekli: true,
-      hata: (e) => hataIsle(e, hedef),
-      basarili: basariliGiris,
-    });
-  }
-  async function girDonen() {
-    const hedef = 'karakter-donen';
-    await oyunaGir({
-      durum: durumSatiri[hedef],
-      hello: async () => ({ token: await hesap.belge() }),
-      adGerekli: false,
-      hata: (e) => hataIsle(e, hedef),
-      basarili: basariliGiris,
-    });
+  /* ---- Oyuna gir ----
+   * Sunucunun reddine ne yapilacagini girisHatasiKarari (hesap.js) secer; burasi
+   * sadece uygular. auth_temporary (sunucu dolu, anahtar cekilemedi, belge suresi
+   * dolmus) ilk seferde belge ZORLA yenilenip bir kez daha denenir; oturum kapanmaz. */
+  async function gir(hedef) {
+    if (koptu) { location.reload(); return; }
+    const adGerekli = hedef === 'karakter-yeni';
+    for (let deneme = 1; ; deneme++) {
+      let hata = null;
+      await oyunaGir({
+        durum: durumSatiri[hedef],
+        hello: async () => {
+          const token = await hesap.belge({ zorla: deneme > 1 });
+          return adGerekli ? { token, name: adKutusu.value.trim() } : { token };
+        },
+        adGerekli,
+        hata: (e) => { hata = e || new Error('Bağlantı kurulamadı.'); },
+        basarili: basariliGiris,
+      });
+      if (!hata) return;                                  // oyuna girildi (ya da ad kisa uyarisi yazildi)
+      const karar = girisHatasiKarari(hata.code, deneme);
+      if (karar !== 'tekrar-dene') { karariUygula(karar, hata, hedef); return; }
+    }
   }
   function basariliGiris(welcome) {
     if (durum.kullanici) depoYaz(KARAKTER_ANAHTARI + durum.kullanici.uid, welcome.you.name);
   }
-  /** Sunucu hata kodlarini ilgili adima baglar. */
-  function hataIsle(e, hedef) {
-    if (e && e.code === 'need_character') {
+  /** girisHatasiKarari'nin kararini ekrana uygular. */
+  function karariUygula(karar, e, hedef) {
+    const mesaj = e.message || 'Bağlantı kurulamadı.';
+    if (karar === 'karakter-yeni') {
       // Bu cihazdaki "karakter var" notu yanlisti: yeni karakter adimina don.
       if (durum.kullanici) depoSil(KARAKTER_ANAHTARI + durum.kullanici.uid);
       goster();
-      durumYaz('karakter-yeni', e.message);
-    } else if (e && e.code === 'auth_failed') {
-      // Oturum kullanilamaz: hesap adimina don, sunucunun sebebi orada gorunsun.
+      durumYaz('karakter-yeni', mesaj);
+    } else if (karar === 'cikis') {
+      // Kalici ret: hesap adimina don, sunucunun sebebi orada gorunsun.
       durum.kullanici = null;
+      sifre.value = '';
+      durumYaz('dogrula', '');
       goster();
-      durumYaz('hesap', e.message || 'Giriş yapılamadı.');
+      durumYaz('hesap', mesaj);
       hesap.cikis().catch(() => { /* zaten cikis yapilmis olabilir */ });
-    } else if (e && e.code === 'name_taken') {
+    } else if (karar === 'ad-alinmis') {
       durumYaz(hedef, 'Bu ad alınmış.');
     } else {
-      durumYaz(hedef, (e && e.message) || 'Bağlantı kurulamadı.');
+      // 'goster': oturum acik kalir, mesaj adimSec'in sectigi adimda
+      goster();
+      durumYaz(adim === 'yukleniyor' ? 'hesap' : adim, mesaj);
     }
   }
 
@@ -246,11 +275,14 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
   bagla(unuttumBtn, hesapDugmeleri, sifreUnuttum);
   bagla(googleBtn, hesapDugmeleri, googleGiris);
   bagla(tamamBtn, [tamamBtn, dogrulaCikisBtn], dogruladim);
-  bagla(tekrarBtn, [tekrarBtn], tekrarGonder, (basarili) => { if (basarili) tekrarSayaciBaslat(); });
-  bagla(dogrulaCikisBtn, [tamamBtn, tekrarBtn, dogrulaCikisBtn], () => cikis('dogrula'));
-  bagla(oynaBtn, [oynaBtn, yeniCikisBtn], girYeni);
+  /* Cikis kilidinde tekrarBtn YOK: geri sayim onu 30 sn kapali tutar ve kilitliCalistir
+   * kapali dugme gorunce hic calismaz (kayittan hemen sonra Cikis olu kaliyordu).
+   * Tersi korunur: gonderim surerken Cikis kilitli, Cikis surerken gonderim reddedilir. */
+  bagla(tekrarBtn, [tekrarBtn, dogrulaCikisBtn], tekrarGonder, (basarili) => { if (basarili) tekrarSayaciBaslat(); });
+  bagla(dogrulaCikisBtn, [tamamBtn, dogrulaCikisBtn], () => cikis('dogrula'));
+  bagla(oynaBtn, [oynaBtn, yeniCikisBtn], () => gir('karakter-yeni'));
   bagla(yeniCikisBtn, [oynaBtn, yeniCikisBtn], () => cikis('karakter-yeni'));
-  bagla(donenGirBtn, [donenGirBtn, donenCikisBtn], girDonen);
+  bagla(donenGirBtn, [donenGirBtn, donenCikisBtn], () => gir('karakter-donen'));
   bagla(donenCikisBtn, [donenGirBtn, donenCikisBtn], () => cikis('karakter-donen'));
 
   /* ---- Metin kutulari: oyun tuslari yazmayi bozmasin; Enter giris yapar ---- */
@@ -270,6 +302,7 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
   hesap.onDegisti((k) => {
     durum.kullanici = k;
     durum.hazir = true;
+    if (k) sifre.value = ''; // oturum acildi (sifre, kayit ya da Google): sifre kutuda kalmasin
     if (oyundaMi()) return;
     goster();
   });
@@ -285,10 +318,11 @@ export function girisAkisiKur({ firebase, input, oyunaGir, oyundaMi, adKutusu })
 
   return {
     goster,
-    /** Baglanti koptu: adimSec'in sectigi adima don, durum satirina haber yaz. */
+    /** Baglanti koptu: adimSec'in sectigi adima don; sonraki Gir sayfayi yeniler. */
     baglantiKoptu() {
+      koptu = true;
       goster();
-      durumYaz(adim === 'yukleniyor' ? 'hesap' : adim, 'Bağlantı koptu. Tekrar girebilirsin.');
+      durumYaz(adim === 'yukleniyor' ? 'hesap' : adim, "Bağlantı koptu. Tekrar girmek için Gir'e bas.");
     },
   };
 }

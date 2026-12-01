@@ -31,6 +31,8 @@ export function sanitizeName(raw) {
  * HELLO mesajindaki kimlik bilgisini dogrular.
  * @param kimlik  server/index.js'te kurulan { mode, firebase, anahtarBul, ... }
  * @returns { provider, uid, email, displayName, name } veya hata firlatir.
+ *          Hata `gecici === true` ise (anahtar cekilemedi, belge suresi dolmus)
+ *          session.js bunu ERR.AUTH_TEMPORARY olarak yollar; digerleri AUTH_FAILED.
  *          name: temiz oyuncu adi; firebase modunda null olabilir (karakter
  *          henuz yok ve ad yazilmamis/gecersiz).
  */

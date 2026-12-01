@@ -16,6 +16,7 @@ import { anahtarCiftiUret, standartGovde, imzala } from './_belge.mjs';
 import { ASCII_KALIPLAR, kalipBul } from './_turkce.mjs';
 import {
   FIREBASE_SURUM, SIFIRLAMA_MESAJI, HATA_METINLERI, hataMesaji, adimSec, kilitliCalistir, Hesap,
+  girisHatasiKarari,
 } from '../client/js/ui/hesap.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -91,6 +92,16 @@ const fb = (extra = {}) => ({ auth: { mode: 'firebase', firebase: { projectId: '
   ok('9. Yardimci sunucular dev modunda',
     /^AUTH_MODE=dev\s*$/m.test(t) && /^AUTH_MODE=dev\s*$/m.test(n) && /AUTH_MODE: 'dev'/.test(kur.slice(0, kur.indexOf('/* Cikti'))));
 }
+/* 9b: firebase + bos web ayari -> acilir ama hangi alanlarin bos oldugunu soyler */
+{
+  const bos = kimlikAyari(fb({ apiKey: '', appId: '' }), {}, '127.0.0.1');
+  const dolu = kimlikAyari(fb(), {}, '127.0.0.1');
+  const devBos = kimlikAyari({ auth: { mode: 'dev', firebase: {} } }, {}, '127.0.0.1');
+  const u = bos.uyarilar.find((x) => x.includes('apiKey')) || '';
+  ok('9b. firebase + bos apiKey/appId uyarir, acilir',
+    bos.mode === 'firebase' && u.includes('appId') && !u.includes('authDomain')
+    && dolu.uyarilar.length === 0 && devBos.uyarilar.length === 0, JSON.stringify(bos.uyarilar));
+}
 
 /* ---- Firebase belge dogrulayici (20-37) ---- */
 const PID = 'crocus-test';
@@ -99,7 +110,14 @@ const B = anahtarCiftiUret();
 const anahtarBul = sabitAnahtarKaynagi({ k1: A.acikPem });
 const dogrula = async (token, ek = {}) => {
   try { return { sonuc: await belgeDogrula(token, { projectId: PID, anahtarBul, ...ek }) }; }
-  catch (e) { return { hata: e.message }; }
+  catch (e) { return { hata: e.message, gecici: e.gecici }; }
+};
+/** console.warn'i yakalar (test ciktisi temiz kalsin), fn bitince geri koyar. */
+const uyariYakala = async (fn) => {
+  const eski = console.warn;
+  const uyarilar = [];
+  console.warn = (...a) => uyarilar.push(a.join(' '));
+  try { return { sonuc: await fn(), uyarilar }; } finally { console.warn = eski; }
 };
 const imza1 = (govde, o = {}) => imzala(govde, { ozelAnahtar: A.ozelAnahtar, ...o });
 const simdiSn = () => Math.floor(Date.now() / 1000);
@@ -111,10 +129,27 @@ const G = (ek) => standartGovde(PID, ek);
   ok('20. Gecerli belge',
     !!r.sonuc && r.sonuc.uid === 'uid-1' && r.sonuc.email === 'a@b.c' && r.sonuc.saglayici === 'password', JSON.stringify(r));
 }
-/* 21 */
+/* 21 + 23c */
 {
-  const r = await dogrula(imza1(G({ exp: simdiSn() - 200 })));
-  ok('21. Suresi gecmis', r.hata === 'Oturumun süresi dolmuş, tekrar giriş yap.', JSON.stringify(r));
+  const { sonuc: r, uyarilar } = await uyariYakala(() => dogrula(imza1(G({ exp: simdiSn() - 200 }))));
+  ok('21. Suresi gecmis', r.hata === 'Oturumun süresi dolmuş, tekrar giriş yap.' && r.gecici === true, JSON.stringify(r));
+  ok('23c. suresi gecmis: sunucu saati ileride uyarisi yazildi',
+    uyarilar.length === 1 && uyarilar[0].includes('saat') && uyarilar[0].includes('ileride'), JSON.stringify(uyarilar));
+}
+/* 21b: gecici (tekrar denenebilir) hatalar isaretli, kalicilar degil */
+{
+  const kopuk = async () => { throw new Error('ag yok'); };
+  const ag = await dogrula(imza1(G()), { anahtarBul: kopuk });
+  const kalici = [
+    await dogrula('x.y.z'),
+    await dogrula(imza1(G(), { kid: 'yok' })),
+    await dogrula(imza1(G({ email_verified: false }))),
+    await dogrula(imzala(G(), { ozelAnahtar: B.ozelAnahtar })),
+    await dogrula(imza1(G({ aud: 'baska-oyun' }))),
+  ];
+  ok('21b. gecici: anahtar cekilemedi ve suresi dolmus; digerleri kalici',
+    ag.hata === 'Giriş şu an doğrulanamıyor, biraz sonra dene.' && ag.gecici === true
+    && kalici.every((k) => !!k.hata && k.gecici === undefined), JSON.stringify([ag, kalici]));
 }
 /* 22 */
 {
@@ -223,15 +258,33 @@ const SERT = fs.readFileSync(path.join(ROOT, 'tests/fixtures/google-test-cert.pe
 {
   let t = 9_000_000;
   const g = sahteGoogle([{ k1: SERT }, 'hata'], { maxAge: 100 });
-  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  const uyarilar = [];
+  const uyar = (m) => uyarilar.push(m);
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t, uyar });
   await bul('k1');
   t += 101_000;
   const eski = await bul('k1');
   const g2 = sahteGoogle(['hata']);
-  const bos = googleAnahtarKaynagi({ fetchFn: g2.fetchFn, simdi: () => t });
+  const bos = googleAnahtarKaynagi({ fetchFn: g2.fetchFn, simdi: () => t, uyar });
   let mesaj = null;
   try { await bos('k1'); } catch (e) { mesaj = e.message; }
   ok('36. Cekme hatasi', !!eski && g.cagri() === 2 && mesaj === 'Giriş şu an doğrulanamıyor, biraz sonra dene.', `${!!eski} ${g.cagri()} ${mesaj}`);
+  ok('36a. her basarisiz cekme bir kez, sebebiyle uyarir',
+    uyarilar.length === 2 && uyarilar.every((u) => u.includes('ag yok')), JSON.stringify(uyarilar));
+}
+/* 36b: uyari sebebi - HTTP durumu, anahtar yok, ag hatasinin alt sebebi */
+{
+  const uyarilar = [];
+  const uyar = (m) => uyarilar.push(m);
+  const kaynak = (fetchFn) => googleAnahtarKaynagi({ fetchFn, simdi: () => 40_000_000, uyar });
+  const yut = async (p) => { try { await p; } catch { /* beklenen */ } };
+  await yut(kaynak(async () => new Response('x', { status: 503 }))('k1'));
+  await yut(kaynak(async () => new Response('{}', { status: 200 }))('k1'));
+  await yut(kaynak(async () => { throw new TypeError('fetch failed', { cause: new Error('unable to verify the first certificate') }); })('k1'));
+  ok('36b. Cekme uyarisi sebebi soyler',
+    uyarilar.length === 3 && uyarilar[0].includes('503') && uyarilar[1].includes('anahtar yok')
+    && uyarilar[2].includes('fetch failed') && uyarilar[2].includes('unable to verify the first certificate'),
+    JSON.stringify(uyarilar));
 }
 /* 37 */
 {
@@ -242,13 +295,15 @@ const SERT = fs.readFileSync(path.join(ROOT, 'tests/fixtures/google-test-cert.pe
 {
   let t = 20_000_000;
   const g = sahteGoogle(['hata']);
-  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  const uyarilar = [];
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t, uyar: (m) => uyarilar.push(m) });
   const dene = async () => { try { await bul('x'); return 'gecti'; } catch (e) { return e.message; } };
   const m1 = await dene();
   t += 20_000; const m2 = await dene(); const c2 = g.cagri();
   t += 11_000; await dene(); const c3 = g.cagri();
   const msg = 'Giriş şu an doğrulanamıyor, biraz sonra dene.';
   ok('38. Onbellek bosken basarisiz cekme sonrasi bekleme', m1 === msg && m2 === msg && c2 === 1 && c3 === 2, `${m1}|${m2}|${c2}|${c3}`);
+  ok('38b. bekleme suresinde uyari tekrarlanmaz (cekme basina bir)', uyarilar.length === 2, JSON.stringify(uyarilar));
 }
 /* 39 */
 {
@@ -285,6 +340,11 @@ function sahteKit(ozel = {}) {
   const kullanici = {
     uid: 'u1', email: 'a@b.c', emailVerified: false,
     getIdToken: async (...a) => { kayit('getIdToken', ...a); return 'JETON'; },
+    // varsayilan: belgedeki iddia kullaniciyla ayni (bayat degil)
+    getIdTokenResult: async () => {
+      kayit('getIdTokenResult');
+      return { token: 'JETON', claims: { email_verified: kullanici.emailVerified } };
+    },
   };
   const auth = { languageCode: null, currentUser: null };
   const kit = {
@@ -328,13 +388,22 @@ const hataYakala = async (fn) => { try { await fn(); return null; } catch (e) { 
 /* 41 */
 {
   const anahtarlar = Object.keys(HATA_METINLERI);
-  const hepsi = anahtarlar.length >= 15 && anahtarlar.every((a) => hataMesaji({ code: a }) === HATA_METINLERI[a] && HATA_METINLERI[a] !== GENEL_HATA);
+  // auth/internal-error bilerek genel mesaj (listede: kodun bilindigi belli olsun)
+  const GENEL_KODLAR = ['auth/internal-error'];
+  const hepsi = anahtarlar.length >= 20 && anahtarlar.every((a) => hataMesaji({ code: a }) === HATA_METINLERI[a]
+    && (GENEL_KODLAR.includes(a) ? HATA_METINLERI[a] === GENEL_HATA : HATA_METINLERI[a] !== GENEL_HATA));
   ok('41. hataMesaji', hepsi
     && hataMesaji({ code: 'auth/yok-boyle' }) === GENEL_HATA
     && hataMesaji('Firebase: Error (auth/xyz).') === GENEL_HATA
     && hataMesaji(null) === GENEL_HATA
     && hataMesaji({ code: 'auth/invalid-credential' }) === 'E-posta ya da şifre yanlış.'
-    && hataMesaji('auth/weak-password') === 'Şifre en az 6 karakter olmalı.');
+    && hataMesaji('auth/weak-password') === 'Şifre en az 6 karakter olmalı.'
+    && hataMesaji('auth/missing-email') === 'E-posta adresini yaz.'
+    && hataMesaji('auth/password-does-not-meet-requirements') === 'Şifre gereken kurallara uymuyor.'
+    && hataMesaji('auth/user-token-expired') === 'Oturumun süresi dolmuş, tekrar giriş yap.'
+    && hataMesaji('auth/quota-exceeded') === 'Çok fazla istek var. Biraz sonra tekrar dene.'
+    && Object.prototype.hasOwnProperty.call(HATA_METINLERI, 'auth/internal-error')
+    && hataMesaji('auth/internal-error') === GENEL_HATA, `${anahtarlar.length} kod`);
 }
 /* 42 */
 {
@@ -384,6 +453,30 @@ const hataYakala = async (fn) => { try { await fn(); return null; } catch (e) { 
   const c = cagrilar.filter((x) => x[0] === 'getIdToken');
   ok('47. belge() zorlamadan alir', j === 'JETON' && c.length === 1 && c[0].length === 1);
 }
+/* 47b: sayfa yenilendi, kullanici dogrulanmis ama onbellekteki belge eski iddiayi tasiyor */
+{
+  const bayat = await hazirHesap();
+  await bayat.h.girisYap('a@b.c', 'sifre1');
+  bayat.kullanici.emailVerified = true;
+  bayat.kullanici.getIdTokenResult = async () => ({ token: 'ESKI', claims: { email_verified: false } });
+  await bayat.h.belge();
+  const cb = bayat.cagrilar.filter((x) => x[0] === 'getIdToken');
+  const taze = await hazirHesap();
+  await taze.h.girisYap('a@b.c', 'sifre1');
+  taze.kullanici.emailVerified = true;   // belge de dogrulanmis diyor (varsayilan sahte)
+  await taze.h.belge();
+  const ct = taze.cagrilar.filter((x) => x[0] === 'getIdToken');
+  ok('47b. belge(): bayat email_verified -> zorla yenile, taze -> zorlama yok',
+    cb.length === 1 && cb[0][1] === true && ct.length === 1 && ct[0].length === 1, JSON.stringify({ cb, ct }));
+}
+/* 47c: belge({ zorla: true }) her zaman yeniler (auth_temporary sonrasi tekrar deneme) */
+{
+  const { h, cagrilar } = await hazirHesap();
+  await h.girisYap('a@b.c', 'sifre1');
+  await h.belge({ zorla: true });
+  const c = cagrilar.filter((x) => x[0] === 'getIdToken');
+  ok('47c. belge({ zorla: true }) belgeyi yeniler', c.length === 1 && c[0][1] === true, JSON.stringify(c));
+}
 /* 48 */
 {
   const sabitler = [...Object.values(HATA_METINLERI), SIFIRLAMA_MESAJI, GENEL_HATA];
@@ -397,11 +490,53 @@ const hataYakala = async (fn) => { try { await fn(); return null; } catch (e) { 
   ok('48. Metinler Turkce, surum tek yerde', kalan.length === 0 && FIREBASE_SURUM === '13.4.0'
     && dosyalar.length === 1 && dosyalar[0] === 'client/js/ui/hesap.js', kalan.join(',') + '|' + dosyalar.join(','));
 }
+/* 48b: giris ekraninin oyuncuya giden metinleri (yorumlar ve konsol satirlari haric) */
+{
+  // Hesap metinlerinde kolay kacan ASCII yazimlar (ortak listeye ek)
+  const HESAP_KALIPLARI = ['Giris', 'Cikis', 'Dogruladim', 'dogrulama', 'dogrulanmamis', 'Baglanti', 'Sifre',
+    'Sifreni', 'gonder', 'gonderdik', 'gonderildi', 'olustur', 'alinmis', 'Hos', 'yukleniyor', 'Henuz',
+    'gorunuyor', 'seyler', 'icin', 'kurulamadi', 'Gecersiz', 'donup', 'yapilamadi'];
+  const metinler = (dosya) => {
+    const kaynak = oku(dosya)
+      .replace(/\/\*[\s\S]*?\*\//g, '')                 // blok yorumlar
+      .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')          // satir yorumlari
+      .replace(/^.*console\.\w+\(.*$/gm, '');            // gelistirici gunlugu (oyuncu gormez)
+    return [...kaynak.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)]
+      .map((m) => m[1] ?? m[2] ?? m[3])
+      .filter((s) => /\s/.test(s));                     // cumleler; '#hesap-sifre', 'dogrula' gibi anahtarlar degil
+  };
+  const giris = metinler('client/js/ui/girisAkisi.js');
+  const hesapM = metinler('client/js/ui/hesap.js');
+  const kalan = kalipBul([...giris, ...hesapM].join(' | '), [...ASCII_KALIPLAR, ...HESAP_KALIPLARI]);
+  ok('48b. girisAkisi.js ve hesap.js metinlerinde ASCII kalinti yok',
+    giris.length >= 10 && giris.some((s) => s.includes('Henüz doğrulanmamış')) && kalan.length === 0,
+    `${giris.length} metin | ${kalan.join(',')}`);
+}
 /* 49 */
 {
   const h = new Hesap({ kitYukle: async () => { throw new Error('ag yok'); } });
   const e = await hataYakala(() => h.kur(AYAR));
   ok('49. Kit yuklenemezse', e && e.message === 'Giriş kiti yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', e && e.message);
+}
+/* 49b: kur basarisizsa sonraki her cagri ASIL sebebi soyler (genel mesaj degil) */
+{
+  const KIT = 'Giriş kiti yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';
+  const AYARH = 'Giriş ayarları eksik ya da yanlış. Sunucu yöneticisine haber ver.';
+  const a = new Hesap({ kitYukle: async () => { throw new Error('ag yok'); } });
+  await hataYakala(() => a.kur(AYAR));
+  const ka = [
+    await hataYakala(() => a.girisYap('a@b.c', 'x')),
+    await hataYakala(() => a.googleIleGiris()),
+    await hataYakala(() => a.sifreSifirla('a@b.c')),
+    await hataYakala(() => a.belge()),
+  ];
+  const s = sahteKit({ setPersistence: async () => { throw hatali('auth/invalid-api-key'); } });
+  const b = new Hesap({ kitYukle: async () => s.kit });
+  const kb = await hataYakala(() => b.kur(AYAR));
+  const sonra = await hataYakala(() => b.kayitOl('a@b.c', 'x'));
+  ok('49b. kur hatasi sonraki cagrilarda tekrar edilir',
+    ka.every((e) => e && e.message === KIT) && kb && kb.message === AYARH && sonra && sonra.message === AYARH,
+    JSON.stringify([...ka.map((e) => e && e.message), kb && kb.message, sonra && sonra.message]));
 }
 /* 50 */
 {
@@ -421,6 +556,25 @@ const hataYakala = async (fn) => { try { await fn(); return null; } catch (e) { 
   await kilitliCalistir([onceki, { disabled: false }], async () => { });
   ok('50. kilitliCalistir', icerde === true && d.disabled === false && e && e.message === 'x' && d2.disabled === false
     && sayac === 1 && ikinci === undefined && r1 === 'a' && d3.disabled === false && onceki.disabled === true);
+}
+/* 51: sunucu reddi -> giris ekraninin ne yapacagi */
+{
+  const tablo = [
+    ['auth_temporary', 1, 'tekrar-dene'],   // belgeyi zorla yenile, bir kez daha dene
+    ['auth_temporary', 2, 'goster'],        // yine olmadi: mesaj ayni adimda, cikis YOK
+    ['auth_failed', 1, 'cikis'],            // kalici: oturumu kapat, hesap adimi
+    ['auth_failed', 2, 'goster'],           // gecici hatanin tekrarinda cikis yok
+    ['need_character', 1, 'karakter-yeni'],
+    ['need_character', 2, 'karakter-yeni'],
+    ['name_taken', 1, 'ad-alinmis'],
+    ['name_taken', 2, 'ad-alinmis'],
+    ['bad_protocol', 1, 'goster'],
+    [undefined, 1, 'goster'],               // baglanti kurulamadi, Firebase hatasi vb.
+    ['auth/network-request-failed', 1, 'goster'],
+  ];
+  const yanlis = tablo.filter(([k, n, b]) => girisHatasiKarari(k, n) !== b)
+    .map(([k, n, b]) => `${k}/${n}: ${girisHatasiKarari(k, n)} != ${b}`);
+  ok('51. girisHatasiKarari tablosu', yanlis.length === 0, yanlis.join('; '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

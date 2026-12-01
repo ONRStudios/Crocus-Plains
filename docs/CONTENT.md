@@ -2433,16 +2433,45 @@ karakter ve esyalar sunucunun SQLite veritabaninda.
 
 1. `client/js/ui/hesap.js` -> `HATA_METINLERI` icine `'auth/yeni-kod': 'Düzgün Türkçe metin.'`
    satiri ekle (kodu konsolda `err.code` olarak gorursun).
-2. `tests/hesap.test.mjs` her koda Turkce karsilik arar ve metinlerde ASCII
-   kalinti bulursa kirilir; Turkce harfleri eksiksiz yaz.
+2. `tests/hesap.test.mjs` test 41 her kodun kendi metnine gittigini (bilerek
+   genel mesaja giden `auth/internal-error` haric) dener; test 48/48b metinleri
+   ve `client/js/ui/girisAkisi.js` + `hesap.js` icindeki oyuncu cumlelerini
+   bilinen ASCII yazimlar listesine (`tests/_turkce.mjs` `ASCII_KALIPLAR` ve
+   48b'deki hesap kaliplari) karsi tarar. Liste disindaki bir ASCII kalintiyi
+   test YAKALAMAZ: Turkce harfleri yine de eksiksiz yaz.
 3. Ingilizce Firebase metni oyuncuya ASLA gosterilmez.
+
+### Sunucu reddederse istemci ne yapar
+
+Sunucu girisi reddettiginde hata kodu yollar; karari `girisHatasiKarari`
+(`client/js/ui/hesap.js`, test 51) verir, `girisAkisi.js` uygular. Turkce metne
+bakilmaz, sadece koda.
+
+| Kod | Ne zaman | Istemci |
+|---|---|---|
+| `auth_temporary` | sunucu dolu, Google anahtarlari cekilemedi, belgenin suresi dolmus | belgeyi ZORLA yeniler ve BIR kez kendiliginden tekrar dener; yine olmazsa mesaji o anki adimda gosterir. Oturum KAPANMAZ, sifre tekrar sorulmaz |
+| `auth_failed` | belge bozuk / taninmadi / gecersiz / baska oyunun, e-posta dogrulanmamis, belge yok, hesap kapali (ban) | oturumu kapatir (tum sekmelerde), hesap adimina doner, sebep `#hesap-durum`da |
+| `need_character` | hesabin karakteri yok ya da ad gecersiz | karakter-yeni adimi |
+| `name_taken` | ad baskasinda | ayni adimda "Bu ad alınmış." |
+
+- Gecici/kalici ayrimi sunucuda `err.gecici` isaretiyle yapilir
+  (`server/auth/firebaseBelge.js` -> `server/net/session.js`).
+- Otomatik tekrar denemesi de reddedilirse (kod ne olursa olsun) cikis yapilmaz.
+- Her ret sunucu gunlugunde `[giris reddedildi] <ip> <kod>: <sebep>` satiri olarak
+  gorunur (belge ASLA yazilmaz).
+- Baglanti oyun sirasinda koparsa (`firebase` modu) durum satiri "Bağlantı koptu.
+  Tekrar girmek için Gir'e bas." der; Gir sayfayi yeniler (oyun ekrani temiz
+  kurulur), hatirlanan oturum dogrudan "Hoş geldin" adimina duser.
 
 ### Karakter adi ve hesap kurallari
 
-- Ad 2-16 karakter, harf/rakam/bosluk. Gecersizse "Geçersiz ad. 2-16 karakter,
-  harf/rakam/boşluk kullan."
-- Benzersizlik: `i`, `ı`, `I`, `İ` AYNI harf sayilir (`adKatla` ve
-  `adAlinmisMi`, `server/db/repositories.js`). "Isik" varken "ışık" alinamaz.
+- Ad bastaki/sondaki bosluklar atildiktan sonra 2-16 karakter; harf, rakam,
+  bosluk ve `_ . -` olabilir (`sanitizeName`, `server/auth/auth.js`). Gecersizse
+  "Geçersiz ad. 2-16 karakter, harf/rakam/boşluk kullan."
+- Benzersizlik: buyuk/kucuk harf farki sayilmaz ve `i`, `ı`, `I`, `İ` AYNI harf
+  sayilir (`adKatla` ve `adAlinmisMi`, `server/db/repositories.js`). "Ali" varken
+  "ALI" ya da "Alı" alinamaz; "ışık" varken "IŞIK" alinamaz. Baska harfler
+  katlanmaz (`ş` ile `s` farkli harftir).
   `adAlinmisMi` ile `createCharacter` arasina `await` KONMAZ.
 - Hesap basina TEK karakter. Karakteri olan hesabin HELLO mesajindaki ad ve
   gorunumu YOK SAYILIR (kimse adi HELLO ile degistiremez).
@@ -2466,8 +2495,8 @@ Tek sabit: `FIREBASE_SURUM` (`client/js/ui/hesap.js`). Ayrinti `docs/DEPLOYMENT.
 
 | Dosya | Kapsam |
 |---|---|
-| `tests/hesap.test.mjs` | mod kurallari (`AUTH_MODE` ezme, bos `projectId`, test anahtari yerel mi), belge dogrulayici (suresi gecmis, yanlis `aud`/`iss`, bos `sub`, dogrulanmamis e-posta, bozuk imza, bilinmeyen `kid`, `alg:none`/HS256, anahtar onbellegi), istemci `Hesap` mantigi, Turkce hata metinleri |
-| `tests/hesap-sunucu.test.mjs` | `firebase` modunda gercek sunucu: yeni hesap -> karakter adimi, ayni uid ikinci giris, ad yok sayma, alinmis ad, gecersiz belge reddi |
+| `tests/hesap.test.mjs` | mod kurallari (`AUTH_MODE` ezme, bos `projectId`, test anahtari yerel mi), belge dogrulayici (suresi gecmis, yanlis `aud`/`iss`, bos `sub`, dogrulanmamis e-posta, bozuk imza, bilinmeyen `kid`, `alg:none`/HS256, anahtar onbellegi, gecici/kalici hata isareti, cekme hatasi uyarisi, saat uyarilari), bos web ayari uyarisi, istemci `Hesap` mantigi (bayat belge yenileme, kur hatasinin tekrari), `girisHatasiKarari` tablosu, Turkce hata metinleri |
+| `tests/hesap-sunucu.test.mjs` | `firebase` modunda gercek sunucu: yeni hesap -> karakter adimi, ayni uid ikinci giris, ad yok sayma, alinmis ad, gecersiz belge reddi, suresi dolmus belge -> `auth_temporary`, bilinmeyen `kid` -> `auth_failed`, `[giris reddedildi]` gunlugu (belge sizmaz) |
 | `tests/_belge.mjs`, `tests/_turkce.mjs` | yardimcilar (test RSA anahtari ile belge imzalama, ASCII kalinti denetimi); kendi basina test degil |
 
 Testler internete ya da gercek Firebase'e baglanmaz.

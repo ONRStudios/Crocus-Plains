@@ -15,7 +15,7 @@ PRAGMA foreign_keys = ON;
 -- --- Hesap ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS players (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  auth_provider TEXT    NOT NULL DEFAULT 'dev',   -- 'dev' | 'google'
+  auth_provider TEXT    NOT NULL DEFAULT 'dev',   -- 'dev' | 'firebase'
   auth_uid      TEXT    NOT NULL,                 -- Firebase uid ya da dev takma ad
   email         TEXT,
   display_name  TEXT,

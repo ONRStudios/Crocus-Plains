@@ -322,6 +322,16 @@ export class Session {
 
   /* --- Giris ------------------------------------------------------------- */
 
+  /**
+   * Girisi reddet: oyuncuya kod + Turkce sebep, operatore tek satir gunluk,
+   * sonra baglantiyi kapat. Gunluge belge (token) ASLA yazilmaz.
+   */
+  _reddet(code, message, reason) {
+    console.log(`[giris reddedildi] ${this.ip} ${code}: ${message}`);
+    this.error(code, message);
+    this.close(reason);
+  }
+
   /** Ayni baglantida iki HELLO ic ice girmesin (ikincisi hayalet oyuncu birakirdi). */
   async _hello(m) {
     if (this.authed || this._helloBusy) return;
@@ -333,29 +343,28 @@ export class Session {
     const { world, content, config, kimlik } = this.ctx;
 
     if (m.v !== PROTOCOL_VERSION) {
-      this.error(ERR.BAD_PROTOCOL, `Sürüm uyuşmuyor (istemci ${m.v}, sunucu ${PROTOCOL_VERSION}). Sayfayı yenile.`);
-      return this.close('version');
+      return this._reddet(ERR.BAD_PROTOCOL, `Sürüm uyuşmuyor (istemci ${String(m.v).slice(0, 16)}, sunucu ${PROTOCOL_VERSION}). Sayfayı yenile.`, 'version');
     }
 
+    // Gecici: istemci oturumu kapatmaz, biraz sonra yine dener.
     if (world.playerCount() >= (config.limits?.maxPlayers ?? 200)) {
-      this.error(ERR.AUTH_FAILED, 'Sunucu dolu.');
-      return this.close('full');
+      return this._reddet(ERR.AUTH_TEMPORARY, 'Sunucu dolu.', 'full');
     }
 
     let identity;
     try {
       identity = await authenticate(m, kimlik);
     } catch (e) {
-      this.error(ERR.AUTH_FAILED, e.message);
-      return this.close('auth');
+      /* Gecici mi kalici mi: dogrulayicinin isaretine bakilir (Turkce metne degil).
+       * Gecici = anahtar cekilemedi / belge suresi dolmus (firebaseBelge.js). */
+      return this._reddet(e && e.gecici ? ERR.AUTH_TEMPORARY : ERR.AUTH_FAILED, e.message, 'auth');
     }
     if (this.closed || this.authed) return;
 
     const account = findOrCreatePlayer(identity);
 
     if (account.banned_until && account.banned_until > Date.now()) {
-      this.error(ERR.AUTH_FAILED, 'Hesabın geçici olarak kapalı.');
-      return this.close('banned');
+      return this._reddet(ERR.AUTH_FAILED, 'Hesabın geçici olarak kapalı.', 'banned');
     }
 
     const scene = world.defaultScene();
@@ -369,16 +378,13 @@ export class Session {
        * benzersizlik bu senkron aralige dayanir (DB UNIQUE buyuk/kucuk harfe duyarli). */
       if (identity.provider === 'firebase') {
         if (!m.name) {
-          this.error(ERR.NEED_CHARACTER, ERR_TEXT[ERR.NEED_CHARACTER]);
-          return this.close('need_character');
+          return this._reddet(ERR.NEED_CHARACTER, ERR_TEXT[ERR.NEED_CHARACTER], 'need_character');
         }
         if (!identity.name) {
-          this.error(ERR.NEED_CHARACTER, 'Geçersiz ad. 2-16 karakter, harf/rakam/boşluk kullan.');
-          return this.close('need_character');
+          return this._reddet(ERR.NEED_CHARACTER, 'Geçersiz ad. 2-16 karakter, harf/rakam/boşluk kullan.', 'need_character');
         }
         if (adAlinmisMi(identity.name)) {
-          this.error(ERR.NAME_TAKEN, ERR_TEXT[ERR.NAME_TAKEN]);
-          return this.close('name_taken');
+          return this._reddet(ERR.NAME_TAKEN, ERR_TEXT[ERR.NAME_TAKEN], 'name_taken');
         }
       }
       isNew = true;
