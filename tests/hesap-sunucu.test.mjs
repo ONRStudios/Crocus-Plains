@@ -167,6 +167,49 @@ try {
     ok('12. ışık açıldıktan sonra IŞIK -> name_taken',
       a.t === 'welcome' && b.code === 'name_taken', JSON.stringify({ a: a.t, b: b.code }));
   }
+  /* 13: i/ı esitligi */
+  {
+    const uid = (n) => belge({ sub: `uid-${n}`, email: `u${n}@b.c` });
+    const a = await dene(uid(6), 'Ali');
+    const b = await dene(uid(7), 'ALI');
+    const c = await dene(uid(8), 'Alı');
+    const d = await dene(uid(9), 'İpek');
+    const e = await dene(uid(10), 'ipek');
+    ok('13. Ali varken ALI ve Alı -> name_taken', a.t === 'welcome' && b.code === 'name_taken' && c.code === 'name_taken',
+      JSON.stringify({ a: a.t, b: b.code, c: c.code }));
+    ok('14. İpek varken ipek -> name_taken', d.t === 'welcome' && e.code === 'name_taken', JSON.stringify({ d: d.t, e: e.code }));
+  }
+  /* 15: ayni baglantida iki HELLO -> tek welcome, tek oyuncu */
+  {
+    await new Promise((r) => setTimeout(r, 500));            // onceki baglantilar dussun
+    const once = (await (await fetch(`http://127.0.0.1:${PORT}/status`)).json()).players;
+    const token = belge({ sub: 'uid-11', email: 'e@b.c' });
+    const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+    let welcome = 0;
+    ws.on('message', (raw) => { if (JSON.parse(raw.toString()).t === 'welcome') welcome++; });
+    await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
+    const hello = JSON.stringify({ t: 'hello', v: 1, token, name: 'Cift', appearance: {} });
+    /* Iki cerceve TEK TCP yazisinda: sunucu ikisini de ayni turda isler. */
+    const cerceve = () => {
+      const veri = Buffer.from(hello);
+      const uzun = veri.length > 125;
+      const baslik = Buffer.alloc(uzun ? 4 : 2);
+      baslik[0] = 0x81;                                  // FIN + metin
+      if (uzun) { baslik[1] = 0x80 | 126; baslik.writeUInt16BE(veri.length, 2); } else baslik[1] = 0x80 | veri.length;
+      const maske = Buffer.from([1, 2, 3, 4]);
+      const kodlu = Buffer.from(veri.map((b, i) => b ^ maske[i % 4]));
+      return Buffer.concat([baslik, maske, kodlu]);
+    };
+    ws._socket.write(Buffer.concat([cerceve(), cerceve()]));
+    await new Promise((r) => setTimeout(r, 1000));
+    const sonra = (await (await fetch(`http://127.0.0.1:${PORT}/status`)).json()).players;
+    ws.close();
+    await new Promise((r) => setTimeout(r, 700));
+    const kapaninca = (await (await fetch(`http://127.0.0.1:${PORT}/status`)).json()).players;
+    ok('15. Ayni baglantida iki HELLO: tek welcome, tek oyuncu, kapaninca hayalet kalmaz',
+      welcome === 1 && sonra - once === 1 && kapaninca === once,
+      JSON.stringify({ welcome, once, sonra, kapaninca }));
+  }
 } catch (e) {
   fail++;
   console.log(`  KALDI  test calismadi  -> ${e.stack || e}`);

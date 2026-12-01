@@ -67,11 +67,14 @@ export function getCharacterByName(name) {
   return prep('SELECT * FROM characters WHERE name = ? COLLATE NOCASE').get(name) || null;
 }
 
+/** Ad esitligi icin katla: i, I, İ, ı hepsi ayni sinif (Ali = ALI = Alı). */
+const adKatla = (ad) => String(ad).toLocaleLowerCase('tr').replace(/ı/g, 'i');
+
 /** Ad baska bir karakterde var mi? Turkce buyuk/kucuk harf (I/i, İ/ı) ayrimi
  *  yapilmadan karsilastirilir. Karakter acilirken calisir, seyrek. */
 export function adAlinmisMi(ad) {
-  const hedef = String(ad).toLocaleLowerCase('tr');
-  return prep('SELECT name FROM characters').all().some((r) => r.name.toLocaleLowerCase('tr') === hedef);
+  const hedef = adKatla(ad);
+  return prep('SELECT name FROM characters').all().some((r) => adKatla(r.name) === hedef);
 }
 
 export function createCharacter({ playerId, name, sceneId, x, y, appearance }) {

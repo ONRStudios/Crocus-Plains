@@ -322,8 +322,14 @@ export class Session {
 
   /* --- Giris ------------------------------------------------------------- */
 
+  /** Ayni baglantida iki HELLO ic ice girmesin (ikincisi hayalet oyuncu birakirdi). */
   async _hello(m) {
-    if (this.authed) return;
+    if (this.authed || this._helloBusy) return;
+    this._helloBusy = true;
+    try { await this._helloIc(m); } finally { this._helloBusy = false; }
+  }
+
+  async _helloIc(m) {
     const { world, content, config, kimlik } = this.ctx;
 
     if (m.v !== PROTOCOL_VERSION) {
@@ -343,7 +349,7 @@ export class Session {
       this.error(ERR.AUTH_FAILED, e.message);
       return this.close('auth');
     }
-    if (this.closed) return;
+    if (this.closed || this.authed) return;
 
     const account = findOrCreatePlayer(identity);
 
@@ -359,6 +365,8 @@ export class Session {
     if (!character) {
       /* Firebase modunda ad KULLANICIDAN gelir ve benzersiz olmali; dev modunda
        * ad zaten giris kimligidir (eski davranis aynen). */
+      /* DIKKAT: adAlinmisMi ile createCharacter arasinda ASLA await olmamali;
+       * benzersizlik bu senkron aralige dayanir (DB UNIQUE buyuk/kucuk harfe duyarli). */
       if (identity.provider === 'firebase') {
         if (!m.name) {
           this.error(ERR.NEED_CHARACTER, ERR_TEXT[ERR.NEED_CHARACTER]);
@@ -388,12 +396,14 @@ export class Session {
     // Ayni karakter baska yerde acilmis olabilir -> eskiyi dusur
     for (const s of world.scenes.values()) {
       for (const other of s.players.values()) {
-        if (other.characterId === character.id) {
+        if (other.characterId === character.id && other.session !== this) {
           other.session.error(ERR.AUTH_FAILED, 'Başka bir yerden giriş yapıldı.');
           other.session.close('replaced');
         }
       }
     }
+
+    if (this.closed) return;
 
     const inventory = new Inventory(content);
     inventory.loadFromRows(loadInventory(character.id), loadEquipment(character.id));
