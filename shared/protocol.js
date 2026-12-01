@@ -100,6 +100,8 @@ export const S2C = {
 export const ERR = {
   BAD_PROTOCOL:   'bad_protocol',
   AUTH_FAILED:    'auth_failed',
+  NEED_CHARACTER: 'need_character',   // firebase: hesap var, karakter yok
+  NAME_TAKEN:     'name_taken',
   RATE_LIMIT:     'rate_limit',
   TOO_FAR:        'too_far',
   BUSY:           'busy',
@@ -136,6 +138,8 @@ export const ERR = {
 };
 
 export const ERR_TEXT = {
+  [ERR.NEED_CHARACTER]: 'Karakterini oluştur.',
+  [ERR.NAME_TAKEN]:   'Bu ad alınmış.',
   [ERR.TOO_FAR]:      'Çok uzaksın.',
   [ERR.BUSY]:         'Önce şu anki işini bitir.',
   [ERR.NO_TOOL]:      'Bunun için uygun bir alet lazım.',

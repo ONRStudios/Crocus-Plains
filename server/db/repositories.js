@@ -67,6 +67,13 @@ export function getCharacterByName(name) {
   return prep('SELECT * FROM characters WHERE name = ? COLLATE NOCASE').get(name) || null;
 }
 
+/** Ad baska bir karakterde var mi? Turkce buyuk/kucuk harf (I/i, İ/ı) ayrimi
+ *  yapilmadan karsilastirilir. Karakter acilirken calisir, seyrek. */
+export function adAlinmisMi(ad) {
+  const hedef = String(ad).toLocaleLowerCase('tr');
+  return prep('SELECT name FROM characters').all().some((r) => r.name.toLocaleLowerCase('tr') === hedef);
+}
+
 export function createCharacter({ playerId, name, sceneId, x, y, appearance }) {
   const t = now();
   const res = prep(`INSERT INTO characters (player_id, name, scene_id, x, y, facing, appearance, created_at, updated_at)

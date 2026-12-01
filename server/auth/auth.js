@@ -3,24 +3,21 @@
  * ---------------------------------------------------------------------------
  * KIMLIK DOGRULAMA
  *
- * Aşama 1 (su an): mode = "dev"
+ * mode = "dev"
  *   Oyuncu bir takma ad yazar, hesap otomatik acilir. Sadece kendi agin /
  *   arkadaslarinla test icin. Sifre yok, dogrulama yok.
  *
- * Aşama 2 (hedef): mode = "firebase"
- *   Google hesabiyla giris. Tarayici Firebase Auth ile ID Token alir, HELLO
- *   mesajinda gonderir, sunucu bu tokeni DOGRULAR. Dogrulanmamis token ile
- *   oyuna girilemez.
- *
- *   Etkinlestirmek icin:
- *     1) npm install firebase-admin
- *     2) config/server.config.json -> auth.mode = "firebase",
- *        auth.firebase.projectId = "<proje-kimligin>"
- *     3) Servis hesabi anahtarini GOOGLE_APPLICATION_CREDENTIALS ile ver
- *     4) Asagidaki verifyFirebaseToken icindeki TODO'yu ac
+ * mode = "firebase"
+ *   Firebase sadece KIMLIK icindir (e-posta + sifre ya da Google). Tarayici
+ *   bir kimlik belgesi (ID token) alir ve HELLO mesajinda yollar; sunucu
+ *   belgeyi kendisi dogrular (server/auth/firebaseBelge.js, ag disinda tek
+ *   istek: Google'in acik anahtarlari). Oyun verisi hep sunucunun SQLite
+ *   dosyasinda kalir. Dogrulanmamis belge ile oyuna girilemez.
+ *   Ayar: docs/DEPLOYMENT.md
  * ---------------------------------------------------------------------------
  */
 import { MAX_NAME_LEN } from '../../shared/constants.js';
+import { belgeDogrula } from './firebaseBelge.js';
 
 const NAME_RE = /^[\p{L}\p{N} _.-]{2,16}$/u;
 
@@ -30,41 +27,15 @@ export function sanitizeName(raw) {
   return s;
 }
 
-let firebaseAdmin = null;
-
-async function verifyFirebaseToken(idToken, config) {
-  if (!firebaseAdmin) {
-    try {
-      // TODO (Aşama 2): firebase-admin kurulunca bu satir calisir.
-      const mod = await import('firebase-admin/app');
-      const authMod = await import('firebase-admin/auth');
-      const app = mod.getApps().length ? mod.getApp() : mod.initializeApp({ projectId: config.firebase.projectId });
-      firebaseAdmin = authMod.getAuth(app);
-    } catch {
-      throw new Error(
-        'Firebase modu seçili ama "firebase-admin" kurulu değil.\n' +
-        '  npm install firebase-admin\n' +
-        '  ve config/server.config.json -> auth.firebase.projectId doldur.'
-      );
-    }
-  }
-  const decoded = await firebaseAdmin.verifyIdToken(idToken);
-  return {
-    provider: 'google',
-    uid: decoded.uid,
-    email: decoded.email ?? null,
-    displayName: decoded.name ?? null,
-  };
-}
-
 /**
  * HELLO mesajindaki kimlik bilgisini dogrular.
- * @returns { provider, uid, email, displayName } veya hata firlatir
+ * @param kimlik  server/index.js'te kurulan { mode, firebase, anahtarBul, ... }
+ * @returns { provider, uid, email, displayName, name } veya hata firlatir.
+ *          name: temiz oyuncu adi; firebase modunda null olabilir (karakter
+ *          henuz yok ve ad yazilmamis/gecersiz).
  */
-export async function authenticate(hello, config) {
-  const mode = config.auth?.mode ?? 'dev';
-
-  if (mode === 'dev') {
+export async function authenticate(hello, kimlik) {
+  if (kimlik.mode === 'dev') {
     const name = sanitizeName(hello?.name);
     if (!name) {
       throw new Error('Geçersiz isim. 2-16 karakter, harf/rakam/boşluk kullan.');
@@ -72,12 +43,17 @@ export async function authenticate(hello, config) {
     return { provider: 'dev', uid: name.toLowerCase(), email: null, displayName: name, name };
   }
 
-  if (mode === 'firebase') {
-    if (!hello?.token) throw new Error('Google giriş tokeni eksik.');
-    const id = await verifyFirebaseToken(hello.token, config.auth);
-    const name = sanitizeName(hello.name) || sanitizeName(id.displayName) || `Gezgin${id.uid.slice(0, 4)}`;
-    return { ...id, name };
+  if (kimlik.mode === 'firebase') {
+    if (!hello?.token || typeof hello.token !== 'string') throw new Error('Giriş belgesi eksik.');
+    const id = await belgeDogrula(hello.token, {
+      projectId: kimlik.firebase.projectId,
+      anahtarBul: kimlik.anahtarBul,
+    });
+    return {
+      provider: 'firebase', uid: id.uid, email: id.email, displayName: null,
+      name: sanitizeName(hello.name),
+    };
   }
 
-  throw new Error(`Bilinmeyen auth modu: ${mode}`);
+  throw new Error(`Bilinmeyen auth modu: ${kimlik.mode}`);
 }

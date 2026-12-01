@@ -33,6 +33,7 @@ import { validateStalls, loadStalls } from './game/market.js';
 import { validateBuildings, loadRentals } from './game/rentals.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { kimlikAyari, istemciAyari } from './auth/ayar.js';
+import { googleAnahtarKaynagi, sabitAnahtarKaynagi } from './auth/firebaseBelge.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,13 +57,21 @@ const DB_FILE = process.env.DB_FILE || config.db.file;
 /* GIRIS MODU: hatali ayarda veritabani/port acilmadan cik. */
 let kimlik;
 try {
-  kimlik = { ...kimlikAyari(config, process.env, HOST), anahtarBul: null };  // anahtarBul: Hesap 3'te dolar
+  kimlik = { ...kimlikAyari(config, process.env, HOST), anahtarBul: null };
+  if (kimlik.mode === 'firebase') {
+    kimlik.anahtarBul = kimlik.testAnahtarDosyasi
+      ? sabitAnahtarKaynagi(JSON.parse(fs.readFileSync(kimlik.testAnahtarDosyasi, 'utf8')))
+      : googleAnahtarKaynagi();
+  }
 } catch (e) {
   console.error('\nKİMLİK AYARI HATASI:\n' + e.message + '\n');
   process.exit(1);
 }
-for (const u of kimlik.uyarilar) {
-  console.warn(`\n!!! UYARI !!! ${u.toLocaleUpperCase('tr-TR')}\n`);
+if (kimlik.uyarilar.length) {
+  const cizgi = '='.repeat(60);
+  console.warn('\n' + cizgi + '\n  ' + 'uyarı'.toLocaleUpperCase('tr-TR'));
+  for (const u of kimlik.uyarilar) console.warn('\n  ' + u);
+  console.warn('\n' + cizgi + '\n');
 }
 
 /* ==========================================================================

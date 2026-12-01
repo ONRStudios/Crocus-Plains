@@ -45,6 +45,7 @@ const TEST_DB = 'data/db/test.sqlite';
 const kendiSunucumuz = !SADECE_CEVRIMDISI && !AYAKTAKINI_KULLAN;
 
 const CEVRIMDISI = [
+  ['hesap-sunucu', 'hesap - firebase modunda gercek sunucu: belge, karakter, ad'],
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
   ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],
   ['sprite-format', 'sprite bicimi - olculer PNG den mi okunuyor'],

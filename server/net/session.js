@@ -14,7 +14,7 @@
 import {
   MAX_MSG_BYTES, CLIENT_INPUT_BUDGET_PER_SEC, CLIENT_ACTION_BUDGET_PER_SEC, MAX_CHAT_LEN, PROTOCOL_VERSION,
 } from '../../shared/constants.js';
-import { C2S, S2C, ERR, safeParse, msg } from '../../shared/protocol.js';
+import { C2S, S2C, ERR, ERR_TEXT, safeParse, msg } from '../../shared/protocol.js';
 import { parseChat, PROXIMITY_RADIUS, WORLD_COOLDOWN_SEC } from '../../shared/chat.js';
 import { dist } from '../../shared/movement.js';
 import { authenticate } from '../auth/auth.js';
@@ -34,7 +34,7 @@ import * as market from '../game/market.js';
 import * as rentals from '../game/rentals.js';
 import { enterScene as fogEnter, leaveScene as fogLeave, fogInfo } from '../game/explore.js';
 import {
-  findOrCreatePlayer, getCharacterByPlayer, createCharacter,
+  findOrCreatePlayer, getCharacterByPlayer, adAlinmisMi, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
 } from '../db/repositories.js';
 
@@ -324,7 +324,7 @@ export class Session {
 
   async _hello(m) {
     if (this.authed) return;
-    const { world, content, config } = this.ctx;
+    const { world, content, config, kimlik } = this.ctx;
 
     if (m.v !== PROTOCOL_VERSION) {
       this.error(ERR.BAD_PROTOCOL, `Sürüm uyuşmuyor (istemci ${m.v}, sunucu ${PROTOCOL_VERSION}). Sayfayı yenile.`);
@@ -338,7 +338,7 @@ export class Session {
 
     let identity;
     try {
-      identity = await authenticate(m, config);
+      identity = await authenticate(m, kimlik);
     } catch (e) {
       this.error(ERR.AUTH_FAILED, e.message);
       return this.close('auth');
@@ -357,6 +357,22 @@ export class Session {
     let isNew = false;
 
     if (!character) {
+      /* Firebase modunda ad KULLANICIDAN gelir ve benzersiz olmali; dev modunda
+       * ad zaten giris kimligidir (eski davranis aynen). */
+      if (identity.provider === 'firebase') {
+        if (!m.name) {
+          this.error(ERR.NEED_CHARACTER, ERR_TEXT[ERR.NEED_CHARACTER]);
+          return this.close('need_character');
+        }
+        if (!identity.name) {
+          this.error(ERR.NEED_CHARACTER, 'Geçersiz ad. 2-16 karakter, harf/rakam/boşluk kullan.');
+          return this.close('need_character');
+        }
+        if (adAlinmisMi(identity.name)) {
+          this.error(ERR.NAME_TAKEN, ERR_TEXT[ERR.NAME_TAKEN]);
+          return this.close('name_taken');
+        }
+      }
       isNew = true;
       const appearance = sanitizeAppearance(m.appearance);
       character = createCharacter({
