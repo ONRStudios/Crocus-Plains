@@ -32,6 +32,7 @@ import { loadBuilds } from './game/build.js';
 import { validateStalls, loadStalls } from './game/market.js';
 import { validateBuildings, loadRentals } from './game/rentals.js';
 import { attachWebSocket } from './net/wsServer.js';
+import { kimlikAyari, istemciAyari } from './auth/ayar.js';
 import { TICK_RATE, PROTOCOL_VERSION } from '../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,6 +52,18 @@ const PORT = Number(process.env.PORT || config.port || 8080);
  * Gunluk kullanimda bos birakilir, config'teki dosya kullanilir.
  */
 const DB_FILE = process.env.DB_FILE || config.db.file;
+
+/* GIRIS MODU: hatali ayarda veritabani/port acilmadan cik. */
+let kimlik;
+try {
+  kimlik = { ...kimlikAyari(config, process.env, HOST), anahtarBul: null };  // anahtarBul: Hesap 3'te dolar
+} catch (e) {
+  console.error('\nKİMLİK AYARI HATASI:\n' + e.message + '\n');
+  process.exit(1);
+}
+for (const u of kimlik.uyarilar) {
+  console.warn(`\n!!! UYARI !!! ${u.toLocaleUpperCase('tr-TR')}\n`);
+}
 
 /* ==========================================================================
  * 2) STATIK DOSYA SUNUCUSU
@@ -137,6 +150,11 @@ function serveStatic(req, res) {
     }, null, 2);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
     return res.end(body);
+  }
+
+  if ((req.url || '').split('?')[0] === '/auth-config') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(istemciAyari(kimlik)));
   }
 
   const abs = resolveStaticPath(req.url || '/');
@@ -232,7 +250,7 @@ Neredeyse her zaman sebebi: önceki sunucu hâlâ çalışıyor.
   process.exit(1);
 });
 
-attachWebSocket(httpServer, { world, content, config });
+attachWebSocket(httpServer, { world, content, config, kimlik });
 
 httpServer.listen(PORT, HOST, () => {
   serverStarted = true;

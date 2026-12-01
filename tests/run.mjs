@@ -70,6 +70,7 @@ const CEVRIMDISI = [
   ['passives', 'ugras pasifleri ve zirh siniflari - egri, olcu, kurallar'],
   ['content', 'icerik erisilebilirligi - her esya bir yoldan ele geciyor mu'],
   ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik'],
+  ['hesap', 'hesap - giris modu, belge dogrulayici, istemci hesap mantigi'],
 ];
 
 const CEVRIMICI = [
@@ -157,7 +158,7 @@ async function sunucuKur() {
   testVeritabaniniSil();
   const p = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_FILE: TEST_DB },
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_FILE: TEST_DB, AUTH_MODE: 'dev' },
   });
   /* Cikti biriktirilir ama basilmaz: sunucu KALKMAZSA sebebini gosterecegiz. */
   let log = '';

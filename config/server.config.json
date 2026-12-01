@@ -3,7 +3,7 @@
     "CROCUS PLAINS - SUNUCU AYARLARI",
     "host 0.0.0.0 = tum ag arayuzlerini dinle (DISARIDAN baglanti icin sart).",
     "127.0.0.1 yazarsan sadece kendi bilgisayarindan baglanilir - istedigimiz bu DEGIL.",
-    "auth.mode: 'dev' (isim yaz gir) | 'firebase' (Google hesabi)",
+    "auth.mode: 'dev' (isim yaz gir, sadece test/yerel) | 'firebase' (e-posta + Firebase)",
     "Aşama 1: kendi PC'n internet sunucusu -> port forwarding gerekir (bkz docs/DEPLOYMENT.md)"
   ],
   "host": "0.0.0.0",
@@ -16,7 +16,10 @@
     "mode": "dev",
     "firebase": {
       "projectId": "",
-      "_comment": "Aşama 1'de bos. Firebase Auth'a gecince buraya proje kimligi gelir."
+      "apiKey": "",
+      "authDomain": "",
+      "appId": "",
+      "_comment": "Bunlar GIZLI DEGIL (tarayiciya zaten gider). Firebase sadece girisi (e-posta + sifre) yapar; oyun verisi bizim veritabaninda. AUTH_MODE, FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_APP_ID ortam degiskenleri bunlari ezer."
     }
   },
   "save": {
