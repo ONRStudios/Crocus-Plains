@@ -9,6 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { kimlikAyari, istemciAyari } from '../server/auth/ayar.js';
+import {
+  belgeDogrula, anahtarCevir, sabitAnahtarKaynagi, googleAnahtarKaynagi, SAAT_PAYI_SN,
+} from '../server/auth/firebaseBelge.js';
+import { anahtarCiftiUret, standartGovde, imzala } from './_belge.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -82,6 +86,153 @@ const fb = (extra = {}) => ({ auth: { mode: 'firebase', firebase: { projectId: '
   const kur = run.slice(run.indexOf('async function sunucuKur'));
   ok('9. Yardimci sunucular dev modunda',
     /^AUTH_MODE=dev\s*$/m.test(t) && /^AUTH_MODE=dev\s*$/m.test(n) && /AUTH_MODE: 'dev'/.test(kur.slice(0, kur.indexOf('/* Cikti'))));
+}
+
+/* ---- Firebase belge dogrulayici (20-37) ---- */
+const PID = 'crocus-test';
+const A = anahtarCiftiUret();
+const B = anahtarCiftiUret();
+const anahtarBul = sabitAnahtarKaynagi({ k1: A.acikPem });
+const dogrula = async (token, ek = {}) => {
+  try { return { sonuc: await belgeDogrula(token, { projectId: PID, anahtarBul, ...ek }) }; }
+  catch (e) { return { hata: e.message }; }
+};
+const imza1 = (govde, o = {}) => imzala(govde, { ozelAnahtar: A.ozelAnahtar, ...o });
+const simdiSn = () => Math.floor(Date.now() / 1000);
+const G = (ek) => standartGovde(PID, ek);
+
+/* 20 */
+{
+  const r = await dogrula(imza1(G()));
+  ok('20. Gecerli belge',
+    !!r.sonuc && r.sonuc.uid === 'uid-1' && r.sonuc.email === 'a@b.c' && r.sonuc.saglayici === 'password', JSON.stringify(r));
+}
+/* 21 */
+{
+  const r = await dogrula(imza1(G({ exp: simdiSn() - 200 })));
+  ok('21. Suresi gecmis', r.hata === 'Oturumun süresi dolmuş, tekrar giriş yap.', JSON.stringify(r));
+}
+/* 22 */
+{
+  const r = await dogrula(imza1(G({ exp: simdiSn() - 60 })));
+  ok('22. Saat payi icinde kabul', !!r.sonuc && SAAT_PAYI_SN === 120, JSON.stringify(r));
+}
+/* 23 + 23b */
+{
+  const eski = console.warn;
+  const uyarilar = [];
+  console.warn = (...a) => uyarilar.push(a.join(' '));
+  let r;
+  try { r = await dogrula(imza1(G({ iat: simdiSn() + 600 }))); } finally { console.warn = eski; }
+  ok('23. iat gelecekte', r.hata === 'Giriş belgesi geçersiz.', JSON.stringify(r));
+  ok('23b. saat uyarisi yazildi', uyarilar.length === 1 && uyarilar[0].includes('saat'), JSON.stringify(uyarilar));
+}
+/* 24 */
+{
+  const r = await dogrula(imza1(G({ aud: 'baska-oyun' })));
+  ok('24. Yanlis aud', r.hata === 'Giriş belgesi bu oyuna ait değil.', JSON.stringify(r));
+}
+/* 25 */
+{
+  const r = await dogrula(imza1(G({ iss: 'https://securetoken.google.com/baska-oyun' })));
+  ok('25. Yanlis iss', r.hata === 'Giriş belgesi bu oyuna ait değil.', JSON.stringify(r));
+}
+/* 26 */
+{
+  const r = await dogrula(imza1(G({ sub: '' })));
+  ok('26. Bos sub', r.hata === 'Giriş belgesi geçersiz.', JSON.stringify(r));
+}
+/* 27 */
+{
+  const r = await dogrula(imza1(G({ email_verified: false })));
+  ok('27. Dogrulanmamis e-posta', r.hata === 'E-posta adresin henüz doğrulanmadı.', JSON.stringify(r));
+}
+/* 28 */
+{
+  const r = await dogrula(imza1(G({ firebase: { sign_in_provider: 'google.com' } })));
+  ok('28. Google saglayici', !!r.sonuc && r.sonuc.saglayici === 'google.com', JSON.stringify(r));
+}
+/* 29 */
+{
+  const r = await dogrula(imzala(G(), { ozelAnahtar: B.ozelAnahtar }));
+  ok('29. Baska anahtarla imzali (ayni kid)', r.hata === 'Giriş belgesi geçersiz.', JSON.stringify(r));
+}
+/* 30 */
+{
+  const r = await dogrula(imza1(G(), { kid: 'yok' }));
+  ok('30. Bilinmeyen kid', r.hata === 'Giriş belgesi tanınmadı.', JSON.stringify(r));
+}
+/* 31 */
+{
+  const n = await dogrula(imza1(G(), { alg: 'none' }));
+  const h = await dogrula(imza1(G(), { alg: 'HS256' }));
+  ok('31. alg none ve HS256', n.hata === 'Giriş belgesi bozuk.' && h.hata === 'Giriş belgesi bozuk.', JSON.stringify([n, h]));
+}
+/* 32 */
+{
+  const hepsi = [];
+  for (const t of ['a.b', '', 'x.y.z']) hepsi.push((await dogrula(t)).hata);
+  ok('32. Cop', hepsi.every((m) => m === 'Giriş belgesi bozuk.'), JSON.stringify(hepsi));
+}
+/* 33 */
+{
+  const [h, p, s] = imza1(G()).split('.');
+  const yeni = Buffer.from(JSON.stringify({ ...G(), sub: 'baskasi' })).toString('base64url');
+  const r = await dogrula(`${h}.${yeni}.${s}`);
+  ok('33. Imzadan sonra degistirilmis govde', r.hata === 'Giriş belgesi geçersiz.' && p !== yeni, JSON.stringify(r));
+}
+/* sahte Google yaniti */
+const sahteGoogle = (liste, { maxAge = 100 } = {}) => {
+  let cagri = 0;
+  const fetchFn = async () => {
+    cagri++;
+    const f = liste[Math.min(cagri - 1, liste.length - 1)];
+    if (f === 'hata') throw new Error('ag yok');
+    return new Response(JSON.stringify(f), { status: 200, headers: { 'Cache-Control': `public, max-age=${maxAge}, must-revalidate` } });
+  };
+  return { fetchFn, cagri: () => cagri };
+};
+const SERT = fs.readFileSync(path.join(ROOT, 'tests/fixtures/google-test-cert.pem'), 'utf8');
+/* 34 */
+{
+  let t = 1_000_000;
+  const g = sahteGoogle([{ k1: SERT, k2: A.acikPem }]);
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  const a = await bul('k1'); const b = await bul('k2');
+  const birinci = g.cagri();
+  t += 101_000;
+  await bul('k1');
+  ok('34. Anahtar onbellegi', !!a && !!b && birinci === 1 && g.cagri() === 2, `${birinci}/${g.cagri()}`);
+}
+/* 35 */
+{
+  let t = 5_000_000;
+  const g = sahteGoogle([{ k1: SERT }], { maxAge: 3600 });
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  const r1 = await bul('x1'); const c1 = g.cagri();
+  t += 30_000; const r2 = await bul('x2'); const c2 = g.cagri();
+  t += 31_000; const r3 = await bul('x3'); const c3 = g.cagri();
+  ok('35. Bilinmeyen kid yeniden cekme siniri',
+    r1 === null && r2 === null && r3 === null && c1 === 1 && c2 === 1 && c3 === 2, `${c1}/${c2}/${c3}`);
+}
+/* 36 */
+{
+  let t = 9_000_000;
+  const g = sahteGoogle([{ k1: SERT }, 'hata'], { maxAge: 100 });
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  await bul('k1');
+  t += 101_000;
+  const eski = await bul('k1');
+  const g2 = sahteGoogle(['hata']);
+  const bos = googleAnahtarKaynagi({ fetchFn: g2.fetchFn, simdi: () => t });
+  let mesaj = null;
+  try { await bos('k1'); } catch (e) { mesaj = e.message; }
+  ok('36. Cekme hatasi', !!eski && g.cagri() === 2 && mesaj === 'Giriş şu an doğrulanamıyor, biraz sonra dene.', `${!!eski} ${g.cagri()} ${mesaj}`);
+}
+/* 37 */
+{
+  const k = anahtarCevir(SERT);
+  ok('37. Sertifika ceviri', k.type === 'public' && k.asymmetricKeyType === 'rsa', `${k.type} ${k.asymmetricKeyType}`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
