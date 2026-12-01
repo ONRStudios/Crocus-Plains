@@ -284,18 +284,109 @@ PostgreSQL'e gecis:
 - `server/db/schema.sql` icindeki `INTEGER PRIMARY KEY AUTOINCREMENT` →
   `SERIAL PRIMARY KEY`, `ON CONFLICT ... DO UPDATE` sozdizimi zaten uyumlu
 
-## 2.8 Google (Firebase) girisine gecis
+## 2.8 E-posta (Firebase) girisine gecis
 
-1. Firebase konsolunda proje ac, **Authentication → Google** saglayicisini etkinlestir
-2. Sunucuda: `npm install firebase-admin`
-3. `config/server.config.json`:
+Firebase **sadece kimlik** icin: "bu kisi su e-postanin sahibi" diye kefil
+olur. Karakter, esya, arazi, akce... hepsi bugunku gibi sunucunun kendi SQLite
+veritabaninda kalir. Depoya GIZLI hicbir sey girmez: `apiKey`, `authDomain`,
+`projectId`, `appId` gizli degildir (tarayicida zaten herkes gorur), servis
+hesabi anahtari gerekmez, `firebase-admin` kurulmaz. Sunucu, tarayicinin
+yolladigi kimlik belgesini (ID token) kendi kucuk dogrulayicisiyla
+(`server/auth/firebaseBelge.js`, Node'un `crypto`su) dogrular; yeni paket yok.
+
+### Firebase konsolunda yapilacaklar (hesap ve sifre SENIN isin)
+
+Proje acmak, giris yapmak ve sifreler sana aittir; asistan sadece yol gosterir.
+
+1. <https://console.firebase.google.com> -> **Proje ekle**. Ucretsiz **Spark**
+   plani yeter.
+2. **Authentication -> Sign-in method**: **E-posta/Şifre** saglayicisini ac.
+   **Google** saglayicisini istersen ac (kapaliysa dugme gorunur ama "Google ile
+   giriş henüz açık değil" der).
+3. **Authentication -> Templates**: dogrulama ve sifirlama postalarinin dilini
+   **Turkce** yap.
+4. **Proje ayarlari -> Genel -> Web uygulamasi ekle**. Cikan `apiKey`,
+   `authDomain`, `projectId`, `appId` degerlerini `config/server.config.json`
+   icindeki `auth.firebase` alanina yaz:
    ```json
-   "auth": { "mode": "firebase", "firebase": { "projectId": "senin-proje-id" } }
+   "auth": {
+     "mode": "dev",
+     "firebase": {
+       "projectId": "senin-proje-id",
+       "apiKey": "...",
+       "authDomain": "senin-proje-id.firebaseapp.com",
+       "appId": "..."
+     }
+   }
    ```
-4. Servis hesabi anahtarini `GOOGLE_APPLICATION_CREDENTIALS` ile ver
-5. `server/auth/auth.js` icindeki `verifyFirebaseToken` zaten hazir
-6. Istemcide Firebase SDK ile `getIdToken()` alinip HELLO mesajina `token`
-   olarak konur (giris ekraninda yeri hazir)
+   (`mode` degerini bu asamada `dev` birak; gecis gununde cevrilir, asagida.)
+5. **Authentication -> Settings -> Authorized domains**: oyunun acildigi alan
+   adini ekle (ornek `crocusplains.com`). `localhost` zaten ekli gelir.
+
+Ayni degerler ortam degiskeniyle de verilebilir ve dosyayi ezer: `AUTH_MODE`,
+`FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`,
+`FIREBASE_APP_ID`. Tarayici bu ayarlari sunucudan `GET /auth-config` ile alir
+(adres istemci koduna sabit yazilmaz); orada gizli bir sey yoktur.
+
+### Gecis gunu: gercek sunucuyu firebase moduna cevirmek
+
+Eski `dev` karakterleri TASINMAZ; herkes sifirdan baslar. Veritabani SILINMEZ,
+kenara kaldirilir (geri donus mumkun). Adimlar:
+
+1. Sunucuyu kapat (servis ise `sudo systemctl stop crocus`).
+2. Veritabanini **kenara tasi** (`data/db/` icinde, varsa `-wal` ve `-shm`
+   dosyalariyla birlikte):
+   ```bash
+   cd data/db
+   mv crocus.sqlite     crocus-eski.sqlite
+   mv crocus.sqlite-wal crocus-eski.sqlite-wal   # varsa
+   mv crocus.sqlite-shm crocus-eski.sqlite-shm   # varsa
+   ```
+   Asla `rm` ile silme; bos veritabani sunucu acilinca kendisi kurulur.
+3. `config/server.config.json` icinde `"mode": "firebase"` yap.
+4. Sunucuyu ac. Bos veritabaniyla baslar; ilk giriste herkes e-posta ile kayit
+   olur, e-postasini dogrular, karakter adini ve gorunusunu secer.
+
+Korumalar:
+- `firebase` modu ama `projectId` bos ise sunucu **acilmaz** ve ne yapilacagini
+  Turkce soyler.
+- `dev` modu ve sunucu disaridan erisilebilir (`host` `0.0.0.0` gibi) ise
+  acilista buyuk bir uyari yazar: isim yazan herkes istedigi hesaba girebilir.
+  Internete acik sunucuda `dev` kalmamali.
+
+### Bilinen risk: ciplak IP ile Google girisi
+
+Google'in acilir penceresi, sayfanin acildigi alan adinin **Authorized
+domains** listesinde olmasini ister. Ev sunucusuna `http://123.45.67.89:8080`
+gibi ciplak IP ile girilirse Google girisi calismayabilir (Firebase IP adresini
+yetkili alan adi olarak kabul etmez). **E-posta/sifre girisi etkilenmez.**
+Bu durumda "Google ile giriş yap" dugmesi Turkce bir aciklama gosterir ("Google
+ile giriş bu adreste açık değil."). Kalici cozum bir alan adi: Oracle asamasinda
+satin alinmis alan adi (2.6) ya da ucretsiz bir DDNS adi; sonra onu Authorized
+domains listesine ekle. `localhost` uzerinde Google girisi sorunsuz denenir.
+
+### Testler ve test anahtari
+
+- `npm test`, `dev-tasarim` (8097) ve `dev:night` (8098) sunuculari her zaman
+  `AUTH_MODE=dev` ile calisir; gercek sunucu `firebase`e gecince bozulmazlar.
+  Testler internete ya da gercek bir Firebase projesine baglanmaz; kendi
+  urettikleri RSA anahtariyla belge imzalarlar.
+- `FIREBASE_TEST_KEYS` sadece testler icindir (belgeleri Google'in yerine test
+  anahtariyla dogrulatir). Sunucu bunu yalnizca `127.0.0.1`, `localhost` ya da
+  `::1` dinlerken kabul eder, baska adreste acilmaz. **Gercek sunucuda ASLA
+  tanimlama.** Tanimlanirsa acilista "TEST ANAHTARI AÇIK" uyarisi yazilir.
+- Giris ekraninin `firebase` gorunumunu gozle gormek icin: launch girdisi
+  `dev-tasarim-hesap` (8095, `config/tasarim-hesap.env`). Proje sahtedir;
+  giris denemesi Turkce hata verir, oyuna girilmez.
+
+### Firebase JS kitini yukseltmek
+
+Tarayici, Firebase'in kendi adresinden (gstatic) kiti yukler. Surum **tek
+sabitte** durur: `client/js/ui/hesap.js` icindeki `FIREBASE_SURUM`. Yukseltmek
+icin sadece onu degistir; en az iki haftalik bir surum sec ve
+`https://www.gstatic.com/firebasejs/<surum>/firebase-app.js` ile
+`.../firebase-auth.js` dosyalarinin ikisinin de var oldugunu kontrol et.
+Sonra `npm test` ve `dev-tasarim-hesap` ile giris ekranini bir kez dene.
 
 ---
 

@@ -2387,3 +2387,87 @@ etiketleri Turkce yazar; yeniden uretimde ASCII geri gelmez.
 
 `_` ile baslayan alanlar (`_comment`, `_note`...) gelistirici yorumudur, oyuncu
 gormez; bu belge gibi ASCII yazilabilir.
+
+## 41. Hesap sistemi (gorsel yenileme 2)
+
+Tasarim: `docs/superpowers/specs/2026-12-01-gorsel-2-hesap-design.md`.
+Kurulum ve gecis gunu: `docs/DEPLOYMENT.md` 2.8. Firebase SADECE kimlik icin;
+karakter ve esyalar sunucunun SQLite veritabaninda.
+
+### Iki mod ve nasil secilir
+
+| Ayar | Ortam degiskeni | Etkisi |
+|---|---|---|
+| `auth.mode` (`dev` / `firebase`) | `AUTH_MODE` (dosyayi ezer) | `dev`: ad yaz gir, sadece test/yerel. `firebase`: e-posta + Firebase |
+| `auth.firebase.projectId` | `FIREBASE_PROJECT_ID` | `firebase` modunda zorunlu; bos ise sunucu acilmaz |
+| `auth.firebase.apiKey` / `authDomain` / `appId` | `FIREBASE_API_KEY` / `FIREBASE_AUTH_DOMAIN` / `FIREBASE_APP_ID` | tarayicinin web ayarlari (gizli degil) |
+| - | `FIREBASE_TEST_KEYS` | sadece testler, sadece 127.0.0.1/localhost/::1; gercek sunucuda ASLA |
+
+- Mantik `server/auth/ayar.js` (`kimlikAyari`, `istemciAyari`); tarayici modu ve
+  web ayarlarini `GET /auth-config` ile alir.
+- Belge dogrulama: `server/auth/firebaseBelge.js` (Google anahtarlari
+  `max-age` kadar onbellekte, bilinmeyen `kid` icin 60 sn'de bir yeniden cekme,
+  basarisiz cekmede 30 sn bekleme, 5 sn zaman asimi, 120 sn saat kaymasi payi).
+- Testler, `dev-tasarim` (8097), `dev:night` (8098) `AUTH_MODE=dev` ile calisir.
+  `dev-tasarim-hesap` (8095, `config/tasarim-hesap.env`) giris ekranini
+  `firebase` gorunumunde gozle gormek icindir; proje sahtedir.
+
+### Giris adimlari ve metinlerin yeri
+
+| Adim | Ne zaman | Metin nerede |
+|---|---|---|
+| `hesap` | oturum yok: e-posta, sifre, Giriş yap, Google, Kayıt ol, Şifremi unuttum | `client/index.html` (`#hesap-*`) |
+| `dogrula` | e-posta henuz dogrulanmamis (Google hesaplari bunu atlar) | `client/index.html` (`#dogrula-*`) |
+| `karakter-yeni` | hesabin karakteri yok: ad + ten + sac | `client/index.html` (`#karakter-yeni`) |
+| `karakter-donen` | karakter var: "Hoş geldin, ...", Gir, Çıkış | `client/index.html` (`#karakter-donen`) |
+
+- Adimi `adimSec` (`client/js/ui/hesap.js`) secer; `dev` modu dogrudan
+  `karakter-yeni` gosterir (ad yaz gir). DOM baglantisi `client/js/ui/girisAkisi.js`,
+  oyuna giris `client/js/main.js` (`startGame()` dev, `oyunaGir(ayar)` firebase).
+- Hata ve durum metinleri `client/js/ui/hesap.js` icindeki `HATA_METINLERI`
+  (Firebase hata kodu -> Turkce mesaj). Bilinmeyen kod genel mesaja duser.
+  Sifre sifirlamada sonuc her zaman ayni ("Bu adres kayıtlıysa sıfırlama
+  bağlantısı gönderildi.").
+
+### Yeni Firebase hata cevirisi eklemek
+
+1. `client/js/ui/hesap.js` -> `HATA_METINLERI` icine `'auth/yeni-kod': 'Düzgün Türkçe metin.'`
+   satiri ekle (kodu konsolda `err.code` olarak gorursun).
+2. `tests/hesap.test.mjs` her koda Turkce karsilik arar ve metinlerde ASCII
+   kalinti bulursa kirilir; Turkce harfleri eksiksiz yaz.
+3. Ingilizce Firebase metni oyuncuya ASLA gosterilmez.
+
+### Karakter adi ve hesap kurallari
+
+- Ad 2-16 karakter, harf/rakam/bosluk. Gecersizse "Geçersiz ad. 2-16 karakter,
+  harf/rakam/boşluk kullan."
+- Benzersizlik: `i`, `ı`, `I`, `İ` AYNI harf sayilir (`adKatla` ve
+  `adAlinmisMi`, `server/db/repositories.js`). "Isik" varken "ışık" alinamaz.
+  `adAlinmisMi` ile `createCharacter` arasina `await` KONMAZ.
+- Hesap basina TEK karakter. Karakteri olan hesabin HELLO mesajindaki ad ve
+  gorunumu YOK SAYILIR (kimse adi HELLO ile degistiremez).
+- Karakteri yoksa ad yok/gecersiz -> `need_character`, alinmis -> `name_taken`
+  ("Bu ad alınmış."); istemci Karakter adimina doner (`server/net/session.js`
+  `_hello`).
+- Ayni karakter baska yerde aciksa eskisi dusurulur (eski kural).
+
+### Google logosu
+
+`assets/ui/google/g-logo.png` Google'in RESMI dosyasidir ve DEGISTIRILMEZ
+(renk, oran, piksel cizimine cevirme yok); sadece "Google ile giriş yap"
+dugmesinde kullanilir. Kaynak ve lisans notu `assets/ui/google/KAYNAK.txt`.
+Dugmenin ici Google'in acik temasi (beyaz zemin), cerceve bizim piksel dilimizde.
+
+### Firebase kitini yukseltmek
+
+Tek sabit: `FIREBASE_SURUM` (`client/js/ui/hesap.js`). Ayrinti `docs/DEPLOYMENT.md` 2.8.
+
+### Hangi test neyi kapsar
+
+| Dosya | Kapsam |
+|---|---|
+| `tests/hesap.test.mjs` | mod kurallari (`AUTH_MODE` ezme, bos `projectId`, test anahtari yerel mi), belge dogrulayici (suresi gecmis, yanlis `aud`/`iss`, bos `sub`, dogrulanmamis e-posta, bozuk imza, bilinmeyen `kid`, `alg:none`/HS256, anahtar onbellegi), istemci `Hesap` mantigi, Turkce hata metinleri |
+| `tests/hesap-sunucu.test.mjs` | `firebase` modunda gercek sunucu: yeni hesap -> karakter adimi, ayni uid ikinci giris, ad yok sayma, alinmis ad, gecersiz belge reddi |
+| `tests/_belge.mjs`, `tests/_turkce.mjs` | yardimcilar (test RSA anahtari ile belge imzalama, ASCII kalinti denetimi); kendi basina test degil |
+
+Testler internete ya da gercek Firebase'e baglanmaz.
