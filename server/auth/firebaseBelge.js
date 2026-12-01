@@ -23,6 +23,8 @@ export const SAAT_PAYI_SN = 120;
 
 const VARSAYILAN_ONBELLEK_SN = 3600;
 const BILINMEYEN_KID_ARALIGI_MS = 60 * 1000;
+const BASARISIZ_CEKME_BEKLEME_MS = 30 * 1000; // onbellek yokken cekme basarisizsa bu sure ag yok
+const CEKME_ZAMAN_ASIMI_MS = 5000;
 
 const MSG_BOZUK = 'Giriş belgesi bozuk.';
 const MSG_TANINMADI = 'Giriş belgesi tanınmadı.';
@@ -138,12 +140,13 @@ export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres 
   let gecerliyseMs = 0;       // onbellek bu ana kadar taze
   let sonCekmeMs = -Infinity;
   let yolda = null;
+  let beklemeBitisMs = 0;     // onbellek yokken basarisiz cekmeden sonra
 
   async function cek() {
     const t = simdi();
     sonCekmeMs = t;
     try {
-      const res = await fetchFn(adres);
+      const res = await fetchFn(adres, { signal: AbortSignal.timeout(CEKME_ZAMAN_ASIMI_MS) });
       if (!res || res.status !== 200) throw new Error('google yaniti basarisiz');
       const veri = await res.json();
       const yeni = new Map();
@@ -154,8 +157,12 @@ export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres 
       anahtarlar = yeni;
       gecerliyseMs = t + maxAgeSn(res.headers) * 1000;
     } catch {
-      if (!anahtarlar) throw new Error(MSG_DOGRULANAMIYOR);
-      gecerliyseMs = t + BILINMEYEN_KID_ARALIGI_MS; // eskiyi kullan, hemen tekrar yorma
+      const bitis = simdi(); // sure cekmenin SONUNDAN sayilir
+      if (!anahtarlar) {
+        beklemeBitisMs = bitis + BASARISIZ_CEKME_BEKLEME_MS;
+        throw new Error(MSG_DOGRULANAMIYOR);
+      }
+      gecerliyseMs = bitis + BILINMEYEN_KID_ARALIGI_MS; // eskiyi kullan, hemen tekrar yorma
     }
   }
 
@@ -166,12 +173,13 @@ export function googleAnahtarKaynagi({ fetchFn = fetch, simdi = Date.now, adres 
 
   return async function bul(kid) {
     const t = simdi();
+    const taze = anahtarlar && t < gecerliyseMs;
+    if (taze && anahtarlar.has(kid)) return anahtarlar.get(kid); // baskasinin cekmesini beklemez
     if (yolda) {
       await yolda;
       return (anahtarlar && anahtarlar.get(kid)) || null;
     }
-    const taze = anahtarlar && t < gecerliyseMs;
-    if (taze && anahtarlar.has(kid)) return anahtarlar.get(kid);
+    if (!anahtarlar && t < beklemeBitisMs) throw new Error(MSG_DOGRULANAMIYOR);
     const cekmeGerek = !anahtarlar || !taze || t - sonCekmeMs >= BILINMEYEN_KID_ARALIGI_MS;
     if (cekmeGerek) await cekPaylasimli();
     return (anahtarlar && anahtarlar.get(kid)) || null;

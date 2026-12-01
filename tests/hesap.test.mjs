@@ -234,6 +234,43 @@ const SERT = fs.readFileSync(path.join(ROOT, 'tests/fixtures/google-test-cert.pe
   const k = anahtarCevir(SERT);
   ok('37. Sertifika ceviri', k.type === 'public' && k.asymmetricKeyType === 'rsa', `${k.type} ${k.asymmetricKeyType}`);
 }
+/* 38 */
+{
+  let t = 20_000_000;
+  const g = sahteGoogle(['hata']);
+  const bul = googleAnahtarKaynagi({ fetchFn: g.fetchFn, simdi: () => t });
+  const dene = async () => { try { await bul('x'); return 'gecti'; } catch (e) { return e.message; } };
+  const m1 = await dene();
+  t += 20_000; const m2 = await dene(); const c2 = g.cagri();
+  t += 11_000; await dene(); const c3 = g.cagri();
+  const msg = 'Giriş şu an doğrulanamıyor, biraz sonra dene.';
+  ok('38. Onbellek bosken basarisiz cekme sonrasi bekleme', m1 === msg && m2 === msg && c2 === 1 && c3 === 2, `${m1}|${m2}|${c2}|${c3}`);
+}
+/* 39 */
+{
+  let t = 30_000_000;
+  let cagri = 0, birak;
+  const bekleyen = new Promise((r) => { birak = r; });
+  const fetchFn = async (adres, secenek) => {
+    cagri++;
+    if (cagri === 2) await bekleyen; // ikinci cekme takili
+    return new Response(JSON.stringify({ k1: SERT }), { status: 200, headers: { 'Cache-Control': 'max-age=3600' } });
+  };
+  const bul = googleAnahtarKaynagi({ fetchFn, simdi: () => t });
+  await bul('k1');
+  t += 61_000;
+  const takili = bul('bilinmeyen');
+  const yarisan = await Promise.race([bul('k1'), new Promise((r) => setTimeout(() => r('bekledi'), 300))]);
+  birak(); await takili;
+  ok('39. Taze bilinen kid takili cekmeyi beklemez', yarisan && yarisan !== 'bekledi' && cagri === 2, String(yarisan));
+}
+/* 39b */
+{
+  let imza = null;
+  const bul = googleAnahtarKaynagi({ fetchFn: async (a, s) => { imza = s; return new Response(JSON.stringify({ k1: SERT }), { status: 200 }); } });
+  await bul('k1');
+  ok('39b. Cekmeye zaman asimi sinyali verilir', !!imza && !!imza.signal && typeof imza.signal.aborted === 'boolean');
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
