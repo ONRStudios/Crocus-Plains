@@ -11,7 +11,7 @@
  *             - kulube: taslaktaki engel dikdortgeni
  *             - kopru_arka: taslaktaki KOPRU_YOL ([x+2, y+10, x+68, y+24], resmin
  *               sol ustune gore) ayak noktasina cevrilmis hali
- *   engel     duvar (kulube), govde (agac, kuyu, fener, posta, tabela), kalan alcak
+ *   engel     duvar (kulube), govde (agac, kuyu, posta, tabela), kalan alcak (fener dahil: kendi isigini kesmesin)
  *
  * Canlilar, efektler ve karakterler (kelebek, yaprak, ordek, karakter...) burada YOK;
  * 3. ve 4. alt parcalar ekler.
@@ -32,7 +32,7 @@ const KATI = {
   kuyu: [0.42, 9], fici: [0.4, 5], odun: [0.45, 7], posta: [0.2, 3], fener: [0.2, 3], tabela: [0.15, 3], bank: [0.45, 5], devrik: [0.42, 7],
   kutuk: [0.35, 6], kaya_b: [0.42, 9], kaya_o: [0.42, 7], kaya_k: [0.4, 4], cit: [0.5, 4], cali: [0.4, 6], cali_bos: [0.4, 6], saksi_k: [0.3, 3], saksi_m: [0.3, 3],
 };
-const GOVDE_ENGEL = new Set(['kuyu', 'fener', 'posta', 'tabela']);
+const GOVDE_ENGEL = new Set(['kuyu', 'posta', 'tabela']);
 const AGAC_DERINLIK = { cam: 4, hus: 4, hus2: 4, sogut: 6 };              // digerleri 6
 const SAKSI_M = ['#8f6fc9', '#b9a0ec'];
 

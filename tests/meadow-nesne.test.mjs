@@ -72,7 +72,7 @@ ok('3.14 sabit degerler', ozl(byAd('kulube')).derinlik === 8 && ozl(byAd('kulube
   && ozl(byAd('agac_mese')).taban === '-4,-12,8,7' && ozl(byAd('cam')).taban === '-4,-10,8,7' && ozl(byAd('sogut')).taban === '-4,-12,8,7'
   && ozl(byAd('saksi_k')).derinlik === -4 && ozl(byAd('fener')).isik === 'lantern' && ozl(byAd('fener')).isikY === 32
   && ozl(byAd('kopru_arka')).taban === '-33,-19,66,14' && ozl(byAd('kopru_arka')).yurunur === true && ozl(byAd('kopru_arka')).yer === true
-  && ozl(byAd('kuyu')).taban === '-13,-11,26,10' && ozl(byAd('kuyu')).engel === 'govde' && ozl(byAd('cit')).engel === 'alcak');
+  && ozl(byAd('kuyu')).taban === '-13,-11,26,10' && ozl(byAd('kuyu')).engel === 'govde' && ozl(byAd('cit')).engel === 'alcak' && ozl(byAd('fener')).engel === 'alcak');
 ok('3.15 maskeli olanlar: kulube, agaclar, fener', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
   === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut'].join());
 const renkSay = (m) => {

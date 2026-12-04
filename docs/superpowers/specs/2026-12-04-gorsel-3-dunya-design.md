@@ -235,9 +235,9 @@ kucuk, oyunda hic cizilmeyen bir set: Tiled'da yari saydam renkli kareler.
 Karolar adlarini `type`'tan alir ve isik/golge davranisini tasir:
 - `duvar` - yurunmez, isigi keser (bina govdesi).
 - `govde` - yurunmez; golge izi `data/tile_shadows.json`'daki kucuk
-  yuvarlak cizim (agac govdesi, kuyu, fener diregi).
+  yuvarlak cizim (agac govdesi, kuyu).
 - `su` - yurunmez, isik gecer.
-- `alcak` - yurunmez, isik gecer (cit, kaya, fici, bank, tezgah).
+- `alcak` - yurunmez, isik gecer (cit, kaya, fici, bank, tezgah, fener diregi: kendi isigini kesmesin).
 Bugunku "kati ve adi su/buz degilse opak" kurali bu adlarla calisir.
 
 ### 6.3 Nesne seti (`assets/tilesets/meadow_nesne.tsj`, resim koleksiyonu)
