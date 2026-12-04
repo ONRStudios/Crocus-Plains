@@ -48,6 +48,7 @@ const CEVRIMDISI = [
   ['hesap-sunucu', 'hesap - firebase modunda gercek sunucu: belge, karakter, ad'],
   ['karo-seti', 'karo seti - adlar tsj type alanindan, eski set geri donusu, nesne gid, isik gecirmezlik'],
   ['meadow-zemin', 'zemin karo seti - Wang takimlari, tam dolu karolar, kiyi dalgasi'],
+  ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
   ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],
   ['sprite-format', 'sprite bicimi - olculer PNG den mi okunuyor'],

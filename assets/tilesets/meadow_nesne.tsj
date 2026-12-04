@@ -1,0 +1,1448 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "meadow_nesne",
+  "columns": 0,
+  "tilecount": 43,
+  "tilewidth": 88,
+  "tileheight": 92,
+  "margin": 0,
+  "spacing": 0,
+  "grid": {
+    "orientation": "orthogonal",
+    "width": 1,
+    "height": 1
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "type": "kulube",
+      "image": "../sprites/dunya/kulube.png",
+      "imagewidth": 88,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 88,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-34,-34,68,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "agac_mese",
+      "image": "../sprites/dunya/agac_mese.png",
+      "imagewidth": 132,
+      "imageheight": 56,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 56,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-12,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "agac_mese2",
+      "image": "../sprites/dunya/agac_mese2.png",
+      "imagewidth": 132,
+      "imageheight": 56,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 56,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-12,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "agac_pembe",
+      "image": "../sprites/dunya/agac_pembe.png",
+      "imagewidth": 132,
+      "imageheight": 56,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 56,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "tac"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-12,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "cam",
+      "image": "../sprites/dunya/cam.png",
+      "imagewidth": 90,
+      "imageheight": 52,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 52,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-10,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "hus",
+      "image": "../sprites/dunya/hus.png",
+      "imagewidth": 96,
+      "imageheight": 58,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 58,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-10,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "hus2",
+      "image": "../sprites/dunya/hus2.png",
+      "imagewidth": 96,
+      "imageheight": 58,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 58,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-10,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "sogut",
+      "image": "../sprites/dunya/sogut.png",
+      "imagewidth": 192,
+      "imageheight": 70,
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 70,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yaprak"
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-4,-12,8,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "camasir",
+      "image": "../sprites/dunya/camasir.png",
+      "imagewidth": 186,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 62,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "agac"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "cit",
+      "image": "../sprites/dunya/cit.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-8,-6,16,5"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "saksi_k",
+      "image": "../sprites/dunya/saksi_k.png",
+      "imagewidth": 10,
+      "imageheight": 12,
+      "x": 0,
+      "y": 0,
+      "width": 10,
+      "height": 12,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": -4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-3,-5,6,4"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "saksi_m",
+      "image": "../sprites/dunya/saksi_m.png",
+      "imagewidth": 10,
+      "imageheight": 12,
+      "x": 0,
+      "y": 0,
+      "width": 10,
+      "height": 12,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": -4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-3,-5,6,4"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "odun",
+      "image": "../sprites/dunya/odun.png",
+      "imagewidth": 26,
+      "imageheight": 18,
+      "x": 0,
+      "y": 0,
+      "width": 26,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-12,-9,24,8"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "fici",
+      "image": "../sprites/dunya/fici.png",
+      "imagewidth": 13,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 13,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-5,-7,10,6"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "kuyu",
+      "image": "../sprites/dunya/kuyu.png",
+      "imagewidth": 30,
+      "imageheight": 38,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 38,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-13,-11,26,10"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "posta",
+      "image": "../sprites/dunya/posta.png",
+      "imagewidth": 12,
+      "imageheight": 22,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 22,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-2,-5,4,4"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "fener",
+      "image": "../sprites/dunya/fener.png",
+      "imagewidth": 12,
+      "imageheight": 38,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 38,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "isik",
+          "type": "string",
+          "value": "lantern"
+        },
+        {
+          "name": "isikY",
+          "type": "int",
+          "value": 32
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-2,-5,4,4"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "tabela",
+      "image": "../sprites/dunya/tabela.png",
+      "imagewidth": 23,
+      "imageheight": 28,
+      "x": 0,
+      "y": 0,
+      "width": 23,
+      "height": 28,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-3,-5,6,4"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "govde"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "bank",
+      "image": "../sprites/dunya/bank.png",
+      "imagewidth": 26,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 26,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-12,-7,24,6"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "devrik",
+      "image": "../sprites/dunya/devrik.png",
+      "imagewidth": 40,
+      "imageheight": 19,
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 19,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-17,-9,34,8"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "kutuk",
+      "image": "../sprites/dunya/kutuk.png",
+      "imagewidth": 20,
+      "imageheight": 18,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-8,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "kaya_b",
+      "image": "../sprites/dunya/kaya_b.png",
+      "imagewidth": 28,
+      "imageheight": 21,
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 21,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-12,-11,24,10"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "kaya_o",
+      "image": "../sprites/dunya/kaya_o.png",
+      "imagewidth": 20,
+      "imageheight": 15,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 15,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-8,-9,16,8"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "kaya_k",
+      "image": "../sprites/dunya/kaya_k.png",
+      "imagewidth": 12,
+      "imageheight": 9,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-5,-6,10,5"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "cali",
+      "image": "../sprites/dunya/cali.png",
+      "imagewidth": 20,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-8,-8,16,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "cali_bos",
+      "image": "../sprites/dunya/cali_bos.png",
+      "imagewidth": 20,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-8,-8,16,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "mantar",
+      "image": "../sprites/dunya/mantar.png",
+      "imagewidth": 8,
+      "imageheight": 8,
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 8,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "kopru_arka",
+      "image": "../sprites/dunya/kopru_arka.png",
+      "imagewidth": 70,
+      "imageheight": 29,
+      "x": 0,
+      "y": 0,
+      "width": 70,
+      "height": 29,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yurunur",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-33,-19,66,14"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "kopru_on",
+      "image": "../sprites/dunya/kopru_on.png",
+      "imagewidth": 70,
+      "imageheight": 12,
+      "x": 0,
+      "y": 0,
+      "width": 70,
+      "height": 12,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "ot",
+      "image": "../sprites/dunya/ot.png",
+      "imagewidth": 27,
+      "imageheight": 8,
+      "x": 0,
+      "y": 0,
+      "width": 9,
+      "height": 8,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "papatya",
+      "image": "../sprites/dunya/papatya.png",
+      "imagewidth": 21,
+      "imageheight": 10,
+      "x": 0,
+      "y": 0,
+      "width": 7,
+      "height": 10,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "kelebek"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "cigdem",
+      "image": "../sprites/dunya/cigdem.png",
+      "imagewidth": 21,
+      "imageheight": 10,
+      "x": 0,
+      "y": 0,
+      "width": 7,
+      "height": 10,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "kelebek"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "safran",
+      "image": "../sprites/dunya/safran.png",
+      "imagewidth": 21,
+      "imageheight": 10,
+      "x": 0,
+      "y": 0,
+      "width": 7,
+      "height": 10,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "kelebek"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "karahindiba",
+      "image": "../sprites/dunya/karahindiba.png",
+      "imagewidth": 21,
+      "imageheight": 12,
+      "x": 0,
+      "y": 0,
+      "width": 7,
+      "height": 12,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "tohum"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "karahindiba_s",
+      "image": "../sprites/dunya/karahindiba_s.png",
+      "imagewidth": 21,
+      "imageheight": 12,
+      "x": 0,
+      "y": 0,
+      "width": 7,
+      "height": 12,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "tohum"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "cakil1",
+      "image": "../sprites/dunya/cakil1.png",
+      "imagewidth": 12,
+      "imageheight": 7,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 7,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "cakil2",
+      "image": "../sprites/dunya/cakil2.png",
+      "imagewidth": 12,
+      "imageheight": 7,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 7,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "cakil3",
+      "image": "../sprites/dunya/cakil3.png",
+      "imagewidth": 12,
+      "imageheight": 7,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 7,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "nilufer",
+      "image": "../sprites/dunya/nilufer.png",
+      "imagewidth": 14,
+      "imageheight": 8,
+      "x": 0,
+      "y": 0,
+      "width": 14,
+      "height": 8,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "nilufer"
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "basamak",
+      "image": "../sprites/dunya/basamak.png",
+      "imagewidth": 32,
+      "imageheight": 10,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 10,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "kareMs",
+          "type": "int",
+          "value": 200
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "saz",
+      "image": "../sprites/dunya/saz.png",
+      "imagewidth": 27,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 9,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "canli",
+          "type": "string",
+          "value": "yusufcuk"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "uzun_ot",
+      "image": "../sprites/dunya/uzun_ot.png",
+      "imagewidth": 60,
+      "imageheight": 18,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "uzunOt",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "type": "uzun_ot2",
+      "image": "../sprites/dunya/uzun_ot2.png",
+      "imagewidth": 60,
+      "imageheight": 18,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "sallan",
+          "type": "string",
+          "value": "ot"
+        },
+        {
+          "name": "egilir",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "uzunOt",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,8 @@
     "gen:market:force": "node tools/gen-market.js --force",
     "gen:rentals": "node tools/gen-rentals.js",
     "gen:zemin": "node tools/gen-meadow-zemin.js",
+    "gen:nesne": "node tools/gen-meadow-nesne.js",
+    "gen:nesne:force": "node tools/gen-meadow-nesne.js --force",
     "gen:zemin:force": "node tools/gen-meadow-zemin.js --force",
     "gen:lights": "node tools/gen-lights.js",
     "gen:lights:force": "node tools/gen-lights.js --force",
