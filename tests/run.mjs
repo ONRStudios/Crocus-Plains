@@ -50,6 +50,7 @@ const CEVRIMDISI = [
   ['meadow-zemin', 'zemin karo seti - Wang takimlari, tam dolu karolar, kiyi dalgasi'],
   ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
+  ['karo-anim', 'hareketli karo - kare secimi, tam katman yigini'],
   ['nesne', 'harita susleri - ayak noktasi, ruzgar karesi, siralama, kirpma, nesneden isik'],
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
   ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],

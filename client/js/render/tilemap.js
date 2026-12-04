@@ -15,7 +15,8 @@
 import { TiledMap, resolveRel } from '/shared/tiledMap.js';
 import { CHUNK_TILES } from '/shared/constants.js';
 import { tileIsFace } from '/shared/tiles.js';
-import { loadImage, surfaceSplit, Data } from '../assets.js';
+import { loadImage, loadImages, loadSurfaceMasks, surfaceSplit, Data } from '../assets.js';
+import { canliHucre, hucreYigini } from '/shared/karoAnim.js';
 import { SURFACE, hasFacePixels } from '/shared/surface.js';
 
 const MAX_CACHED_CHUNKS = 96;
@@ -43,6 +44,23 @@ export async function loadTiledMap(mapUrl) {
   for (const ts of map.tilesets) {
     const def = ts.def;
     const baseUrl = ts.source ? resolveRel(mapUrl, ts.source) : mapUrl;
+    /* RESIM KOLEKSIYONU (meadow_nesne): tek bir sayfa resmi yok, her karonun
+     * kendi PNG'si var. Sprite'lar nesne cizimi icin onbellege alinir
+     * (URL = tsj'ye gore cozulmus tile.image = PATHS.sprite(...)); yuzey
+     * maskesi isaretli (yuzey: true) olanlar icin maske de yuklenir. */
+    if (!def.image) {
+      const resimler = [], maskeli = [];
+      for (const t of def.tiles || []) {
+        if (!t.image) continue;
+        const u = resolveRel(baseUrl, t.image);
+        resimler.push(u);
+        if ((t.properties || []).some((p) => p.name === 'yuzey' && p.value === true)) maskeli.push(u);
+      }
+      await loadImages(resimler);
+      await loadSurfaceMasks(maskeli);
+      tilesets.push({ firstgid: ts.firstgid, koleksiyon: true });
+      continue;
+    }
     const imageUrl = resolveRel(baseUrl, def.image);
     const image = await loadImage(imageUrl);
     /* YUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png varsa tile'lar
@@ -137,7 +155,7 @@ export class TilemapRenderer {
       const gid = this.below[l].data[i];
       if (!gid) continue;
       const ts = this._tilesetFor(gid);
-      if (!ts) return false;
+      if (!ts || ts.koleksiyon) return false;
       const local = gid - ts.firstgid;
       return ts.surface ? ts.surface.needsFace[local] === 1 : tileIsFace(this.map.tileName(gid));
     }
@@ -200,6 +218,7 @@ export class TilemapRenderer {
       if (!gid) continue;
       const ts = this._tilesetFor(gid);
       if (!ts) continue;
+      if (ts.koleksiyon) { this._koleksiyonUyar(); continue; }
       const local = gid - ts.firstgid;
       let image = ts.image;
       if (cls !== null) {
@@ -227,10 +246,22 @@ export class TilemapRenderer {
 
     const tx0 = cx * CHUNK_TILES, ty0 = cy * CHUNK_TILES;
     let drew = false;
-    /* Animasyonlu tile'lar chunk'a PISIRILIR (ilk kare) ama yerleri de
-     * not edilir: her karede sadece bu birkac tile yeniden cizilir.
-     * Butun chunk'i her karede yeniden cizmek 32x32 tile demekti. */
+    /* Animasyonlu tile iceren bir karenin HICBIR katmani chunk'a pisirilmez:
+     * yeri not edilir ve drawAnimated karenin butun katmanlarini her karede
+     * alttan uste cizer (saydam kare alttaki pisirilmis kareyi gostermez,
+     * alttaki animasyon ust katmani ortmez). Butun chunk'i her karede
+     * yeniden cizmek 32x32 tile demekti; burada sadece birkac kare var. */
     const canli = [];
+    const canliKare = new Set();
+    const tf = (gid) => this._tilesetFor(gid);
+    for (let ty = ty0; ty < ty0 + CHUNK_TILES; ty++) {
+      if (ty < 0 || ty >= map.height) continue;
+      for (let tx = tx0; tx < tx0 + CHUNK_TILES; tx++) {
+        if (tx < 0 || tx >= map.width) continue;
+        const i = ty * map.width + tx;
+        if (canliHucre(layers, i, tf)) { canli.push({ tx, ty, i }); canliKare.add(i); drew = true; }
+      }
+    }
 
     for (const layer of layers) {
       if (layer.opacity !== 1) g.globalAlpha = layer.opacity;
@@ -238,10 +269,13 @@ export class TilemapRenderer {
         if (ty < 0 || ty >= map.height) continue;
         for (let tx = tx0; tx < tx0 + CHUNK_TILES; tx++) {
           if (tx < 0 || tx >= map.width) continue;
-          const gid = layer.data[ty * map.width + tx];
+          const i = ty * map.width + tx;
+          if (canliKare.has(i)) continue;
+          const gid = layer.data[i];
           if (!gid) continue;
           const ts = this._tilesetFor(gid);
           if (!ts) continue;
+          if (ts.koleksiyon) { this._koleksiyonUyar(); continue; }
           const local = gid - ts.firstgid;
           const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
           const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
@@ -251,7 +285,6 @@ export class TilemapRenderer {
             ts.tileWidth, ts.tileHeight,
           );
           drew = true;
-          if (ts.animations?.[local]) canli.push({ tx, ty, ts, local, opacity: layer.opacity ?? 1 });
         }
       }
       g.globalAlpha = 1;
@@ -313,6 +346,8 @@ export class TilemapRenderer {
     const size = this.chunkPx;
     const cx0 = Math.floor(cam.x / size), cx1 = Math.floor((cam.x + cam.w) / size);
     const cy0 = Math.floor(cam.y / size), cy1 = Math.floor((cam.y + cam.h) / size);
+    const layers = group === 'above' ? this.above : this.below;
+    const tf = (gid) => this._tilesetFor(gid);
 
     for (let cy = cy0; cy <= cy1; cy++) {
       for (let cx = cx0; cx <= cx1; cx++) {
@@ -320,31 +355,29 @@ export class TilemapRenderer {
         if (!parca?.canli?.length) continue;
 
         for (const a of parca.canli) {
-          const anim = a.ts.animations[a.local];
-          const kare = anim.frames[this._kareIndex(anim, timeMs)];
-          if (kare === a.local) continue;                  // ilk kare zaten pisirilmis
-          const sx = a.ts.margin + (kare % a.ts.columns) * (a.ts.tileWidth + a.ts.spacing);
-          const sy = a.ts.margin + Math.floor(kare / a.ts.columns) * (a.ts.tileHeight + a.ts.spacing);
-          if (a.opacity !== 1) ctx.globalAlpha = a.opacity;
-          ctx.drawImage(
-            a.ts.image, sx, sy, a.ts.tileWidth, a.ts.tileHeight,
-            Math.round(a.tx * this.map.tileWidth - cam.x), Math.round(a.ty * this.map.tileHeight - cam.y),
-            a.ts.tileWidth, a.ts.tileHeight,
-          );
-          if (a.opacity !== 1) ctx.globalAlpha = 1;
+          for (const d of hucreYigini(layers, a.i, tf, timeMs)) {
+            const t = d.ts;
+            if (t.koleksiyon) { this._koleksiyonUyar(); continue; }
+            const sx = t.margin + (d.local % t.columns) * (t.tileWidth + t.spacing);
+            const sy = t.margin + Math.floor(d.local / t.columns) * (t.tileHeight + t.spacing);
+            if (d.opacity !== 1) ctx.globalAlpha = d.opacity;
+            ctx.drawImage(
+              t.image, sx, sy, t.tileWidth, t.tileHeight,
+              Math.round(a.tx * this.map.tileWidth - cam.x), Math.round(a.ty * this.map.tileHeight - cam.y),
+              t.tileWidth, t.tileHeight,
+            );
+            if (d.opacity !== 1) ctx.globalAlpha = 1;
+          }
         }
       }
     }
   }
 
-  /** Zamana gore hangi kare? Kareler farkli surelerde olabilir. */
-  _kareIndex(anim, timeMs) {
-    let t = timeMs % anim.toplamMs;
-    for (let i = 0; i < anim.sureler.length; i++) {
-      t -= anim.sureler[i];
-      if (t < 0) return i;
-    }
-    return 0;
+  /** Karo katmaninda resim koleksiyonu karosu cizilemez (nesne katmani icindir); bir kere uyar. */
+  _koleksiyonUyar() {
+    if (this._koleksiyonUyardi) return;
+    this._koleksiyonUyardi = true;
+    console.warn('Karo katmaninda resim koleksiyonu karosu var; atlandi (nesne katmanina konmali).');
   }
 
   /** Harita degistiyse (canli yeniden yukleme) onbellegi bosalt. */

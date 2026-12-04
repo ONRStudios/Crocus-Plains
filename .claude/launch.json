@@ -45,6 +45,24 @@
         "server/index.js"
       ],
       "port": 8094
+    },
+    {
+      "name": "dunya-deneme",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=config/dunya-deneme.env",
+        "server/index.js"
+      ],
+      "port": 8096
+    },
+    {
+      "name": "dunya-deneme-gece",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=config/dunya-deneme-gece.env",
+        "server/index.js"
+      ],
+      "port": 8093
     }
   ]
 }
