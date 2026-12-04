@@ -20,19 +20,52 @@ function propsToObject(props) {
   return out;
 }
 
-function parseObject(o) {
+const FLIP_X = 0x80000000;
+const FLIP_Y = 0x40000000;
+
+/**
+ * Dosya yolu `base`'e gore `rel` yolunu cozer: dirname(base)/rel, '.' ve '..'
+ * temizlenir, bastaki '/' korunur. (Tarayicida ve sunucuda ayni kod.)
+ */
+export function resolveRel(base, rel) {
+  const mutlak = base.startsWith('/');
+  const parcalar = base.split('/').slice(0, -1);
+  for (const p of rel.split('/')) {
+    if (p === '' || p === '.') continue;
+    if (p === '..') { if (parcalar.length && parcalar[parcalar.length - 1] !== '..') parcalar.pop(); else parcalar.push('..'); }
+    else parcalar.push(p);
+  }
+  const yol = parcalar.filter((p) => p !== '').join('/');
+  return mutlak ? `/${yol}` : yol;
+}
+
+/** `map` karo bilgisini cozmek icin (tileInfo); karo-nesnesi (gid) icin gerekli. */
+function parseObject(o, map) {
   const props = propsToObject(o.properties);
+  const raw = o.gid || 0;
+  const gid = raw & GID_MASK;
+  const tile = gid ? map.tileInfo(gid) : null;
+  // Tiled surumune gore sinif alani "class" ya da "type" olabilir; ucunu de dene
+  let kind = props.kind || o.class || o.type || o.name || '';
+  let allProps = props;
+  if (tile) {
+    allProps = { ...tile.props, ...props };
+    kind = props.kind || o.class || o.type || tile.props.kind || tile.name || o.name || '';
+  }
   return {
     id: o.id,
     name: o.name || '',
-    // Tiled surumune gore sinif alani "class" ya da "type" olabilir; ucunu de dene
-    kind: props.kind || o.class || o.type || o.name || '',
+    kind,
     x: o.x,
     y: o.y,
     width: o.width || 0,
     height: o.height || 0,
     point: !!o.point,
-    props,
+    props: allProps,
+    gid,
+    flipX: (raw & FLIP_X) !== 0,
+    flipY: (raw & FLIP_Y) !== 0,
+    tile,
   };
 }
 
@@ -149,6 +182,9 @@ export class TiledMap {
    * @param {object} opts  { tileShadows } - data/tile_shadows.json (BLOK W4).
    *        Tile adi -> golge parcalari. Listede olmayan tile TAM KARE keser
    *        (bugunku davranis), yani dosya bos olabilir.
+   *        { tilesetDefs } - { [source]: .tsj JSON'u }; anahtar haritada
+   *        yazildigi haliyle `source`. Verilmezse tum setler crocus_terrain
+   *        sayilir (eski davranis).
    */
   constructor(json, sourcePath = '', opts = {}) {
     if (json.type !== 'map') throw new Error(`Tiled harita değil: ${sourcePath}`);
@@ -163,7 +199,15 @@ export class TiledMap {
     this.pixelHeight = this.height * this.tileHeight;
     this.backgroundColor = json.backgroundcolor || '#000000';
     this.properties = propsToObject(json.properties);
-    this.tilesets = (json.tilesets || []).map((t) => ({ firstgid: t.firstgid, source: t.source, embedded: !t.source ? t : null }));
+    const defs = opts.tilesetDefs || {};
+    this.tilesets = (json.tilesets || [])
+      .map((t) => ({
+        firstgid: t.firstgid, source: t.source, embedded: !t.source ? t : null,
+        def: t.source ? (defs[t.source] ?? null) : t,
+      }))
+      .sort((a, b) => a.firstgid - b.firstgid);
+    this._tileInfoCache = new Map();
+    this._tileById = new Map();      // tileset -> Map<local id, .tsj tile>
 
     /** Cizilecek tile katmanlari (sira onemli). */
     this.tileLayers = [];
@@ -172,6 +216,8 @@ export class TiledMap {
     /** Carpisma izgarasi: 1 = gecilmez */
     this.collision = new Uint8Array(this.width * this.height);
     this.hasCollisionLayer = false;
+    /** Carpisma katmanlari (maskeli gid'ler); cizilmez ama karo adlari isikta okunur. */
+    this.collisionLayers = [];
 
     for (const layer of json.layers || []) {
       const lprops = propsToObject(layer.properties);
@@ -182,6 +228,7 @@ export class TiledMap {
           this.hasCollisionLayer = true;
           for (let i = 0; i < data.length; i++) if (data[i] !== 0) this.collision[i] = 1;
           // Carpisma katmani sadece editorde gorunur; oyunda cizilmez.
+          this.collisionLayers.push({ name: layer.name, data });
           continue;
         }
         this.tileLayers.push({
@@ -193,7 +240,7 @@ export class TiledMap {
           properties: lprops,
         });
       } else if (layer.type === 'objectgroup') {
-        this.objectLayers[layer.name] = (layer.objects || []).map(parseObject);
+        this.objectLayers[layer.name] = (layer.objects || []).map((o) => parseObject(o, this));
       }
     }
 
@@ -207,7 +254,6 @@ export class TiledMap {
     /** Kismi karelerin golge seritleri (BLOK W4), dunya px: {l,t,r,b}. */
     this.shadowRects = [];
     {
-      const firstgid = this.tilesets[0]?.firstgid ?? 1;
       /* TILE ADI EN USTTEKI KATMANDAN okunur. Eskiden sadece 'ground'
        * katmanina bakiliyordu: duvar ve cit DECOR katmanindadir, yani
        * "kati ve altindaki zemin su degil -> opak" diye dogru sonuca
@@ -215,9 +261,17 @@ export class TiledMap {
        * karenin gercek adi lazim. */
       const kat = this.tileLayers.filter((l) => !l.aboveEntities);
       const adAt = (i) => {
+        /* Once carpisma katmanlari: engel setinin type'li karosu (duvar, govde,
+         * su, alcak) isigin ne yapacagini KENDISI soyler. Type'siz karo
+         * (eski marker_red) sayilmaz; o zaman alttaki gorunen karo bakar. */
+        for (let l = this.collisionLayers.length - 1; l >= 0; l--) {
+          const gid = this.collisionLayers[l].data[i];
+          const bilgi = gid ? this.tileInfo(gid) : null;
+          if (bilgi?.typed) return bilgi.name;
+        }
         for (let l = kat.length - 1; l >= 0; l--) {
           const gid = kat[l].data[i];
-          if (gid) return TILE_NAMES[gid - firstgid] || '';
+          if (gid) return this.tileName(gid);
         }
         return '';
       };
@@ -270,6 +324,49 @@ export class TiledMap {
 
   /** Tiled obje id'siyle gecit. */
   portal(id) { return this.portals.find((p) => p.id === (id | 0)) || null; }
+
+  /**
+   * Bir gid'in karo bilgisi (gid 0 ya da set yok -> null). Gid basina onbellekte.
+   * ad = karonun type/class alani; yoksa ve set crocus_terrain ise (tanim yok ya
+   * da adi crocus_terrain) eski TILE_NAMES sirasi; yoksa ''.
+   */
+  tileInfo(gid) {
+    gid &= GID_MASK;
+    if (!gid) return null;
+    if (this._tileInfoCache.has(gid)) return this._tileInfoCache.get(gid);
+    let ts = null;
+    for (let i = this.tilesets.length - 1; i >= 0; i--) {
+      if (gid >= this.tilesets[i].firstgid) { ts = this.tilesets[i]; break; }
+    }
+    let info = null;
+    if (ts) {
+      const local = gid - ts.firstgid;
+      let byId = this._tileById.get(ts);
+      if (!byId) {
+        byId = new Map((ts.def?.tiles || []).map((t) => [t.id, t]));
+        this._tileById.set(ts, byId);
+      }
+      const t = byId.get(local) || null;
+      const typed = !!(t && (t.type || t.class));
+      let name = typed ? (t.type || t.class) : '';
+      if (!typed && (!ts.def || ts.def.name === 'crocus_terrain')) name = TILE_NAMES[local] || '';
+      let image = null, rect = null;
+      if (t?.image) {
+        const tabanDosya = ts.source ? resolveRel(this.sourcePath, ts.source) : this.sourcePath;
+        image = resolveRel(tabanDosya, t.image);
+        rect = {
+          x: t.x ?? 0, y: t.y ?? 0,
+          w: t.width ?? t.imagewidth, h: t.height ?? t.imageheight,
+        };
+      }
+      info = { name, typed, local, props: propsToObject(t?.properties), tileset: ts, image, rect };
+    }
+    this._tileInfoCache.set(gid, info);
+    return info;
+  }
+
+  /** Bir gid'in adi; bilinmiyorsa ''. */
+  tileName(gid) { return this.tileInfo(gid)?.name ?? ''; }
 
   inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.width && ty < this.height; }
 

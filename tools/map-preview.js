@@ -20,7 +20,9 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Canvas } from './png.js';
-import { TILE_NAMES, tileColor } from '../shared/tiles.js';
+import { tileColor } from '../shared/tiles.js';
+import { TiledMap } from '../shared/tiledMap.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.argv[2] || path.join(ROOT, 'onizleme');
@@ -37,14 +39,17 @@ const SPAWN_C = {
 const SAHNELER = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/scenes.json'), 'utf8')).scenes;
 
 for (const { id } of SAHNELER) {
-  const m = JSON.parse(fs.readFileSync(`${ROOT}/assets/maps/${id}.tmj`, 'utf8'));
+  const mapPath = `${ROOT}/assets/maps/${id}.tmj`;
+  const m = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+  const tm = new TiledMap(m, `assets/maps/${id}.tmj`, { tilesetDefs: readTilesetDefs(m, mapPath) });
+  // Oyuncunun altindaki katmanlar, ustten alta: ilk dolu karo kazanir
+  const katlar = tm.tileLayers.filter((l) => !l.aboveEntities).reverse();
   const W = m.width, H = m.height, S = 3;                 // tile basina 3 px
   const cv = new Canvas(W * S, H * S);
-  const g = m.layers.find(l => l.name === 'ground').data;
-  const d = m.layers.find(l => l.name === 'decor').data;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dg = d[y*W+x], gg = g[y*W+x];
-    const name = TILE_NAMES[(dg ? dg : gg) - 1] || 'grass';
+    let gid = 0;
+    for (const k of katlar) { if (k.data[y*W+x]) { gid = k.data[y*W+x]; break; } }
+    const name = tm.tileName(gid) || 'grass';
     cv.rect(x*S, y*S, S, S, tileColor(name));
   }
   const sp = m.layers.find(l => l.name === 'spawns');

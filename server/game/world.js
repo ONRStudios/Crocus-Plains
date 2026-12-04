@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TICK_MS, SNAPSHOT_EVERY_TICKS } from '../../shared/constants.js';
 import { TiledMap } from '../../shared/tiledMap.js';
+import { readTilesetDefs } from './tilesetDefs.js';
 import { Scene } from './scene.js';
 import { executeTravel, validatePortals } from './portals.js';
 import { saveCharacter, saveSkills, saveInventory, saveEquipment } from '../db/repositories.js';
@@ -48,7 +49,10 @@ export class World {
         );
       }
       const json = JSON.parse(fs.readFileSync(abs, 'utf8'));
-      const map = new TiledMap(json, def.map, { tileShadows: this.content.tileShadows });
+      const map = new TiledMap(json, def.map, {
+        tileShadows: this.content.tileShadows,
+        tilesetDefs: readTilesetDefs(json, abs),
+      });
       this.scenes.set(def.id, new Scene(def, map, this.content, this));
     }
     // Gecitler ancak TUM sahneler yuklendikten sonra dogrulanabilir

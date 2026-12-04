@@ -16,9 +16,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { TiledMap } from '../shared/tiledMap.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog } from '../shared/fog.js';
-import { TILE_NAMES, TILE_COLORS, tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
+import { TILE_COLORS, tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
@@ -108,12 +110,11 @@ ok('14. Oyun icindeki harita da ayni tabloyu okuyor',
  * eflatun cizilir ve haritada goze batar. */
 const kullanilan = new Set();
 for (const { id } of oku('data/scenes.json').scenes) {
-  const m = oku(`assets/maps/${id}.tmj`);
-  for (const ad of ['ground', 'decor']) {
-    const l = m.layers.find((x) => x.name === ad);
-    if (!l?.data) continue;
-    for (const g of l.data) if (g) kullanilan.add(TILE_NAMES[(g & 0x1fffffff) - 1]);
-  }
+  const json = oku(`assets/maps/${id}.tmj`);
+  const m = new TiledMap(json, `assets/maps/${id}.tmj`, {
+    tilesetDefs: readTilesetDefs(json, `${ROOT}/assets/maps/${id}.tmj`),
+  });
+  for (const l of m.tileLayers) for (const g of l.data) if (g) kullanilan.add(m.tileName(g));
 }
 const renksiz = [...kullanilan].filter((n) => n && !TILE_COLORS[n]);
 ok('15. Haritalarda kullanilan her tile\'in bir harita rengi var', renksiz.length === 0,

@@ -57,7 +57,8 @@ export const TILE_ANIMATIONS = {
  * kontrolu ayni izgarayi okur.
  */
 export function lightPassesTile(name) {
-  return !name || name.startsWith('water') || name === 'ice';
+  return !name || name.startsWith('water') || name === 'ice'
+    || name === 'su' || name === 'derin' || name === 'alcak';
 }
 
 /**

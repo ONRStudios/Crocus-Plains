@@ -12,9 +12,9 @@
  * - "overlay" katmani oyuncunun USTUNE cizilir (cati arkasindan gecebilmek icin).
  * ---------------------------------------------------------------------------
  */
-import { TiledMap } from '/shared/tiledMap.js';
+import { TiledMap, resolveRel } from '/shared/tiledMap.js';
 import { CHUNK_TILES } from '/shared/constants.js';
-import { TILE_NAMES, tileIsFace } from '/shared/tiles.js';
+import { tileIsFace } from '/shared/tiles.js';
 import { loadImage, surfaceSplit, Data } from '../assets.js';
 import { SURFACE, hasFacePixels } from '/shared/surface.js';
 
@@ -26,31 +26,24 @@ async function getJson(url) {
   return res.json();
 }
 
-/** ".tmj" yolunu ve icindeki goreli tileset yolunu cozer. */
-function resolveRelative(baseUrl, rel) {
-  return new URL(rel, new URL(baseUrl, location.origin)).pathname;
-}
-
 /**
  * Haritayi + tileset gorsellerini yukler.
  * @returns { map: TiledMap, tilesets: [...] }
  */
 export async function loadTiledMap(mapUrl) {
   const json = await getJson(mapUrl);
-  const map = new TiledMap(json, mapUrl, { tileShadows: Data.tileShadows });
+  /* Once butun dis setlerin tanimi (karo adlari bunlardan gelir), sonra harita. */
+  const tilesetDefs = {};
+  for (const t of json.tilesets || []) {
+    if (t.source && !tilesetDefs[t.source]) tilesetDefs[t.source] = await getJson(resolveRel(mapUrl, t.source));
+  }
+  const map = new TiledMap(json, mapUrl, { tileShadows: Data.tileShadows, tilesetDefs });
 
   const tilesets = [];
   for (const ts of map.tilesets) {
-    let def, baseUrl;
-    if (ts.source) {
-      const tsUrl = resolveRelative(mapUrl, ts.source);
-      def = await getJson(tsUrl);
-      baseUrl = tsUrl;
-    } else {
-      def = ts.embedded;
-      baseUrl = mapUrl;
-    }
-    const imageUrl = resolveRelative(baseUrl, def.image);
+    const def = ts.def;
+    const baseUrl = ts.source ? resolveRel(mapUrl, ts.source) : mapUrl;
+    const imageUrl = resolveRel(baseUrl, def.image);
     const image = await loadImage(imageUrl);
     /* YUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png varsa tile'lar
      * piksel piksel sinif katmanlarina bolunur; needsFace tile'in bir yuz
@@ -127,8 +120,7 @@ export class TilemapRenderer {
     for (let l = this.below.length - 1; l >= 0; l--) {
       const gid = this.below[l].data[i];
       if (!gid) continue;
-      const ts = this._tilesetFor(gid);
-      return ts ? (TILE_NAMES[gid - ts.firstgid] || '') : '';
+      return this.map.tileName(gid);
     }
     return '';
   }
@@ -147,7 +139,7 @@ export class TilemapRenderer {
       const ts = this._tilesetFor(gid);
       if (!ts) return false;
       const local = gid - ts.firstgid;
-      return ts.surface ? ts.surface.needsFace[local] === 1 : tileIsFace(TILE_NAMES[local] || '');
+      return ts.surface ? ts.surface.needsFace[local] === 1 : tileIsFace(this.map.tileName(gid));
     }
     return false;
   }
@@ -215,7 +207,7 @@ export class TilemapRenderer {
           if (!ts.surface.needsFace[local]) continue;
           image = ts.surface.layers[cls];
           if (!image) continue;
-        } else if (cls !== SURFACE.FRONT || !tileIsFace(TILE_NAMES[local] || '')) continue;
+        } else if (cls !== SURFACE.FRONT || !tileIsFace(this.map.tileName(gid))) continue;
       }
       const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
       const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
