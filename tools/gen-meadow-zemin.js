@@ -99,11 +99,14 @@ for (const set of SETLER) {
 }
 tiles.sort((a, b) => a.id - b.id);
 
+/* Bu setlerin yuzey maskesi (.yuzey.png) yok: yukleyici 404 yoklamasin diye acikca bildirilir. */
+const YUZEYSIZ = [{ name: 'yuzey', type: 'bool', value: false }];
+
 const zeminTsj = {
   type: 'tileset', version: '1.10', tiledversion: '1.11.0', name: 'meadow_zemin',
   image: 'meadow_zemin.png', imagewidth: resim.w, imageheight: resim.h,
   tilewidth: K, tileheight: K, columns: ZEMIN.sutun, tilecount: ZEMIN.sutun * ZEMIN.satirSayisi,
-  margin: 0, spacing: 0, tiles, wangsets,
+  margin: 0, spacing: 0, properties: YUZEYSIZ, tiles, wangsets,
 };
 
 /* --------------------------------------------------------------- engel seti */
@@ -114,7 +117,7 @@ const engelTsj = {
   type: 'tileset', version: '1.10', tiledversion: '1.11.0', name: 'meadow_engel',
   image: 'meadow_engel.png', imagewidth: engelResim.w, imageheight: K,
   tilewidth: K, tileheight: K, columns: ENGEL_TURLERI.length, tilecount: ENGEL_TURLERI.length,
-  margin: 0, spacing: 0, tiles: ENGEL_TURLERI.map((type, id) => ({ id, type })),
+  margin: 0, spacing: 0, properties: YUZEYSIZ, tiles: ENGEL_TURLERI.map((type, id) => ({ id, type })),
 };
 
 /* ------------------------------------------------------------------ yaz */

@@ -68,7 +68,10 @@ export async function loadTiledMap(mapUrl) {
      * (TOP olmayan opak) pikseli var mi der. Yoksa shared/tiles.js
      * tileIsFace isim listesi (W2) calisir. */
     let surface = null;
-    try {
+    /* Tileset duzeyinde bool 'yuzey' ozelligi: false ise maske YOKTUR, 404
+     * yoklamasi yapma. Ozellik yoksa (eski setler) eskisi gibi yokla. */
+    const yuzeyVar = (def.properties || []).find((p) => p.name === 'yuzey')?.value !== false;
+    if (yuzeyVar) try {
       const mask = await loadImage(imageUrl.replace(/\.png$/, '.yuzey.png'));
       if (mask.width === image.width && mask.height === image.height) {
         const s = surfaceSplit(image, mask);

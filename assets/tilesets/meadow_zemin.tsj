@@ -12,6 +12,13 @@
   "tilecount": 352,
   "margin": 0,
   "spacing": 0,
+  "properties": [
+    {
+      "name": "yuzey",
+      "type": "bool",
+      "value": false
+    }
+  ],
   "tiles": [
     {
       "id": 0,

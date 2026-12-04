@@ -97,5 +97,7 @@ const cikti = execSync('node tools/gen-meadow-zemin.js', { cwd: ROOT, encoding: 
 const mtimeAyni = dosyalar.every((r, i) => fs.statSync(abs(r)).mtimeMs === mtimeOnce[i]);
 ok('2.12 --force olmadan yazmaz', cikti.includes('atlandi') && mtimeAyni);
 
+ok('2.13 iki tsj de tileset duzeyinde yuzey=false tasir', [ts, engel].every((d) => d.properties?.some((p) => p.name === 'yuzey' && p.type === 'bool' && p.value === false)));
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
