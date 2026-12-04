@@ -695,10 +695,18 @@ export class Renderer {
       const r = effectiveRadius(f.r, null, hava);
       if (r && ekranda(f.x - this.cam.x, f.y - this.cam.y, r)) isiklar.push({ wx: f.x, wy: f.y - 8, r, key: `fire${(f.t0 | 0)}` });
     }
-    for (const it of list) {
-      if (it.e.t === NESNE) continue;       // fener isigi _mapLights'tan gelir
-      const taban = this._lightRadiusOf(it);
-      if (taban) isiklar.push({ wx: it.wx, wy: it.wy - 8, r: taban, key: `e${it.e.id}` });
+    /* Entity isiklari cizim listesinden DEGIL dunyadan toplanir: sprite'i ekran
+     * disinda kalan bir istasyonun/mesalenin isigi ekrana yine de ulasir.
+     * (Susler entity degil; fener isigi _mapLights'tan gelir.) */
+    const yerel = this._local;
+    for (const e of this.world.entities.values()) {
+      const isSelf = e.id === this.world.selfId;
+      const wx = isSelf ? yerel.renderX() : e.rx;
+      const wy = isSelf ? yerel.renderY() : e.ry;
+      const taban = this._lightRadiusOf({ e, isSelf, wx, wy });
+      if (taban && ekranda(wx - this.cam.x, wy - 8 - this.cam.y, taban)) {
+        isiklar.push({ wx, wy: wy - 8, r: taban, key: `e${e.id}` });
+      }
     }
 
     for (const L of isiklar) L.golge = this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key);
