@@ -13,6 +13,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { nesneleriCoz } from './nesne.js';
+
 /**
  * Havanin isik menziline carpani.
  *
@@ -97,17 +99,23 @@ export function lightsFromMap(map, lightData) {
   for (const t of lightData?.types || []) types[t.id] = t;
   const fallback = types[lightData?.defaultType] || lightData?.types?.[0] || null;
 
-  return (map.objectLayers?.lights || []).map((o) => {
-    const def = types[o.kind] || fallback;
-    const radius = Number(o.props?.radius) || def?.radius || 0;
+  const yap = (id, kind, x, y, props) => {
+    const def = types[kind] || fallback;
     return {
-      id: o.id,
-      kind: def?.id || o.kind || 'torch',
-      x: o.x,
-      y: o.y,
-      radius,
-      color: o.props?.color || def?.color || '#ffb45a',
+      id,
+      kind: def?.id || kind || 'torch',
+      x,
+      y,
+      radius: Number(props?.radius) || def?.radius || 0,
+      color: props?.color || def?.color || '#ffb45a',
       weatherProof: def?.weatherProof === true,
     };
-  }).filter((l) => l.radius > 0);
+  };
+
+  const lights = (map.objectLayers?.lights || []).map((o) => yap(o.id, o.kind, o.x, o.y, o.props));
+  // 'nesneler' katmaninda 'isik' ozelligi olan nesne (fener gibi) de isik verir;
+  // isik noktasi ayagin isikY piksel ustu. Tiled nesne kimlikleri harita boyunca tekil.
+  const nesneIsiklari = nesneleriCoz(map).filter((n) => n.isik)
+    .map((n) => yap(n.id, n.isik, n.x, n.y - (n.isikY || 0), n.props));
+  return [...lights, ...nesneIsiklari].filter((l) => l.radius > 0);
 }
