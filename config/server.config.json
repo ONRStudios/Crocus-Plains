@@ -13,7 +13,7 @@
     "file": "data/db/crocus.sqlite"
   },
   "auth": {
-    "mode": "dev",
+    "mode": "firebase",
     "firebase": {
       "projectId": "crocus-plains",
       "apiKey": "AIzaSyASoBEdGlx2O7rxgovzkKfs6UXce4Uo0EM",
