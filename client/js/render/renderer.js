@@ -23,10 +23,13 @@ import { Data, surfaceLayers, PATHS } from '../assets.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
+import {
+  NESNE, nesneleriCoz, nesneKaresi, siraAnahtari, cizimKutusu, kutuGorunur, solukMu,
+} from '/shared/nesne.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
-  drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite,
+  drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
 } from './sprites.js';
@@ -141,7 +144,16 @@ export class Renderer {
     addEventListener('resize', () => this.resize());
   }
 
-  setTilemap(tilemapRenderer) { this.tilemap = tilemapRenderer; }
+  setTilemap(tilemapRenderer) {
+    this.tilemap = tilemapRenderer;
+    /* Harita susleri (Tiled 'nesneler'): zemine yatan 'yer' olanlar zemin
+     * gecisinde, digerleri karakterlerle birlikte siralanarak cizilir.
+     * Eski haritalarda katman yok -> iki liste de bos. */
+    const hepsi = tilemapRenderer?.map ? nesneleriCoz(tilemapRenderer.map) : [];
+    this._yerNesneler = hepsi.filter((n) => n.yer);
+    this._dikNesneler = hepsi.filter((n) => !n.yer);
+    this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
+  }
 
   setZoom(z) {
     this.zoom = Math.max(1, Math.min(6, z));
@@ -229,6 +241,11 @@ export class Renderer {
       this.tilemap.draw(ctx, this.cam, 'below');
       // Akan su: chunk onbellegine pisirilmez, her karede o anki karesiyle cizilir
       this.tilemap.drawAnimated(ctx, this.cam, 'below', timeMs);
+      // Yere yatan suslar (patika, nilufer...): zeminin hemen ustunde, siralamaya girmez
+      for (const n of this._yerNesneler || []) {
+        if (!kutuGorunur(cizimKutusu(n), this.cam, 0)) continue;
+        drawNesne(ctx, n, nesneKaresi(n, timeMs / 1000), n.x - this.cam.x, n.y - this.cam.y);
+      }
     }
 
     // 1b) Arazi sinirlari (BLOK E1) - zeminin ustunde, entity'lerin altinda:
@@ -236,8 +253,8 @@ export class Renderer {
     this._drawPlots(ctx);
 
     // 2) Entity'ler - ayak y'sine gore sirala
-    const list = this._collectVisible(local);
-    list.sort((a, b) => a.sy - b.sy || a.sx - b.sx);
+    const list = this._collectVisible(local, timeMs);
+    list.sort((a, b) => a.sira - b.sira || a.sx - b.sx);
 
     for (const it of list) this._drawShadow(ctx, it);
     for (const it of list) this._drawEntity(ctx, it, timeMs);
@@ -273,7 +290,7 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  _collectVisible(local) {
+  _collectVisible(local, timeMs = 0) {
     const pad = 64;
     const out = [];
     const { x: cx, y: cy, w, h } = this.cam;
@@ -282,8 +299,33 @@ export class Renderer {
       const isSelf = e.id === this.world.selfId;
       const wx = isSelf ? local.renderX() : e.rx;
       const wy = isSelf ? local.renderY() : e.ry;
-      if (wx < cx - pad || wx > cx + w + pad || wy < cy - pad || wy > cy + h + pad) continue;
-      out.push({ e, isSelf, wx, wy, sx: wx - cx, sy: wy - cy });
+      /* Resmi biliniyorsa CIZIM KUTUSUYLA kirp: ayagi ekran disinda kalan uzun
+       * bir entity'nin tepesi gorunuyorsa cizilsin. Yoksa eski ayak + 64 kurali. */
+      const kutu = this._spriteBoxOf(e);
+      if (kutu) {
+        if (!kutuGorunur({ x: wx - kutu.w / 2, y: wy - kutu.h, w: kutu.w, h: kutu.h }, this.cam, 16)) continue;
+      } else if (wx < cx - pad || wx > cx + w + pad || wy < cy - pad || wy > cy + h + pad) continue;
+      const sy = wy - cy;
+      out.push({ e, isSelf, wx, wy, sx: wx - cx, sy, sira: sy });
+    }
+
+    // Harita susleri: ayni listede, ayak noktasina (siraAnahtari) gore siralanirlar
+    if (this._dikNesneler?.length) {
+      const lx = local.renderX(), ly = local.renderY();
+      const ob = characterFrameSize('base_light');
+      const oyuncuKutu = ob
+        ? { x: lx - ob.w / 2, y: ly - ob.h, w: ob.w, h: ob.h }
+        : { x: lx - 8, y: ly - 32, w: 16, h: 32 };
+      const t = timeMs / 1000;
+      for (const n of this._dikNesneler) {
+        if (!kutuGorunur(cizimKutusu(n), this.cam, 8)) continue;
+        const sy = n.y - cy;
+        out.push({
+          e: { t: NESNE, id: 'n' + n.id, n }, isSelf: false, wx: n.x, wy: n.y,
+          sx: n.x - cx, sy, sira: siraAnahtari(n) - cy,
+          kare: nesneKaresi(n, t), soluk: solukMu(n, oyuncuKutu, ly),
+        });
+      }
     }
     return out;
   }
@@ -322,7 +364,7 @@ export class Renderer {
   /** Golge: bir SPRITE degil, isik efektidir - bu yuzden burada cizilir. */
   _drawShadow(ctx, it) {
     const e = it.e;
-    if (e.t === ENTITY.DROP) return;
+    if (e.t === ENTITY.DROP || e.t === NESNE) return;   // sus golgesi cizimin icinde
     /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
      * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
@@ -372,6 +414,9 @@ export class Renderer {
     const x = it.sx, y = it.sy;
 
     switch (e.t) {
+      case NESNE:
+        drawNesne(ctx, e.n, it.kare, it.sx, it.sy, it.soluk ? 0.5 : 1);
+        break;
       case ENTITY.PLAYER: {
         // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
         // digerlerinde sunucudan gelen snapshot alanlarindan.
@@ -651,6 +696,7 @@ export class Renderer {
       if (r && ekranda(f.x - this.cam.x, f.y - this.cam.y, r)) isiklar.push({ wx: f.x, wy: f.y - 8, r, key: `fire${(f.t0 | 0)}` });
     }
     for (const it of list) {
+      if (it.e.t === NESNE) continue;       // fener isigi _mapLights'tan gelir
       const taban = this._lightRadiusOf(it);
       if (taban) isiklar.push({ wx: it.wx, wy: it.wy - 8, r: taban, key: `e${it.e.id}` });
     }
@@ -807,7 +853,9 @@ export class Renderer {
       if (!kutu) continue;
       const dx = Math.round(it.sx - kutu.w / 2), dy = Math.round(it.sy - kutu.h);
       if (!ekranda(dx, dy, kutu.w, kutu.h)) continue;
-      const fw = this.world._collisionBoxOf(it.e)?.w ?? Math.min(kutu.w, 8);
+      const fw = it.e.t === NESNE
+        ? (it.e.n.tabanPx?.w ?? Math.min(kutu.w, 8))
+        : (this.world._collisionBoxOf(it.e)?.w ?? Math.min(kutu.w, 8));
       const dosya = this._spriteFileOf(it.e);
       const katman = dosya ? surfaceLayers(PATHS.sprite(dosya)) : null;
 
@@ -830,7 +878,18 @@ export class Renderer {
         if (!im) continue;
         kullanildi[c] = 1;
         const p = this._parcaTuvali(kutu.w, kutu.h);
-        p.g.drawImage(im, 0, 0);
+        if (it.e.t === NESNE) {
+          // Maske serit gibi: bu karenin dilimi (flipX ise aynali)
+          const n = it.e.n;
+          const kx = (n.rx ?? 0) + (it.kare ?? 0) * kutu.w;
+          if (n.flipX) {
+            p.g.save();
+            p.g.translate(kutu.w, 0);
+            p.g.scale(-1, 1);
+            p.g.drawImage(im, kx, 0, kutu.w, kutu.h, 0, 0, kutu.w, kutu.h);
+            p.g.restore();
+          } else p.g.drawImage(im, kx, 0, kutu.w, kutu.h, 0, 0, kutu.w, kutu.h);
+        } else p.g.drawImage(im, 0, 0);
         bas(p, c, dx, dy, kutu.w, kutu.h, c !== SURFACE.EMIT);
         if (c === SURFACE.EMIT) continue;
         seridiUygula(p.g, c, it.sx, it.sy, kutu.w, kutu.h, fw, pay[c]);
@@ -913,6 +972,7 @@ export class Renderer {
    */
   _spriteFileOf(e) {
     switch (e.t) {
+      case NESNE: return e.n.dosya;
       case ENTITY.NODE: return nodeSpriteFile(Data.nodes[e.k] || {}, e.s) || null;
       case ENTITY.STATION: return Data.stations[e.k]?.sprite || null;
       case ENTITY.BUILD: {
@@ -947,6 +1007,8 @@ export class Renderer {
 
   /** Sprite kutusu {w, h} - alt-orta anchor. Yere dusen esya sayilmaz. */
   _spriteBoxOf(e) {
+    // Sus: kutu serit genisligi degil KARE olcusu (dosyadan once bakilir)
+    if (e.t === NESNE) return { w: e.n.w, h: e.n.h };
     const dosya = this._spriteFileOf(e);
     if (dosya) return worldSpriteSize(dosya);
     switch (e.t) {
@@ -1316,6 +1378,7 @@ export class Renderer {
 
     for (const it of list) {
       const e = it.e;
+      if (e.t === NESNE) continue;
       const sx = it.sx * z, sy = it.sy * z;
 
       // Hedef vurgusu

@@ -81,6 +81,32 @@ export function worldSpriteSize(file) {
   return image ? { w: image.width, h: image.height } : null;
 }
 
+/**
+ * HARITA SUSU (Tiled 'nesneler' katmani) - serit icinden bir kare cizer.
+ * @param n     nesneleriCoz kaydi (rx: serit baslangici, w/h: kare olcusu)
+ * @param kare  serit icindeki kare sirasi
+ * @param x,y   AYAK noktasi (alt-orta)
+ * @returns false: resim henuz yok
+ */
+export function drawNesne(ctx, n, kare, x, y, alpha = 1) {
+  const image = img(PATHS.sprite(n.dosya));
+  if (!image) return false;
+  const dx = Math.round(x - n.w / 2), dy = Math.round(y - n.h);
+  const solukluk = alpha < 1;
+  if (solukluk) { ctx.save(); ctx.globalAlpha *= alpha; }
+  if (n.flipX) {
+    ctx.save();
+    ctx.translate(dx + n.w, dy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(image, n.rx + kare * n.w, 0, n.w, n.h, 0, 0, n.w, n.h);
+    ctx.restore();
+  } else {
+    ctx.drawImage(image, n.rx + kare * n.w, 0, n.w, n.h, dx, dy, n.w, n.h);
+  }
+  if (solukluk) ctx.restore();
+  return true;
+}
+
 /* ==========================================================================
  * KARAKTER / NPC  (paperdoll - katman katman ayni izgara)
  * ========================================================================== */
