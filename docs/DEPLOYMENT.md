@@ -328,7 +328,10 @@ Proje acmak, giris yapmak ve sifreler sana aittir; asistan sadece yol gosterir.
    "Browser key"i ac, **Application restrictions -> Websites (HTTP referrers)**
    sec ve sadece oyunun adreslerini yaz (ornek `https://crocusplains.com/*`,
    ev sunucusu icin `http://<ip-ya-da-alan-adi>:8080/*`, denemeler icin
-   `http://localhost:*/*`). Yanlis yazarsan tarayicida giris "Giriş yapılamadı"
+   `http://localhost:*/*`) VE Firebase'in kendi giris sayfasini:
+   `https://<proje-id>.firebaseapp.com/*` (bu `authDomain`; Google ile giris
+   penceresi o adreste acilir ve ayni anahtari kullanir - eksik kalirsa
+   e-posta girisi calisir ama Google girisi bozulur). Yanlis yazarsan tarayicida giris "Giriş yapılamadı"
    der ve tarayici konsolunda `auth/requests-from-referer-...-are-blocked`
    gorunur; adresi duzeltince gecer (degisiklik birkac dakikada yayilir).
 
