@@ -34,7 +34,8 @@
     "db:reset": "node tools/db-reset.js",
     "dev:night": "node --env-file=config/night.env --watch server/index.js",
     "gen:giris": "node tools/gen-giris.js",
-    "gen:ikonlar": "node tools/gen-ikonlar.js"
+    "gen:ikonlar": "node tools/gen-ikonlar.js",
+    "gen:google": "node tools/gen-google-piksel.js"
   },
   "dependencies": {
     "ws": "^8.21.3"

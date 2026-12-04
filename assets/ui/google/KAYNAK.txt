@@ -13,3 +13,7 @@ KURAL  : Google marka kurallari geregi bu logo DEGISTIRILMEZ (renk, oran,
          piksel cizimine cevirme yok). Sadece "Google ile giriş yap" dugmesinde
          kullanilir; dugmenin ici Google'in acik temasi (zemin #FFFFFF, kenar
          #747775, yazi #1F1F1F).
+
+NOT (2026-12-04): Kullanici karariyla dugme artik piksel cizim g-piksel.png'yi
+gosterir (tools/gen-google-piksel.js). Bu resmi dosya geri donus icin duruyor;
+ayrinti docs/CONTENT.md "Google logosu".

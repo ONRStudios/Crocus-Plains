@@ -169,17 +169,26 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
     eksikId.length ? `yok: ${eksikId.join(', ')}` : (etiket ? '' : 'login-hesap yok'));
 }
 
-/* --- 4b) Google dugmesi (Google marka kurallari: acik tema, logo degismez) --- */
+/* --- 4b) Google dugmesi --------------------------------------------------- *
+ * KULLANICI KARARI (2026-12-04): dugme TAMAMEN piksel - "G" de piksel cizim
+ * (tools/gen-google-piksel.js -> g-piksel.png, 12x12, keskin buyutulur), yazi
+ * oyunun yazi tipi. Google'in marka kurali (logo degismez) bilerek asildi;
+ * resmi logo assets/ui/google/g-logo.png'de duruyor, geri donus tek satir. */
 {
   const dugme = html.match(/<button[^>]*id="hesap-google"[^>]*>([\s\S]*?)<\/button>/);
   const ic = dugme ? dugme[1] : '';
   const img = ic.match(/<img[^>]*src="([^"]+)"/);
   const dosya = img ? img[1].replace(/^\//, '') : '';
   const kural = css.match(/\.btn-google\s*\{([^}]*)\}/);
-  ok('34. Google dugmesi: metin, logo dosyasi, beyaz zemin',
-    !!dugme && ic.replace(/<[^>]+>/g, '').trim() === 'Google ile giriş yap' && !!dosya && var_(dosya)
-    && !!kural && /background(-color)?\s*:\s*#(fff|ffffff)/i.test(kural[1]),
-    `${dugme ? '' : 'dugme yok; '}${dosya} ${var_(dosya || 'yok') ? '' : 'dosya yok; '}${kural ? '' : 'css yok'}`);
+  const imgKural = css.match(/\.btn-google img\s*\{([^}]*)\}/);
+  const png = dosya && var_(dosya) ? decodePNG(oku(dosya)) : null;
+  ok('34. Google dugmesi: metin, piksel G (12x12, keskin), beyaz zemin, oyun yazi tipi',
+    !!dugme && ic.replace(/<[^>]+>/g, '').trim() === 'Google ile giriş yap'
+    && dosya === 'assets/ui/google/g-piksel.png' && png?.width === 12 && png?.height === 12
+    && !!imgKural && /image-rendering\s*:\s*pixelated/.test(imgKural[1])
+    && !!kural && /background(-color)?\s*:\s*#(fff|ffffff)/i.test(kural[1])
+    && /font-family\s*:\s*var\(--metin\)/.test(kural[1]),
+    `${dosya} ${png ? `${png.width}x${png.height}` : 'png yok'} ${imgKural ? imgKural[1].trim() : 'img css yok'}`);
 }
 
 /* --- 5) Cerceve kurallari: keskin piksel kenar ---------------------------- *

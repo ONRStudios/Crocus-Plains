@@ -2482,10 +2482,18 @@ bakilmaz, sadece koda.
 
 ### Google logosu
 
-`assets/ui/google/g-logo.png` Google'in RESMI dosyasidir ve DEGISTIRILMEZ
-(renk, oran, piksel cizimine cevirme yok); sadece "Google ile giriş yap"
-dugmesinde kullanilir. Kaynak ve lisans notu `assets/ui/google/KAYNAK.txt`.
-Dugmenin ici Google'in acik temasi (beyaz zemin), cerceve bizim piksel dilimizde.
+**Kullanici karari (2026-12-04): dugme TAMAMEN piksel, "G" dahil.** Dugme
+`assets/ui/google/g-piksel.png`'yi (12x12, 2x keskin buyutulur) gosterir; onu
+`npm run gen:google` uretir (izgara ve Google'in dort rengi
+`tools/gen-google-piksel.js`'te). Yazi oyunun yazi tipi, zemin beyaz, cerceve
+diger dugmeler gibi.
+
+Bu, Google'in marka kuralini ("logo degistirilmez") BILEREK asar - kullanici
+riski bilerek secti. Ileride Google Play / App Store ya da Google giris ekrani
+dogrulamasi "duzelt" derse: `client/index.html`'de `#hesap-google` img src'sini
+`/assets/ui/google/g-logo.png` yap (resmi dosya, 20 px, `image-rendering: auto`),
+`.btn-google` yazi tipini Roboto'ya dondur. Resmi dosyanin kaynagi
+`assets/ui/google/KAYNAK.txt`.
 
 ### Firebase kitini yukseltmek
 
