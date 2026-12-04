@@ -103,6 +103,9 @@ export const TILE_COLORS = {
   farm_dry: [140, 110, 74], farm_wet: [110, 84, 56], bridge_wood: [156, 118, 74],
   roof_red: [168, 72, 60], roof_red_edge: [148, 60, 50], flowers_dense: [130, 172, 96],
   fence_h: [120, 92, 60], fence_v: [120, 92, 60],
+  // Yeni dunya zemin seti (taslak paletinin orta tonlari)
+  cim: [92, 159, 75], acik: [105, 171, 83], yol: [195, 154, 102], kum: [230, 207, 155],
+  su: [69, 150, 196], derin: [53, 128, 178],
 };
 
 /** Tanimsiz tile - haritada gozden kacmasin diye eflatun. */

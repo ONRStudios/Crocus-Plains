@@ -432,7 +432,9 @@ ok('54. Yaricap disindaki seritler sorguya girmiyor',
 
 /* Veri dosyasi saglam mi: adlar gercek, parcalar kare icinde */
 const hamTablo = oku('data/tile_shadows.json');
-const bilinmeyen = Object.keys(hamTablo).filter((k) => !k.startsWith('_') && !TILE_NAMES.includes(k));
+/* gecerli adlar: eski set + yeni engel setinin karo tipleri (duvar, govde, ...) */
+const gecerliAdlar = [...TILE_NAMES, ...oku('assets/tilesets/meadow_engel.tsj').tiles.map((t) => t.type)];
+const bilinmeyen = Object.keys(hamTablo).filter((k) => !k.startsWith('_') && !gecerliAdlar.includes(k));
 ok('55. tile_shadows.json icindeki her ad gercek bir tile',
   bilinmeyen.length === 0, bilinmeyen.join(', '));
 const tasan = Object.entries(TS).flatMap(([ad, ps]) =>
