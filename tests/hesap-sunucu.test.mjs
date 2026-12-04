@@ -1,7 +1,7 @@
 /**
  * HESAP SISTEMI (Gorsel 2) - GERCEK SUNUCU, firebase modu.
  *
- * Kendi sunucusunu kurar (port 8096, ayri veritabani, test anahtari); sahte
+ * Kendi sunucusunu kurar (port 8089, ayri veritabani, test anahtari); sahte
  * Firebase belgeleri uretir ve giris akisini uctan uca dener: belge, karakter
  * ve ad kurallari. Ne olursa olsun sunucuyu kapatir, dosyalari siler.
  */
@@ -16,7 +16,7 @@ import WebSocket from 'ws';
 import { anahtarCiftiUret, standartGovde, imzala } from './_belge.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8096;
+const PORT = 8089;
 const PROJE = 'crocus-test';
 const TEST_WEB = {
   FIREBASE_API_KEY: 'test-api-anahtari',
