@@ -36,6 +36,15 @@
         "server/index.js"
       ],
       "port": 8095
+    },
+    {
+      "name": "hesap-deneme",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=config/hesap-deneme.env",
+        "server/index.js"
+      ],
+      "port": 8094
     }
   ]
 }

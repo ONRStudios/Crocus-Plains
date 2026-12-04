@@ -15,10 +15,10 @@
   "auth": {
     "mode": "dev",
     "firebase": {
-      "projectId": "",
-      "apiKey": "",
-      "authDomain": "",
-      "appId": "",
+      "projectId": "crocus-plains",
+      "apiKey": "AIzaSyASoBEdGlx2O7rxgovzkKfs6UXce4Uo0EM",
+      "authDomain": "crocus-plains.firebaseapp.com",
+      "appId": "1:454256527169:web:b42077a1e2a1cfde4d03c0",
       "_comment": "Bunlar GIZLI DEGIL (tarayiciya zaten gider). Firebase sadece girisi (e-posta + sifre) yapar; oyun verisi bizim veritabaninda. AUTH_MODE, FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_APP_ID ortam degiskenleri bunlari ezer."
     }
   },

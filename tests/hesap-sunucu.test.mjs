@@ -18,6 +18,11 @@ import { anahtarCiftiUret, standartGovde, imzala } from './_belge.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8096;
 const PROJE = 'crocus-test';
+const TEST_WEB = {
+  FIREBASE_API_KEY: 'test-api-anahtari',
+  FIREBASE_AUTH_DOMAIN: 'crocus-test.firebaseapp.com',
+  FIREBASE_APP_ID: '1:0:web:test',
+};
 const DB = 'data/db/test-hesap.sqlite';
 const DB_MUTLAK = path.join(ROOT, DB);
 
@@ -78,6 +83,9 @@ try {
     env: {
       ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_FILE: DB, AUTH_MODE: 'firebase',
       FIREBASE_PROJECT_ID: PROJE, FIREBASE_TEST_KEYS: anahtarDosyasi,
+      /* Web ayarlari da ortamdan: test, depodaki config/server.config.json'da
+       * gercek projenin degerleri olsa da olmasa da ayni sonucu vermeli. */
+      ...TEST_WEB,
     },
   });
   sunucu.stdout.on('data', (d) => { log += d; });
@@ -154,8 +162,16 @@ try {
   }
   /* 10 */
   ok('10. Sunucu çıktısında TEST ANAHTARI uyarısı var', log.includes('TEST ANAHTARI'));
-  /* 10b: test sunucusunun web ayari bos -> acildi ama uyardi */
-  ok('10b. Boş apiKey/authDomain/appId uyarısı', /apiKey.*authDomain.*appId/.test(log), log.slice(0, 600));
+  /* 10b: web ayarlari ortamdan geldi -> /auth-config tam onlari verir, bos alan uyarisi yok.
+   * (Bos alan uyarisinin kurali tests/hesap.test.mjs 9b'de; burada depodaki config'e
+   * bagli kalmamak icin degerleri ortamdan veriyoruz.) */
+  {
+    const c = await (await fetch(`http://127.0.0.1:${PORT}/auth-config`)).json();
+    ok('10b. Web ayarları ortamdan geliyor, boş alan uyarısı yok',
+      c.firebase?.apiKey === TEST_WEB.FIREBASE_API_KEY && c.firebase?.authDomain === TEST_WEB.FIREBASE_AUTH_DOMAIN
+      && c.firebase?.appId === TEST_WEB.FIREBASE_APP_ID && !/boş: tarayıcıda giriş çalışmaz/.test(log),
+      JSON.stringify(c.firebase));
+  }
   /* 11 */
   {
     const db = new DatabaseSync(DB_MUTLAK, { readOnly: true });
