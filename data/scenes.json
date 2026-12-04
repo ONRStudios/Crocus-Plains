@@ -153,6 +153,14 @@
       "dayLengthMin": 48,
       "ambient": "indoor",
       "indoorLight": 0.82
+    },
+    {
+      "id": "dunya_deneme",
+      "name": "Dünya Denemesi",
+      "map": "assets/maps/dunya_deneme.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "meadow"
     }
   ]
 }

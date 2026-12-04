@@ -102,7 +102,9 @@ const m2 = new TiledMap(harita(2, [katman('ground', [13, 2]), katman('collision'
 ok('1.8 typed olmayan carpisma (marker_red) bugunku gibi: alttaki su gecirir, cim keser',
   m2.opaque[0] === 0 && m2.opaque[1] === 1);
 
-const sahneler = oku('data/scenes.json').scenes.map((s) => s.id);
+// Eski haritalar: yalniz crocus_terrain kullananlar (meadow setli yeni haritalar defssiz yuklenemez)
+const sahneler = oku('data/scenes.json').scenes.map((s) => s.id)
+  .filter((id) => oku(`assets/maps/${id}.tmj`).tilesets.every((t) => /crocus_terrain/.test(t.source || 'crocus_terrain')));
 const yukle = (defli) => sahneler.map((id) => {
   const json = oku(`assets/maps/${id}.tmj`);
   return new TiledMap(json, `assets/maps/${id}.tmj`, {

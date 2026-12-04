@@ -53,14 +53,14 @@ for (const { id } of SAHNELER) {
     cv.rect(x*S, y*S, S, S, tileColor(name));
   }
   const sp = m.layers.find(l => l.name === 'spawns');
-  for (const o of sp.objects) {
+  for (const o of sp?.objects || []) {
     const kind = (o.properties||[]).find(p=>p.name==='kind')?.value || '';
     const col = Object.entries(SPAWN_C).find(([k]) => kind.startsWith(k))?.[1];
     if (!col) continue;
     cv.rect(Math.floor(o.x/16)*S, Math.floor(o.y/16)*S, S, S, col);
   }
   // Gecitleri parlak sari kutu ile isaretle
-  for (const o of m.layers.find(l=>l.name==='zones').objects) {
+  for (const o of m.layers.find(l=>l.name==='zones')?.objects || []) {
     const p = Object.fromEntries((o.properties||[]).map(q=>[q.name,q.value]));
     if (p.kind !== 'portal' && p.kind !== 'door') continue;
     const x0 = Math.floor(o.x/16)*S, y0 = Math.floor(o.y/16)*S;

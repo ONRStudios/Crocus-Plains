@@ -1,0 +1,121 @@
+/**
+ * tools/dunya/harita.js
+ * ---------------------------------------------------------------------------
+ * HARITA KITAPLIGI - gosterim haritasi (dunya_deneme) icin:
+ *
+ *   1) KOSE HARITASI: onaylanan taslagin (docs/.../dunya-taslak/kaynak/sahne.mjs)
+ *      sahne duzeni. Harf = karonun KOSE degeri: g cim, a acik cim, p yol,
+ *      s kum, w sig su, d derin su. Formuller taslaktan BIREBIR.
+ *   2) zeminKatmanlari: kose haritasindan karo katmanlari (taslak araziCiz kurali).
+ *   3) carpismaOto / carpismaYenile: 'collision_oto' katmani. Su ve nesne
+ *      tabanlarindan turetilir; 'collision_elle' katmanina asla dokunulmaz.
+ *
+ * Ayni dosyayi uretici (tools/gen-dunya-deneme.js), arac
+ * (tools/harita-carpisma.js) ve test okur.
+ * ---------------------------------------------------------------------------
+ */
+import { hash, gurultu } from './firca.js';
+import { ZEMIN, zeminId, doluId, ENGEL_TURLERI } from './zeminDuzen.js';
+import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
+
+export const GEN = 32, YUK = 18;
+
+// Dere: kuzey kenarindan gole iner. Kose satiri -> su sutununun soldaki kosesi
+export const DERE = [22, 22, 21, 21, 21, 21, 21, 21, 21, 22, 22, 22, 22];
+// Yol: her kose sutunu icin ust satir (yol iki kose satiri genisliginde), hafif kivrilir
+export const YOL_UST = (x) => (x <= 4 ? 8 : x <= 12 ? 7 : x <= 17 ? 8 : x <= 28 ? 7 : 6);
+export const GOLET = { x: 24.5, y: 13.6, rx: 6, ry: 3.8 };              // kose biriminde
+export const goletDeger = (x, y) => ((x - GOLET.x) / GOLET.rx) ** 2 + ((y - GOLET.y) / GOLET.ry) ** 2;
+
+/** Kose haritasi (YUK+1 x GEN+1): g cim, a acik cim, p yol, s kum, w sig su, d derin su. */
+export const kose = Array.from({ length: YUK + 1 }, (_, y) => Array.from({ length: GEN + 1 }, (_, x) => {
+  const g = goletDeger(x, y);
+  if (g < 0.24) return 'd';
+  if (g < 0.62) return 'w';
+  const c = y < DERE.length ? DERE[y] : -9;
+  if (x === c || x === c + 1) return 'w';                               // dere suyu gol kumunu keser
+  if (g < 1.15) return 's';
+  if (x === c - 1 || x === c + 2) return 's';
+  if ([YOL_UST(x), YOL_UST(x - 1)].some((u) => y === u || y === u + 1)) return 'p';   // ana yol; kivrimda bir sira genis
+  if ((x === 7 || x === 8) && y >= 5 && y <= 8) return 'p';             // kulube kolu
+  if (gurultu(x, y, 64, 8, 17) > 0.58) return 'a';                     // acik cim lekeleri
+  return 'g';
+}));
+
+/** Karonun dort kosesi: SolUst=1 SagUst=2 SolAlt=4 SagAlt=8; icinde(harf) dogruysa bit yanar. */
+export const koseBiti = (k, tx, ty, icinde) =>
+  (icinde(k[ty][tx]) ? 1 : 0) | (icinde(k[ty][tx + 1]) ? 2 : 0)
+  | (icinde(k[ty + 1][tx]) ? 4 : 0) | (icinde(k[ty + 1][tx + 1]) ? 8 : 0);
+
+export const cimCesit = (tx, ty) => { const r = hash(tx, ty, 5); return r < 0.45 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3; };
+const cesitOf = (tx, ty) => Math.floor(hash(tx, ty, 77) * ZEMIN.cesit);
+
+/**
+ * Kose haritasindan zemin katmanlari (her biri YUK*GEN gid dizisi, 0 = bos).
+ * Kural taslak araziCiz ile ayni; tam dolu karo (bit 15) icin cesit 0.
+ */
+export function zeminKatmanlari(k, firstgid) {
+  const cikis = { cim: [], acik_cim: [], yol: [], kum: [], su: [], derin: [] };
+  const gecis = (set, b, cs) => (b ? firstgid + zeminId(set, b, b === 15 ? 0 : cs) : 0);
+  for (let ty = 0; ty < YUK; ty++) {
+    for (let tx = 0; tx < GEN; tx++) {
+      const cc = cimCesit(tx, ty), cs = cesitOf(tx, ty);
+      cikis.cim.push(firstgid + doluId('cim', cc));
+      const ab = koseBiti(k, tx, ty, (c) => c === 'a');
+      cikis.acik_cim.push(ab === 15 ? firstgid + doluId('acik', cc) : gecis('acik', ab, cs));
+      cikis.yol.push(gecis('yol', koseBiti(k, tx, ty, (c) => c === 'p'), cs));
+      cikis.kum.push(gecis('kum', koseBiti(k, tx, ty, (c) => c === 's' || c === 'w' || c === 'd'), cs));
+      cikis.su.push(gecis('su', koseBiti(k, tx, ty, (c) => c === 'w' || c === 'd'), cs));
+      cikis.derin.push(gecis('derin', koseBiti(k, tx, ty, (c) => c === 'd'), cs));
+    }
+  }
+  return cikis;
+}
+
+const katman = (tmj, ad) => tmj.layers.find((l) => l.name === ad);
+const bitSayisi = (b) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1) + ((b >> 3) & 1);
+
+/** Bir gid meadow_zemin karosuysa kose biti (yerel id % 16), degilse 0. */
+function zeminBiti(map, gid) {
+  const bilgi = gid ? map.tileInfo(gid) : null;
+  return bilgi && bilgi.tileset?.def?.name === 'meadow_zemin' ? bilgi.local % ZEMIN.sutun : 0;
+}
+
+/**
+ * 'collision_oto' katmani gid'leri. Sira (sonuncu kazanir):
+ *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
+ *   2) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
+ *   3) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
+ */
+export function carpismaOto(tmj, map) {
+  const engelSet = map.tilesets.find((t) => t.def?.name === 'meadow_engel');
+  if (!engelSet) throw new Error('harita meadow_engel karo setini kullanmiyor');
+  const engelGid = (tur) => {
+    const i = ENGEL_TURLERI.indexOf(tur);
+    return i < 0 ? 0 : engelSet.firstgid + i;
+  };
+  const W = map.width, H = map.height;
+  const su = katman(tmj, 'su').data, derin = katman(tmj, 'derin').data;
+  const out = new Array(W * H).fill(0);
+  for (let i = 0; i < out.length; i++) {
+    if (bitSayisi(zeminBiti(map, su[i])) >= 2 || bitSayisi(zeminBiti(map, derin[i])) >= 2) out[i] = engelGid('su');
+  }
+  const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);
+  const yaz = (n, deger) => {
+    for (const [x, y] of tabanHucreleri(n)) if (map.inBounds(x, y)) out[y * W + x] = deger;
+  };
+  for (const n of nesneler) if (n.props.yurunur) yaz(n, 0);
+  for (const n of nesneler) if (!n.props.yurunur) yaz(n, engelGid(n.props.engel));
+  return out;
+}
+
+/** collision_oto'yu yeniden hesaplar; yalniz o katmanin data'si degisir. { tmj (kopya), degisen } */
+export function carpismaYenile(tmj, map) {
+  const yeni = JSON.parse(JSON.stringify(tmj));
+  const eski = katman(tmj, 'collision_oto').data;
+  const veri = carpismaOto(tmj, map);
+  let degisen = 0;
+  for (let i = 0; i < veri.length; i++) if (veri[i] !== eski[i]) degisen++;
+  katman(yeni, 'collision_oto').data = veri;
+  return { tmj: yeni, degisen };
+}
