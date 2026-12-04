@@ -83,6 +83,8 @@ ok('4.5 nesne ozelligi karoyu ezer', n.derinlik === 3 && ayna.derinlik === 8 && 
 const a3 = { x: 0, faz: 0, sallan: 'agac', kare: 3 };
 ok('4.6 ruzgar karesi', nesneKaresi(a3, 0) === 0 && nesneKaresi(a3, 1.2467) === 2 && nesneKaresi(a3, 3.740) === 1
   && nesneKaresi({ kare: 3, kareMs: 200 }, 0.45) === 2 && nesneKaresi({ kare: 1 }, 9) === 0
+  && nesneKaresi({ ...a3, flipX: true }, 1.2467) === 1 && nesneKaresi({ ...a3, flipX: true }, 3.740) === 2
+  && nesneKaresi({ ...a3, flipX: true }, 0) === 0
   && typeof ruzgar(1, 2, 3) === 'number' && salla(1, 0.5) === 2 && salla(-1, 0.5) === 1 && salla(0, 0.5) === 0);
 
 const CAM = { x: 0, y: 0, w: 100, h: 100 };

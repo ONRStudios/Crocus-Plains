@@ -88,6 +88,8 @@ export function nesneKaresi(n, tSec) {
   if (n.sallan === 'agac') k = salla(ruzgar(tSec * 0.7, n.x, n.faz), 0.6);
   else if (n.sallan === 'ot') k = salla(ruzgar(tSec, n.x, n.faz), 0.45);
   else if (kare > 1) k = Math.floor((tSec * 1000) / (n.kareMs || 200)) % kare;
+  // Aynali cizilen (flipX) sallanan nesnede egim yonu de aynalanir: ruzgarla ayni yone yatsin
+  if (n.flipX && n.sallan && (k === 1 || k === 2)) k = 3 - k;
   return k < kare ? k : 0;
 }
 
