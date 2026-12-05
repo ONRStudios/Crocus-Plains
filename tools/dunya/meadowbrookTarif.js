@@ -252,6 +252,16 @@ export const SUSLER = [
   ['sogut', 49, 34], ['sogut', 62, 33],
 ];
 
+/**
+ * Basamak taslari [tx, ty, dx?]: dere ve gol sig suyunda sus (yer nesnesi, kopuk halkali).
+ * Carpismasi yok, su yine kati: gecit degil, gecit kopru. Kare tamamen sig su olmali.
+ */
+export const BASAMAKLAR = [
+  [56, 4, -1], [55, 15, 1],           // dere: ormanin dogusu, kopru ile meydan yolu arasi
+  [55, 22, 0],                        // derenin gole dokuldugu yer
+  [52, 26, 1], [52, 27, -2],          // gol bati kiyisi, bankin onunde
+];
+
 /** Kasaba ici sus agaclari [ad, tx, ty]: meydanin cevresi ve bina aralari. */
 export const SUS_AGACLARI = [
   ['agac_pembe', 19, 18], ['agac_mese', 21, 25], ['agac_mese2', 21, 32], ['agac_pembe', 40, 27],
@@ -424,6 +434,13 @@ export function yerlesim(karo) {
   }
   for (const [ad, tx, ty] of SUS_AGACLARI) {
     if (!katiKoy(ad, tx, ty)) throw new Error(`SUS_AGACLARI: ${ad} (${tx},${ty}) konamadi - kare yol, su, bina cevresi ya da kati komsulu`);
+  }
+  for (const [tx, ty, dx = 0] of BASAMAKLAR) {
+    if (!icinde(tx, ty) || !sig(tx, ty) || var_(ayrik, tx, ty)) {
+      throw new Error(`BASAMAKLAR: (${tx},${ty}) konamadi - kare tamamen sig su degil ya da dolu`);
+    }
+    koy('basamak', { x: tx * TS + TS / 2 + dx, y: ty * TS + 13 });
+    isaret(ayrik, tx, ty);
   }
 
   // --- orman: kafesin bos yerleri sus agaci, aralara cali/kutuk/uzun ot/mantar

@@ -2556,7 +2556,8 @@ adli takimi sec -> Terrain Brush (T) ile boya; gecis karolarini Tiled secer.
   resmin alt-ortasidir**: Tiled'daki nesnenin alt kenarinin ortasi. Oyun
   siralamayi (kim onde) ve isigi bu noktaya gore yapar. Nesneyi olcekleme: olcu
   karodan okunur.
-- Yatay aynalama (flip) serbest; kapi koordinati da aynalanir.
+- Yatay aynalama (flip) serbest; kapi koordinati da, taban (carpisma kareleri) da aynalanir.
+  Aynaladiktan sonra `npm run harita:carpisma:force` calistir ki kati kareler yeni duvarin altina gecsin.
 - `derinlik` (int, piksel): siralama noktasini ayagin bu kadar USTUNE tasir
   (cati, uzun agac: oyuncu dibine kadar arkada kalir). Negatif deger (saksi -4)
   ayagin altina tasir, oyuncu kolayca onune gecer. Karoda varsayilan var; nesneye

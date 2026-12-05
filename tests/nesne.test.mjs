@@ -111,6 +111,12 @@ ok('4.10 taban hucreleri',
   && tabanHucreleri({ x: 40, y: 164, tabanPx: parseTaban('-1,-5,2,4') }).length === 1
   && esit(tabanHucreleri({ x: 1, y: 1, tabanPx: null }), [])
   && parseTaban('a,b') === null && esit(parseTaban('1,2,3,4'), { dx: 1, dy: 2, w: 3, h: 4 }));
+// Ayagin 20 px sagina kayik taban (x 110..170); aynali nesnede ayagin soluna (x 70..130) gecer
+const kayik = { x: 120, y: 107, tabanPx: parseTaban('-10,-34,60,27') };
+ok('4.10b aynali nesnenin tabani ayagin etrafinda aynalanir',
+  esit(tabanHucreleri(kayik), [[7, 5], [8, 5], [9, 5], [10, 5]])
+  && esit(tabanHucreleri({ ...kayik, flipX: true }), [[4, 5], [5, 5], [6, 5], [7, 5]]),
+  JSON.stringify(tabanHucreleri({ ...kayik, flipX: true })));
 
 console.warn = () => {};
 let isiklar;

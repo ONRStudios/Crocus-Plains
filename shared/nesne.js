@@ -117,11 +117,14 @@ export const solukMu = (n, oyuncuKutu, oyuncuAyakY) =>
 /**
  * Nesnenin tabaninin kapladigi karo hucreleri: merkezi tabanPx dikdortgeni
  * icinde kalanlar; hic yoksa dikdortgenin merkez hucresi; tabanPx yoksa [].
+ * Aynali (flipX) nesnede resim ayagin etrafinda aynalanir; taban da onunla:
+ * dx yerine -(dx + w). Boylece carpisma, emniyet testi ve onizleme ayni kareyi kullanir.
  */
 export function tabanHucreleri(n, karo = 16) {
   const t = n.tabanPx;
   if (!t) return [];
-  const x0 = n.x + t.dx, y0 = n.y + t.dy, x1 = x0 + t.w, y1 = y0 + t.h;
+  const dx = n.flipX ? -(t.dx + t.w) : t.dx;
+  const x0 = n.x + dx, y0 = n.y + t.dy, x1 = x0 + t.w, y1 = y0 + t.h;
   const out = [];
   for (let ty = Math.floor(y0 / karo); ty <= Math.floor(y1 / karo); ty++) {
     for (let tx = Math.floor(x0 / karo); tx <= Math.floor(x1 / karo); tx++) {

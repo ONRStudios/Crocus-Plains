@@ -21,8 +21,10 @@ import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content } from '../server/content/content.js';
 import { EXTRA_SPAWNS, spawnAyak } from '../server/game/spawns.js';
-import { kapiHatalari, tabanHatalari, kapaliGecitHatalari } from '../tools/dunya/emniyet.js';
+import { kapiHatalari, tabanHatalari, kapaliGecitHatalari, kapiEsigi } from '../tools/dunya/emniyet.js';
 import { yeniUretecHaritasi } from '../tools/dunya/koruma.js';
+import { carpismaOto } from '../tools/dunya/harita.js';
+import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 import { izgara, yolBul } from './_yol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -219,6 +221,49 @@ const sha = (dosya) => crypto.createHash('sha256').update(fs.readFileSync(dosya)
 ok('8.17 eski ureticiler korunuyor', yeniUretecHaritasi(tmj) && !yeniUretecHaritasi(oku('assets/maps/homestead.tmj'))
   && ESKI_URETICILER.every((f) => kaynak(f).includes('eskiUreticiDur(')),
   ESKI_URETICILER.filter((f) => !kaynak(f).includes('eskiUreticiDur(')).join(', '));
+
+/* 8.18 - Tiled'da yatay aynalanan bina: carpisma da aynalanmali. Han'in tabani ayagin
+ * 7 px sagina kayik; aynali Han'da kati kareler cizilen duvarin altinda kalmali. */
+{
+  const j = kopya(tmj);
+  const ham = nesneAdli(j, 'bina_han');
+  if (ham) ham.gid = (ham.gid | 0x80000000) >>> 0;       // Tiled'in yatay aynalama biti
+  j.layers.find((l) => l.name === 'collision_oto').data = carpismaOto(j, haritaOf(j));
+  const h = haritaOf(j);
+  const W = h.width;
+  const kati = (x, y) => !!h.collision[y * W + x];
+  const o = (h.objectLayers.nesneler || []).find((q) => q.id === ham?.id);
+  const n = nesneleriCoz(h).find((q) => q.id === ham?.id);
+  // Beklenen taban: aynalanan resimdeki duvar = taban dikdortgeni ayak etrafinda aynalanir
+  const t = n?.tabanPx;
+  const beklenen = [], eski = [];
+  if (t) {
+    const icindeki = (x0, x1, y0, y1) => {
+      const out = [];
+      for (let ty = 0; ty < h.height; ty++) for (let tx = 0; tx < W; tx++) {
+        const cx = tx * 16 + 8, cy = ty * 16 + 8;
+        if (cx >= x0 && cx < x1 && cy >= y0 && cy < y1) out.push([tx, ty]);
+      }
+      return out;
+    };
+    const y0 = n.y + t.dy, y1 = y0 + t.h;
+    beklenen.push(...icindeki(n.x - (t.dx + t.w), n.x - t.dx, y0, y1));
+    eski.push(...icindeki(n.x + t.dx, n.x + t.dx + t.w, y0, y1));
+  }
+  const anahtar = ([x, y]) => `${x},${y}`;
+  const bekSet = new Set(beklenen.map(anahtar));
+  const disarida = eski.filter((c) => !bekSet.has(anahtar(c)));   // aynalanmamis tabanda kalip duvarin disina dusen
+  const hucre = n ? tabanHucreleri(n) : [];
+  const esik = o ? kapiEsigi(o) : { x: -1, y: -1 };
+  const [ex, ey] = kare(esik);
+  ok('8.18 aynalanan binanin tabani ve kapisi aynalanir, esik yurunur',
+    !!o?.flipX && beklenen.length > 0 && disarida.length > 0
+      && esitJson(hucre, beklenen) && beklenen.every(([x, y]) => kati(x, y)) && disarida.every(([x, y]) => !kati(x, y))
+      && tabanHatalari(h).length === 0 && h.inBounds(ex, ey) && !kati(ex, ey) && kati(ex, ey - 1),
+    `taban ${JSON.stringify(hucre.map(anahtar))}, beklenen ${JSON.stringify(beklenen.map(anahtar))}, `
+      + `duvar disi kati: ${disarida.filter(([x, y]) => kati(x, y)).map(anahtar).join(' ') || '-'}, `
+      + `esik (${ex},${ey}) ${kati(ex, ey) ? 'KATI' : 'yurunur'}; ${tabanHatalari(h).join(' | ')}`);
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
