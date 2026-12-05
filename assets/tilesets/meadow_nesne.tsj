@@ -4,9 +4,9 @@
   "tiledversion": "1.11.0",
   "name": "meadow_nesne",
   "columns": 0,
-  "tilecount": 43,
-  "tilewidth": 88,
-  "tileheight": 92,
+  "tilecount": 55,
+  "tilewidth": 176,
+  "tileheight": 144,
   "margin": 0,
   "spacing": 0,
   "grid": {
@@ -1441,6 +1441,702 @@
           "name": "uzunOt",
           "type": "bool",
           "value": true
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "type": "bina_kale",
+      "image": "../sprites/dunya/bina_kale.png",
+      "imagewidth": 176,
+      "imageheight": 144,
+      "x": 0,
+      "y": 0,
+      "width": 176,
+      "height": 144,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-86,-55,172,48"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 88
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 142
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "town_hall"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "type": "bina_han",
+      "image": "../sprites/dunya/bina_han.png",
+      "imagewidth": 128,
+      "imageheight": 112,
+      "x": 0,
+      "y": 0,
+      "width": 128,
+      "height": 112,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-48,-50,110,43"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 64
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 106
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "lodge"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 92
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "type": "bina_demirci",
+      "image": "../sprites/dunya/bina_demirci.png",
+      "imagewidth": 112,
+      "imageheight": 96,
+      "x": 0,
+      "y": 0,
+      "width": 112,
+      "height": 96,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-42,-34,96,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 34
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 90
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "smithy"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 86
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "type": "bina_bakkal",
+      "image": "../sprites/dunya/bina_bakkal.png",
+      "imagewidth": 104,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 104,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-42,-34,84,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 70
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 86
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "general_shop"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "type": "bina_asevi",
+      "image": "../sprites/dunya/bina_asevi.png",
+      "imagewidth": 104,
+      "imageheight": 96,
+      "x": 0,
+      "y": 0,
+      "width": 104,
+      "height": 96,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-42,-34,84,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 52
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 90
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "kitchen"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 74
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "type": "bina_tohumcu",
+      "image": "../sprites/dunya/bina_tohumcu.png",
+      "imagewidth": 96,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 96,
+      "height": 88,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-38,-34,76,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 48
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 82
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "seed_shop"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "type": "bina_kasap",
+      "image": "../sprites/dunya/bina_kasap.png",
+      "imagewidth": 96,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 96,
+      "height": 88,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-38,-34,72,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 66
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 82
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "butcher"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 26
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "type": "bina_bati_dukkan",
+      "image": "../sprites/dunya/bina_bati_dukkan.png",
+      "imagewidth": 88,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 88,
+      "height": 88,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-34,-34,68,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 56
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 82
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "rent_west"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 26
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "type": "bina_dogu_dukkan",
+      "image": "../sprites/dunya/bina_dogu_dukkan.png",
+      "imagewidth": 88,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 88,
+      "height": 88,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-34,-34,68,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 32
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 82
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "rent_east"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "type": "bina_guney_atolye",
+      "image": "../sprites/dunya/bina_guney_atolye.png",
+      "imagewidth": 112,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 112,
+      "height": 88,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-50,-34,106,27"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "duvar"
+        },
+        {
+          "name": "kapiX",
+          "type": "int",
+          "value": 46
+        },
+        {
+          "name": "kapiY",
+          "type": "int",
+          "value": 82
+        },
+        {
+          "name": "bina",
+          "type": "string",
+          "value": "rent_south"
+        },
+        {
+          "name": "bacaX",
+          "type": "int",
+          "value": 70
+        },
+        {
+          "name": "bacaY",
+          "type": "int",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "type": "bariyer",
+      "image": "../sprites/dunya/bariyer.png",
+      "imagewidth": 36,
+      "imageheight": 24,
+      "x": 0,
+      "y": 0,
+      "width": 36,
+      "height": 24,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-16,-7,32,6"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "type": "cit_dik",
+      "image": "../sprites/dunya/cit_dik.png",
+      "imagewidth": 16,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-2,-15,4,14"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
         }
       ]
     }

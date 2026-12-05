@@ -22,14 +22,14 @@ const GOVDE = ['#3a2519', '#5a3a27', '#7a5236', '#9a6c47'];
 const KESIK = ['#a37c50', '#b8935f', '#d8b88a'];
 const KAB = ['#3a2519', '#4f3726', '#6e4e35', '#8a6544', '#a07a55'];
 // yeni tonlar
-const DEMIR = ['#24202c', '#36323f', '#4e4a5a', '#6c6878', '#8e8a9c', '#b8b4c4'];
+export const DEMIR = ['#24202c', '#36323f', '#4e4a5a', '#6c6878', '#8e8a9c', '#b8b4c4'];
 const KOR = ['#3a1a14', '#7a2418'];                                     // sonmus kor, alev konturu
 export const ALEV = ['#c0452a', '#e86a2c', '#f6a63a', '#ffd86a', '#fff4c8'];   // disi -> ozu
 const KUL = ['#3a3434', '#4a4246', '#6a6266'];
 const BEZ_K = ['#8e2f2a', '#c0453a', '#e2785f'];                        // tente kirmizi seridi
 const BEZ_A = ['#cdbd98', '#efe4c8', '#fffaf0'];                        // tente krem seridi
 export const TENTE = [...BEZ_K, ...BEZ_A];
-const ALTIN = ['#a8812c', '#f2c14e', '#ffe08a'];
+export const ALTIN = ['#a8812c', '#f2c14e', '#ffe08a'];
 
 const elipsIc = (x, y, cx, cy, rx, ry) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
 const elipsD = (x, y, cx, cy, rx, ry) => Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
@@ -475,7 +475,7 @@ export const tabelaYikik = () => yikik(23, 28, (b) => {
 // arkasi doner), onunde saticinin sandiklari; left/right: tezgah o kenarda, tente o yana
 // egik ve sacagi o yanda. Isik her yonde sol-ustten (sag/sol ayna degil, ayri cizilir).
 // ---------------------------------------------------------------------------
-const MALLAR = [
+export const MALLAR = [
   (b, x, y) => { b.koy(x, y, '#e86a4f'); b.koy(x + 1, y, '#d8483a'); b.koy(x, y + 1, '#d8483a'); b.koy(x + 1, y + 1, '#a8332c'); },          // elma
   (b, x, y) => { satir(b, y, x, x + 2, '#f0c27a'); satir(b, y + 1, x, x + 2, (xx) => (xx === x ? '#d8a45a' : '#b07a3a')); },              // ekmek
   (b, x, y) => { b.koy(x, y, '#a6da7c'); b.koy(x + 1, y, '#80bd5c'); b.koy(x, y + 1, '#5f9c48'); b.koy(x + 1, y + 1, '#477d3d'); },          // lahana

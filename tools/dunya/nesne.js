@@ -98,11 +98,15 @@ export function cam(tohum = 1) {
 // ---------------------------------------------------------------------------
 // Olcu karaktere gore: kapi 22 px (karakter 20 px), pencereler omuz hizasinda.
 export const KULUBE = { W: 88, H: 92, kapiX: 44, baca: [61, 6], pencere: [[24, 58], [64, 58]] };
+// Kulubenin paletleri disa acik: binalar (bina.js) ayni siva, kiris ve temel tasini kullanir.
+export const KULUBE_PALET = {
+  SIVA: ['#cdb894', '#e3d3b0', '#f1e6cb'], KIRIS: ['#4a2f20', '#6b4530', '#8a5d3d', '#a8784f'], TAS: ['#5f5c68', '#807d8b', '#a5a2b0', '#c6c3cf'],
+};
 export function kulube() {
   const { W, H } = KULUBE, t = new Tuval(W, H);
   for (let y = 82; y < 91; y++) for (let x = 4; x < W - 4; x++) { const dx = (x + 0.5 - W / 2) / (W / 2 - 4), dy = (y + 0.5 - 86.5) / 4; if (dx * dx + dy * dy <= 1) t.koy(x, y, [20, 36, 22, 80]); }
   const b = new Tuval(W, H);
-  const SIVA = ['#cdb894', '#e3d3b0', '#f1e6cb'], KIRIS = ['#4a2f20', '#6b4530', '#8a5d3d', '#a8784f'], TAS = ['#5f5c68', '#807d8b', '#a5a2b0', '#c6c3cf'];
+  const { SIVA, KIRIS, TAS } = KULUBE_PALET;
   const X0 = 12, X1 = 76, Y0 = 44, Y1 = 84;                                   // duvar
   for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
     let c = x > X1 - 6 ? SIVA[0] : hash(x, y, 4) < 0.07 ? SIVA[0] : hash(x, y, 5) < 0.04 ? SIVA[2] : SIVA[1];
@@ -252,11 +256,12 @@ export function golge(t, cx, cy, rx, ry, a = 80, ox = 0) {
   }
 }
 const elipsIc = (x, y, [cx, cy, rx, ry]) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
-const AHSAP = ['#3a2519', '#5a3a27', '#7a5236', '#9a6c47', '#b88a5c', '#d2a878'];
-const TAS = ['#3b3a45', '#5c5a68', '#7b7988', '#9a98a6', '#bab8c4', '#dcdae2'];
-const YOSUN = ['#3f6b34', '#5a8a3f', '#7eae52', '#a3cc6a'];
-const KESIK = ['#a37c50', '#b8935f', '#d8b88a'];      // kesik agac yuzu halkalari
-const CATI = ['#5c2420', '#7e332b', '#a2483a', '#c3634a', '#dd8762'];
+// Paletler disa acik (kaynak.js ve bina.js ayni tonlari kullanir).
+export const AHSAP = ['#3a2519', '#5a3a27', '#7a5236', '#9a6c47', '#b88a5c', '#d2a878'];
+export const TAS = ['#3b3a45', '#5c5a68', '#7b7988', '#9a98a6', '#bab8c4', '#dcdae2'];
+export const YOSUN = ['#3f6b34', '#5a8a3f', '#7eae52', '#a3cc6a'];
+export const KESIK = ['#a37c50', '#b8935f', '#d8b88a'];      // kesik agac yuzu halkalari
+export const CATI = ['#5c2420', '#7e332b', '#a2483a', '#c3634a', '#dd8762'];
 
 // ---------------------------------------------------------------------------
 // TASLAR: tumsekli kaya (sol-ust isik, dama gecis, yosun sapka, catlak), cakil, basamak

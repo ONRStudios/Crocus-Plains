@@ -11,6 +11,7 @@ import { execSync } from 'node:child_process';
 import { decodePNG } from '../tools/png.js';
 import { kimlikleriKoru, NESNELER } from '../tools/dunya/nesneSeti.js';
 import { SURFACE_COLORS, SURFACE } from '../shared/surface.js';
+import { parseTaban } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -73,8 +74,10 @@ ok('3.14 sabit degerler', ozl(byAd('kulube')).derinlik === 8 && ozl(byAd('kulube
   && ozl(byAd('saksi_k')).derinlik === -4 && ozl(byAd('fener')).isik === 'lantern' && ozl(byAd('fener')).isikY === 32
   && ozl(byAd('kopru_arka')).taban === '-33,-19,66,14' && ozl(byAd('kopru_arka')).yurunur === true && ozl(byAd('kopru_arka')).yer === true
   && ozl(byAd('kuyu')).taban === '-13,-11,26,10' && ozl(byAd('kuyu')).engel === 'govde' && ozl(byAd('cit')).engel === 'alcak' && ozl(byAd('fener')).engel === 'alcak');
-ok('3.15 maskeli olanlar: kulube, agaclar, fener', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
-  === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut'].join());
+const BINA_ADLARI = ['bina_kale', 'bina_han', 'bina_demirci', 'bina_bakkal', 'bina_asevi', 'bina_tohumcu', 'bina_kasap',
+  'bina_bati_dukkan', 'bina_dogu_dukkan', 'bina_guney_atolye'];
+ok('3.15 maskeli olanlar: kulube, agaclar, fener, binalar', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
+  === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut', ...BINA_ADLARI].sort().join());
 ok('3.19 isikli karolarin engeli golge dusurmez', ts.tiles.filter((t) => ozl(t).isik)
   .every((t) => !ozl(t).taban || ['alcak', 'su'].includes(ozl(t).engel)));
 const renkSay = (m) => {
@@ -92,6 +95,43 @@ ok('3.17 agac maskesi: TOP, LEFT, RIGHT var', (() => {
 ok('3.18 fener maskesi: yalniz cam EMIT', (() => {
   const s = renkSay(maske(byAd('fener'))); return Object.keys(s).join() === kr(SURFACE.EMIT) && s[kr(SURFACE.EMIT)] > 10;
 })());
+
+// --- binalar ve yeni susler (plan 3.16-3.21 -> burada 3.20-3.25) ---
+// ESKI_KIMLIK: binalardan ONCEKI meadow_nesne.tsj'nin [type, id] ciftleri (43 karo). Set buyudukce
+// bunlar ayni kalmali: kullanicinin Tiled'da koydugu nesneler kaymaz.
+const ESKI_KIMLIK = [
+  ['kulube', 0], ['agac_mese', 1], ['agac_mese2', 2], ['agac_pembe', 3], ['cam', 4], ['hus', 5], ['hus2', 6], ['sogut', 7],
+  ['camasir', 8], ['cit', 9], ['saksi_k', 10], ['saksi_m', 11], ['odun', 12], ['fici', 13], ['kuyu', 14], ['posta', 15],
+  ['fener', 16], ['tabela', 17], ['bank', 18], ['devrik', 19], ['kutuk', 20], ['kaya_b', 21], ['kaya_o', 22], ['kaya_k', 23],
+  ['cali', 24], ['cali_bos', 25], ['mantar', 26], ['kopru_arka', 27], ['kopru_on', 28], ['ot', 29], ['papatya', 30],
+  ['cigdem', 31], ['safran', 32], ['karahindiba', 33], ['karahindiba_s', 34], ['cakil1', 35], ['cakil2', 36], ['cakil3', 37],
+  ['nilufer', 38], ['basamak', 39], ['saz', 40], ['uzun_ot', 41], ['uzun_ot2', 42],
+];
+const tiles = ts.tiles, p = ozl, tile = byAd;
+/** Taban dikdortgeni (ayak = resmin alt ortasi) resmin icinde mi? */
+const tabanResimde = (t) => {
+  const b = parseTaban(p(t).taban);
+  return !!b && t.width / 2 + b.dx >= 0 && t.width / 2 + b.dx + b.w <= t.width && t.height + b.dy >= 0 && b.dy + b.h <= 0;
+};
+const maskeSay = (t, sinif) => renkSay(maske(t))[kr(SURFACE[sinif])] || 0;
+const binalar = tiles.filter((t) => t.type.startsWith('bina_'));
+ok('3.20 on bina karosu, bina ozellikleri benzersiz', binalar.length === 10
+  && new Set(binalar.map((t) => p(t).bina)).size === 10
+  && ['town_hall', 'smithy', 'general_shop', 'kitchen', 'lodge', 'seed_shop', 'butcher', 'rent_west', 'rent_east', 'rent_south']
+    .every((b) => binalar.some((t) => p(t).bina === b)), `${binalar.length} bina`);
+ok('3.21 kapi esigi resmin alt yarisinda ve taban genisliginin icinde', binalar.length === 10 && binalar.every((t) => {
+  const b = parseTaban(p(t).taban), kx = p(t).kapiX - t.width / 2;
+  return !!b && p(t).kapiY > t.height / 2 && p(t).kapiY <= t.height && kx >= b.dx && kx <= b.dx + b.w;
+}));
+ok('3.22 taban resmin icinde, engel duvar, soluk', binalar.length === 10
+  && binalar.every((t) => tabanResimde(t) && p(t).engel === 'duvar' && p(t).soluk));
+ok('3.23 her binanin maskesinde cati (TOP) ve pencere (EMIT) var', binalar.length === 10
+  && binalar.every((t) => maskeSay(t, 'TOP') > 0 && maskeSay(t, 'EMIT') > 0),
+binalar.map((t) => `${t.type} TOP ${maskeSay(t, 'TOP')} EMIT ${maskeSay(t, 'EMIT')}`).join(', '));
+ok('3.24 eski 43 karonun kimligi degismedi', ESKI_KIMLIK.length === 43
+  && ESKI_KIMLIK.every(([ad, id]) => tiles.find((t) => t.type === ad)?.id === id));
+ok('3.25 bariyer ve cit_dik alcak engelli', ['bariyer', 'cit_dik'].every((a) => tile(a)
+  && p(tile(a)).engel === 'alcak' && parseTaban(p(tile(a)).taban)));
 
 const dosyalar = [TSJ, ...ts.tiles.map((t) => resim(t))];
 const mtimeOnce = dosyalar.map((r) => fs.statSync(abs(r)).mtimeMs);
