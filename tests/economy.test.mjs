@@ -29,6 +29,7 @@ const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name,
 
 const TRAVEL = readData('travel.json');
 const ITEMS = Object.fromEntries(readData('items.json').items.map((i) => [i.id, i]));
+const NODES = Object.fromEntries(readData('resource_nodes.json').nodes.map((n) => [n.id, n]));
 const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
 
 const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
@@ -109,7 +110,9 @@ ws.onopen = async () => {
     `canta: ${inv.filter(Boolean).map((s) => s.item).join(', ')}`);
 
   /* --- 2) Hammadde topla -------------------------------------------- */
-  const agac = [...entities.values()].filter((e) => e.t === 'node' && e.k?.startsWith('tree_') && e.s === 'full')
+  // Yeni karakterin kesebilecegi agac (seviye 1): yeni Meadowbrook'ta en yakin agac cam ya da hus olabilir
+  const agac = [...entities.values()].filter((e) => e.t === 'node' && e.k?.startsWith('tree_') && e.s === 'full'
+    && (NODES[e.k]?.reqLevel ?? 1) <= 1)
     .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
   if (agac) {
     await walkTo(agac.x, agac.y + 20);

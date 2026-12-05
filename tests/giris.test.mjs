@@ -52,13 +52,14 @@ ok('3.6 nokta spawn ayagi aynen', esitXY(spawnAyak({ x: 40, y: 64, gid: 0, props
 ok('3.7 karo-nesnesi spawn ayagi alt-orta eksi ayakPay',
   esitXY(spawnAyak({ x: 100, y: 200, width: 40, gid: 7, props: { ayakPay: 6 } }), 120, 194));
 
-/* 3.8 harita disi EXTRA_SPAWNS: gercek meadowbrook girdileri 8x6 haritaya sigmaz */
+/* 3.8 harita disi EXTRA_SPAWNS: gercek girdiler 8x6 haritaya sigmaz. Yeni Meadowbrook'un
+ * ek listesi bos (spawnlar haritada); stonepass'in komur damarlari (hepsi tx >= 18) kullanilir. */
 const uyarilar = [];
 const eskiWarn = console.warn;
 console.warn = (...a) => { uyarilar.push(a.join(' ')); };
 const icerik = { spawnKinds: new Map(['tree_oak', 'station_well', 'station_signpost', 'station_coach', 'mob_nightshade',
   'mob_spitter', 'mob_sheep', 'hive_wild', 'fish_spot_river', 'ore_coal'].map((k) => [k, { type: 'node', def: {} }])) };
-const liste = collectSpawns('meadowbrook', haritaKur(8, 6), icerik);
+const liste = collectSpawns('stonepass', haritaKur(8, 6), icerik);
 console.warn = eskiWarn;
 ok('3.8 harita disi EXTRA_SPAWNS uyarilip atlanir',
   uyarilar.some((u) => u.includes('harita disinda - atlandi')) && !liste.some((s) => s.x > 8 * 16), `${uyarilar.length} uyari`);

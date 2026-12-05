@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TILESET_NAME, TILE_SIZE, gid } from '../shared/tiles.js';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -147,6 +148,8 @@ const INDOOR_LIGHT = 0.82;
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const writeJson = (rel, obj, pretty = false) => {
+  // Yeni uretecle yapilmis haritaya (uretec: meadow-v2) yazmaz
+  if (rel.endsWith('.tmj') && fs.existsSync(path.join(ROOT, rel))) eskiUreticiDur(rel, readJson(rel));
   fs.writeFileSync(path.join(ROOT, rel), JSON.stringify(obj, null, pretty ? 2 : undefined), 'utf8');
   console.log(`  + yazildi: ${rel}`);
 };
@@ -371,6 +374,8 @@ function drawFacade(map, b) {
 
 function patchBaseMap() {
   const map = readJson(BASE_MAP_REL);
+  // Yeni Meadowbrook'un (uretec: meadow-v2) kapilari Tiled'da; bu yama yazmaz
+  eskiUreticiDur(BASE_MAP_REL, map);
   const zones = map.layers.find((l) => l.name === 'zones');
   const spawns = map.layers.find((l) => l.name === 'spawns');
   if (!zones || !spawns) { console.error(`  ! ${BASE_MAP_REL}: "zones"/"spawns" katmani yok`); return; }

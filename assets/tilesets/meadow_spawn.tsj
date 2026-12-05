@@ -1,0 +1,293 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "meadow_spawn",
+  "columns": 0,
+  "tilecount": 14,
+  "tilewidth": 44,
+  "tileheight": 58,
+  "margin": 0,
+  "spacing": 0,
+  "grid": {
+    "orientation": "orthogonal",
+    "width": 1,
+    "height": 1
+  },
+  "properties": [
+    {
+      "name": "yuzey",
+      "type": "bool",
+      "value": false
+    }
+  ],
+  "tiles": [
+    {
+      "id": 0,
+      "type": "tree_oak",
+      "image": "../sprites/resources/tree_oak.png",
+      "imagewidth": 132,
+      "imageheight": 56,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 56,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "tree_oak"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "tree_birch",
+      "image": "../sprites/resources/tree_birch.png",
+      "imagewidth": 96,
+      "imageheight": 58,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 58,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "tree_birch"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "tree_pine",
+      "image": "../sprites/resources/tree_pine.png",
+      "imagewidth": 90,
+      "imageheight": 52,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 52,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "tree_pine"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "bush_berry",
+      "image": "../sprites/resources/bush_berry.png",
+      "imagewidth": 20,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "bush_berry"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "plant_fiber",
+      "image": "../sprites/resources/plant_fiber.png",
+      "imagewidth": 20,
+      "imageheight": 19,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 19,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "plant_fiber"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "herb_patch",
+      "image": "../sprites/resources/herb_patch.png",
+      "imagewidth": 18,
+      "imageheight": 15,
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 15,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "herb_patch"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "hive_wild",
+      "image": "../sprites/resources/hive.png",
+      "imagewidth": 22,
+      "imageheight": 22,
+      "x": 0,
+      "y": 0,
+      "width": 22,
+      "height": 22,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "hive_wild"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "station_well",
+      "image": "../sprites/resources/well.png",
+      "imagewidth": 30,
+      "imageheight": 35,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 35,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "station_well"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "station_signpost",
+      "image": "../sprites/resources/signpost.png",
+      "imagewidth": 23,
+      "imageheight": 28,
+      "x": 0,
+      "y": 0,
+      "width": 23,
+      "height": 28,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "station_signpost"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "station_workbench",
+      "image": "../sprites/resources/workbench.png",
+      "imagewidth": 30,
+      "imageheight": 24,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 24,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "station_workbench"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "mob_pig",
+      "image": "../sprites/mobs/pig.png",
+      "imagewidth": 64,
+      "imageheight": 64,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_pig"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "mob_sheep",
+      "image": "../sprites/mobs/sheep.png",
+      "imagewidth": 64,
+      "imageheight": 64,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_sheep"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "mob_slime",
+      "image": "../sprites/mobs/slime.png",
+      "imagewidth": 64,
+      "imageheight": 64,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_slime"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "mob_crow",
+      "image": "../sprites/mobs/crow.png",
+      "imagewidth": 64,
+      "imageheight": 64,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_crow"
+        }
+      ]
+    }
+  ]
+}

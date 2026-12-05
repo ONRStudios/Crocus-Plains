@@ -23,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { TILE_SIZE } from '../shared/tiles.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -77,6 +78,8 @@ if (!fs.existsSync(abs)) {
 console.log('\nCROCUS PLAINS - sehir aydinlatmasi\n');
 
 const map = JSON.parse(fs.readFileSync(abs, 'utf8'));
+// Yeni Meadowbrook (uretec: meadow-v2) fenerden isik alir; bu uretec yazmaz
+eskiUreticiDur(MAP_REL, map);
 const W = map.width, H = map.height;
 
 const colLayer = map.layers.find((l) => l.name === 'collision');

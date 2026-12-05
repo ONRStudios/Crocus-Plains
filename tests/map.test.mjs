@@ -51,14 +51,17 @@ ok('2. Hucre sistemi maskeyi kucultuyor',
   grid.w * grid.h <= (hub.width * hub.height) / 8,
   `${grid.w * grid.h} hucre / ${hub.width * hub.height} tile`);
 
-const idx = fogIndexAt(1024, 1056, TILE_SIZE, grid);
+// Ornek nokta: haritanin dogus noktasi (harita olcusu degisse de haritanin icinde kalir)
+const dogus = hub.layers.find((l) => l.name === 'zones').objects.find((o) => o.name === 'player_start');
+const [PX, PY] = [dogus.x, dogus.y];
+const idx = fogIndexAt(PX, PY, TILE_SIZE, grid);
 ok('3. Dunya pikselinden hucreye',
-  idx === Math.floor(1056 / TILE_SIZE / FOG_CELL_TILES) * grid.w + Math.floor(1024 / TILE_SIZE / FOG_CELL_TILES),
-  `(1024,1056) -> ${idx}`);
+  idx === Math.floor(PY / TILE_SIZE / FOG_CELL_TILES) * grid.w + Math.floor(PX / TILE_SIZE / FOG_CELL_TILES),
+  `(${PX},${PY}) -> ${idx}`);
 ok('4. Harita disi hucre yok', fogIndexAt(-40, 10, TILE_SIZE, grid) === -1
   && fogIndexAt(99999, 10, TILE_SIZE, grid) === -1);
 
-const acilan = fogCellsAround(1024, 1056, TILE_SIZE, grid, FOG_REVEAL_TILES);
+const acilan = fogCellsAround(PX, PY, TILE_SIZE, grid, FOG_REVEAL_TILES);
 ok('5. Bir noktanin cevresi aciliyor', acilan.length > 0, `${acilan.length} hucre`);
 ok('6. Acilan alan DAIRE (kare degil)',
   acilan.length < Math.pow((FOG_REVEAL_TILES * 2 / FOG_CELL_TILES) + 2, 2),

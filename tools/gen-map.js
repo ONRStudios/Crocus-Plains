@@ -32,9 +32,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TILE_NAMES, TILESET_NAME, TILESET_COLUMNS, TILE_SIZE, T, gid } from '../shared/tiles.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
+
+// Yeni Meadowbrook (uretec: meadow-v2) bu ureticiyle YAZILMAZ - --force ile de; hicbir sey yazmadan durur
+{
+  const hub = path.join(ROOT, 'assets/maps/meadowbrook.tmj');
+  if (fs.existsSync(hub)) eskiUreticiDur('assets/maps/meadowbrook.tmj', JSON.parse(fs.readFileSync(hub, 'utf8')));
+}
 
 const W = 128, H = 128;                       // harita boyutu (tile)
 const TS = TILE_SIZE;

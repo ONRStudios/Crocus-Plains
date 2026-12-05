@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TILESET_NAME, TILE_SIZE, gid } from '../shared/tiles.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -112,6 +113,8 @@ function noise(x, y, scale, s) {
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const writeJson = (rel, obj, pretty = false) => {
+  // Yeni uretecle yapilmis haritaya (uretec: meadow-v2) yazmaz
+  if (rel.endsWith('.tmj') && fs.existsSync(path.join(ROOT, rel))) eskiUreticiDur(rel, readJson(rel));
   fs.writeFileSync(path.join(ROOT, rel), JSON.stringify(obj, null, pretty ? 2 : undefined), 'utf8');
   console.log(`  + yazildi: ${rel}`);
 };
@@ -460,6 +463,8 @@ if (!fs.existsSync(path.join(ROOT, HUB_MAP_REL))) {
   console.error(`HATA: ${HUB_MAP_REL} yok. Once ana haritayi uret:  npm run gen:map\n`);
   process.exit(1);
 }
+// Yeni Meadowbrook'a (uretec: meadow-v2) gecit acilmaz; hicbir sey yazmadan durur
+eskiUreticiDur(HUB_MAP_REL, readJson(HUB_MAP_REL));
 
 if (fs.existsSync(path.join(ROOT, MAP_REL)) && !FORCE) {
   console.log(`  - atlandi (zaten var): ${MAP_REL}`);

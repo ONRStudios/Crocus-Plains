@@ -1,23 +1,27 @@
 /**
  * tools/dunya/harita.js
  * ---------------------------------------------------------------------------
- * HARITA KITAPLIGI - gosterim haritasi (dunya_deneme) icin:
+ * HARITA KITAPLIGI - kose haritasindan zemin katmanlari ve carpisma:
  *
- *   1) KOSE HARITASI: onaylanan taslagin (docs/.../dunya-taslak/kaynak/sahne.mjs)
+ *   1) KOSE HARITASI (kose, GEN, YUK, DERE...): gosterim haritasinin (dunya_deneme,
+ *      artik test fiksturu) onaylanan taslaktaki (docs/.../dunya-taslak/kaynak/sahne.mjs)
  *      sahne duzeni. Harf = karonun KOSE degeri: g cim, a acik cim, p yol,
  *      s kum, w sig su, d derin su. Formuller taslaktan BIREBIR.
- *   2) zeminKatmanlari: kose haritasindan karo katmanlari (taslak araziCiz kurali).
+ *      Yeni Meadowbrook'un kose haritasi tools/dunya/meadowbrookTarif.js'te.
+ *   2) zeminKatmanlari: HERHANGI bir kose haritasindan karo katmanlari (taslak
+ *      araziCiz kurali); olcu kose haritasindan okunur.
  *   3) carpismaOto / carpismaYenile: 'collision_oto' katmani. Su ve nesne
  *      tabanlarindan turetilir; 'collision_elle' katmanina asla dokunulmaz.
  *
- * Ayni dosyayi uretici (tools/gen-dunya-deneme.js), arac
- * (tools/harita-carpisma.js) ve test okur.
+ * Ayni dosyayi ureticiler (tools/gen-dunya-deneme.js, tools/gen-meadowbrook.js),
+ * arac (tools/harita-carpisma.js) ve testler okur.
  * ---------------------------------------------------------------------------
  */
 import { hash, gurultu } from './firca.js';
 import { ZEMIN, zeminId, doluId, ENGEL_TURLERI } from './zeminDuzen.js';
 import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
 
+// Yalniz gosterim haritasinin (dunya_deneme) olcusu; zeminKatmanlari olcuyu kose haritasindan alir
 export const GEN = 32, YUK = 18;
 
 // Dere: kuzey kenarindan gole iner. Kose satiri -> su sutununun soldaki kosesi
@@ -51,14 +55,16 @@ export const cimCesit = (tx, ty) => { const r = hash(tx, ty, 5); return r < 0.45
 const cesitOf = (tx, ty) => Math.floor(hash(tx, ty, 77) * ZEMIN.cesit);
 
 /**
- * Kose haritasindan zemin katmanlari (her biri YUK*GEN gid dizisi, 0 = bos).
+ * Kose haritasindan zemin katmanlari (her biri H*W gid dizisi, 0 = bos).
+ * Olcu kose haritasindan: kose izgarasi karodan bir buyuk (H = satir - 1, W = sutun - 1).
  * Kural taslak araziCiz ile ayni; tam dolu karo (bit 15) icin cesit 0.
  */
 export function zeminKatmanlari(k, firstgid) {
+  const H = k.length - 1, W = k[0].length - 1;
   const cikis = { cim: [], acik_cim: [], yol: [], kum: [], su: [], derin: [] };
   const gecis = (set, b, cs) => (b ? firstgid + zeminId(set, b, b === 15 ? 0 : cs) : 0);
-  for (let ty = 0; ty < YUK; ty++) {
-    for (let tx = 0; tx < GEN; tx++) {
+  for (let ty = 0; ty < H; ty++) {
+    for (let tx = 0; tx < W; tx++) {
       const cc = cimCesit(tx, ty), cs = cesitOf(tx, ty);
       cikis.cim.push(firstgid + doluId('cim', cc));
       const ab = koseBiti(k, tx, ty, (c) => c === 'a');

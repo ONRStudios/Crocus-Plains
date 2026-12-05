@@ -20,97 +20,14 @@ import { TILE_SIZE } from '../../shared/constants.js';
  * Ornek:  { kind: 'tree_oak', tx: 40, ty: 30 }
  * ========================================================================== */
 export const EXTRA_SPAWNS = {
-  meadowbrook: [
-    // Kasaba meydaninin dort kosesine sus agaci
-    { kind: 'tree_oak', tx: 57, ty: 57 },
-    { kind: 'tree_oak', tx: 71, ty: 57 },
-    { kind: 'tree_oak', tx: 57, ty: 71 },
-    { kind: 'tree_oak', tx: 71, ty: 71 },
-    // Meydanda kuyu ve tabela
-    // NOT: kuyu baslangic noktasinin tam kuzeyinde - meydanin ortasi orasi.
-    { kind: 'station_well', tx: 64, ty: 62 },
-    { kind: 'station_signpost', tx: 66, ty: 66 },
-
-    /* ULASIM DURAKLARI (BLOK B - at arabasi hatti)
-     * Her istasyon ayni zamanda bir DURAKTIR; "label" menude gorunen addir.
-     * Ayni sahnedeki duraklar arasi = sehir ici (ucuz), baska sahne = karavan.
-     * Kapi agizlarindaki duraklar ileride arazi bolgesine acilacak. */
-    { kind: 'station_coach', tx: 68, ty: 62, label: 'Kasaba Meydanı' },
-    // Kapi duraklari KORIDORUN YANINDA durur, icinde degil.
-    // Gecit acikligi 6 tile (merkez +-3); durak orada olursa oyuncu
-    // gecide giderken yandan siyrilmak zorunda kalir.
-    { kind: 'station_coach', tx: 10, ty: 69, label: 'Batı Kapısı' },
-    { kind: 'station_coach', tx: 69, ty: 10, label: 'Kuzey Kapısı' },
-    { kind: 'station_coach', tx: 69, ty: 118, label: 'Güney Kapısı' },
-    // BLOK E1: dogu kapisi arazi bolgesine acilir - sehir <-> arazi gidis
-    // gelisi UCUZ olmali, yoksa kimse arazisinde oturmaz.
-    { kind: 'station_coach', tx: 118, ty: 69, label: 'Doğu Kapısı' },
-    // Ors ve kazan BLOK B2'de IC MEKANA tasindi:
-    //   station_anvil    -> indoor_smithy
-    //   station_cauldron -> indoor_kitchen
-    // Buraya geri eklersen ayni istasyon hem iceride hem disarida olur.
-
-    /* BLOK F - kasabanin KUZEYDOGU kirlari.
-     * Gece golgeleri kasabaya degil, kirin icine konur: sehirde gece guvenli
-     * olmali, disarisi olmamali. Diken puskurtenler menzilli - yaklasmadan
-     * vururlar, o yuzden acikliga konuyorlar. */
-    { kind: 'mob_nightshade', tx: 80, ty: 12 },
-    { kind: 'mob_nightshade', tx: 78, ty: 21 },
-    { kind: 'mob_nightshade', tx: 92, ty: 36 },
-    { kind: 'mob_spitter', tx: 96, ty: 10 },
-    { kind: 'mob_spitter', tx: 88, ty: 28 },
-
-    /* KOYUN SURUSU - kasabanin BATI cayirinda.
-     *
-     * Yunun tek kaynagi. Kuzeyde karga, guneyde balcik, doguda domuz var;
-     * bati cayiri bosti ve sehre en yakin guvenli kir orasi - yun toplamak
-     * icin cikan terzi adayi yolda bir seye yem olmasin.
-     *
-     * Suru halinde ama sikisik degil: koyun korkak, urkunce kaciyor;
-     * ust uste konsalardi biri urkunce hepsi birden dagilirdi. */
-    { kind: 'mob_sheep', tx: 26, ty: 52 },
-    { kind: 'mob_sheep', tx: 39, ty: 52 },
-    { kind: 'mob_sheep', tx: 26, ty: 58 },
-    { kind: 'mob_sheep', tx: 32, ty: 58 },
-    { kind: 'mob_sheep', tx: 33, ty: 52 },
-    { kind: 'mob_sheep', tx: 26, ty: 64 },
-    { kind: 'mob_sheep', tx: 30, ty: 66 },
-    { kind: 'mob_sheep', tx: 24, ty: 66 },
-
-    /* YABAN KOVANLARI - kuzeybati ormaninda, SEYREK.
-     *
-     * Balin ve balmumunun tek kaynagi. Kasabaya yakin dort tane var ki
-     * asci ilk turtasini yapabilsin; gerisi Karanlik Orman'da. Toplayicilik
-     * sv.5 istiyor - kovan, yeni oyuncunun ilk ugragi olmasin. */
-    { kind: 'hive_wild', tx: 27, ty: 22 },
-    { kind: 'hive_wild', tx: 48, ty: 18 },
-    { kind: 'hive_wild', tx: 44, ty: 28 },
-    { kind: 'hive_wild', tx: 28, ty: 36 },
-
-    /* OLTA YERLERI - nehrin kiyisinda.
-     *
-     * Balikciligin tek kapisi. Noktalar KIYIYA KOMSU su karelerine kondu:
-     * su kati oldugu icin oyuncu suya giremez, karada durup oltayi atar.
-     *
-     * Nehir kasabanin kuzeybatisinda; en yakin kiyi meydana ~38 tile.
-     * Yurumek 10 saniye - agac ve damar da benzer uzaklikta. */
-    { kind: 'fish_spot_river', tx: 36, ty: 23 },
-    { kind: 'fish_spot_river', tx: 36, ty: 37 },
-    { kind: 'fish_spot_river', tx: 22, ty: 12 },
-    { kind: 'fish_spot_river', tx: 13, ty: 30 },
-    { kind: 'fish_spot_river', tx: 11, ty: 44 },
-    { kind: 'fish_spot_river', tx: 5,  ty: 58 },
-    { kind: 'fish_spot_river', tx: 12, ty: 2 },
-
-    /* KOMUR DAMARLARI (BLOK R1) - sehrin tas ocaginda, SEYREK.
-     * Yeni oyuncu ilk kulcesini dokebilsin diye kasabaya yakin birkac tane
-     * var; bolu Tasli Gecit'te (stonepass). */
-    { kind: 'ore_coal', tx: 91, ty: 89 },
-    { kind: 'ore_coal', tx: 108, ty: 90 },
-    { kind: 'ore_coal', tx: 101, ty: 96 },
-    { kind: 'ore_coal', tx: 112, ty: 103 },
-    { kind: 'ore_coal', tx: 99, ty: 110 },
-  ],
+  /* MEADOWBROOK (Gorsel 3 - yeni 64x48 harita)
+   * Bos: kasabanin butun spawnlari (kuyu, tabela, tezgah, agaclar, agil...)
+   * haritanin 'spawns' katmaninda RESIMLI karo-nesnesi - Tiled'da gorulur ve
+   * tasinir (docs/CONTENT.md bolum 42). Eski 128x128 haritanin ek noktalari
+   * (at arabasi duragi, kasaba komuru, kovanlar) o haritayla birlikte kalkti:
+   * duragin ve komurun ozellikleri kapali (data/scenes.json kapaliOzellikler).
+   * Buraya yine eklenebilir; ama haritada gorunmez, Tiled'da yer secerken unutma. */
+  meadowbrook: [],
 
   /* KARANLIK ORMAN (BLOK B3 + F)
    * Adi ustunde: gece yaratiklarinin yogunlastigi yer. Kereste icin buraya

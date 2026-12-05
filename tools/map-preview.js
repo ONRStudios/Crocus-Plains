@@ -8,8 +8,10 @@
  *   Biyomlari ilk urettigimde zemin tuz-biber gurultusuydu ve Karanlik Orman
  *   gecilmez bir agac duvariydi - ikisi de bu onizlemede ANINDA gorundu.
  *
- * Renkler: zemin/dekor tile'i, uzerine spawn noktalari (agac koyu yesil,
- * cevher turuncu, ot mor, mob kirmizi, NPC mavi, istasyon beyaz).
+ * Renkler: zemin/dekor tile'i, 'nesneler' katmanindaki kati nesnelerin taban
+ * kareleri (bina, cit, agac govdesi) koyu kahve, uzerine spawn noktalari (agac
+ * koyu yesil, cevher turuncu, ot mor, mob kirmizi, NPC mavi, istasyon beyaz).
+ * Spawn karo-nesnesiyse (resimli, yeni Meadowbrook) turu karodan, yeri ayaktan.
  * Gecitler sari cerceve; hedefi olmayan "olu" gecit mor cerceve.
  *
  *   npm run map:preview                 -> onizleme/ klasorune
@@ -23,6 +25,8 @@ import { Canvas } from './png.js';
 import { tileColor } from '../shared/tiles.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { spawnAyak } from '../server/game/spawns.js';
+import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.argv[2] || path.join(ROOT, 'onizleme');
@@ -52,12 +56,16 @@ for (const { id } of SAHNELER) {
     const name = tm.tileName(gid) || 'grass';
     cv.rect(x*S, y*S, S, S, tileColor(name));
   }
-  const sp = m.layers.find(l => l.name === 'spawns');
-  for (const o of sp?.objects || []) {
-    const kind = (o.properties||[]).find(p=>p.name==='kind')?.value || '';
-    const col = Object.entries(SPAWN_C).find(([k]) => kind.startsWith(k))?.[1];
+  // Kati nesnelerin tabani (yurunur kopru haric)
+  for (const n of nesneleriCoz(tm)) {
+    if (!n.tabanPx || n.props.yurunur) continue;
+    for (const [x, y] of tabanHucreleri(n)) if (tm.inBounds(x, y)) cv.rect(x*S, y*S, S, S, [70,52,40]);
+  }
+  for (const o of tm.spawns) {
+    const col = Object.entries(SPAWN_C).find(([k]) => o.kind.startsWith(k))?.[1];
     if (!col) continue;
-    cv.rect(Math.floor(o.x/16)*S, Math.floor(o.y/16)*S, S, S, col);
+    const a = spawnAyak(o);
+    cv.rect(Math.floor(a.x/16)*S, Math.floor((a.y-1)/16)*S, S, S, col);
   }
   // Gecitleri parlak sari kutu ile isaretle
   for (const o of m.layers.find(l=>l.name==='zones')?.objects || []) {

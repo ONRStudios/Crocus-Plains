@@ -1,0 +1,52 @@
+/**
+ * tools/dunya/spawnSeti.js
+ * ---------------------------------------------------------------------------
+ * meadow_spawn karo setinin TABLOSU (Tiled "resim koleksiyonu").
+ *
+ * Meadowbrook'taki butun spawnlar 'spawns' katmaninda KARO-NESNESIDIR: kullanici
+ * Tiled'da agaci, koyunu, kuyuyu resmiyle gorur ve tasir. Her spawn turu icin
+ * bir karo:
+ *
+ *   image       verideki cizim (data/resource_nodes.json sprite, stations.json
+ *               sprite, mobs.json sheet) - yeni resim YOK, oyunun resmi
+ *   alt dikdortgen  ilk kare: dugum w = genislik / kare (serit agac), canavar
+ *               genislik/4 x yukseklik/4 (4x4 izgara, asagi bakan ilk kare),
+ *               istasyon resmin tamami
+ *   kind        spawn turu (sunucu karonun ozelliginden okur)
+ *   ayakPay     dugumde VERIYLE AYNI (agac govdesinin tabani resmin dibinden
+ *               bu kadar yukarida; server/game/spawns.js spawnAyak bunu cikarir)
+ *
+ * Canavar cizimi degisirse (5. alt parca) npm run gen:spawn:force yeniden kosar.
+ * ---------------------------------------------------------------------------
+ */
+
+/** Meadowbrook'ta kullanilan spawn turleri (karo sirasi: dugum, istasyon, canavar). */
+export const SPAWN_TURLERI = [
+  'tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
+  'station_well', 'station_signpost', 'station_workbench',
+  'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow',
+];
+
+/**
+ * Bir spawn turunun karo tanimi (id'siz).
+ * @param kind   spawn turu
+ * @param veri   { nodes, stations, mobs } - data/*.json dizileri
+ * @param olcu   (spriteRel) -> { w, h }  - assets/sprites/ altina gore PNG olcusu
+ */
+export function spawnKarosu(kind, veri, olcu) {
+  const node = veri.nodes.find((n) => n.id === kind);
+  const station = veri.stations.find((s) => s.id === kind);
+  const mob = veri.mobs.find((m) => m.id === kind);
+  const sprite = node?.sprite || station?.sprite || mob?.sheet;
+  if (!sprite) throw new Error(`spawn türü "${kind}" verilerde yok ya da çizimi tanımsız`);
+  const { w: W, h: H } = olcu(sprite);
+  let width = W, height = H;
+  if (node) width = W / (node.kare || 1);
+  else if (mob) { width = W / 4; height = H / 4; }
+  const properties = [{ name: 'kind', type: 'string', value: kind }];
+  if (node && node.ayakPay !== undefined) properties.push({ name: 'ayakPay', type: 'int', value: node.ayakPay });
+  return {
+    type: kind, image: `../sprites/${sprite}`,
+    imagewidth: W, imageheight: H, x: 0, y: 0, width, height, properties,
+  };
+}

@@ -2508,3 +2508,157 @@ Tek sabit: `FIREBASE_SURUM` (`client/js/ui/hesap.js`). Ayrinti `docs/DEPLOYMENT.
 | `tests/_belge.mjs`, `tests/_turkce.mjs` | yardimcilar (test RSA anahtari ile belge imzalama, ASCII kalinti denetimi); kendi basina test degil |
 
 Testler internete ya da gercek Firebase'e baglanmaz.
+
+## 42. Meadowbrook'u Tiled'da duzenlemek
+
+Tasarim: `docs/superpowers/specs/2026-12-04-gorsel-3-dunya-design.md` (bolum 7 ve 10).
+Harita `assets/maps/meadowbrook.tmj` (64x48 karo, 16 px). Ilk halini
+`npm run gen:meadowbrook` uretti (tarif `tools/dunya/meadowbrookTarif.js`);
+bundan sonra **kaynak haritanin kendisi**: Tiled'da ac, degistir, kaydet,
+`npm test`. Uretec var olan dosyanin ustune yazmaz (`--force` ister) ve harita
+`devredildi` isaretliyse hic yazmaz (asagida).
+
+### Katmanlar (alttan uste)
+
+| Katman | Tur | Ne konur |
+|---|---|---|
+| `cim` | karo | taban cim, her kare dolu |
+| `acik_cim`, `yol`, `kum`, `su`, `derin` | karo | arazi firca katmanlari (asagida) |
+| `nesneler` | nesne | binalar, agaclar, cicek, fener, cit, kopru, bariyer... (`meadow_nesne` karolari) |
+| `spawns` | nesne | kaynak, istasyon, canavar (`meadow_spawn` karolari) |
+| `canli` | nesne | bos; 3. alt parca doldurur |
+| `zones` | nesne | `player_start`, `town_safe_zone`, `door_*`, `from_indoor_*` |
+| `stalls` | nesne | pazar tezgahlari `pazar_01..04` (nokta, `facing`) |
+| `buildings` | nesne | kiralik tabelalari `kiralik_*` (nokta) |
+| `lights` | nesne | bos; fenerler isigi kendisi verir |
+| `collision_elle` | karo (gizli) | elle boyanan engel; arac DOKUNMAZ |
+| `collision_oto` | karo (gizli) | `npm run harita:carpisma:force` hesaplar; elle boyama |
+
+Sirayi ve katman adlarini degistirme: oyun katmanlari adiyla bulur
+(`tests/meadowbrook.test.mjs` 8.2 sirayi sinar).
+
+### Arazi fircalari
+
+`meadow_zemin` setinde bes Wang takimi var: `acik`, `yol`, `kum`, `su`, `derin`.
+Her katman **tek renk** firca kullanir: `acik_cim` katmaninda `acik`, `yol`
+katmaninda `yol` ve boyle. Tiled'da katmani sec -> Terrain Sets panelinden ayni
+adli takimi sec -> Terrain Brush (T) ile boya; gecis karolarini Tiled secer.
+
+- Su boyarken once `kum` katmaninda kiyiyi suyun bir karo disina kadar boya,
+  sonra `su`, ortaya `derin`. Uretec de boyle kurar (kumsuz su kenari cirkin durur).
+- Suyun carpismasi su karosundan gelir: en az iki kosesi su olan kare yurunmez.
+  Boyadiktan sonra `npm run harita:carpisma:force`.
+- Yol yalniz gorunus; carpismasi yoktur.
+
+### Nesne koymak (`nesneler`)
+
+- Insert Tile (T) ile `meadow_nesne` setinden karo-nesnesi koy. **Ayak noktasi
+  resmin alt-ortasidir**: Tiled'daki nesnenin alt kenarinin ortasi. Oyun
+  siralamayi (kim onde) ve isigi bu noktaya gore yapar. Nesneyi olcekleme: olcu
+  karodan okunur.
+- Yatay aynalama (flip) serbest; kapi koordinati da aynalanir.
+- `derinlik` (int, piksel): siralama noktasini ayagin bu kadar USTUNE tasir
+  (cati, uzun agac: oyuncu dibine kadar arkada kalir). Negatif deger (saksi -4)
+  ayagin altina tasir, oyuncu kolayca onune gecer. Karoda varsayilan var; nesneye
+  ayni adli ozellik yazarsan yalniz o nesne icin ezer.
+- `soluk` (bool): oyuncu nesnenin arkasina girince resim saydamlasir (binalar,
+  agaclar). Karonun ozelligi; gerekirse nesnede ezilir.
+- Fener isigini karodaki `isik` ve `isikY` ozelligiyle kendisi verir; `lights`
+  katmanina ayrica nokta koyma. Fener KATI bir karede durmamali.
+- Kopru (`kopru_arka` + `kopru_on`) `yurunur`: tabani suyun carpismasini SILER.
+  Ikisini ayni ayakla ust uste koy (on parca 2 px yukarida).
+
+### Taban ve carpisma
+
+Kati nesnenin karosunda `taban` ozelligi var: **ayak noktasina gore PIKSEL**
+`"dx,dy,w,h"` dikdortgeni (or. agac govdesi `-4,-12,8,7`, Han'in duvari
+`-48,-50,110,43`). Merkezi bu dikdortgenin icinde kalan her karo yurunmez olur;
+turu `engel` ozelliginden (`duvar`, `govde`, `su`, `alcak`) - isigin nasil
+kesilecegini de o soyler.
+
+Nesne koyduktan, tasidiktan ya da sildikten sonra:
+
+```
+npm run harita:carpisma          # rapor: "N kare degisecek"
+npm run harita:carpisma:force    # collision_oto'yu yazar
+```
+
+`collision_elle`'ye `meadow_engel` karolariyla boyadigin kareler her zaman
+gecerli (or. gorunmez duvar); arac o katmana dokunmaz. Spawnlarin ve
+tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
+
+### Spawn koymak (`spawns`)
+
+- `meadow_spawn` setinden karo-nesnesi koy: her karo bir spawn turu, resmi
+  oyunun kendi cizimi. Tur (`kind`) karonun ozelligidir; nesnenin Class
+  alanini BOS birak (dolu Class turu ezer).
+- Agaclarin karosunda `ayakPay` var: govdenin dibi resmin altindan bu kadar
+  yukarida. Agaci govdesinin dibi yere gelecek sekilde koy; ayagi oyun
+  hesaplar (resmin alt-ortasi eksi `ayakPay`).
+- Kapali ozellikler (`data/scenes.json` -> `kapaliOzellikler`: cevher, komur,
+  olta yeri, at arabasi duragi, gece canavarlari) acik sahneye KONMAZ; `npm test`
+  yakalar. Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
+  listeye ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
+  degismez, Tiled'daki spawnlar kaymaz).
+- Kati spawnlari (agac, kuyu, kovan, domuz) kapi agzina ve yol darligina koyma;
+  gezinen canavari kapidan gezinme yaricapi kadar (60-90 px) uzak tut.
+- Koddaki ek spawn listesi (`server/game/spawns.js` `EXTRA_SPAWNS.meadowbrook`)
+  bos; oraya yazilan nokta Tiled'da gorunmez.
+
+### Kapilar
+
+Bina karosunun (`bina_kale`, `bina_han`...) ozellikleri: `bina` (kapinin
+`building` adi), `kapiX`, `kapiY` (resmin sol-ust kosesine gore kapi esigi,
+piksel). Kapi noktasi `door_<bina>` (`zones`, nokta; `kind: door`, `building`,
+`to: indoor_<bina>`, `toEntry: from_outside`, `mode: use`, `label`) bu esikten
+en cok 8 px uzakta olmali. Iceriden donus noktasi `from_indoor_<bina>` kapinin
+24 px altinda (`kind: entry`, `facing: down`). Kiralik binalarda tabela noktasi
+`kiralik_*` (`buildings`) kapinin 16 px sol-altinda.
+
+Bir binayi tasirsan kapi noktasini, donus noktasini ve (kiralikta) tabelayi da
+tasi; `npm test` unutulani soyler:
+`door_smithy: binanın kapısından 64 px uzakta (Tiled'da kapı noktasını binanın kapısına taşı)`.
+
+### Kapali sahneler ve yeniden acmak
+
+`data/scenes.json`'da `kapali: true` olan sahne (darkwood, stonepass, mirefen,
+homestead) yuklenmez; haritasi durur, silinmez. Meadowbrook'un dort yolu
+kenarda `bariyer` + `devrik` ile biter: bati -> darkwood, kuzey -> stonepass,
+guney -> mirefen, dogu -> homestead. Acik bir haritada kapali sahneye giden
+gecit `npm test`'te hatadir.
+
+Bir sahneyi geri acmak:
+
+1. `data/scenes.json`'da o sahnenin `kapali` satirini sil (ozellikse
+   `kapaliOzellikler`'den cikar).
+2. Meadowbrook `zones`'a gecidi geri koy: dikdortgen `gate_<sahne>` (`kind:
+   portal`, `to: <sahne>`, `toEntry: from_meadowbrook`, `mode: walk`, `label`),
+   yolun harita kenarina degdigi yerde (or. 2x6 karo). Varis noktasi
+   `from_<sahne>` (`kind: entry`, `facing` iceri dogru) gecidin birkac karo
+   icine; kapali haritalardaki gecitler bu adi (`from_darkwood`...) bekliyor.
+3. `bariyer` ve `devrik`'i sil, `npm run harita:carpisma:force`, `npm test`.
+
+### devredildi
+
+Haritayi elle duzenlemeye basladiysan `meadowbrook.tmj`'nin harita ozelliklerine
+`devredildi` (bool, true) ekle. O zaman `npm run gen:meadowbrook:force` bile
+yazmaz ("devredildi" der, cikis 1): emegin yanlislikla silinmez. `uretec:
+meadow-v2` ozelligini silme: eski ureticiler (`gen:map`, `gen:biomes`,
+`gen:indoor`, `gen:plots`, `gen:market`, `gen:rentals`, `gen:lights`) bu
+ozelligi gorunce haritaya hic yazmadan durur.
+
+### npm test'in harita uyarilari
+
+`tests/meadowbrook.test.mjs` sunucusuz kosar ve sorunu Turkce soyler:
+
+| Uyari | Ne yap |
+|---|---|
+| `door_x: binanın kapısından N px uzakta ...` | kapi noktasini binanin kapisina tasi |
+| `door_x: "x" binası haritada yok` | bina silinmis ya da karosunun `bina` ozelligi degismis |
+| `nesne 41 (bina_han): (12,9) karesinde çarpışma yok - npm run harita:carpisma:force` | araci kostur |
+| `gate_x: kapalı sahneye ("homestead") geçit var` | gecidi sil ya da sahneyi ac (yukarida) |
+| 8.9'da ad listesi (`door_lodge`, `tree_oak#123`...) | bu hedeflere baslangictan yol yok: arayi kapatan nesneyi ya da spawni kaydir |
+| 8.10 `eksik: ...` | bu spawn turu haritada hic kalmadi (or. tek kuyu silindi) |
+
+Kapali sahne bekcisi (`tests/_kapali.mjs`) ayrica butun acik sahnelerde kapali
+sahneye gecit ve kapali ozellik arar.

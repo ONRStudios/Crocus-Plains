@@ -2,8 +2,10 @@
  * tools/gen-dunya-deneme.js
  * ---------------------------------------------------------------------------
  * Gosterim haritasi assets/maps/dunya_deneme.tmj (32x18 karo) - onaylanan
- * dunya taslagi sahnesinin oyundaki kopyasi. Gizli sahne: gecidi yok, yalniz
- * veritabaniyla girilir. Yeni Meadowbrook gelince silinir.
+ * dunya taslagi sahnesinin oyundaki kopyasi. ARTIK SAHNE DEGIL, TEST FIKSTURU:
+ * yeni Meadowbrook (tools/gen-meadowbrook.js) gelince data/scenes.json'dan
+ * cikarildi; tests/dunya-harita.test.mjs zemin, nesne ve carpisma kurallarini
+ * hala bu kucuk haritada sinar.
  *
  *   zemin  : kose haritasi tools/dunya/harita.js (taslak sahne.mjs ile ayni kural)
  *   nesne  : docs/superpowers/specs/2026-12-04-dunya-taslak/sahne.json

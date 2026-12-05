@@ -41,7 +41,7 @@ export function izgara(sceneId) {
   const isaretle = (x, y, b) => {
     for (let ty = Math.floor((y - b.h) / TS); ty <= Math.floor(y / TS); ty++)
       for (let tx = Math.floor((x - b.w / 2) / TS); tx <= Math.floor((x + b.w / 2) / TS); tx++)
-        eng.add(ty * map.width + tx);
+        if (map.inBounds(tx, ty)) eng.add(ty * map.width + tx);   // kenarda: diger satira tasmasin
   };
   for (const o of map.spawns) {
     const b = DEFS[o.kind]?.collision;

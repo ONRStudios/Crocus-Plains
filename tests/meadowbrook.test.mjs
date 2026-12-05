@@ -1,0 +1,224 @@
+/**
+ * YENI MEADOWBROOK (Gorsel 3 / 2. alt parca, Gorev 8) - sunucu gerekmez.
+ *
+ * Uretilmis assets/maps/meadowbrook.tmj gercek dosyadan okunur (TiledMap +
+ * readTilesetDefs). Kullanici Tiled'da haritayi degistirdikten sonra da bu
+ * test kosar: kapi binasinda mi, kati nesnenin altinda carpisma var mi,
+ * baslangic yurunur mu, her kapiya ve spawn'a yol var mi, kapali sahneye
+ * gecit var mi - hatayi Turkce soyler (tools/dunya/emniyet.js).
+ *
+ * BEKLENEN_* sabitleri yeni harita uretilmeden ONCE bugunku (128x128)
+ * meadowbrook.tmj'den yazildi: adlar ve ozellikler AYNEN korunmali.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+import { TiledMap } from '../shared/tiledMap.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { Content } from '../server/content/content.js';
+import { EXTRA_SPAWNS, spawnAyak } from '../server/game/spawns.js';
+import { kapiHatalari, tabanHatalari, kapaliGecitHatalari } from '../tools/dunya/emniyet.js';
+import { yeniUretecHaritasi } from '../tools/dunya/koruma.js';
+import { izgara, yolBul } from './_yol.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const abs = (rel) => path.join(ROOT, rel);
+const oku = (rel) => JSON.parse(fs.readFileSync(abs(rel), 'utf8'));
+const kaynak = (rel) => fs.readFileSync(abs(rel), 'utf8');
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, ayrinti = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${ayrinti ? `  (${ayrinti})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${ayrinti}`); }
+};
+
+console.log('=== YENI MEADOWBROOK ===\n');
+
+/* --- bugunku haritadan (uretimden ONCE) --------------------------------- */
+const BEKLENEN_KAPILAR = [
+  { name: 'door_butcher', building: 'butcher', to: 'indoor_butcher', toEntry: 'from_outside', mode: 'use', label: 'Kasap' },
+  { name: 'door_general_shop', building: 'general_shop', to: 'indoor_general_shop', toEntry: 'from_outside', mode: 'use', label: 'Bakkal' },
+  { name: 'door_kitchen', building: 'kitchen', to: 'indoor_kitchen', toEntry: 'from_outside', mode: 'use', label: 'Aşevi' },
+  { name: 'door_lodge', building: 'lodge', to: 'indoor_lodge', toEntry: 'from_outside', mode: 'use', label: 'Han' },
+  { name: 'door_rent_east', building: 'rent_east', to: 'indoor_rent_east', toEntry: 'from_outside', mode: 'use', label: 'Doğu Dükkânı' },
+  { name: 'door_rent_south', building: 'rent_south', to: 'indoor_rent_south', toEntry: 'from_outside', mode: 'use', label: 'Güney Atölyesi' },
+  { name: 'door_rent_west', building: 'rent_west', to: 'indoor_rent_west', toEntry: 'from_outside', mode: 'use', label: 'Batı Dükkânı' },
+  { name: 'door_seed_shop', building: 'seed_shop', to: 'indoor_seed_shop', toEntry: 'from_outside', mode: 'use', label: 'Tohumcu' },
+  { name: 'door_smithy', building: 'smithy', to: 'indoor_smithy', toEntry: 'from_outside', mode: 'use', label: 'Demirci' },
+  { name: 'door_town_hall', building: 'town_hall', to: 'indoor_town_hall', toEntry: 'from_outside', mode: 'use', label: 'Kale' },
+];
+const BEKLENEN_TEZGAH = [
+  { name: 'pazar_01', kind: 'stall', facing: 'down' },
+  { name: 'pazar_02', kind: 'stall', facing: 'down' },
+  { name: 'pazar_03', kind: 'stall', facing: 'up' },
+  { name: 'pazar_04', kind: 'stall', facing: 'up' },
+];
+const BEKLENEN_KIRALIK = [
+  { name: 'kiralik_bati', kind: 'building', indoor: 'indoor_rent_west', tier: 'merkez', plot: 'indoor_rent_west_floor', label: 'Batı Dükkânı' },
+  { name: 'kiralik_dogu', kind: 'building', indoor: 'indoor_rent_east', tier: 'cevre', plot: 'indoor_rent_east_floor', label: 'Doğu Dükkânı' },
+  { name: 'kiralik_guney', kind: 'building', indoor: 'indoor_rent_south', tier: 'cevre', plot: 'indoor_rent_south_floor', label: 'Güney Atölyesi' },
+];
+const ICLER = ['indoor_town_hall', 'indoor_smithy', 'indoor_general_shop', 'indoor_kitchen', 'indoor_lodge',
+  'indoor_seed_shop', 'indoor_butcher', 'indoor_rent_west', 'indoor_rent_east', 'indoor_rent_south'];
+const GEREKEN = ['tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
+  'station_well', 'station_signpost', 'station_workbench', 'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow'];
+const ESKI_URETICILER = ['tools/gen-map.js', 'tools/gen-biomes.js', 'tools/gen-indoor-scenes.js', 'tools/gen-plots.js',
+  'tools/gen-market.js', 'tools/gen-rentals.js', 'tools/gen-lights.js'];
+
+/* --- harita ve yardimcilar ---------------------------------------------- */
+const REL = 'assets/maps/meadowbrook.tmj';
+const haritaOf = (json) => new TiledMap(json, REL, { tilesetDefs: readTilesetDefs(json, abs(REL)) });
+const tmj = oku(REL);
+const m = haritaOf(tmj);
+const content = new Content(ROOT);
+
+const kopya = (j) => JSON.parse(JSON.stringify(j));
+// Anahtar sirasindan bagimsiz: Tiled kaydederken ozellikleri alfabetik siralar
+const sirali = (v) => (Array.isArray(v) ? v.map(sirali) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sirali(v[k])])) : v);
+const esitJson = (a, b) => JSON.stringify(sirali(a)) === JSON.stringify(sirali(b));
+const adSirali = (a, b) => a.name.localeCompare(b.name);
+const p = (t) => Object.fromEntries((t.properties || []).map((q) => [q.name, q.value]));
+const kare = (h) => [Math.floor(h.x / 16), Math.floor(h.y / 16)];
+const uzaklik = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Ham JSON'daki 'nesneler' katmaninda karosu `ad` olan ilk nesne. */
+function nesneAdli(j, ad) {
+  const harita = haritaOf(j);
+  return (j.layers.find((l) => l.name === 'nesneler')?.objects || []).find((o) => harita.tileName(o.gid) === ad);
+}
+
+const kapiOzetleri = (harita) => harita.zones.filter((z) => z.kind === 'door')
+  .map((z) => ({ name: z.name, building: z.props.building, to: z.props.to, toEntry: z.props.toEntry, mode: z.props.mode, label: z.props.label }))
+  .sort(adSirali);
+// Nesnenin ad, tur ve ozellikleri (konum haric) - kimlik ve ozellikler AYNEN kalmali
+const ozet = (o) => { const { kind: _k, ...ozellik } = o.props; return { name: o.name, kind: o.kind, ...ozellik }; };
+const tezgahlar = (harita) => (harita.objectLayers.stalls || []).map(ozet).sort(adSirali);
+const kiraliklar = (harita) => (harita.objectLayers.buildings || []).map(ozet).sort(adSirali);
+
+/** PNG olcusu (IHDR) - assets/sprites/ altina gore yol. */
+function png(rel) {
+  const b = fs.readFileSync(abs(`assets/sprites/${rel}`));
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+}
+
+/* 8.1 */
+ok('8.1 olcu ve ozellikler', m.width === 64 && m.height === 48 && m.properties.uretec === 'meadow-v2'
+  && m.properties.sceneId === 'meadowbrook', `${m.width}x${m.height}, uretec: ${m.properties.uretec}`);
+
+/* 8.2 */
+const katmanlar = tmj.layers.map((l) => l.name).join();
+ok('8.2 katman sirasi', katmanlar ===
+  'cim,acik_cim,yol,kum,su,derin,nesneler,spawns,canli,zones,stalls,buildings,lights,collision_elle,collision_oto', katmanlar);
+
+/* 8.3 */
+ok('8.3 kapilar bina kapisinda', kapiHatalari(m).length === 0, kapiHatalari(m).join(' | '));
+
+/* 8.4 - REVIEW FOCUS 2: Tiled'da bina tasinir, kapi zonu tasinmaz */
+{
+  const j = kopya(tmj);
+  const demirci = nesneAdli(j, 'bina_demirci');
+  if (demirci) demirci.x += 64;
+  const h = demirci ? kapiHatalari(haritaOf(j)) : [];
+  ok('8.4 tasinan bina Turkce yakalanir', h.length === 1 && /^door_smithy: binanın kapısından \d+ px uzakta/.test(h[0]), h.join(' | '));
+}
+
+/* 8.5 */
+ok('8.5 on kapi ve on donus girisi, ozellikler aynen', esitJson(kapiOzetleri(m), BEKLENEN_KAPILAR)
+  && ICLER.every((id) => !!m.findEntry(`from_${id}`)), JSON.stringify(kapiOzetleri(m).map((k) => k.name)));
+
+/* 8.6 */
+ok('8.6 tezgahlar ve kiralik binalar aynen', esitJson(tezgahlar(m), BEKLENEN_TEZGAH) && esitJson(kiraliklar(m), BEKLENEN_KIRALIK),
+  `${tezgahlar(m).length} tezgah, ${kiraliklar(m).length} kiralik`);
+
+/* 8.7 */
+ok('8.7 kati nesnelerin tabaninda carpisma var', tabanHatalari(m).length === 0, tabanHatalari(m).join(' | '));
+
+/* 8.8 */
+const bas = m.findZone('player_start');
+const kuyuNesne = m.spawns.find((o) => o.kind === 'station_well');
+const kuyu = kuyuNesne ? spawnAyak(kuyuNesne) : { x: Infinity, y: Infinity };
+ok('8.8 baslangic yurunur, kuyuya en cok 48 px', !!bas && !izgara('meadowbrook').solid(...kare(bas)) && uzaklik(bas, kuyu) <= 48,
+  bas ? `baslangic (${bas.x},${bas.y}), kuyu ${Math.round(uzaklik(bas, kuyu))} px` : 'player_start yok');
+
+/* 8.9 */
+const hedefler = [
+  ...m.portals.map((k) => ({ ad: k.name, x: k.cx, y: k.cy })),
+  ...m.entries.map((e) => ({ ad: e.name, x: e.x, y: e.y })),
+  ...(m.objectLayers.stalls || []).map((o) => ({ ad: o.name, x: o.x, y: o.y })),
+  ...(m.objectLayers.buildings || []).map((o) => ({ ad: o.name, x: o.x, y: o.y })),
+  ...m.spawns.map((o) => ({ ad: `${o.kind}#${o.id}`, ...spawnAyak(o) })),
+];
+const ulasilmayanlar = bas ? hedefler.filter((h) => yolBul('meadowbrook', ...kare(bas), ...kare(h)) === null).map((h) => h.ad) : ['player_start yok'];
+ok('8.9 baslangictan her kapiya, girise, tezgaha, kiralik tabelasina ve spawn komsusuna yol var',
+  hedefler.length > 0 && ulasilmayanlar.length === 0, ulasilmayanlar.join(', ') || `${hedefler.length} hedef`);
+
+/* 8.10 */
+const turler = new Set(m.spawns.map((o) => o.kind));
+ok('8.10 spawn turleri tam, hepsi karo-nesnesi, kapali ozellik yok', GEREKEN.every((k) => turler.has(k))
+  && m.spawns.every((o) => o.gid) && ![...turler].some((k) => content.kapaliOzellikler.has(k)),
+  `eksik: ${GEREKEN.filter((k) => !turler.has(k)).join(', ') || '-'}; ${m.spawns.length} spawn`);
+
+/* 8.11 */
+ok('8.11 kapali sahneye ve yuruyerek gecit yok', kapaliGecitHatalari(m, content.kapaliSahneler).length === 0 && !m.walkPortals.length,
+  kapaliGecitHatalari(m, content.kapaliSahneler).join(' | ') || `${m.walkPortals.length} yuruyus gecidi`);
+
+/* 8.12 */
+ok('8.12 EXTRA_SPAWNS.meadowbrook bos, dunya_deneme sahne degil', EXTRA_SPAWNS.meadowbrook.length === 0
+  && !oku('data/scenes.json').scenes.some((s) => s.id === 'dunya_deneme'));
+
+/* 8.13 - REVIEW FOCUS 3: spawn karosunun resmi ve ayak payi veriyle ayni */
+const SPAWN_TSJ = 'assets/tilesets/meadow_spawn.tsj';
+const spawnTiles = fs.existsSync(abs(SPAWN_TSJ)) ? oku(SPAWN_TSJ).tiles || [] : [];
+const NODE = Object.fromEntries(oku('data/resource_nodes.json').nodes.map((n) => [n.id, n]));
+ok('8.13 spawn karosunun ayakPay ve dikdortgeni veriyle ayni', spawnTiles.length > 0 && spawnTiles.every((t) => {
+  const n = NODE[p(t).kind];
+  return !n || ((p(t).ayakPay ?? 0) === (n.ayakPay ?? 0) && t.width === png(n.sprite).w / (n.kare || 1));
+}), `${spawnTiles.length} karo`);
+
+/* 8.14 */
+const bariyerler = (m.objectLayers.nesneler || []).filter((o) => o.tile?.name === 'bariyer');
+const kenaraYakin = (o) => {
+  const [tx, ty] = kare({ x: o.x + (o.tile.rect?.w || 0) / 2, y: o.y - 1 });
+  return Math.min(tx, ty, m.width - 1 - tx, m.height - 1 - ty) <= 2;
+};
+ok('8.14 dort yol sonunda bariyer, kenara en cok 2 karo', bariyerler.length === 4 && bariyerler.every(kenaraYakin),
+  `${bariyerler.length} bariyer`);
+
+/* 8.15 / 8.16 - uretec korumalari */
+/** node <args> proje kokunde: { kod, cikti } (cikis kodu sifir olmasa da firlatmaz). */
+const calistir = (args) => {
+  const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' });
+  return { kod: r.status, cikti: `${r.stdout}${r.stderr}` };
+};
+const sha = (dosya) => crypto.createHash('sha256').update(fs.readFileSync(dosya)).digest('hex');
+{
+  const mtime = () => fs.statSync(abs(REL)).mtimeMs;
+  const once = mtime();
+  const r = calistir(['tools/gen-meadowbrook.js']);
+  ok('8.15 --force olmadan yazmaz', r.kod === 0 && r.cikti.includes('atlandi') && mtime() === once, r.cikti.trim());
+}
+{
+  const klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'meadowbrook-'));
+  const g = path.join(klasor, 'meadowbrook.tmj');
+  const j = kopya(tmj);
+  j.properties = [...(j.properties || []), { name: 'devredildi', type: 'bool', value: true }];
+  fs.writeFileSync(g, JSON.stringify(j));
+  const shaOnce = sha(g);
+  const r = calistir(['tools/gen-meadowbrook.js', '--force', '--hedef', g]);
+  ok('8.16 devredildi haritayi --force ile de yazmaz', r.kod === 1 && r.cikti.includes('devredildi') && sha(g) === shaOnce,
+    `${r.kod} ${r.cikti.trim()}`);
+  fs.rmSync(klasor, { recursive: true, force: true });
+}
+
+/* 8.17 */
+ok('8.17 eski ureticiler korunuyor', yeniUretecHaritasi(tmj) && !yeniUretecHaritasi(oku('assets/maps/homestead.tmj'))
+  && ESKI_URETICILER.every((f) => kaynak(f).includes('eskiUreticiDur(')),
+  ESKI_URETICILER.filter((f) => !kaynak(f).includes('eskiUreticiDur(')).join(', '));
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

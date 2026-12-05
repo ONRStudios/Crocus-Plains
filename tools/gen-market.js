@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TILE_SIZE } from '../shared/tiles.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -60,6 +61,8 @@ if (!fs.existsSync(abs)) {
 console.log('\nCROCUS PLAINS - pazar standlari (BLOK E3)\n');
 
 const map = JSON.parse(fs.readFileSync(abs, 'utf8'));
+// Yeni Meadowbrook'un (uretec: meadow-v2) tezgahlari Tiled'da; bu uretec yazmaz
+eskiUreticiDur(MAP_REL, map);
 let layer = map.layers.find((l) => l.name === LAYER);
 let objId = map.nextobjectid || 5000;
 

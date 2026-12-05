@@ -18,6 +18,9 @@ import { ENTITY } from '../shared/constants.js';
 import { dayPhase, ambientLight } from '../shared/formulas.js';
 import { resolveLayers } from '../shared/paperdoll.js';
 import { effectiveRadius, weatherRadiusMult, lightsFromMap } from '../shared/light.js';
+import { TiledMap } from '../shared/tiledMap.js';
+import { nesneleriCoz } from '../shared/nesne.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content } from '../server/content/content.js';
 import { Scene } from '../server/game/scene.js';
 import { Player, ResourceNode } from '../server/game/entities.js';
@@ -296,39 +299,41 @@ console.log('\n--- golge: isik duvardan gecmez ---');
  * kaplamiyorlar. Asagidaki 37. madde tam da bu geri donusu bekliyor.
  * ------------------------------------------------------------------------ */
 {
-  const harita = oku('assets/maps/meadowbrook.tmj');
-  const kind = (o) => (o.properties || []).find((p) => p.name === 'kind')?.value;
-  const spawnlar = harita.layers.find((l) => l.name === 'spawns').objects;
-  const isikKatman = harita.layers.find((l) => l.name === 'lights');
-  const isiklar = (isikKatman?.objects || []).map((o) => ({ x: o.x, y: o.y, kind: kind(o) }));
+  /* Yeni Meadowbrook: isik 'lights' katmanindaki noktalar + 'nesneler'deki fenerler
+   * (fener karosunun isik ozelligi; isik noktasi ayagin isikY ustu). Oyun ikisini de
+   * lightsFromMap ile okur; test de oyle. Carpisma ve spawn turu karo setlerinden. */
+  const MB = 'assets/maps/meadowbrook.tmj';
+  const json = oku(MB);
+  const harita = new TiledMap(json, MB, { tilesetDefs: readTilesetDefs(json, `${ROOT}/${MB}`) });
+  const isiklar = lightsFromMap(harita, oku('data/lights.json'));
   const R = content.lightTypes.torch.radius;
 
   ok('34. Sehirde statik isik var', isiklar.length > 20, `${isiklar.length} isik`);
 
-  const zonlar = harita.layers.find((l) => l.name === 'zones').objects;
-  const dogus = zonlar.find((o) => kind(o) === 'player_start');
+  const dogus = harita.findZone('player_start');
   const dogusIsikta = isiklar.some((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y) <= R);
   ok('35. Oyuncunun dogdugu yer ISIKTA (gece karanlikta uyanmaz)', dogusIsikta,
     `en yakin isik ${Math.round(Math.min(...isiklar.map((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y))))} px`);
 
   /* Isik duvarin icine konmaz: icerden sizan aydinlik yanlis gorunur. */
-  const W = harita.width;
-  const col = harita.layers.find((l) => l.name === 'collision').data;
-  const duvarda = isiklar.filter((d) => col[Math.floor(d.y / 16) * W + Math.floor(d.x / 16)] !== 0);
+  const duvarda = isiklar.filter((d) => harita.isSolidTile(Math.floor(d.x / 16), Math.floor(d.y / 16)));
   ok('36. Isiklar kati tile icine konmamis', duvarda.length === 0, `${duvarda.length} duvar ici`);
 
   /* ASIL KURAL: isik YER KAPLAMAZ. Haritada isik adina bir entity kaldiysa
    * carpisma kutusu geri gelmis demektir - once tam da bu gecitleri
    * daraltip testlerin yuruyusunu bozmustu. */
-  const entityKalmis = spawnlar.filter((o) => String(kind(o) || '').includes('torch'));
+  const entityKalmis = harita.spawns.filter((o) => String(o.kind || '').includes('torch'));
   ok('37. Isiklar ENTITY degil (carpisma kutusu tasimiyorlar)',
     entityKalmis.length === 0 && !content.stations.station_torch,
     `${entityKalmis.length} spawn kalinti`);
 
-  /* Tur tanimi olmayan bir isik cizilmez - sessizce kaybolur. */
-  const tanimsiz = isiklar.filter((d) => d.kind && !content.lightTypes[d.kind]);
+  /* Tur tanimi olmayan bir isik cizilmez - sessizce kaybolur. Ham turler: lightsFromMap
+   * bilinmeyen turu varsayilana cevirir, o yuzden kaynaktan okunur. */
+  const turler = [...(harita.objectLayers.lights || []).map((o) => o.kind),
+    ...nesneleriCoz(harita).filter((n) => n.isik).map((n) => n.isik)];
+  const tanimsiz = turler.filter((k) => k && !content.lightTypes[k]);
   ok('38. Her isigin tur tanimi var', tanimsiz.length === 0,
-    [...new Set(tanimsiz.map((d) => d.kind))].join(', ') || `${Object.keys(content.lightTypes).length} tur`);
+    [...new Set(tanimsiz)].join(', ') || `${Object.keys(content.lightTypes).length} tur`);
 
   /* Arazi bolgesi de aydinlanmali - orada da gece var. */
   const ev = oku('assets/maps/homestead.tmj');

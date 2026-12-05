@@ -120,9 +120,10 @@ ok('1.9 eski haritalar defs ile AYNI', a.every((x, i) => esit(x.opaque, b[i].opa
 const m3 = new TiledMap(harita(2, [katman('ground', [107, 105]), katman('collision', [37, 37])]), 'x.tmj', { tilesetDefs: defs });
 ok('1.10 ikinci setteki gorunen karonun adi isikta kullanilir', m3.opaque[0] === 0 && m3.opaque[1] === 1);
 
-const mb = oku('assets/maps/meadowbrook.tmj');
+// Meadowbrook artik meadow_* setlerini kullaniyor; crocus_terrain'i hala kullanan gercek harita (kapali sahne, dosyasi degismez)
+const mb = oku('assets/maps/homestead.tmj');
 ok('1.11 readTilesetDefs gercek dosyayi okur',
-  readTilesetDefs(mb, abs('assets/maps/meadowbrook.tmj'))['../tilesets/crocus_terrain.tsj'].name === 'crocus_terrain');
+  readTilesetDefs(mb, abs('assets/maps/homestead.tmj'))['../tilesets/crocus_terrain.tsj'].name === 'crocus_terrain');
 const yok = { tilesets: [{ firstgid: 1, source: '../tilesets/yok_boyle_bir_set.tsj' }] };
 ok('1.12 eksik set acik hata verir', atar(() => readTilesetDefs(yok, abs('assets/maps/x.tmj')), 'Karo seti bulunamadı'));
 // Tek setli bellek haritasi; tanim VERILMEZ (def null)

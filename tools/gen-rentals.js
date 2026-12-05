@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TILE_SIZE } from '../shared/tiles.js';
+import { eskiUreticiDur } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -65,6 +66,8 @@ const SIGN_OFFSET = 2;
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const writeJson = (rel, obj) => {
+  // Yeni uretecle yapilmis haritaya (uretec: meadow-v2) yazmaz
+  if (rel.endsWith('.tmj') && fs.existsSync(path.join(ROOT, rel))) eskiUreticiDur(rel, readJson(rel));
   fs.writeFileSync(path.join(ROOT, rel), JSON.stringify(obj), 'utf8');
   console.log(`  + yazildi: ${rel}`);
 };
@@ -94,6 +97,8 @@ if (!fs.existsSync(cityAbs)) {
   process.exit(1);
 }
 const city = readJson(CITY_REL);
+// Yeni Meadowbrook'un (uretec: meadow-v2) kiralik tabelalari Tiled'da; hicbir sey yazmadan durur
+eskiUreticiDur(CITY_REL, city);
 const cityZones = city.layers.find((l) => l.name === 'zones');
 const cityCollision = city.layers.find((l) => l.name === 'collision');
 const binaKatmani = objeKatmani(city, LAYER, '#4a90c4');

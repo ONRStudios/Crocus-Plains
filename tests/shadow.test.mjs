@@ -23,10 +23,17 @@ import { lightPassesTile, tileIsFace, tileShadowTable, TILE_NAMES } from '../sha
 import { occludesLight, collisionBoxFor, shadowRectsFor } from '../shared/collision.js';
 import { Collider } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { ENTITY, TILE_SIZE } from '../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+/** Gercek Meadowbrook, karo setleriyle (yeni harita meadow_* setleri; engel turu karodan). */
+const MB = 'assets/maps/meadowbrook.tmj';
+const gercekHarita = (opts = {}) => {
+  const j = oku(MB);
+  return new TiledMap(j, MB, { tilesetDefs: readTilesetDefs(j, path.join(ROOT, MB)), ...opts });
+};
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, detay = '') => {
@@ -196,7 +203,7 @@ ok('16. Agac, yapi, istasyon golge dusurur',
 
 /* Gercek harita: opaque izgarasi collision'dan turuyor, su haric. */
 {
-  const map = new TiledMap(oku('assets/maps/meadowbrook.tmj'), 'meadowbrook');
+  const map = gercekHarita();
   let kati = 0, opak = 0, saydamKati = 0;
   for (let i = 0; i < map.collision.length; i++) {
     if (map.collision[i]) kati++;
@@ -207,26 +214,26 @@ ok('16. Agac, yapi, istasyon golge dusurur',
     `kati ${kati}, opak ${opak}, saydam-kati (su) ${saydamKati}`);
   ok('18. Opak olan her kare kati (tersi degil)',
     [...map.opaque].every((o, i) => !o || map.collision[i]));
-  // Nehirdeki olta yeri karesi: kati ama saydam
-  ok('19. Nehir karesi kati ama isigi kesmiyor',
-    map.isSolidTile(36, 23) && !map.isOpaqueTile(36, 23));
+  // Golun ortasi (56,27): kati ama saydam
+  ok('19. Su karesi kati ama isigi kesmiyor',
+    map.isSolidTile(56, 27) && !map.isOpaqueTile(56, 27));
   ok('20. Harita disi isigi kesiyor', map.isOpaqueTile(-1, 0) && map.isOpaqueTile(0, 9999));
 
   /* Collider: harita + engeller. Agac govdesi opak, domuz degil. */
   const col = new Collider(map);
-  const bos = [50, 50];                                       // (50,50) acik cayir
+  const bos = [20, 10];                                       // (20,10) acik cayir (Kale'nin batisi)
   const kutuVar = (tx, ty) => col.occluders(tx * TILE_SIZE + 8, ty * TILE_SIZE + 8, 8).rects.length > 0;
   ok('21. Bos karede opak kutu yok', !kutuVar(...bos));
 
   const agacKutu = collisionBoxFor(ENTITY.NODE, { collision: { w: 10, h: 8 } });
   const v0 = col.version;
-  col.addBlocker(1, { x: 50 * TILE_SIZE + 8, y: 50 * TILE_SIZE + 16, w: agacKutu.w, h: agacKutu.h, opaque: occludesLight(ENTITY.NODE) });
+  col.addBlocker(1, { x: 20 * TILE_SIZE + 8, y: 10 * TILE_SIZE + 16, w: agacKutu.w, h: agacKutu.h, opaque: occludesLight(ENTITY.NODE) });
   ok('22. Agac govdesi engel listesine giriyor', kutuVar(...bos));
   ok('23. Opak engel eklenince surum artiyor (onbellek yenilensin)', col.version > v0);
 
   const v1 = col.version;
-  col.addBlocker(2, { x: 51 * TILE_SIZE + 8, y: 50 * TILE_SIZE + 16, w: 14, h: 6, opaque: occludesLight(ENTITY.MOB) });
-  ok('24. Domuz engel listesine GIRMIYOR', !kutuVar(51, 50));
+  col.addBlocker(2, { x: 21 * TILE_SIZE + 8, y: 10 * TILE_SIZE + 16, w: 14, h: 6, opaque: occludesLight(ENTITY.MOB) });
+  ok('24. Domuz engel listesine GIRMIYOR', !kutuVar(21, 10));
   ok('25. Opak olmayan engel surumu ARTIRMIYOR (bosuna hesap yok)', col.version === v1);
 
   col.removeBlocker(1);
@@ -399,11 +406,14 @@ ok('51. Harita citi isigi kesiyor',
 ok('52. Citin serit disindaki bosluktan isik geciyor (kare tamamen kapali degil)',
   castRay(56, 18, 0, -1, 15, citEngel) === 15);
 
-/* --- Gercek harita: cit kareleri kismi oldu ----------------------------- */
-const gercek = new TiledMap(oku('assets/maps/meadowbrook.tmj'), 'meadowbrook', { tileShadows: TS });
+/* --- Gercek harita: kismi kareler -------------------------------------- *
+ * Yeni Meadowbrook'ta cit 'alcak' (isigi kesmez); kismi kareler agac govdeleri
+ * ('govde' cizimi). Govdeler birbirine bitismedigi icin seritler birlesmez
+ * (birlesme 48'de sentetik citle sinanir). */
+const gercek = gercekHarita({ tileShadows: TS });
 const kismiSayi = gercek.opaque.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
-ok('53. Gercek haritada cit kareleri kismi oldu',
-  kismiSayi > 50 && gercek.shadowRects.length > 0 && gercek.shadowRects.length < kismiSayi,
+ok('53. Gercek haritada agac govdesi kareleri kismi oldu',
+  kismiSayi > 50 && gercek.shadowRects.length > 0,
   `${kismiSayi} kare -> ${gercek.shadowRects.length} dikdortgen`);
 ok('54. Yaricap disindaki seritler sorguya girmiyor',
   (gercek.shadowRectsNear(0, 0, 32) || []).length < gercek.shadowRects.length);

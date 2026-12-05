@@ -162,9 +162,10 @@ ok('5.16 bilinmeyen engel uyarilir ve yazilmaz', uyarilar.length === 1 && uyaril
   fs.rmSync(path.dirname(gecici), { recursive: true, force: true });
 }
 
-/* 5.12 */
+/* 5.12 - yeni Meadowbrook gelince (Gorev 8) gosterim haritasi sahne olmaktan cikti, test fiksturu kaldi */
 const sahneler = oku('data/scenes.json').scenes;
-ok('5.12 sahne kayitli', sahneler.some((s) => s.id === 'dunya_deneme' && s.map === 'assets/maps/dunya_deneme.tmj'));
+ok('5.12 fikstur dosyasi var, sahne degil', fs.existsSync(abs(HARITA))
+  && !sahneler.some((s) => s.id === 'dunya_deneme' || s.map === 'assets/maps/dunya_deneme.tmj'));
 
 /* 5.13 / 5.14 */
 const calistir = (komut) => execSync(komut, { cwd: ROOT, encoding: 'utf8' });
