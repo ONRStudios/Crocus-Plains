@@ -31,11 +31,11 @@ const BEZ_A = ['#cdbd98', '#efe4c8', '#fffaf0'];                        // tente
 export const TENTE = [...BEZ_K, ...BEZ_A];
 export const ALTIN = ['#a8812c', '#f2c14e', '#ffe08a'];
 
-const elipsIc = (x, y, cx, cy, rx, ry) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
+export const elipsIc = (x, y, cx, cy, rx, ry) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
 const elipsD = (x, y, cx, cy, rx, ry) => Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
 /** Satir: x0..x1 arasini renkle (ya da (x, i) => renk) doldurur. */
-const satir = (b, y, x0, x1, renk) => { for (let x = x0; x <= x1; x++) b.koy(x, y, typeof renk === 'function' ? renk(x, x - x0) : renk); };
-const dikdortgen = (b, x0, y0, x1, y1, renk) => { for (let y = y0; y <= y1; y++) satir(b, y, x0, x1, typeof renk === 'function' ? (x, i) => renk(x, y, i, y - y0) : renk); };
+export const satir = (b, y, x0, x1, renk) => { for (let x = x0; x <= x1; x++) b.koy(x, y, typeof renk === 'function' ? renk(x, x - x0) : renk); };
+export const dikdortgen = (b, x0, y0, x1, y1, renk) => { for (let y = y0; y <= y1; y++) satir(b, y, x0, x1, typeof renk === 'function' ? (x, i) => renk(x, y, i, y - y0) : renk); };
 /** Yerdeki golgeyi atar: yalniz opak (alfa >= 128) pikseller kalir. */
 export function golgesiz(t) {
   const k = new Tuval(t.w, t.h);
@@ -50,7 +50,7 @@ export function altiKirp(t) {
   return k;
 }
 /** Konturlu parca: ciz(b) bos tuvale boyar, kontur eklenir, t'ye basilir. */
-function parca(t, ciz, kontur = INK) { const b = new Tuval(t.w, t.h); ciz(b); b.kontur(kontur); t.bas(b, 0, 0); }
+export function parca(t, ciz, kontur = INK) { const b = new Tuval(t.w, t.h); ciz(b); b.kontur(kontur); t.bas(b, 0, 0); }
 
 // ---------------------------------------------------------------------------
 // KUTUKLER: agacin govdesi ayni yerde, ayni genislikte kesilmis; kesik yuzde halkalar,

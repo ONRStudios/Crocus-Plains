@@ -92,7 +92,7 @@ const KAPI_PALET = {
 const TUGLA = ['#5e2e26', '#82402f', '#a2553e', '#bd7457'];
 const BAYRAK = ['#2e1a4e', '#4a2f80', '#6a4cae', '#9a82d8'];          // kasabanin cigdem moru
 const KASAP_ET = ['#7a2e2a', '#a8463c', '#c8665a', '#e8a090', '#f4ecdc'];
-const CUVAL = ['#6a5638', '#8c7650', '#ab966c', '#c8b48a'];
+export const CUVAL = ['#6a5638', '#8c7650', '#ab966c', '#c8b48a'];
 const BEZ_YESIL = ['#264c32', '#3a7048', '#5c9a66'];
 
 // ---------------------------------------------------------------------------

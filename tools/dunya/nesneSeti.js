@@ -14,12 +14,18 @@
  *               sol ustune gore) ayak noktasina cevrilmis hali
  *   engel     duvar (kulube, binalar), govde (agac, kuyu, posta, tabela), kalan alcak (fener dahil: kendi isigini kesmesin)
  *
+ * IC MEKAN esyalari (`ic_` onekli; cizimler ve tabanlar tools/dunya/icMekan.js): duvara
+ * asililar (ic_raf, ic_pencere) ve yer ortuleri (ic_hali_k, ic_hali_b, ic_paspas; yer=true)
+ * tabansiz; kalanlar IC_TABAN + alcak engel. ic_pencere cami ve ic_ocak alevi EMIT.
+ *
  * Canlilar, efektler ve karakterler (kelebek, yaprak, ordek, karakter...) burada YOK;
  * 3. ve 4. alt parcalar ekler.
  * ---------------------------------------------------------------------------
  */
 import * as N from './nesne.js';
 import * as B from './bina.js';
+import * as IM from './icMekan.js';
+import { OCAK_ISIK } from './kaynak.js';
 import { renkKumesi } from './maske.js';
 
 const memo = (f) => { let t = null; return () => t || (t = f()); };
@@ -143,12 +149,19 @@ const TABLO = [
   ['uzun_ot', () => N.uzunOt(1), 3], ['uzun_ot2', () => N.uzunOt(7), 3],
   ...Object.keys(BINALAR).map((ad) => [ad, () => BINA_SONUC[ad]().tuval, 1, 'bina', 'binalar']),
   ['bariyer', () => B.bariyer(), 1], ['cit_dik', () => B.citDik(), 1],
+  // ic mekan esyalari
+  ['ic_tezgah', () => IM.tezgah(), 1], ['ic_raf', () => IM.raf(), 1], ['ic_ocak', () => IM.ocak(), 3, 'fener', 'icOcak'],
+  ['ic_yatak', () => IM.yatak(), 1], ['ic_masa', () => IM.masa(), 1], ['ic_sandalye', () => IM.sandalye(), 1],
+  ['ic_kitaplik', () => IM.kitaplik(), 1], ['ic_pencere', () => IM.pencere(), 1, 'fener', 'icPencere'],
+  ['ic_cuval', () => IM.cuval(), 1], ['ic_hali_k', () => IM.haliK(), 1], ['ic_hali_b', () => IM.haliB(), 1],
+  ['ic_paspas', () => IM.paspas(), 1],
 ];
 
 const AGACLAR = new Set(['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'hus', 'hus2', 'sogut']);
 const CICEKLER = new Set(['papatya', 'cigdem', 'safran']);
 const OTLAR = new Set(['ot', 'papatya', 'cigdem', 'safran', 'karahindiba', 'karahindiba_s', 'saz', 'uzun_ot', 'uzun_ot2']);
-const YER = new Set(['cakil1', 'cakil2', 'cakil3', 'nilufer', 'basamak', 'kopru_arka']);
+const YER = new Set(['cakil1', 'cakil2', 'cakil3', 'nilufer', 'basamak', 'kopru_arka', 'ic_hali_k', 'ic_hali_b', 'ic_paspas']);
+const IC_YUZEY = new Set(['ic_ocak', 'ic_pencere']);                    // EMIT maskeli ic esyalar
 
 /** Tiled ozellik tipleri (adi verilmeyen string). */
 export const OZELLIK_TIPI = {
@@ -175,7 +188,7 @@ function ozellikler(ad, W, H, kare) {
   if (OTLAR.has(ad)) o.egilir = true;
   if (ad === 'uzun_ot' || ad === 'uzun_ot2') o.uzunOt = true;
   if (ad === 'fener') { o.isik = 'lantern'; o.isikY = 32; }
-  if (ad === 'kulube' || agac || bina || ad === 'fener') o.yuzey = true;
+  if (ad === 'kulube' || agac || bina || ad === 'fener' || IC_YUZEY.has(ad)) o.yuzey = true;
   if (YER.has(ad)) o.yer = true;
   if (ad === 'kopru_arka') o.yurunur = true;
 
@@ -190,7 +203,7 @@ function ozellikler(ad, W, H, kare) {
     const [f, h] = KATI[ad], yari = Math.round(W * f);
     o.taban = `${-yari},${-(h + 2)},${2 * yari},${h + 1}`;
     o.engel = GOVDE_ENGEL.has(ad) ? 'govde' : 'alcak';
-  }
+  } else if (IM.IC_TABAN[ad]) { o.taban = IM.IC_TABAN[ad]; o.engel = 'alcak'; }
   // bina: kapi esigi (kapi zonu buraya oturur), kapi zonunun binasi, baca dumaninin cikisi
   if (bina) {
     o.kapiX = bina.kapiX; o.kapiY = bina.kapiY; o.bina = BINALAR[ad].bina;
@@ -204,6 +217,9 @@ const MASKE_AYAR = {
   // on bina: butun cati paletleri TOP; pencere cami ve demircinin ocak alevi EMIT
   binalar: { ust: renkKumesi(B.CATI_UST), isik: renkKumesi(B.BINA_ISIK) },
   fener: { isik: renkKumesi(CAM_ISIK) },
+  // ic mekan: ocak alevi (ve sergendeki mumun alevi) ile pencere cami gece de parlar
+  icOcak: { isik: renkKumesi(OCAK_ISIK) },
+  icPencere: { isik: renkKumesi(IM.PENCERE_CAM) },
   agac: {},
 };
 

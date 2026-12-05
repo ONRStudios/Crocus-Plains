@@ -76,8 +76,8 @@ ok('3.14 sabit degerler', ozl(byAd('kulube')).derinlik === 8 && ozl(byAd('kulube
   && ozl(byAd('kuyu')).taban === '-13,-11,26,10' && ozl(byAd('kuyu')).engel === 'govde' && ozl(byAd('cit')).engel === 'alcak' && ozl(byAd('fener')).engel === 'alcak');
 const BINA_ADLARI = ['bina_kale', 'bina_han', 'bina_demirci', 'bina_bakkal', 'bina_asevi', 'bina_tohumcu', 'bina_kasap',
   'bina_bati_dukkan', 'bina_dogu_dukkan', 'bina_guney_atolye'];
-ok('3.15 maskeli olanlar: kulube, agaclar, fener, binalar', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
-  === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut', ...BINA_ADLARI].sort().join());
+ok('3.15 maskeli olanlar: kulube, agaclar, fener, binalar, ic pencere ve ocak', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
+  === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut', ...BINA_ADLARI, 'ic_ocak', 'ic_pencere'].sort().join());
 ok('3.19 isikli karolarin engeli golge dusurmez', ts.tiles.filter((t) => ozl(t).isik)
   .every((t) => !ozl(t).taban || ['alcak', 'su'].includes(ozl(t).engel)));
 const renkSay = (m) => {
@@ -132,6 +132,21 @@ ok('3.24 eski 43 karonun kimligi degismedi', ESKI_KIMLIK.length === 43
   && ESKI_KIMLIK.every(([ad, id]) => tiles.find((t) => t.type === ad)?.id === id));
 ok('3.25 bariyer ve cit_dik alcak engelli', ['bariyer', 'cit_dik'].every((a) => tile(a)
   && p(tile(a)).engel === 'alcak' && parseTaban(p(tile(a)).taban)));
+
+// --- ic mekan esyalari (plan 3.22 -> burada 3.26; 3.27 ek) ---
+const IC = ['ic_tezgah', 'ic_raf', 'ic_ocak', 'ic_yatak', 'ic_masa', 'ic_sandalye', 'ic_kitaplik', 'ic_pencere',
+  'ic_cuval', 'ic_hali_k', 'ic_hali_b', 'ic_paspas'];
+const IC_TABANSIZ = ['ic_raf', 'ic_pencere', 'ic_hali_k', 'ic_hali_b', 'ic_paspas'];
+ok('3.26 ic esyalar var; asili ve yer ortuleri tabansiz, digerleri alcak', IC.every((a) => tile(a))
+  && IC_TABANSIZ.every((a) => !p(tile(a)).taban)
+  && IC.filter((a) => p(tile(a)).taban).every((a) => p(tile(a)).engel === 'alcak'));
+ok('3.27 yer ortuleri yer=true; kalanlar tabanli ve taban resmin icinde; pencere ve ocak maskesinde EMIT',
+  IC.every((a) => tile(a))
+  && ['ic_hali_k', 'ic_hali_b', 'ic_paspas'].every((a) => p(tile(a)).yer === true)
+  && ['ic_raf', 'ic_pencere'].every((a) => !p(tile(a)).yer)
+  && IC.filter((a) => !IC_TABANSIZ.includes(a)).every((a) => tabanResimde(tile(a)))
+  && ['ic_pencere', 'ic_ocak'].every((a) => maskeSay(tile(a), 'EMIT') > 0),
+IC.filter((a) => tile(a)).map((a) => `${a} ${tile(a).width}x${tile(a).height} ${p(tile(a)).taban ?? '-'}`).join(', '));
 
 const dosyalar = [TSJ, ...ts.tiles.map((t) => resim(t))];
 const mtimeOnce = dosyalar.map((r) => fs.statSync(abs(r)).mtimeMs);

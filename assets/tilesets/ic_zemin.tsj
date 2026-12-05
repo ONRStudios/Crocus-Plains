@@ -1,0 +1,124 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "ic_zemin",
+  "image": "ic_zemin.png",
+  "imagewidth": 256,
+  "imageheight": 48,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "columns": 16,
+  "tilecount": 48,
+  "margin": 0,
+  "spacing": 0,
+  "properties": [
+    {
+      "name": "yuzey",
+      "type": "bool",
+      "value": false
+    }
+  ],
+  "tiles": [
+    {
+      "id": 0,
+      "type": "ahsap",
+      "probability": 0.45
+    },
+    {
+      "id": 1,
+      "type": "ahsap",
+      "probability": 0.25
+    },
+    {
+      "id": 2,
+      "type": "ahsap",
+      "probability": 0.15
+    },
+    {
+      "id": 3,
+      "type": "ahsap",
+      "probability": 0.15
+    },
+    {
+      "id": 4,
+      "type": "tas",
+      "probability": 0.45
+    },
+    {
+      "id": 5,
+      "type": "tas",
+      "probability": 0.25
+    },
+    {
+      "id": 6,
+      "type": "tas",
+      "probability": 0.15
+    },
+    {
+      "id": 7,
+      "type": "tas",
+      "probability": 0.15
+    },
+    {
+      "id": 16,
+      "type": "duvar_ahsap"
+    },
+    {
+      "id": 17,
+      "type": "duvar_ahsap"
+    },
+    {
+      "id": 18,
+      "type": "duvar_ahsap"
+    },
+    {
+      "id": 19,
+      "type": "duvar_ahsap"
+    },
+    {
+      "id": 20,
+      "type": "duvar_tas"
+    },
+    {
+      "id": 21,
+      "type": "duvar_tas"
+    },
+    {
+      "id": 22,
+      "type": "duvar_tas"
+    },
+    {
+      "id": 23,
+      "type": "duvar_tas"
+    },
+    {
+      "id": 32,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 33,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 34,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 35,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 36,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 37,
+      "type": "duvar_kenar"
+    },
+    {
+      "id": 38,
+      "type": "duvar_kenar"
+    }
+  ]
+}

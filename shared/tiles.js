@@ -72,7 +72,7 @@ export function lightPassesTile(name) {
  * Renderer bunu okur (client/js/render/renderer.js -> _drawLitFaces).
  * Yeni bir duvar tile'i eklersen buraya da yaz, yoksa karanlik kalir.
  */
-const YUZ_TILELARI = new Set(['wall_stone', 'wall_wood', 'cliff_face', 'fence_h', 'fence_v']);
+const YUZ_TILELARI = new Set(['wall_stone', 'wall_wood', 'cliff_face', 'fence_h', 'fence_v', 'duvar_ahsap', 'duvar_tas']);
 export function tileIsFace(name) { return YUZ_TILELARI.has(name); }
 
 /**
@@ -106,6 +106,9 @@ export const TILE_COLORS = {
   // Yeni dunya zemin seti (taslak paletinin orta tonlari)
   cim: [92, 159, 75], acik: [105, 171, 83], yol: [195, 154, 102], kum: [230, 207, 155],
   su: [69, 150, 196], derin: [53, 128, 178],
+  // Ic mekan zemin seti (ic_zemin; tools/dunya/icMekan.js paletlerinin orta tonlari)
+  ahsap: [180, 141, 98], tas: [178, 168, 148], duvar_ahsap: [138, 93, 61], duvar_tas: [123, 121, 136],
+  duvar_kenar: [33, 26, 29],
 };
 
 /** Tanimsiz tile - haritada gozden kacmasin diye eflatun. */
