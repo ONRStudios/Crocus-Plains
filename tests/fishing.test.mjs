@@ -27,6 +27,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { TiledMap } from '../shared/tiledMap.js';
 import { TILE_SIZE } from '../shared/constants.js';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+import { kapaliOzellik, kapaliDogrula } from './_kapali.mjs';
+
+/* Kapali ozellik bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
+if (kapaliOzellik('fish_spot_river')) kapaliDogrula('balikcilik', { ozellikler: ['fish_spot_river'] });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;

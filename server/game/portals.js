@@ -194,6 +194,9 @@ export function validatePortals(world) {
     for (const p of scene.map.portals) {
       const where = `${scene.id}/${p.name}`;
 
+      // Kapali sahneye giden gecit: sessizce atlanir (ne hata ne olu gecit)
+      if (p.to && world.content.kapaliSahneler?.has(p.to)) continue;
+
       if (!p.to) { warn.push(`${where}: "to" özelliği yok - geçit şu an ölü`); continue; }
 
       const target = world.scenes.get(p.to);

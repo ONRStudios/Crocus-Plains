@@ -31,6 +31,7 @@ import { validatePlots, loadPlots } from './game/plots.js';
 import { loadBuilds } from './game/build.js';
 import { validateStalls, loadStalls } from './game/market.js';
 import { validateBuildings, loadRentals } from './game/rentals.js';
+import { kapaliSaatleriniIsle } from './game/kapali.js';
 import { attachWebSocket } from './net/wsServer.js';
 import { kimlikAyari, istemciAyari } from './auth/ayar.js';
 import { googleAnahtarKaynagi, sabitAnahtarKaynagi } from './auth/firebaseBelge.js';
@@ -212,6 +213,15 @@ try {
 }
 
 validateStops(world);
+
+/* Kapali sahnelerin parsel saatleri donar; yeniden acilanlar telafi edilir. */
+{
+  const kapaliSonuc = kapaliSaatleriniIsle(content);
+  if (kapaliSonuc.damgalanan.length || kapaliSonuc.telafi.length) {
+    console.log(`[kapali] damgalanan: ${kapaliSonuc.damgalanan.join(',') || '-'}; `
+      + `telafi: ${kapaliSonuc.telafi.map((t) => `${t.sceneId} +${Math.round(t.ms / 60000)} dk`).join(',') || '-'}`);
+  }
+}
 
 /* ARAZI (BLOK E1): once haritadaki parselleri DOGRULA (hepsi esit olcude mi?),
  * sonra veritabaniyla esitle. Bozuk bir parsel dizilimi oyunun icinde degil

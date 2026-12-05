@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { readMapPlots, validatePlots, eligibility } from '../server/game/plots.js';
+import { kapaliSahne } from './_kapali.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -193,12 +194,20 @@ const hub = new TiledMap(readJson('assets/maps/meadowbrook.tmj'), 'meadowbrook')
 const hubKapi = hub.portals.find((p) => p.to === REGION);
 const bolgeKapi = map.portals.find((p) => p.to === 'meadowbrook');
 
-ok('24. Meadowbrook -> arazi bolgesi gecidi acik',
-  !!hubKapi && !!map.findEntry(hubKapi.toEntry), hubKapi?.label || 'yok');
-ok('25. Arazi bolgesi -> Meadowbrook donusu acik',
-  !!bolgeKapi && !!hub.findEntry(bolgeKapi.toEntry));
-ok('26. Gecit yuruyerek gecilir (kapi degil, yol)',
-  hubKapi?.mode === 'walk' && bolgeKapi?.mode === 'walk');
+if (kapaliSahne(REGION)) {
+  /* Arazi bolgesi kapali: sehirden gecit sart degil, yalniz bayrak denetlenir.
+   * (Harita dosyasi durur ama sahne yuklenmez; kapali haritalar kapali.test'te.) */
+  ok('24. Arazi bolgesi kapali isaretli (gecit sart degil)', kapaliSahne(REGION));
+  ok('25. Kapali bolgenin harita dosyasi yerinde duruyor', fs.existsSync(path.join(ROOT, MAP_REL)));
+  ok('26. Kapali bolgenin parselleri haritada duruyor (acilinca geri gelir)', parseller.length > 0);
+} else {
+  ok('24. Meadowbrook -> arazi bolgesi gecidi acik',
+    !!hubKapi && !!map.findEntry(hubKapi.toEntry), hubKapi?.label || 'yok');
+  ok('25. Arazi bolgesi -> Meadowbrook donusu acik',
+    !!bolgeKapi && !!hub.findEntry(bolgeKapi.toEntry));
+  ok('26. Gecit yuruyerek gecilir (kapi degil, yol)',
+    hubKapi?.mode === 'walk' && bolgeKapi?.mode === 'walk');
+}
 
 /* ==========================================================================
  * 6) SARTLAR - eligibility() dogru kapiyi aciyor mu?

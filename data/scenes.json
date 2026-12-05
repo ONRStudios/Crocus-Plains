@@ -6,8 +6,12 @@
     "default      : yeni karakterin baslayacagi sahne",
     "dayLengthMin : bir tam gun-gece dongusunun gercek dakika olarak uzunlugu",
     "indoorLight  : VARSA gun dongusu yok sayilir, isik bu sabit degerde kalir.",
-    "               Ic mekanlar icin: gece dukkanin ici zifiri karanlik olmasin."
+    "               Ic mekanlar icin: gece dukkanin ici zifiri karanlik olmasin.",
+    "kapali       : true ise sahne YUKLENMEZ (harita dosyasi durur, silinmez); ona giden",
+    "               gecitler sessizce atlanir, parsel kira/yikinti saatleri donar.",
+    "kapaliOzellikler: yeni haritalar gelene kadar hicbir ACIK sahneye konmayan spawn turleri."
   ],
+  "kapaliOzellikler": ["ore_stone", "ore_copper", "ore_iron", "ore_coal", "glowcap", "fish_spot_river", "fish_spot_swamp", "station_coach", "mob_nightshade", "mob_spitter", "mob_boar"],
   "scenes": [
     {
       "id": "meadowbrook",
@@ -70,6 +74,7 @@
     },
     {
       "id": "darkwood",
+      "kapali": true,
       "mapIcon": "gate",
       "name": "Karanlık Orman",
       "map": "assets/maps/darkwood.tmj",
@@ -79,6 +84,7 @@
     },
     {
       "id": "stonepass",
+      "kapali": true,
       "mapIcon": "gate",
       "name": "Dağ Geçidi",
       "map": "assets/maps/stonepass.tmj",
@@ -88,6 +94,7 @@
     },
     {
       "id": "mirefen",
+      "kapali": true,
       "mapIcon": "gate",
       "name": "Sisli Bataklık",
       "map": "assets/maps/mirefen.tmj",
@@ -117,6 +124,7 @@
     },
     {
       "id": "homestead",
+      "kapali": true,
       "mapIcon": "gate",
       "name": "Çayır Arazileri",
       "map": "assets/maps/homestead.tmj",

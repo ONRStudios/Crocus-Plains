@@ -26,6 +26,22 @@ function readJson(rootDir, rel) {
 
 const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
+/**
+ * Sahneleri acik/kapali diye ayirir (data/scenes.json "kapali": true).
+ * Kapali sahne YUKLENMEZ ama adi, haritasi ve verisi durur; yeni haritalar
+ * gelince bayrak kalkar. Saf fonksiyon: testler dogrudan cagirir.
+ */
+export function sahneleriAyir(scenesJson) {
+  const tum = scenesJson?.scenes || [];
+  const kapali = new Set(tum.filter((s) => s.kapali).map((s) => s.id));
+  const acik = tum.filter((s) => !s.kapali);
+  const hatalar = [];
+  for (const s of tum) {
+    if (s.default && s.kapali) hatalar.push(`data/scenes.json: varsayılan sahne "${s.id}" kapalı olamaz`);
+  }
+  return { tum, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), hatalar };
+}
+
 export class Content {
   constructor(rootDir) {
     this.rootDir = rootDir;
@@ -74,7 +90,13 @@ export class Content {
     this.mobList = mobsFile.mobs;
     this.stationList = stationsFile.stations;
     this.npcList = npcsFile.npcs;
-    this.sceneList = scenesFile.scenes;
+    /** Kapali sahneler yuklenmez: sceneList yalniz acik olanlar, sceneListTum hepsi. */
+    const ayirim = sahneleriAyir(scenesFile);
+    this.sceneListTum = ayirim.tum;
+    this.sceneList = ayirim.acik;
+    this.kapaliSahneler = ayirim.kapali;
+    this.kapaliOzellikler = ayirim.ozellik;
+    this.sahneHatalari = ayirim.hatalar;
     this.effectList = effectsFile.effects || [];
     /** Kalite kademeleri (BLOK D) - kalite item ORNEGINDE durur, bkz shared/quality.js */
     this.qualityTiers = qualityFile.tiers || [];
@@ -146,7 +168,7 @@ this.mobSettings = {
     }
     this.stations = byId(this.stationList);
     this.npcs = byId(this.npcList);
-    this.scenes = byId(this.sceneList);
+    this.scenes = byId(this.sceneListTum);
     this.effects = byId(this.effectList);
 
     /** Tiled 'spawns' katmanindaki kind -> ne tur entity oldugu */
@@ -372,7 +394,7 @@ this.mobSettings = {
       }
     }
     for (const sahne of Object.keys(this.weather.byScene || {})) {
-      if (!this.sceneList.some((s) => s.id === sahne)) {
+      if (!this.sceneListTum.some((s) => s.id === sahne)) {
         warn(`weather.json/byScene: "${sahne}" diye bir sahne yok - bu ayar hiçbir zaman kullanılmayacak`);
       }
     }
@@ -391,6 +413,10 @@ this.mobSettings = {
       for (const b of npc.shop?.buys || []) needItem(b, `npcs/${npc.id}.shop.buys`);
     }
 
+    err.push(...this.sahneHatalari);
+    for (const tur of this.kapaliOzellikler) {
+      if (!this.spawnKinds.has(tur)) warn(`data/scenes.json/kapaliOzellikler: "${tur}" diye bir spawn türü yok`);
+    }
     if (!this.sceneList.some((s) => s.default)) err.push('data/scenes.json: hiçbir sahne "default": true değil');
 
     /* --- Sprite dosyalari gercekten var mi? -----------------------------

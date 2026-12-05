@@ -373,7 +373,7 @@ function officePayload(world, player, npc = null) {
     mine: benim
       ? {
         sceneId: benim.scene_id,
-        sceneName: world.scenes.get(benim.scene_id)?.def.name ?? benim.scene_id,
+        sceneName: world.content.scenes[benim.scene_id]?.name ?? benim.scene_id,
         key: benim.plot_key,
         tileX: benim.tile_x, tileY: benim.tile_y,
         w: benim.width, h: benim.height,
@@ -390,6 +390,12 @@ function officePayload(world, player, npc = null) {
 /** Diyalogdaki "Arazi almak istiyorum" secenegi buraya duser. */
 export function openLandOffice(world, scene, player, npc) {
   player.dialog = null;
+  // Hicbir yuklu sahnede satilik arazi yoksa (arazi bolgesi kapali) panel acilmaz
+  const arazi = plotRegions(world).some(({ plots }) => plots.some((p) => p.type === 'land'));
+  if (!arazi) {
+    player.session.send(S2C.TOAST, { text: 'Arazi bölgesi şimdilik kapalı.' });
+    return true;
+  }
   player.session.send(S2C.LAND_OFFICE, officePayload(world, player, npc));
   return true;
 }

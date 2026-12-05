@@ -16,6 +16,7 @@ import { Content } from '../server/content/content.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { kapaliOzellik } from './_kapali.mjs';
 /** Proje koku - testin nereden calistirildigindan bagimsiz. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -286,7 +287,18 @@ ws.onopen = async () => {
   await sleep(800);
 
   await sleep(500);
-  const durakEnt = [...entities.values()].filter((e) => e.k === 'station_coach')
+
+  /* Kapali ozellik bekcisi: yalniz ulasim bolumu. Duraklar yeni haritalara
+   * konana kadar (kapaliOzellikler) yolculuk adimlari atlanir. */
+  if (kapaliOzellik('station_coach')) {
+    ok('13. ulasim kapali (kapaliOzellikler: station_coach)', true);
+    ok('14. yolculuk adimlari atlandi (ulasim kapali)', true);
+    console.log(`\n${pass}/${pass + fail} gecti`);
+    ws.close();
+    process.exit(fail ? 1 : 0);
+  }
+
+  const durakEnt =[...entities.values()].filter((e) => e.k === 'station_coach')
     .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
   ok('13. Ulasim duragi dunyada var', !!durakEnt);
 

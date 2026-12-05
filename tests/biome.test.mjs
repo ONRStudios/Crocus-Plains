@@ -13,6 +13,12 @@ import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
+
+/* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
+if (kapaliSahne('darkwood') || kapaliSahne('stonepass') || kapaliSahne('mirefen')) {
+  kapaliDogrula('biyom gecitleri', { sahneler: ['darkwood', 'stonepass', 'mirefen'] });
+}
 /** Proje koku - testin nereden calistirildigindan bagimsiz. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;

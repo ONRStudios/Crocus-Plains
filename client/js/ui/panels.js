@@ -1940,9 +1940,10 @@ export class Panels {
   _worldRegionId() {
     const wm = Data.worldMap || {};
     const burasi = this.world.sceneId;
-    if (wm.regions?.[burasi]) return burasi;
+    const acik = (id) => wm.regions?.[id] && !Data.scenes?.[id]?.kapali;
+    if (acik(burasi)) return burasi;
     for (const p of this.world.map?.portals || []) {
-      if (wm.regions?.[p.to]) return p.to;
+      if (acik(p.to)) return p.to;
     }
     return null;
   }

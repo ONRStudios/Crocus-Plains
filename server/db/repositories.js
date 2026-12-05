@@ -501,6 +501,19 @@ export function setWorldState(key, value) {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(key, JSON.stringify(value));
 }
 
+export function deleteWorldState(key) {
+  prep('DELETE FROM world_state WHERE key = ?').run(key);
+}
+
+/**
+ * Bir sahnenin parsellerinin kira ve yikinti saatlerini ms kadar ileri alir
+ * (sahne kapali kaldigi sure icin). NULL saatler NULL kalir. Degisen satir sayisi.
+ */
+export function shiftPlotTimes(sceneId, ms) {
+  const r = prep(`UPDATE plots SET rent_paid_until = rent_paid_until + ?,
+                  derelict_since = derelict_since + ? WHERE scene_id = ?`).run(ms, ms, sceneId);
+  return Number(r.changes);
+}
 
 /* ==========================================================================
  * ARAZI AIDATI VE YIKINTI

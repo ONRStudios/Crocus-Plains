@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { kapaliOzellik } from './_kapali.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
@@ -291,10 +292,13 @@ console.log('\n--- olta yerleri ---');
     oltaNodeleri.every((n) => n.tool === 'rod') && eldeVar.has('rod_simple'),
     oltaNodeleri.map((n) => `${n.id}:${n.tool}`).join(', '));
 
+  /* Yerlesim denetimleri kapaliOzellikler turlerini saymaz: o turler yeni
+   * haritalar gelene kadar hicbir acik sahneye konmaz (data/scenes.json). */
+  const acikOlta = oltaNodeleri.filter((n) => !kapaliOzellik(n.id));
   const hatalar = [];
   let sayilan = 0;
   for (const [sahne, liste] of Object.entries(EXTRA_SPAWNS)) {
-    const noktalar = liste.filter((s) => oltaNodeleri.some((n) => n.id === s.kind));
+    const noktalar = liste.filter((s) => acikOlta.some((n) => n.id === s.kind));
     if (!noktalar.length) continue;
     const json = JSON.parse(fs.readFileSync(`${ROOT}/assets/maps/${sahne}.tmj`, 'utf8'));
     const map = new TiledMap(json, sahne);
@@ -324,7 +328,7 @@ console.log('\n--- olta yerleri ---');
   /* Her olta node'u dunyaya KONMUS olmali: tanimi olup spawn'i olmayan
    * node oyunda hic gorunmez. */
   const konan = new Set(Object.values(EXTRA_SPAWNS).flat().map((s) => s.kind));
-  const konmayan = oltaNodeleri.filter((n) => !konan.has(n.id));
+  const konmayan = acikOlta.filter((n) => !konan.has(n.id));
   ok('19e. Tanimli her olta yeri dunyaya konmus', konmayan.length === 0,
     konmayan.map((n) => n.id).join(', ') || [...konan].filter((k) => k.startsWith('fish_')).join(', '));
 

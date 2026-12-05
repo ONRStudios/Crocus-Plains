@@ -23,6 +23,10 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { levelFromXp } from '../shared/formulas.js';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
+
+/* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
+if (kapaliSahne('homestead')) kapaliDogrula('arazi ici sandbox', { sahneler: ['homestead'], ozellikler: ['station_coach'] });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;

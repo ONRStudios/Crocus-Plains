@@ -78,6 +78,7 @@ const CEVRIMDISI = [
   ['content', 'icerik erisilebilirligi - her esya bir yoldan ele geciyor mu'],
   ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik'],
   ['hesap', 'hesap - giris modu, belge dogrulayici, istemci hesap mantigi'],
+  ['kapali', 'kapali sahneler - yuklenmez, gecit sessiz, saat donar, tapu masasi, altin ozet'],
 ];
 
 const CEVRIMICI = [
