@@ -14,6 +14,7 @@ import { lightsFromMap } from '../shared/light.js';
 import {
   NESNE, nesneleriCoz, parseTaban, ruzgar, salla, nesneKaresi, siraAnahtari,
   cizimKutusu, kutuGorunur, solukMu, tabanHucreleri, fazOf,
+  kaynakKaresi, kaynakKutusu, izgaraKur, izgaradanGorunur,
 } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,6 +118,22 @@ try { isiklar = lightsFromMap(harita, lightData); } finally { console.warn = esk
 ok('4.11 isikli nesne isik noktasi uretir', isiklar.some((l) => l.kind === 'lantern' && l.x === fener.x
   && l.y === fener.y - 32 && l.radius === 92 && l.id === 13), JSON.stringify(isiklar));
 ok('4.12 lights katmani da calisir', isiklar.some((l) => l.kind === 'torch' && l.id === 20));
+
+/* --- KAYNAK AGACI + IZGARA (Gorev 5; plan 4.10-4.14 -> 4.15-4.19) ------------ */
+const mese = { kare: 3, sallan: 'agac', ayakPay: 6 };
+ok('4.15 bos kaynak ve tek kareli kaynak 0. kare', kaynakKaresi(mese, 'empty', { x: 0, id: 1 }, 3) === 0
+  && kaynakKaresi({}, 'full', { x: 0, id: 1 }, 3) === 0);
+ok('4.16 kaynak ruzgari nesneyle ayni islev', [0, 0.7, 1.3, 2.9].every((t) =>
+  kaynakKaresi(mese, 'full', { x: 200, id: 9 }, t) === nesneKaresi({ kare: 3, sallan: 'agac', x: 200, faz: fazOf(9) }, t)));
+ok('4.17 serit kutusu kare genisliginde, pay iki halde ayni', esit(kaynakKutusu(mese, 'full', 120, 56), { w: 40, h: 56, pay: 6 })
+  && kaynakKutusu(mese, 'empty', 32, 20).w === 32 && kaynakKutusu(mese, 'empty', 32, 20).pay === 6);
+const buyuk = { x: 300, y: 600, w: 400, h: 300 };
+const uzak = { x: 5000, y: 5000, w: 40, h: 40 };
+ok('4.18 izgara: buyuk nesne degdigi her hucrede, sonuc tekil', (() => {
+  const g = izgaraKur([buyuk], 256); const v = izgaradanGorunur(g, { x: 0, y: 0, w: 1024, h: 768 }, 8);
+  return g.size >= 2 && v.length === 1; })());
+ok('4.19 izgara: kamera disindaki nesne donmez',
+  !izgaradanGorunur(izgaraKur([uzak]), { x: 0, y: 0, w: 1024, h: 768 }, 8).length);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

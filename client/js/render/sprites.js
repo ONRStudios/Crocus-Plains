@@ -131,8 +131,17 @@ export function characterFrameSize(layerName) {
 /* ==========================================================================
  * KAYNAK NODE (agac, tas, cali...)  - tek parca PNG, serbest olcu
  * ========================================================================== */
-export function drawNode(ctx, def, state, x, y) {
-  drawWorldSprite(ctx, nodeSpriteFile(def, state), x, y);
+export function drawNode(ctx, def, state, x, y, kare = 0) {
+  const dosya = nodeSpriteFile(def, state);
+  // Dolu hal serit (def.kare > 1): kare genisliginde dilim; bos hal tek parca
+  if (state !== 'empty' && def.kare > 1) {
+    const image = img(PATHS.sprite(dosya));
+    if (!image) return;
+    const w = image.width / def.kare, h = image.height;
+    ctx.drawImage(image, kare * w, 0, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
+    return;
+  }
+  drawWorldSprite(ctx, dosya, x, y);
 }
 
 /** Node'un o anki haline karsilik gelen PNG. Bos hali yoksa dolu hali cizilir. */

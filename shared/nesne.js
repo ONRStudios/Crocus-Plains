@@ -132,3 +132,57 @@ export function tabanHucreleri(n, karo = 16) {
   if (!out.length) out.push([Math.floor((x0 + x1) / 2 / karo), Math.floor((y0 + y1) / 2 / karo)]);
   return out;
 }
+
+/* --- KAYNAK AGACI (NODE entity) ------------------------------------------- */
+
+/** Kaynak dugumunun karesi: bos hal ya da tek kareli veri 0; yoksa nesneyle ayni ruzgar. */
+export function kaynakKaresi(def, state, e, tSec) {
+  if (state === 'empty' || !(def?.kare > 1)) return 0;
+  return nesneKaresi({
+    kare: def.kare, sallan: def.sallan || '', kareMs: def.kareMs || 200,
+    x: e.x, faz: fazOf(e.id), flipX: false,
+  }, tSec);
+}
+
+/** Kaynak resminin tek kare kutusu + ayak payi (bos hal de ayni pay: kutuk ayni hizada). */
+export function kaynakKutusu(def, state, resimW, resimH) {
+  const serit = state !== 'empty' && def?.kare > 1;
+  return { w: resimW / (serit ? def.kare : 1), h: resimH, pay: Number(def?.ayakPay) || 0 };
+}
+
+/* --- MEKANSAL IZGARA (sus kirpmasi) --------------------------------------- */
+
+/** Nesneleri cizimKutusu'nun degdigi butun hucrelere koyar: Map<'cx,cy', nesne[]>. */
+export function izgaraKur(nesneler, hucre = 256) {
+  const g = new Map();
+  for (const n of nesneler) {
+    const k = cizimKutusu(n);
+    const x0 = Math.floor(k.x / hucre), x1 = Math.floor((k.x + k.w) / hucre);
+    const y0 = Math.floor(k.y / hucre), y1 = Math.floor((k.y + k.h) / hucre);
+    for (let cy = y0; cy <= y1; cy++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        const a = `${cx},${cy}`;
+        if (!g.has(a)) g.set(a, []);
+        g.get(a).push(n);
+      }
+    }
+  }
+  return g;
+}
+
+/** Kameraya (+pad) degen hucrelerin tekillestirilmis, kutuGorunur'den gecen nesneleri. */
+export function izgaradanGorunur(izgara, cam, pad = 0, hucre = 256) {
+  const x0 = Math.floor((cam.x - pad) / hucre), x1 = Math.floor((cam.x + cam.w + pad) / hucre);
+  const y0 = Math.floor((cam.y - pad) / hucre), y1 = Math.floor((cam.y + cam.h + pad) / hucre);
+  const goruldu = new Set(), out = [];
+  for (let cy = y0; cy <= y1; cy++) {
+    for (let cx = x0; cx <= x1; cx++) {
+      for (const n of izgara.get(`${cx},${cy}`) || []) {
+        if (goruldu.has(n)) continue;
+        goruldu.add(n);
+        if (kutuGorunur(cizimKutusu(n), cam, pad)) out.push(n);
+      }
+    }
+  }
+  return out;
+}
