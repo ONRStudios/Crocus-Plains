@@ -264,3 +264,26 @@ export function toplulukTemizligi(db, korunanIdler) {
     return { silinen: silinecek, arazi, yapi };
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
+
+/**
+ * Yeni Meadowbrook icin konum sifirlama.
+ *
+ * `sahneler`deki butun karakterler `hedef` konumuna tasinir; hedef sahnenin
+ * kesif (sis) kayitlari silinir cunku harita degisti. Ic mekandakilere
+ * dokunulmaz. Onay almak ve yedek almak CAGIRANIN isi.
+ * @returns { tasinan, silinenKesif }
+ */
+export function konumlariSifirla(db, { sahneler, hedef }) {
+  if (!sahneler.length) return { tasinan: 0, silinenKesif: 0 };
+  const yer = sahneler.map(() => '?').join(',');
+  let tasinan = 0, silinenKesif = 0;
+  db.exec('BEGIN');
+  try {
+    tasinan = db.prepare(
+      `UPDATE characters SET scene_id = ?, x = ?, y = ?, updated_at = ? WHERE scene_id IN (${yer})`
+    ).run(hedef.sahne, hedef.x, hedef.y, Date.now(), ...sahneler).changes | 0;
+    silinenKesif = db.prepare('DELETE FROM map_explored WHERE scene_id = ?').run(hedef.sahne).changes | 0;
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return { tasinan, silinenKesif };
+}

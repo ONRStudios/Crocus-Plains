@@ -216,6 +216,17 @@ export const SPAWN_DENSITY = {
 /* === /SPAWN_TUNING === */
 
 /**
+ * Harita spawn nesnesinin AYAK noktasi (dunya px).
+ * Karo-nesnesi (Tiled'da resim olarak konan, gid'li): Tiled y'si resmin ALT
+ * kenaridir, x'i SOL kenaridir -> ayak = alt-orta, istege bagli ayakPay kadar
+ * yukari (agac govdesi tabani resmin dibinde olmaz). Nokta nesne aynen.
+ */
+export function spawnAyak(o) {
+  if (o.gid) return { x: o.x + o.width / 2, y: o.y - (Number(o.props?.ayakPay) || 0) };
+  return { x: o.x, y: o.y };
+}
+
+/**
  * Haritadaki + koddaki spawn noktalarini birlestirip normalize eder.
  * @returns Array<{ kind, x, y, objectId, props }>   (x,y = dunya pikseli, ayak noktasi)
  */
@@ -246,10 +257,15 @@ export function collectSpawns(sceneId, map, content) {
 
   for (const o of map.spawns) {
     if (disabled.has(o.id)) continue;
-    push(o.kind, o.x, o.y, o.id, o.props);
+    const ayak = spawnAyak(o);
+    push(o.kind, ayak.x, ayak.y, o.id, o.props);
   }
 
   for (const e of EXTRA_SPAWNS[sceneId] || []) {
+    if (!map.inBounds(e.tx, e.ty)) {
+      console.warn(`[spawns] ${sceneId}: EXTRA_SPAWNS (${e.tx},${e.ty}) ${e.kind} harita disinda - atlandi`);
+      continue;
+    }
     push(e.kind, e.tx * TILE_SIZE + TILE_SIZE / 2, e.ty * TILE_SIZE + TILE_SIZE, null, e);
   }
 

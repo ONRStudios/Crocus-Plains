@@ -28,6 +28,7 @@ import * as portals from '../game/portals.js';
 import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
+import { girisYeri } from '../game/girisYeri.js';
 import * as upkeep from '../game/upkeep.js';
 import * as build from '../game/build.js';
 import * as market from '../game/market.js';
@@ -427,7 +428,15 @@ export class Session {
     const skills = new Skills(content, loadSkills(character.id));
     const appearance = sanitizeAppearance(JSON.parse(character.appearance || '{}'));
 
-    const targetScene = world.scene(character.scene_id);
+    // Giris emniyet agi: kapali sahne / harita disi / duvar -> baslangica
+    const yer = girisYeri(world, character);
+    if (yer.duzeltildi) {
+      console.log(`[giris] ${character.name}: ${character.scene_id} (${Math.round(character.x)},${Math.round(character.y)}) ${yer.neden} -> ${yer.scene.id} baslangici`);
+      character.scene_id = yer.scene.id;
+      character.x = yer.x;
+      character.y = yer.y;
+    }
+    const targetScene = yer.scene;
     const player = new Player({ session: this, character, inventory, skills, appearance });
     targetScene.addPlayer(player);
     // Kesif sisi: bu sahnede nereleri gezmis? (harita paneli)

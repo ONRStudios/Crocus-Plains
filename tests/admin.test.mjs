@@ -273,6 +273,30 @@ ok('36. Oksuz envanter/ugras satiri kalmadi',
   && say('SELECT COUNT(*) c FROM skill_lines WHERE character_id NOT IN (SELECT id FROM characters)') === 0);
 
 /* ==========================================================================
+ * 9) KONUMLARI SIFIRLA (yeni Meadowbrook)
+ * ========================================================================== */
+console.log('\n--- konumlari sifirla ---');
+
+const konum = (k) => db.prepare('SELECT scene_id, x, y FROM characters WHERE id = ?').get(k.id);
+const kA = karakterKur('Konum_a');
+const kB = karakterKur('Konum_b');
+const kIc = karakterKur('Konum_ic');
+db.prepare("UPDATE characters SET scene_id = 'meadowbrook', x = 1024, y = 1056 WHERE id = ?").run(kA.id);
+db.prepare("UPDATE characters SET scene_id = 'homestead', x = 300, y = 300 WHERE id = ?").run(kB.id);
+db.prepare("UPDATE characters SET scene_id = 'indoor_smithy', x = 50, y = 60 WHERE id = ?").run(kIc.id);
+db.prepare("INSERT INTO map_explored (character_id, scene_id, cells, updated_at) VALUES (?, 'meadowbrook', 'x', 0)").run(kA.id);
+db.prepare("INSERT INTO map_explored (character_id, scene_id, cells, updated_at) VALUES (?, 'indoor_smithy', 'x', 0)").run(kIc.id);
+const kr = islem.konumlariSifirla(db, { sahneler: ['meadowbrook', 'homestead'], hedef: { sahne: 'meadowbrook', x: 512, y: 384 } });
+ok('konumlariSifirla: meadowbrook ve kapali sahnedekiler hedefe, ic mekandaki yerinde, kesif silinir',
+  kr.tasinan >= 2 && konum(kA).scene_id === 'meadowbrook' && konum(kA).x === 512 && konum(kB).x === 512
+  && konum(kB).scene_id === 'meadowbrook' && konum(kIc).scene_id === 'indoor_smithy'
+  && db.prepare("SELECT COUNT(*) n FROM map_explored WHERE scene_id='meadowbrook'").get().n === 0
+  && db.prepare("SELECT COUNT(*) n FROM map_explored WHERE scene_id='indoor_smithy'").get().n === 1,
+  `${kr.tasinan} tasindi, ${kr.silinenKesif} kesif`);
+ok('konumlariSifirla: bos sahne listesi hicbir seye dokunmaz',
+  islem.konumlariSifirla(db, { sahneler: [], hedef: { sahne: 'meadowbrook', x: 1, y: 1 } }).tasinan === 0);
+
+/* ==========================================================================
  * TEMIZLIK
  * ========================================================================== */
 db.close();

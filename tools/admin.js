@@ -318,6 +318,39 @@ async function silmeIslemi() {
   console.log(`  ${k.name} silindi. ${r.arazi} arazi bosaldi, ${r.yapi} yapi kaldirildi.\n`);
 }
 
+async function konumSifirlaIslemi() {
+  if (!sunucuKapaliOlmali('Oyuncu oyundaysa sunucu eski konumu geri yazar.')) return;
+
+  const sahneDosyasi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/scenes.json'), 'utf8'));
+  const kapaliSahneler = (sahneDosyasi.scenes || []).filter((s) => s.kapali).map((s) => s.id);
+  const sahneler = ['meadowbrook', ...kapaliSahneler];
+
+  /* Hedef: yeni haritanin player_start noktasi (Tiled'da kind ozelligi). */
+  const haritaYolu = path.join(ROOT, 'assets/maps/meadowbrook.tmj');
+  const harita = JSON.parse(fs.readFileSync(haritaYolu, 'utf8'));
+  const ozellik = (o, ad) => (o.properties || []).find((p) => p.name === ad)?.value;
+  let baslangic = null;
+  for (const katman of harita.layers || []) {
+    for (const o of katman.objects || []) {
+      if (o.name === 'player_start' || o.type === 'player_start' || o.class === 'player_start'
+          || ozellik(o, 'kind') === 'player_start') baslangic = o;
+    }
+  }
+  if (!baslangic) { console.log('\n  HATA: meadowbrook.tmj içinde "player_start" bölgesi bulunamadı.\n'); return; }
+  const hedef = { sahne: 'meadowbrook', x: baslangic.x, y: baslangic.y };
+
+  const yer = sahneler.map(() => '?').join(',');
+  const sayi = db.prepare(`SELECT COUNT(*) c FROM characters WHERE scene_id IN (${yer})`).get(...sahneler).c | 0;
+  console.log(`\n  Sıfırlanacak sahneler: ${sahneler.join(', ')}`);
+  console.log(`  Hedef: ${hedef.sahne} (${hedef.x}, ${hedef.y}). Meadowbrook keşif kayıtları da silinir.`);
+  if (!sayi) { console.log('  Taşınacak karakter yok.\n'); return; }
+  if (!await onayla(`${sayi} karakter yeni Meadowbrook başlangıcına taşınacak.`)) return;
+
+  yedekAl('konum');
+  const r = islem.konumlariSifirla(db, { sahneler, hedef });
+  console.log(`  ${r.tasinan} karakter taşındı, ${r.silinenKesif} keşif kaydı silindi.\n`);
+}
+
 async function temizlikIslemi() {
   if (!sunucuKapaliOlmali('Silme islemi bellekteki oyuncularla catisir.')) return;
 
@@ -376,6 +409,7 @@ const MENU = [
   ['13', 'Test karakterlerini temizle', temizlikIslemi],
   [],
   ['14', 'Yedek al', () => yedekAl('elle')],
+  ['15', 'Konumları sıfırla (yeni Meadowbrook)', konumSifirlaIslemi],
 ];
 
 async function menu() {
