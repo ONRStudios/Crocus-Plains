@@ -9,11 +9,11 @@
  *   - biyomun EKONOMIK KIMLIGI var mi (BLOK D: hammadde bir yerde yogunlasmali)
  */
 import fs from 'node:fs';
-import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
+import { izgara, yolBul } from './_yol.mjs';
 
 /* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
 if (kapaliSahne('darkwood') || kapaliSahne('stonepass') || kapaliSahne('mirefen')) {
@@ -76,51 +76,8 @@ ws.onmessage = (ev) => {
 };
 
 /* --- Yol bulma (carpisma + entity engelleri) ---------------------------- */
-const DEFS = {};
-for (const [f, a] of [['resource_nodes', 'nodes'], ['stations', 'stations'], ['mobs', 'mobs']]) {
-  for (const d of JSON.parse(fs.readFileSync(`${ROOT}/data/${f}.json`, 'utf8'))[a]) DEFS[d.id] = d;
-}
-const gridCache = new Map();
-function gridOf(id) {
-  if (gridCache.has(id)) return gridCache.get(id);
-  const m = readMap(`assets/maps/${id}.tmj`);
-  const col = m.layers.find((l) => l.name === 'collision').data;
-  const eng = new Set();
-  const mark = (x, y, b) => {
-    for (let ty = Math.floor((y - b.h) / TS); ty <= Math.floor(y / TS); ty++)
-      for (let tx = Math.floor((x - b.w / 2) / TS); tx <= Math.floor((x + b.w / 2) / TS); tx++)
-        eng.add(ty * m.width + tx);
-  };
-  for (const s of spawnsOf(m)) { const b = DEFS[props(s).kind]?.collision; if (b) mark(s.x, s.y, b); }
-  for (const e of EXTRA_SPAWNS[id] || []) { const b = DEFS[e.kind]?.collision; if (b) mark(e.tx * TS + TS / 2, e.ty * TS + TS, b); }
-  const g = { w: m.width, h: m.height, solid: (tx, ty) =>
-    tx < 0 || ty < 0 || tx >= m.width || ty >= m.height ||
-    (col[ty * m.width + tx] || 0) !== 0 || eng.has(ty * m.width + tx) };
-  gridCache.set(id, g);
-  return g;
-}
-function bfs(id, fx, fy, tx, ty) {
-  const g = gridOf(id);
-  if (g.solid(tx, ty)) return null;
-  const key = (x, y) => y * g.w + x;
-  const prev = new Map([[key(fx, fy), null]]);
-  const q = [[fx, fy]];
-  let head = 0;
-  while (head < q.length) {
-    const [x, y] = q[head++];
-    if (x === tx && y === ty) {
-      const yol = []; let cx = x, cy = y, k = key(x, y);
-      while (true) { yol.push([cx, cy]); const p = prev.get(k); if (!p) break; [cx, cy] = p; k = key(cx, cy); }
-      return yol.reverse();
-    }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy;
-      if (g.solid(nx, ny) || prev.has(key(nx, ny))) continue;
-      prev.set(key(nx, ny), [x, y]); q.push([nx, ny]);
-    }
-  }
-  return null;
-}
+// Hedef doluysa yol yok sayilir (yakin bos kareye kayma YOK)
+const bfs = (id, fx, fy, tx, ty) => (izgara(id).solid(tx, ty) ? null : yolBul(id, fx, fy, tx, ty));
 async function stepToward(px, py, maxTicks = 70) {
   const bas = sceneId;
   for (let i = 0; i < maxTicks; i++) {

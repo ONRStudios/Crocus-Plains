@@ -14,6 +14,7 @@ import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { izgara, yolBul } from './_yol.mjs';
 /** Proje koku - testin nereden calistirildigindan bagimsiz. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -91,73 +92,8 @@ ws.onmessage = (ev) => {
  * Carpisma katmani elimizde oldugu icin gercek bir BFS yolu cikariyoruz.
  */
 /** data/*.json'daki carpisma kutulari - agac, kaya, tezgah... */
-const DEFS = {};
-for (const [dosya, alan] of [['resource_nodes', 'nodes'], ['stations', 'stations'], ['mobs', 'mobs']]) {
-  for (const d of JSON.parse(fs.readFileSync(`${ROOT}/data/${dosya}.json`, 'utf8'))[alan]) DEFS[d.id] = d;
-}
-
-const gridCache = new Map();
-function gridOf(id) {
-  if (gridCache.has(id)) return gridCache.get(id);
-  const rel = `assets/maps/${id}.tmj`;
-  const m = readMap(rel);
-  const col = m.layers.find((l) => l.name === 'collision').data;
-  const engelli = new Set();
-
-  // TILE carpismasi yetmez: agac govdesi, kaya, tezgah entity engelidir ve
-  // collision katmaninda GORUNMEZ. Onlari bilmezsek yol bulucu "burasi bos"
-  // der, oyuncu gorunmez bir seye takilir ve test yanlis yerde olcum yapar.
-  const isaretle = (x, y, box) => {
-    const tx0 = Math.floor((x - box.w / 2) / TS), tx1 = Math.floor((x + box.w / 2) / TS);
-    const ty0 = Math.floor((y - box.h) / TS), ty1 = Math.floor(y / TS);
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) engelli.add(ty * m.width + tx);
-  };
-  for (const s of spawnsOf(m)) {
-    const box = DEFS[props(s).kind]?.collision;
-    if (box) isaretle(s.x, s.y, box);
-  }
-  // SPAWN'IN IKINCI KAYNAGI: server/game/spawns.js icindeki EXTRA_SPAWNS.
-  // Kuyu tam da burada tanimli - haritada YOK. Bunu atlarsak yol bulucu
-  // meydanin ortasindaki kuyuyu gormez.
-  for (const e of EXTRA_SPAWNS[id] || []) {
-    const box = DEFS[e.kind]?.collision;
-    if (box) isaretle(e.tx * TS + TS / 2, e.ty * TS + TS, box);
-  }
-
-  const g = {
-    w: m.width, h: m.height,
-    solid: (tx, ty) => tx < 0 || ty < 0 || tx >= m.width || ty >= m.height ||
-      (col[ty * m.width + tx] || 0) !== 0 || engelli.has(ty * m.width + tx),
-  };
-  gridCache.set(id, g);
-  return g;
-}
-
-function bfsPath(id, fromTx, fromTy, toTx, toTy) {
-  const g = gridOf(id);
-  if (g.solid(toTx, toTy)) return null;
-  const key = (x, y) => y * g.w + x;
-  const prev = new Map();
-  const q = [[fromTx, fromTy]];
-  prev.set(key(fromTx, fromTy), null);
-  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  while (q.length) {
-    const [x, y] = q.shift();
-    if (x === toTx && y === toTy) {
-      const yol = [];
-      let k = key(x, y), cx = x, cy = y;
-      while (k !== null) { yol.push([cx, cy]); const p = prev.get(k); if (!p) break; [cx, cy] = p; k = key(cx, cy); }
-      return yol.reverse();
-    }
-    for (const [dx, dy] of D) {
-      const nx = x + dx, ny = y + dy;
-      if (g.solid(nx, ny) || prev.has(key(nx, ny))) continue;
-      prev.set(key(nx, ny), [x, y]);
-      q.push([nx, ny]);
-    }
-  }
-  return null;
-}
+// Hedef doluysa yol yok sayilir (yakin bos kareye kayma YOK)
+const bfsPath = (id, fx, fy, tx, ty) => (izgara(id).solid(tx, ty) ? null : yolBul(id, fx, fy, tx, ty));
 
 /** Tek bir noktaya dogru yurur (kisa mesafe, engelsiz oldugu varsayilir). */
 async function stepToward(px, py, maxTicks = 60) {
