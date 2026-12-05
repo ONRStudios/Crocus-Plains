@@ -25,7 +25,7 @@ import { Canvas } from './png.js';
 import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
 import { SKIN_TONES } from '../shared/paperdoll.js';
 import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
-import { sahipliMi } from './dunya/sahiplik.js';
+import { atlanirMi } from './dunya/sahiplik.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -37,8 +37,9 @@ let written = 0, skipped = 0, sahipli = 0;
 function save(relPath, canvas) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  if (sahipliMi(relPath)) { sahipli++; console.log(`  - atlandi (gen:kaynak'in dosyasi): ${relPath}`); return; }
-  if (fs.existsSync(abs) && !FORCE) { skipped++; console.log(`  - atlandi (zaten var): ${relPath}`); return; }
+  const atla = atlanirMi(relPath, fs.existsSync(abs), FORCE);
+  if (atla === 'sahipli') { sahipli++; console.log(`  - atlandi (gen:kaynak'in dosyasi): ${relPath}`); return; }
+  if (atla) { skipped++; console.log(`  - atlandi (zaten var): ${relPath}`); return; }
   fs.writeFileSync(abs, canvas.toPNG());
   written++;
   console.log(`  + yazildi: ${relPath} (${canvas.w}x${canvas.h})`);
@@ -46,8 +47,9 @@ function save(relPath, canvas) {
 function saveText(relPath, text) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  if (sahipliMi(relPath)) { sahipli++; return; }
-  if (fs.existsSync(abs) && !FORCE) { skipped++; return; }
+  const atla = atlanirMi(relPath, fs.existsSync(abs), FORCE);
+  if (atla === 'sahipli') { sahipli++; return; }
+  if (atla) { skipped++; return; }
   fs.writeFileSync(abs, text, 'utf8');
   written++;
   console.log(`  + yazildi: ${relPath}`);

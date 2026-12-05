@@ -17,7 +17,7 @@ import { execSync } from 'node:child_process';
 
 import { decodePNG } from '../tools/png.js';
 import { KAYNAKLAR } from '../tools/dunya/kaynakSeti.js';
-import { sahipliMi } from '../tools/dunya/sahiplik.js';
+import { sahipliMi, atlanirMi } from '../tools/dunya/sahiplik.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -107,7 +107,15 @@ ok('6.4 veri ile tablo uyumlu: kare sayisi = serit', Object.values(NODE).filter(
 ok('6.5 kapali ozellik cizimleri dokunulmadi', !KAYNAKLAR.some((k) => /ore_|fish_spot|glowcap|coach/.test(k.dosya)));
 ok('6.6 sahiplik: yeni cizim sahipli, eskisi degil', sahipliMi('assets/sprites/resources/tree_oak.png')
   && sahipliMi('assets\\sprites\\resources\\stall_up.yuzey.png') && !sahipliMi('assets/sprites/resources/ore_stone.png'));
-ok('6.7 yer tutucu uretec sahipli dosyayi --force ile de atlar', kaynak('tools/gen-placeholder-assets.js').includes('sahipliMi('));
+// 6.7 yazma karari (saf): sahipli dosya force ile de atlanir, sahipsiz force ile yazilir
+const SAHIPLI = 'assets/sprites/resources/tree_oak.png', SAHIPSIZ = 'assets/sprites/resources/ore_stone.png';
+ok('6.7 yer tutucu uretec sahipli dosyayi --force ile de atlar',
+  atlanirMi(SAHIPLI, true, true) === 'sahipli' && atlanirMi(SAHIPLI, false, true) === 'sahipli'
+  && atlanirMi('assets\\sprites\\resources\\stall_up.yuzey.png', true, true) === 'sahipli'
+  && atlanirMi(SAHIPSIZ, true, true) === false && atlanirMi(SAHIPSIZ, true, false) === 'var'
+  && atlanirMi(SAHIPSIZ, false, false) === false);
+ok('6.7b yer tutucu uretec save/saveText karari atlanirMi ile veriyor',
+  (kaynak('tools/gen-placeholder-assets.js').match(/const atla = atlanirMi\(relPath, fs\.existsSync\(abs\), FORCE\);/g) || []).length === 2);
 ok('6.8 istasyon tabani carpisma kutusuyla ortusur (en cok 2 px tasma)', istasyonTasmalari().length === 0, istasyonTasmalari().join(' | '));
 
 const uretilen = KAYNAKLAR.flatMap((k) => [k.dosya, ...(k.maske ? [k.dosya.replace('.png', '.yuzey.png')] : [])]).filter(var_);
