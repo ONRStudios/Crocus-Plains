@@ -1,0 +1,78 @@
+/**
+ * tools/dunya/kaynakSeti.js
+ * ---------------------------------------------------------------------------
+ * Kaynak dugumleri, istasyonlar (ve yikiklari), pazar tezgahi ve kiralik tabelasi
+ * cizimlerinin TABLOSU: hangi dosya, hangi cizim, kac kare, hangi yuzey maskesi.
+ *
+ *   dosya   assets/sprites/ altina gore yol. Adlar data/ dosyalarindakiyle AYNI
+ *           (resource_nodes.json sprite/spriteEmpty, stations.json, buildables.json
+ *           spriteRuined, market.json stall.sprite, buildings.json sign.sprite).
+ *   kare    serit kare sayisi (agaclar 3: suslerle ayni ruzgar; geri kalan 1)
+ *   maske   'agac' (siluetten: ust TOP, yanlar LEFT/RIGHT; 10 px'ten alcak olan tamamen
+ *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT)
+ *   golgeZemin  (maske ayari) yari saydam yer golgesi de TOP: kutuklerin golgesi zemin
+ *           gibi aydinlanir, kutuk 'tamamen TOP' kalir (tests/surface.test.mjs 38).
+ *
+ * Agaclar suslerdeki agaclarin KENDISI (nesne.js, ayni tohum): kasaba susu ile orman
+ * kaynagi yan yana ayni gorunur. Agacin ayak payi (data ayakPay) susteki derinlikle
+ * ayni: mese 6, cam 4, hus 4; kutuk ayni payla ayni ayak hizasina oturur.
+ *
+ * Kapali ozelliklerin cizimleri (ore_*, fish_spot*, glowcap, coach_station) burada
+ * YOK: tools/gen-placeholder-assets.js onlari yazmaya devam eder.
+ * ---------------------------------------------------------------------------
+ */
+import * as N from './nesne.js';
+import * as K from './kaynak.js';
+import { renkKumesi, otoMaske } from './maske.js';
+import { SURFACE, SURFACE_COLORS } from '../../shared/surface.js';
+
+const memo = (f) => { let t = null; return () => t || (t = f()); };
+
+const ATES = { ust: renkKumesi(K.ATES_UST), isik: renkKumesi(K.ATES_ISIK) };
+const ZEMIN = { golgeZemin: true };
+const OCAK = { ust: renkKumesi(K.OCAK_UST), isik: renkKumesi(K.OCAK_ISIK) };
+
+// ad, cizim, kare, maske, maske ayari
+const TABLO = [
+  ['tree_oak', () => N.agac('mese', 1), 3, 'agac'], ['tree_oak_stump', () => K.kutukKesik('mese'), 1, 'agac', ZEMIN],
+  ['tree_pine', () => N.cam(1), 3, 'agac'], ['tree_pine_stump', () => K.kutukKesik('cam'), 1, 'agac', ZEMIN],
+  ['tree_birch', () => N.hus(1), 3, 'agac'], ['tree_birch_stump', () => K.kutukKesik('hus'), 1, 'agac', ZEMIN],
+  ['bush_berry', () => N.cali(true), 1, 'agac'], ['bush_berry_empty', () => N.cali(false), 1, 'agac'],
+  ['plant_fiber', K.lifOtu, 1, 'agac'], ['plant_fiber_empty', K.lifKesik, 1, 'agac'],
+  ['herb_patch', K.sifaliOt, 1, 'agac'], ['herb_patch_empty', K.sifaliKesik, 1, 'agac'],
+  ['hive', () => K.kovan(true), 1, 'agac'], ['hive_empty', () => K.kovan(false), 1, 'agac'],
+  ['workbench', K.tezgah, 1, 'agac'], ['workbench_ruined', K.tezgahYikik, 1, 'agac'],
+  ['forge', K.ocak, 1, 'bina', OCAK], ['forge_ruined', K.ocakYikik, 1, 'agac'],
+  ['campfire', K.kampAtesi, 1, 'bina', ATES], ['campfire_ruined', K.atesYikik, 1, 'agac'],
+  ['loom', K.dokuma, 1, 'agac'], ['loom_ruined', K.dokumaYikik, 1, 'agac'],
+  ['anvil', K.ors, 1, 'agac'], ['anvil_ruined', K.orsYikik, 1, 'agac'],
+  ['cauldron', K.kazan, 1, 'agac'], ['cauldron_ruined', K.kazanYikik, 1, 'agac'],
+  ['signpost', K.tabelaIstasyon, 1, 'agac'], ['signpost_ruined', K.tabelaYikik, 1, 'agac'],
+  ['well', K.kuyuIstasyon, 1, 'agac'],
+  ['stall_down', () => K.pazarTezgahi('down'), 1, 'agac'], ['stall_up', () => K.pazarTezgahi('up'), 1, 'agac'],
+  ['stall_left', () => K.pazarTezgahi('left'), 1, 'agac'], ['stall_right', () => K.pazarTezgahi('right'), 1, 'agac'],
+  ['rent_sign', K.kiralikTabela, 1, 'agac'],
+];
+
+/** KAYNAKLAR: [{ dosya, ciz, kare, maske, maskeAyar }] - ciz() ilk cagrida cizer ve onbellege alir. */
+export const KAYNAKLAR = TABLO.map(([ad, f, kare, maske, maskeAyar = {}]) => ({
+  dosya: `resources/${ad}.png`, ciz: memo(f), kare, maske, maskeAyar,
+}));
+
+/**
+ * maskeUret(k) -> Tuval: k'nin yuzey maskesi. otoMaske kuralina ek olarak golgeZemin
+ * ayari olanlarda yari saydam (alfa 1-127) yer golgesi pikselleri TOP boyanir.
+ */
+export function maskeUret(k) {
+  const tuval = k.ciz();
+  const { golgeZemin, ...ayar } = k.maskeAyar;
+  const m = otoMaske(tuval, k.kare, { tur: k.maske, ...ayar });
+  if (golgeZemin) {
+    const ust = [...SURFACE_COLORS[SURFACE.TOP], 255];
+    for (let y = 0; y < tuval.h; y++) for (let x = 0; x < tuval.w; x++) {
+      const p = tuval.al(x, y);
+      if (p && p[3] > 0 && p[3] < 128) m.koy(x, y, ust);
+    }
+  }
+  return m;
+}

@@ -49,6 +49,7 @@ const CEVRIMDISI = [
   ['karo-seti', 'karo seti - adlar tsj type alanindan, eski set geri donusu, nesne gid, isik gecirmezlik'],
   ['meadow-zemin', 'zemin karo seti - Wang takimlari, tam dolu karolar, kiyi dalgasi'],
   ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
+  ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
   ['karo-anim', 'hareketli karo - kare secimi, tam katman yigini'],
   ['nesne', 'harita susleri - ayak noktasi, ruzgar karesi, siralama, kirpma, nesneden isik'],

@@ -25,14 +25,19 @@ import { Canvas } from './png.js';
 import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
 import { SKIN_TONES } from '../shared/paperdoll.js';
 import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
+import { sahipliMi } from './dunya/sahiplik.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
-let written = 0, skipped = 0;
+let written = 0, skipped = 0, sahipli = 0;
 
+/* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon cizimlerini (ayni dosya adlari) artik
+ * tools/gen-meadow-kaynak.js uretir (tools/dunya/sahiplik.js). Bu arac onlari --force
+ * ile de EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
 function save(relPath, canvas) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  if (sahipliMi(relPath)) { sahipli++; console.log(`  - atlandi (gen:kaynak'in dosyasi): ${relPath}`); return; }
   if (fs.existsSync(abs) && !FORCE) { skipped++; console.log(`  - atlandi (zaten var): ${relPath}`); return; }
   fs.writeFileSync(abs, canvas.toPNG());
   written++;
@@ -41,6 +46,7 @@ function save(relPath, canvas) {
 function saveText(relPath, text) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  if (sahipliMi(relPath)) { sahipli++; return; }
   if (fs.existsSync(abs) && !FORCE) { skipped++; return; }
   fs.writeFileSync(abs, text, 'utf8');
   written++;
@@ -600,6 +606,10 @@ function genCharacters() {
  * PNG'yi degistirmen yeter, ne bu tablo ne data/*.json ne de kod ellenir.
  *
  * "file" degeri data/resource_nodes.json icindeki sprite/spriteEmpty ile eslesir.
+ *
+ * DIKKAT: agac, kutuk, cali, lif, ot ve kovan dosyalarini artik
+ * tools/gen-meadow-kaynak.js (yeni tarz) uretir; save() onlari atlar. Burada
+ * yazilanlar yalniz sahipsiz olanlar (maden, olta yeri, ay mantari, tarla).
  */
 const NODE_ART = [
   { file: 'tree_oak',           w: 32, h: 48 },
@@ -892,6 +902,9 @@ function genNodes() {
  * === STATION_SPRITE_TABLE ===
  * Her istasyon AYRI PNG, boyutu serbest. Node'lardaki kural burada da gecerli:
  * olcu PNG'den okunur, dosya adi data/stations.json icindeki "sprite" ile eslesir.
+ *
+ * DIKKAT: istasyonlari, pazar tezgahini ve kiralik tabelasini (ve istasyon
+ * yikiklarini) artik tools/gen-meadow-kaynak.js uretir; save() onlari atlar.
  */
 const STATION_ART = [
   { file: 'workbench', w: 32, h: 32 },
@@ -1355,4 +1368,5 @@ genUI();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
+if (sahipli) console.log(`${sahipli} dosya yeni uretecin (npm run gen:kaynak) - --force ile de ezilmez.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

@@ -26,6 +26,8 @@
     "gen:zemin": "node tools/gen-meadow-zemin.js",
     "gen:nesne": "node tools/gen-meadow-nesne.js",
     "gen:nesne:force": "node tools/gen-meadow-nesne.js --force",
+    "gen:kaynak": "node tools/gen-meadow-kaynak.js",
+    "gen:kaynak:force": "node tools/gen-meadow-kaynak.js --force",
     "gen:dunya-deneme": "node tools/gen-dunya-deneme.js",
     "gen:dunya-deneme:force": "node tools/gen-dunya-deneme.js --force",
     "harita:carpisma": "node tools/harita-carpisma.js",
