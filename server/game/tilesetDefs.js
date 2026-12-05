@@ -15,7 +15,7 @@ export function readTilesetDefs(mapJson, mapAbsPath) {
     if (!t.source || defs[t.source]) continue;
     const abs = path.resolve(path.dirname(mapAbsPath), t.source);
     if (!fs.existsSync(abs)) {
-      throw new Error(`Karo seti bulunamadi: ${abs}\n  (harita: ${mapAbsPath})`);
+      throw new Error(`Karo seti bulunamadı: ${abs}\n  (harita: ${mapAbsPath})`);
     }
     defs[t.source] = JSON.parse(fs.readFileSync(abs, 'utf8'));
   }

@@ -43,7 +43,7 @@ for (const { id } of SAHNELER) {
   const m = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
   const tm = new TiledMap(m, `assets/maps/${id}.tmj`, { tilesetDefs: readTilesetDefs(m, mapPath) });
   // Oyuncunun altindaki katmanlar, ustten alta: ilk dolu karo kazanir
-  const katlar = tm.tileLayers.filter((l) => !l.aboveEntities).reverse();
+  const katlar = tm.tileLayers.filter((l) => !l.aboveEntities && l.visible).reverse();
   const W = m.width, H = m.height, S = 3;                 // tile basina 3 px
   const cv = new Canvas(W * S, H * S);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

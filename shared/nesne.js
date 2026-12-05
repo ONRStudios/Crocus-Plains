@@ -41,6 +41,9 @@ export const ruzgar = (t, x, faz) =>
 /** Dalga esigi asarsa sag (2) ya da sol (1) egik kare, yoksa duz (0). */
 export const salla = (w, esik) => (w > esik ? 2 : w < -esik ? 1 : 0);
 
+/** Nesnenin ruzgar fazi: kimlikten belirli (iki taraf ayni gorur). */
+export const fazOf = (id) => hash(Number(id) || 0) * 2 * Math.PI;
+
 /**
  * 'nesneler' katmanindaki karo-nesnelerini cizime hazir kayitlara cevirir.
  * Karosu ya da resmi olmayan nesne uyari verip atlanir (harita yine acilir).
@@ -67,7 +70,7 @@ export function nesneleriCoz(map) {
       kare: Number(p.kare) || 1,
       kareMs: Number(p.kareMs) || 200,
       sallan: p.sallan || '',
-      faz: hash(Number(o.id) || 0) * 2 * Math.PI,
+      faz: fazOf(o.id),
       derinlik: Number(p.derinlik) || 0,
       soluk: p.soluk === true,
       yer: p.yer === true,
@@ -88,9 +91,11 @@ export function nesneKaresi(n, tSec) {
   if (n.sallan === 'agac') k = salla(ruzgar(tSec * 0.7, n.x, n.faz), 0.6);
   else if (n.sallan === 'ot') k = salla(ruzgar(tSec, n.x, n.faz), 0.45);
   else if (kare > 1) k = Math.floor((tSec * 1000) / (n.kareMs || 200)) % kare;
-  // Aynali cizilen (flipX) sallanan nesnede egim yonu de aynalanir: ruzgarla ayni yone yatsin
-  if (n.flipX && n.sallan && (k === 1 || k === 2)) k = 3 - k;
-  return k < kare ? k : 0;
+  k = k < kare ? k : 0;
+  // Aynali cizilen (flipX) sallanan nesnede egim yonu de aynalanir: ruzgarla ayni yone yatsin.
+  // Yalniz 3+ kareli sette: 1/2 karesi egim degil, zamanla donen kare olabilir.
+  if (n.flipX && n.sallan && kare >= 3 && (k === 1 || k === 2)) k = 3 - k;
+  return k;
 }
 
 /** Y-siralama anahtari: kucuk olan once (arkada) cizilir. */

@@ -31,7 +31,7 @@ const esitJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /* --- FIKSTUR ------------------------------------------------------------- */
 const KOK = '../tilesets/';
-const props = (o) => Object.entries(o).map(([name, value]) => ({ name, value, type: typeof value === 'number' ? 'int' : 'string' }));
+const props = (o) => Object.entries(o).map(([name, value]) => ({ name, value, type: typeof value === 'number' ? 'int' : typeof value === 'boolean' ? 'bool' : 'string' }));
 const defs = {
   [`${KOK}crocus_terrain.tsj`]: { name: 'crocus_terrain', tilecount: 44, tiles: [{ id: 0, properties: props({ name: 'void' }) }] },
   [`${KOK}zemin.tsj`]: {
@@ -124,7 +124,24 @@ const mb = oku('assets/maps/meadowbrook.tmj');
 ok('1.11 readTilesetDefs gercek dosyayi okur',
   readTilesetDefs(mb, abs('assets/maps/meadowbrook.tmj'))['../tilesets/crocus_terrain.tsj'].name === 'crocus_terrain');
 const yok = { tilesets: [{ firstgid: 1, source: '../tilesets/yok_boyle_bir_set.tsj' }] };
-ok('1.12 eksik set acik hata verir', atar(() => readTilesetDefs(yok, abs('assets/maps/x.tmj')), 'Karo seti bulunamadi'));
+ok('1.12 eksik set acik hata verir', atar(() => readTilesetDefs(yok, abs('assets/maps/x.tmj')), 'Karo seti bulunamadı'));
+// Tek setli bellek haritasi; tanim VERILMEZ (def null)
+const setli = (source) => new TiledMap({
+  type: 'map', width: 1, height: 1, tilewidth: 16, tileheight: 16,
+  tilesets: [{ firstgid: 1, source }], layers: [katman('ground', [0])],
+}, 'assets/maps/x.tmj');
+ok('1.16 tanim yokken yalniz crocus_terrain.tsj eski sirayi alir',
+  setli('../tilesets/meadow_zemin.tsj').tileName(1 + 12) === '' && setli('../tilesets/crocus_terrain.tsj').tileName(1 + 12) === 'water');
+
+// collision_elle / collision_oto: elle boyanan tur aracin hesapladigini ezer (isikta)
+const iki = new TiledMap(harita(3, [
+  katman('ground', [0, 0, 0]),
+  { ...katman('collision_elle', [203, 0, 201]), properties: props({ collision: true }) },   // elle: alcak, bos, govde
+  { ...katman('collision_oto', [200, 200, 203]), properties: props({ collision: true }) },  // oto (ustte): duvar, duvar, alcak
+]), 'x.tmj', { tileShadows, tilesetDefs: defs });
+ok('1.17 collision_elle kazanir: elle alcak + oto duvar -> isik gecer', iki.opaque[0] === 0);
+ok('1.18 elle bos + oto duvar -> keser; elle govde + oto alcak -> kismi',
+  iki.opaque[1] === 1 && iki.opaque[2] === 2, Array.from(iki.opaque).join(''));
 ok('1.13 resolveRel', resolveRel('assets/maps/x.tmj', '../tilesets/n.tsj') === 'assets/tilesets/n.tsj'
   && resolveRel('/assets/maps/x.tmj', '../tilesets/n.tsj') === '/assets/tilesets/n.tsj'
   && resolveRel('assets/tilesets/n.tsj', '../sprites/dunya/a.png') === 'assets/sprites/dunya/a.png');

@@ -6,13 +6,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import os from 'node:os';
+import { execSync, spawnSync } from 'node:child_process';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { tileShadowTable } from '../shared/tiles.js';
 import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
-import { ZEMIN } from '../tools/dunya/zeminDuzen.js';
+import { ZEMIN, ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
 import { carpismaOto, carpismaYenile } from '../tools/dunya/harita.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -115,6 +116,51 @@ ok('5.11 arac yalniz collision_oto yazar', (() => {
   const { tmj: y, degisen } = carpismaYenile(k, haritaOf(k));
   return degisen > 0 && katman(y, 'collision_elle').data[0] === elleGid && digerKatmanlar(y) === digerKatmanlar(k);
 })());
+
+/* 5.15 / 5.16: su katmani olmayan (ic mekan) kucuk harita, bellekte */
+const nesneGid = (ad) => katman(tmj, 'nesneler').objects.find((q) => m.tileName(q.gid) === ad).gid;
+const bos = (n) => new Array(n).fill(0);
+const kucuk = (nesneListesi) => {
+  const j = {
+    type: 'map', width: 8, height: 8, tilewidth: 16, tileheight: 16, tilesets: tmj.tilesets,
+    layers: [
+      { name: 'cim', type: 'tilelayer', width: 8, height: 8, data: bos(64) },
+      { name: 'nesneler', type: 'objectgroup', objects: nesneListesi },
+      { name: 'collision_elle', type: 'tilelayer', width: 8, height: 8, data: bos(64), properties: [{ name: 'collision', type: 'bool', value: true }] },
+      { name: 'collision_oto', type: 'tilelayer', width: 8, height: 8, data: bos(64), properties: [{ name: 'collision', type: 'bool', value: true }] },
+    ],
+  };
+  return [j, haritaOf(j)];
+};
+const engelGidi = (tur) => elleGid + ENGEL_TURLERI.indexOf(tur);
+const [suSuz, suSuzMap] = kucuk([{ id: 1, name: '', x: 40, y: 60, width: 88, height: 92, gid: nesneGid('kulube') }]);
+const beklenenSuSuz = bos(64);
+for (const [x, y] of tabanHucreleri(nesneleriCoz(suSuzMap)[0])) beklenenSuSuz[y * 8 + x] = engelGidi('duvar');
+ok('5.15 su katmani olmayan haritada carpismaOto calisir', esit(carpismaOto(suSuz, suSuzMap), beklenenSuSuz)
+  && beklenenSuSuz.some(Boolean));
+
+const [yanlis, yanlisMap] = kucuk([{ id: 7, name: '', x: 64, y: 64, width: 26, height: 20, gid: nesneGid('kuyu'),
+  properties: [{ name: 'engel', type: 'string', value: 'duvarr' }] }]);
+const uyarilar = [];
+const veri = carpismaOto(yanlis, yanlisMap, uyarilar);
+const [hx, hy] = tabanHucreleri(nesneleriCoz(yanlisMap)[0])[0];
+ok('5.16 bilinmeyen engel uyarilir ve yazilmaz', uyarilar.length === 1 && uyarilar[0].engel === 'duvarr'
+  && uyarilar[0].id === 7 && veri[hy * 8 + hx] === 0 && veri.every((v) => v === 0), JSON.stringify(uyarilar));
+
+/* 5.17: bozuk harita (olmayan set) -> Turkce HATA, digeri islenir, cikis kodu 1; --force YOK, depoya yazilmaz */
+{
+  const gecici = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'harita-carpisma-')), 'bozuk.tmj');
+  fs.writeFileSync(gecici, JSON.stringify({
+    type: 'map', width: 1, height: 1, tilewidth: 16, tileheight: 16,
+    tilesets: [{ firstgid: 1, source: '../tilesets/yok.tsj' }],
+    layers: ['collision_elle', 'collision_oto'].map((name) => ({ name, type: 'tilelayer', width: 1, height: 1, data: [0] })),
+  }));
+  const r = spawnSync(process.execPath, ['tools/harita-carpisma.js', gecici, HARITA], { cwd: ROOT, encoding: 'utf8' });
+  const cikti = `${r.stdout}${r.stderr}`;
+  ok('5.17 arac bozuk haritada Turkce HATA verir, digerine devam eder',
+    cikti.includes('HATA - Karo seti bulunamadı') && cikti.includes('dunya_deneme.tmj:') && r.status === 1, `${r.status} ${cikti.trim()}`);
+  fs.rmSync(path.dirname(gecici), { recursive: true, force: true });
+}
 
 /* 5.12 */
 const sahneler = oku('data/scenes.json').scenes;

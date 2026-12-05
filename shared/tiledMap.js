@@ -263,11 +263,20 @@ export class TiledMap {
       const adAt = (i) => {
         /* Once carpisma katmanlari: engel setinin type'li karosu (duvar, govde,
          * su, alcak) isigin ne yapacagini KENDISI soyler. Type'siz karo
-         * (eski marker_red) sayilmaz; o zaman alttaki gorunen karo bakar. */
-        for (let l = this.collisionLayers.length - 1; l >= 0; l--) {
-          const gid = this.collisionLayers[l].data[i];
+         * (eski marker_red) sayilmaz; o zaman alttaki gorunen karo bakar.
+         * Kullanicinin elle boyadigi (collision_elle) tur aracin hesapladigini ezer;
+         * ondan sonra diger carpisma katmanlari ustten alta. */
+        const tur = (kl) => {
+          const gid = kl.data[i];
           const bilgi = gid ? this.tileInfo(gid) : null;
-          if (bilgi?.typed) return bilgi.name;
+          return bilgi?.typed ? bilgi.name : '';
+        };
+        for (const kl of this.collisionLayers) {
+          if (kl.name === 'collision_elle') { const a = tur(kl); if (a) return a; }
+        }
+        for (let l = this.collisionLayers.length - 1; l >= 0; l--) {
+          const a = tur(this.collisionLayers[l]);
+          if (a) return a;
         }
         for (let l = kat.length - 1; l >= 0; l--) {
           const gid = kat[l].data[i];
@@ -349,7 +358,9 @@ export class TiledMap {
       const t = byId.get(local) || null;
       const typed = !!(t && (t.type || t.class));
       let name = typed ? (t.type || t.class) : '';
-      if (!typed && (!ts.def || ts.def.name === 'crocus_terrain')) name = TILE_NAMES[local] || '';
+      // eski sira yalniz eski sette: tanim varsa adi, yoksa dosya adi crocus_terrain
+      const eskiSet = ts.def ? ts.def.name === 'crocus_terrain' : /(^|\/)crocus_terrain\.tsj$/.test(ts.source || '');
+      if (!typed && eskiSet) name = TILE_NAMES[local] || '';
       let image = null, rect = null;
       if (t?.image) {
         const tabanDosya = ts.source ? resolveRel(this.sourcePath, ts.source) : this.sourcePath;

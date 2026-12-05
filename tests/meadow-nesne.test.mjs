@@ -75,6 +75,8 @@ ok('3.14 sabit degerler', ozl(byAd('kulube')).derinlik === 8 && ozl(byAd('kulube
   && ozl(byAd('kuyu')).taban === '-13,-11,26,10' && ozl(byAd('kuyu')).engel === 'govde' && ozl(byAd('cit')).engel === 'alcak' && ozl(byAd('fener')).engel === 'alcak');
 ok('3.15 maskeli olanlar: kulube, agaclar, fener', ts.tiles.filter((t) => ozl(t).yuzey).map((t) => t.type).sort().join()
   === ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'fener', 'hus', 'hus2', 'kulube', 'sogut'].join());
+ok('3.19 isikli karolarin engeli golge dusurmez', ts.tiles.filter((t) => ozl(t).isik)
+  .every((t) => !ozl(t).taban || ['alcak', 'su'].includes(ozl(t).engel)));
 const renkSay = (m) => {
   const s = {};
   for (let i = 0; i < m.rgba.length; i += 4) if (m.rgba[i + 3]) { const k = `${m.rgba[i]},${m.rgba[i + 1]},${m.rgba[i + 2]}`; s[k] = (s[k] || 0) + 1; }

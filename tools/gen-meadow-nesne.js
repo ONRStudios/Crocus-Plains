@@ -41,6 +41,13 @@ function yazilabilir(rel) {
 const tsjAbs = path.join(ROOT, TSJ);
 const eskiTsj = fs.existsSync(tsjAbs) ? JSON.parse(fs.readFileSync(tsjAbs, 'utf8')) : null;
 const kimlik = kimlikleriKoru(eskiTsj, NESNELER.map((n) => n.ad));
+if (eskiTsj && !FORCE) {
+  const eskiAdlar = new Set((eskiTsj.tiles || []).map((t) => t.type));
+  const yeniler = NESNELER.map((n) => n.ad).filter((ad) => !eskiAdlar.has(ad));
+  if (yeniler.length) {
+    console.log(`  ! tsj'de olmayan ${yeniler.length} yeni nesne var (${yeniler.join(', ')}): eklemek için npm run gen:nesne:force`);
+  }
+}
 
 const tiles = [];
 for (const n of NESNELER) {

@@ -84,10 +84,12 @@ function zeminBiti(map, gid) {
 /**
  * 'collision_oto' katmani gid'leri. Sira (sonuncu kazanir):
  *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
+ *      (su/derin katmani yoksa adim atlanir: ic mekanlar)
  *   2) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
  *   3) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
+ *      (ENGEL_TURLERI disindaki tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)
  */
-export function carpismaOto(tmj, map) {
+export function carpismaOto(tmj, map, uyarilar = []) {
   const engelSet = map.tilesets.find((t) => t.def?.name === 'meadow_engel');
   if (!engelSet) throw new Error('harita meadow_engel karo setini kullanmiyor');
   const engelGid = (tur) => {
@@ -95,27 +97,35 @@ export function carpismaOto(tmj, map) {
     return i < 0 ? 0 : engelSet.firstgid + i;
   };
   const W = map.width, H = map.height;
-  const su = katman(tmj, 'su').data, derin = katman(tmj, 'derin').data;
+  const su = katman(tmj, 'su')?.data, derin = katman(tmj, 'derin')?.data;
   const out = new Array(W * H).fill(0);
-  for (let i = 0; i < out.length; i++) {
-    if (bitSayisi(zeminBiti(map, su[i])) >= 2 || bitSayisi(zeminBiti(map, derin[i])) >= 2) out[i] = engelGid('su');
+  if (su || derin) {
+    for (let i = 0; i < out.length; i++) {
+      if ((su && bitSayisi(zeminBiti(map, su[i])) >= 2) || (derin && bitSayisi(zeminBiti(map, derin[i])) >= 2)) out[i] = engelGid('su');
+    }
   }
   const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);
   const yaz = (n, deger) => {
     for (const [x, y] of tabanHucreleri(n)) if (map.inBounds(x, y)) out[y * W + x] = deger;
   };
   for (const n of nesneler) if (n.props.yurunur) yaz(n, 0);
-  for (const n of nesneler) if (!n.props.yurunur) yaz(n, engelGid(n.props.engel));
+  for (const n of nesneler) {
+    if (n.props.yurunur) continue;
+    const gid = engelGid(n.props.engel);
+    if (!gid) { uyarilar.push({ id: n.id, ad: n.ad, engel: n.props.engel }); continue; }
+    yaz(n, gid);
+  }
   return out;
 }
 
-/** collision_oto'yu yeniden hesaplar; yalniz o katmanin data'si degisir. { tmj (kopya), degisen } */
+/** collision_oto'yu yeniden hesaplar; yalniz o katmanin data'si degisir. { tmj (kopya), degisen, uyarilar } */
 export function carpismaYenile(tmj, map) {
   const yeni = JSON.parse(JSON.stringify(tmj));
   const eski = katman(tmj, 'collision_oto').data;
-  const veri = carpismaOto(tmj, map);
+  const uyarilar = [];
+  const veri = carpismaOto(tmj, map, uyarilar);
   let degisen = 0;
   for (let i = 0; i < veri.length; i++) if (veri[i] !== eski[i]) degisen++;
   katman(yeni, 'collision_oto').data = veri;
-  return { tmj: yeni, degisen };
+  return { tmj: yeni, degisen, uyarilar };
 }

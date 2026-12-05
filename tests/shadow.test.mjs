@@ -366,7 +366,7 @@ function sahteHarita(kareler, tileShadows = TS) {
   for (const [tx, ty, gid] of kareler) { dekor[ty * W + tx] = gid; kati[ty * W + tx] = 1; }
   return new TiledMap({
     type: 'map', width: W, height: H, tilewidth: TILE_SIZE, tileheight: TILE_SIZE,
-    tilesets: [{ firstgid: 1, source: 'x.tsj' }],
+    tilesets: [{ firstgid: 1, source: '../tilesets/crocus_terrain.tsj' }],
     layers: [
       { type: 'tilelayer', name: 'ground', data: zemin },
       { type: 'tilelayer', name: 'decor', data: dekor },

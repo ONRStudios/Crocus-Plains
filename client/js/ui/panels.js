@@ -1664,7 +1664,7 @@ export class Panels {
     if (this._mapBitmap && this._mapBitmapScene === this.world.sceneId) return this._mapBitmap;
 
     // Oyuncunun altindaki katmanlar, ustten alta: ilk dolu karo kazanir
-    const katlar = m.tileLayers.filter((l) => !l.aboveEntities).reverse();
+    const katlar = m.tileLayers.filter((l) => !l.aboveEntities && l.visible).reverse();
     const cv = document.createElement('canvas');
     cv.width = m.width; cv.height = m.height;
     const g = cv.getContext('2d');

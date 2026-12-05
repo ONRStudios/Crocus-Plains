@@ -468,7 +468,7 @@ Yuruyus efektleri - her yuruyen icin (yerel oyuncu, uzak oyuncu, NPC):
   alir. `npm run harita:carpisma` (ad onerisi) yalniz `collision_oto`'yu
   yeniden yazar - kullanici Tiled'da bina tasidiktan sonra calistirir;
   `collision_elle`'ye hic dokunmaz.
-- Her nesne karosunda `taban` (carpisma ayak izi, karo cinsinden) ozelligi:
+- Her nesne karosunda `taban` (carpisma ayak izi; ayak noktasina gore PIKSEL, `"dx,dy,w,h"`) ozelligi:
   arac ve test buradan okur.
 - Test emniyeti: kapi zonu bina kapisinda mi, her kati nesnenin altinda
   carpisma var mi, baslangic noktasi yurunebilir mi, kapali sahneye gecit

@@ -13,7 +13,7 @@ import { TiledMap } from '../shared/tiledMap.js';
 import { lightsFromMap } from '../shared/light.js';
 import {
   NESNE, nesneleriCoz, parseTaban, ruzgar, salla, nesneKaresi, siraAnahtari,
-  cizimKutusu, kutuGorunur, solukMu, tabanHucreleri,
+  cizimKutusu, kutuGorunur, solukMu, tabanHucreleri, fazOf,
 } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -86,6 +86,10 @@ ok('4.6 ruzgar karesi', nesneKaresi(a3, 0) === 0 && nesneKaresi(a3, 1.2467) === 
   && nesneKaresi({ ...a3, flipX: true }, 1.2467) === 1 && nesneKaresi({ ...a3, flipX: true }, 3.740) === 2
   && nesneKaresi({ ...a3, flipX: true }, 0) === 0
   && typeof ruzgar(1, 2, 3) === 'number' && salla(1, 0.5) === 2 && salla(-1, 0.5) === 1 && salla(0, 0.5) === 0);
+
+ok('4.13 aynali 2 kareli sallanmayan nesne zamanla doner, takas yok',
+  nesneKaresi({ kare: 2, sallan: '', flipX: true, kareMs: 200, x: 0, faz: 0 }, 0.25) === 1);
+ok('4.14 fazOf belirli, nesneleriCoz ayni fazi verir', fazOf(7) === fazOf(7) && liste.every((v) => v.faz === fazOf(v.id)));
 
 const CAM = { x: 0, y: 0, w: 100, h: 100 };
 ok('4.7 uzun agac ayagi ekran altindayken gorunur',

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { carpismaYenile } from './dunya/harita.js';
+import { ENGEL_TURLERI } from './dunya/zeminDuzen.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -32,21 +33,32 @@ if (!haritalar.length) {
   });
 }
 
+let hataVar = false;
 for (const rel of haritalar) {
   const yol = path.resolve(ROOT, rel);
   const ad = path.relative(ROOT, yol).split(path.sep).join('/');
-  const tmj = JSON.parse(fs.readFileSync(yol, 'utf8'));
-  const adlar = new Set((tmj.layers || []).map((l) => l.name));
-  if (!adlar.has('collision_oto') || !adlar.has('collision_elle')) {
-    console.log(`${ad}: UYARI - collision_oto ya da collision_elle katmani yok, atlandi`);
-    continue;
+  // Her harita kendi try/catch'inde: biri bozuksa digerleri yine islenir
+  try {
+    const tmj = JSON.parse(fs.readFileSync(yol, 'utf8'));
+    const adlar = new Set((tmj.layers || []).map((l) => l.name));
+    if (!adlar.has('collision_oto') || !adlar.has('collision_elle')) {
+      console.log(`${ad}: UYARI - collision_oto ya da collision_elle katmani yok, atlandi`);
+      continue;
+    }
+    const harita = new TiledMap(tmj, ad, { tilesetDefs: readTilesetDefs(tmj, yol) });
+    const { tmj: yeni, degisen, uyarilar } = carpismaYenile(tmj, harita);
+    for (const u of uyarilar) {
+      console.log(`${ad}: UYARI - nesne ${u.id} (${u.ad}): bilinmeyen engel türü "${u.engel}" - çarpışma yazılmadı (geçerli türler: ${ENGEL_TURLERI.join(', ')})`);
+    }
+    if (!FORCE) {
+      console.log(`${ad}: ${degisen} kare degisecek (yazmak icin npm run harita:carpisma:force)`);
+      continue;
+    }
+    if (degisen) fs.writeFileSync(yol, `${JSON.stringify(yeni)}\n`, 'utf8');
+    console.log(`${ad}: ${degisen} kare ${degisen ? 'yazildi' : 'degismedi'}`);
+  } catch (e) {
+    hataVar = true;
+    console.log(`${ad}: HATA - ${e.message}`);
   }
-  const harita = new TiledMap(tmj, ad, { tilesetDefs: readTilesetDefs(tmj, yol) });
-  const { tmj: yeni, degisen } = carpismaYenile(tmj, harita);
-  if (!FORCE) {
-    console.log(`${ad}: ${degisen} kare degisecek (yazmak icin npm run harita:carpisma:force)`);
-    continue;
-  }
-  if (degisen) fs.writeFileSync(yol, `${JSON.stringify(yeni)}\n`, 'utf8');
-  console.log(`${ad}: ${degisen} kare ${degisen ? 'yazildi' : 'degismedi'}`);
 }
+if (hataVar) process.exit(1);
