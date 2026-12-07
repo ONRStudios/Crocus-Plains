@@ -135,6 +135,14 @@ export async function loadContentData() {
   return Data;
 }
 
+/**
+ * Gorsel surumu: sunucu PNG'leri 5 dakika onbellekler; bir PNG yerinde
+ * degisirse (ornegin agac tek kareden 3 kareli seride gecti) eski kopya
+ * yeni veriyle dilimlenmesin diye istek adresine eklenir. Gorselleri yerinde
+ * degistiren bir surum cikarken BIR artir.
+ */
+const GORSEL_SURUMU = 'g3-2';
+
 /** Tek bir PNG yukler (onbellekli). */
 export function loadImage(url) {
   if (imageCache.has(url)) return imageCache.get(url);
@@ -142,7 +150,7 @@ export function loadImage(url) {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`Görsel yüklenemedi: ${url}`));
-    img.src = url;
+    img.src = `${url}${url.includes('?') ? '&' : '?'}v=${GORSEL_SURUMU}`;
   });
   imageCache.set(url, p);
   return p;

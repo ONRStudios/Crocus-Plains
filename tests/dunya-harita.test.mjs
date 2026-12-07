@@ -175,7 +175,7 @@ const mtime = () => fs.statSync(abs(HARITA)).mtimeMs;
   const cikti = calistir('node tools/gen-dunya-deneme.js');
   ok('5.13 --force olmadan yazmaz', cikti.includes('atlandi') && mtime() === once);
   const cikti2 = calistir(`node tools/harita-carpisma.js ${HARITA}`);
-  ok('5.14 arac --force olmadan yazmaz', cikti2.includes('kare degisecek') && mtime() === once, cikti2.trim());
+  ok('5.14 arac --force olmadan yazmaz', cikti2.includes('kare değişecek') && mtime() === once, cikti2.trim());
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

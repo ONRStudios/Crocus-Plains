@@ -42,7 +42,7 @@ for (const rel of haritalar) {
     const tmj = JSON.parse(fs.readFileSync(yol, 'utf8'));
     const adlar = new Set((tmj.layers || []).map((l) => l.name));
     if (!adlar.has('collision_oto') || !adlar.has('collision_elle')) {
-      console.log(`${ad}: UYARI - collision_oto ya da collision_elle katmani yok, atlandi`);
+      console.log(`${ad}: UYARI - collision_oto ya da collision_elle katmanı yok, atlandı`);
       continue;
     }
     const harita = new TiledMap(tmj, ad, { tilesetDefs: readTilesetDefs(tmj, yol) });
@@ -51,7 +51,7 @@ for (const rel of haritalar) {
       console.log(`${ad}: UYARI - nesne ${u.id} (${u.ad}): bilinmeyen engel türü "${u.engel}" - çarpışma yazılmadı (geçerli türler: ${ENGEL_TURLERI.join(', ')})`);
     }
     if (!FORCE) {
-      console.log(`${ad}: ${degisen} kare degisecek (yazmak icin npm run harita:carpisma:force)`);
+      console.log(`${ad}: ${degisen} kare değişecek (yazmak için npm run harita:carpisma:force)`);
       continue;
     }
     if (degisen) fs.writeFileSync(yol, `${JSON.stringify(yeni)}\n`, 'utf8');

@@ -8,7 +8,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE, MAX_TRADE_QTY, SIGN_MAX_CHARS } from '/shared/constants.js';
-import { tileColor } from '/shared/tiles.js';
+import { bolgeHaritasiPikselleri } from '/shared/bolgeHaritasi.js';
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
@@ -1663,21 +1663,12 @@ export class Panels {
     if (!m) return null;
     if (this._mapBitmap && this._mapBitmapScene === this.world.sceneId) return this._mapBitmap;
 
-    // Oyuncunun altindaki katmanlar, ustten alta: ilk dolu karo kazanir
-    const katlar = m.tileLayers.filter((l) => !l.aboveEntities && l.visible).reverse();
     const cv = document.createElement('canvas');
     cv.width = m.width; cv.height = m.height;
     const g = cv.getContext('2d');
     const img = g.createImageData(m.width, m.height);
-
-    for (let i = 0; i < m.width * m.height; i++) {
-      // Ustteki katman zemini orter: duvar, kaya ve yol haritada gorunmeli
-      let gid = 0;
-      for (const k of katlar) { if (k.data[i]) { gid = k.data[i]; break; } }
-      const [r, gg, b] = tileColor(m.tileName(gid));
-      const k = i * 4;
-      img.data[k] = r; img.data[k + 1] = gg; img.data[k + 2] = b; img.data[k + 3] = 255;
-    }
+    // Tile renkleri + kati nesnelerin tabani (bina, cit): shared/bolgeHaritasi.js
+    img.data.set(bolgeHaritasiPikselleri(m));
     g.putImageData(img, 0, 0);
 
     this._mapBitmap = cv;

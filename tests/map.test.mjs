@@ -20,7 +20,9 @@ import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog } from '../shared/fog.js';
-import { TILE_COLORS, tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
+import { TILE_COLORS, tileColor, TILE_COLOR_UNKNOWN, NESNE_TABAN_RENGI } from '../shared/tiles.js';
+import { bolgeHaritasiPikselleri } from '../shared/bolgeHaritasi.js';
+import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
@@ -85,6 +87,11 @@ ok('10. Bos maske bos kume dondurur', decodeFog('', grid.w * grid.h).size === 0)
 ok('11. Bozuk maske cokmez, sifirdan baslar',
   decodeFog('!!!!bozuk!!!!', grid.w * grid.h) instanceof Set);
 
+/* Harita boyutu degisince eski maske cop gibi cozulmemeli: uzunluk tutmuyorsa bos kume */
+ok('11b. Baska boyuttaki harita icin saklanmis maske bos kume doner',
+  decodeFog(encodeFog(new Set([1, 5, 700, 9000]), 128 * 128), grid.w * grid.h).size === 0
+  && decodeFog(encodeFog(new Set([3]), grid.w * grid.h), grid.w * grid.h).has(3));
+
 /* Tamami acik bir harita: her hucre geri gelmeli (bit sinirlarinda kayma yok) */
 const hepsi = new Set([...Array(grid.w * grid.h).keys()]);
 const hepsiGeri = decodeFog(encodeFog(hepsi, grid.w * grid.h), grid.w * grid.h);
@@ -106,8 +113,8 @@ ok('13. Onizleme araci paylasilan renk tablosunu kullaniyor',
   'kendi tablosu kalmamis');
 
 const panel = fs.readFileSync(`${ROOT}/client/js/ui/panels.js`, 'utf8');
-ok('14. Oyun icindeki harita da ayni tabloyu okuyor',
-  panel.includes("from '/shared/tiles.js'") && panel.includes('tileColor('));
+ok('14. Oyun icindeki harita da paylasilan bolge haritasi hesabini kullaniyor',
+  panel.includes("from '/shared/bolgeHaritasi.js'") && panel.includes('bolgeHaritasiPikselleri('));
 
 /* Haritalarda GERCEKTEN kullanilan tile'larin rengi olmali; olmayan tile
  * eflatun cizilir ve haritada goze batar. */
@@ -124,6 +131,32 @@ ok('15. Haritalarda kullanilan her tile\'in bir harita rengi var', renksiz.lengt
   renksiz.length ? renksiz.join(', ') : `${kullanilan.size} tile`);
 ok('16. Tanimsiz tile eflatun (gozden kacmasin)',
   tileColor('boyle_bir_tile_yok') === TILE_COLOR_UNKNOWN);
+
+/* Kati nesneler (bina, cit) bolge haritasinda gorunmeli: altindaki cimen
+ * rengiyle kalirsa kasaba bos bir cayir gibi cizilir. Ayni hesap hem oyunda
+ * hem testte (shared/bolgeHaritasi.js) calisir. */
+{
+  const yol = 'assets/maps/meadowbrook.tmj';
+  const json = oku(yol);
+  const mb = new TiledMap(json, yol, { tilesetDefs: readTilesetDefs(json, `${ROOT}/${yol}`) });
+  const px = bolgeHaritasiPikselleri(mb);
+  const kati = nesneleriCoz(mb).filter((n) => n.tabanPx && !n.props.yurunur);
+  let toplam = 0, boyali = 0;
+  for (const n of kati) for (const [x, y] of tabanHucreleri(n)) {
+    if (!mb.inBounds(x, y)) continue;
+    toplam++;
+    const k = (y * mb.width + x) * 4;
+    if (px[k] === NESNE_TABAN_RENGI[0] && px[k + 1] === NESNE_TABAN_RENGI[1] && px[k + 2] === NESNE_TABAN_RENGI[2]) boyali++;
+  }
+  ok('16b. Bolge haritasi kati nesne tabanlarini boyuyor', toplam > 100 && boyali === toplam, `${boyali}/${toplam} hucre`);
+  const kapi = (mb.objectLayers.zones || []).find((z) => z.name === 'door_smithy');
+  const kx = Math.floor(kapi.x / 16), ky = Math.floor((kapi.y - 1) / 16);
+  // kapinin hemen ustundeki kare binanin duvari: cimen rengi OLMAMALI
+  const k0 = ((ky - 1) * mb.width + kx) * 4;
+  const cimen = tileColor('cim');
+  ok('16c. Demirci binasinin kapi ustu hucresi cimen renginde degil',
+    !(px[k0] === cimen[0] && px[k0 + 1] === cimen[1] && px[k0 + 2] === cimen[2]), `(${kx},${ky - 1})`);
+}
 
 /* ==========================================================================
  * 3) HARITA SIMGELERI

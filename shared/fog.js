@@ -91,6 +91,8 @@ export function encodeFog(cells, cellCount) {
 export function decodeFog(str, cellCount) {
   const cells = new Set();
   if (typeof str !== 'string' || !str) return cells;
+  // Harita boyutu degismisse eski maske baska bir izgaraya ait: cop gibi cozme
+  if (str.length !== 4 * Math.ceil(Math.ceil(cellCount / 8) / 3)) return cells;
   const bytes = new Uint8Array(Math.ceil(cellCount / 8));
   let bi = 0;
   for (let i = 0; i < str.length; i += 4) {

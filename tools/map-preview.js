@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Canvas } from './png.js';
-import { tileColor } from '../shared/tiles.js';
+import { tileColor, NESNE_TABAN_RENGI } from '../shared/tiles.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { spawnAyak } from '../server/game/spawns.js';
@@ -59,7 +59,7 @@ for (const { id } of SAHNELER) {
   // Kati nesnelerin tabani (yurunur kopru haric)
   for (const n of nesneleriCoz(tm)) {
     if (!n.tabanPx || n.props.yurunur) continue;
-    for (const [x, y] of tabanHucreleri(n)) if (tm.inBounds(x, y)) cv.rect(x*S, y*S, S, S, [70,52,40]);
+    for (const [x, y] of tabanHucreleri(n)) if (tm.inBounds(x, y)) cv.rect(x*S, y*S, S, S, NESNE_TABAN_RENGI);
   }
   for (const o of tm.spawns) {
     const col = Object.entries(SPAWN_C).find(([k]) => o.kind.startsWith(k))?.[1];

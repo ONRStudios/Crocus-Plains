@@ -124,7 +124,7 @@ export const BINALAR = {
     kapi: { x: 46, gen: 28, tur: 'ahir', renk: 'koyu' },
     pencereler: [[18, 56, 'kucuk'], [75, 56, 'kucuk']],
     baca: [70, 8, 'boru'],
-    ekler: ['odunluk:88:110', 'balta:76'],
+    ekler: ['odunluk:88:109', 'balta:76'],
   } },
 };
 const BINA_SONUC = Object.fromEntries(Object.entries(BINALAR).map(([ad, { tarif }]) => [ad, memo(() => B.bina(tarif))]));

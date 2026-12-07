@@ -13,6 +13,7 @@
  * ---------------------------------------------------------------------------
  */
 import { getWorldState, setWorldState, deleteWorldState, shiftPlotTimes } from '../db/repositories.js';
+import { tx } from '../db/database.js';
 
 export function kapaliSaatleriniIsle(content, now = Date.now()) {
   const damgalanan = [];
@@ -27,8 +28,12 @@ export function kapaliSaatleriniIsle(content, now = Date.now()) {
       }
     } else if (damga !== null) {
       const ms = Math.max(0, now - damga);
-      const satir = shiftPlotTimes(sahne.id, ms);
-      deleteWorldState(anahtar);
+      // Tek islem: ikisi arasinda surec olurse ayni sure ikinci kez eklenmesin
+      const satir = tx(() => {
+        const n = shiftPlotTimes(sahne.id, ms);
+        deleteWorldState(anahtar);
+        return n;
+      });
       telafi.push({ sceneId: sahne.id, ms, satir });
     }
   }

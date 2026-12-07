@@ -112,7 +112,7 @@ function cizgi(b, x0, y0, x1, y1, renk) {
 }
 const camMi = (p) => p && CAM_KUME.has(`${p[0]},${p[1]},${p[2]}`);
 const CAM_KUME = new Set(BINA_ISIK.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',')));
-/** Gölge: opak (cam disi) piksellerin ustune yari saydam koyu. */
+/** Golge: opak (cam disi) piksellerin ustune yari saydam koyu. */
 function golgele(t, x0, y0, x1, y1, a = 70) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = t.al(x, y); if (p && p[3] >= 128 && !camMi(p)) t.koy(x, y, [40, 22, 26, a]); }
 }
@@ -641,7 +641,7 @@ const EKLER = {
             const i = j === 4 || derz ? Math.max(0, ton - 2) : Math.max(1, Math.min(5, ton));
             b.koy(x, y, TAS[i]);
           }
-          // kule tepesinde korkuluk bandi (diş)
+          // kule tepesinde korkuluk bandi (dis)
           for (let y = govdeUst - 2; y < govdeUst + 2; y++) for (let x = cx - R - 1; x < cx + R + 1; x++) b.koy(x, y, y === govdeUst - 2 ? TAS[5] : (x - cx + R) % 2 ? TAS[3] : TAS[4]);
           pencereCiz(b, g, [cx, 80, 'mazgal']); pencereCiz(b, g, [cx, 108, 'mazgal']);
         });

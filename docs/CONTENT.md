@@ -167,34 +167,17 @@ sistemini kullanir — ayri sprite cizmene gerek yok, katman adlarini yaz:
 
 ---
 
-## 7. Harita duzenleme (Tiled)
+## 7. Harita düzenleme (Tiled)
 
-1. [Tiled Map Editor](https://www.mapeditor.org/) indir (ucretsiz)
-2. `assets/maps/meadowbrook.tmj` dosyasini ac
+> **Bu bölümün eski anlatımı geçersiz.** Eski `ground` / `decor` / `overlay` /
+> `collision` katmanları ve nokta spawn'ları artık yok. Meadowbrook ve ic
+> mekanlar yeni (meadow-v2) kalıpta: `cim`, `acik_cim`, `yol`, `kum`, `su`,
+> `derin`, `nesneler`, `collision_elle`, `collision_oto`...
+>
+> Güncel anlatım **bölüm 42**'de: katmanlar, arazi fırçaları, nesne koymak,
+> taban ve çarpışma, spawn, kapılar, iç mekanlar ve birleşme günü.
 
-**Katmanlar:**
-
-| Katman | Tur | Ne ise yarar |
-|---|---|---|
-| `ground` | tile | zemin — oyuncunun altinda |
-| `decor` | tile | duvar, cit, kaya — oyuncunun altinda |
-| `overlay` | tile | cati vb. — **oyuncunun ustunde** cizilir, arkasindan gecebilirsin |
-| `collision` | tile | **gecilmez alanlar** — dolu olan her tile duvardir |
-| `spawns` | obje | agac/maden/mob/NPC/istasyon noktalari |
-| `zones` | obje | `player_start`, `safe`, `portal`, `entry` — bkz. bolum 10 |
-
-**Carpisma eklemek:** `collision` katmanini sec, herhangi bir tile ile boya
-(kirmizi `marker_red` karesi bunun icin var). Hangi tile oldugunun onemi yok —
-**dolu olmasi** yeter. Boylece cizim degistiginde carpismayi ayrica ayarlayabilirsin.
-
-**Spawn eklemek:** `spawns` katmanini sec → Insert Point aracı → noktayi koy →
-ozelliklerde `kind` adinda bir string ozellik ekle, degeri `tree_oak`,
-`ore_iron`, `mob_slime`, `station_forge`, `npc_elder` gibi bir `id` olsun.
-
-Kaydettikten sonra sunucuyu yeniden baslat. Bu kadar.
-
-**Kodda spawn eklemek/kapatmak:** `server/game/spawns.js` icinde belirgin
-isaretciler var:
+Kodda spawn eklemek/kapatmak (`server/game/spawns.js`) hâlâ geçerli:
 
 ```
 === EXTRA_SPAWNS ===        haritaya dokunmadan ekleme yap
@@ -203,6 +186,7 @@ isaretciler var:
 ```
 
 `assets/maps/*.tmj` icindeki spawn'lar ile buradakiler **birlestirilir**.
+(Meadowbrook'ta `EXTRA_SPAWNS` bos; spawn'lar Tiled'da `spawns` katmanında durur.)
 
 ---
 
@@ -330,6 +314,14 @@ baglamadiysan bu normaldir.
 
 ## 11. Bina ici (indoor) sahne eklemek
 
+> **ESKİ ÜRETEÇ — meadow-v2 haritalarında çalışmaz.** `npm run gen:indoor` ve
+> `INDOOR_TABLE` anlatımı yalnızca eski kalıptaki haritalar içindir. Meadowbrook ve
+> on iç mekan artık `uretec: "meadow-v2"` taşır; `gen-indoor-scenes` onlara
+> `--force` ile bile yazmaz (çıkış 1). Yeni yol: iç mekanlar
+> `npm run gen:ic-mekan` ile üretilir (tarif `tools/dunya/icMekanTarif.js`), sonra
+> **Tiled'da elle düzenlenir**; Meadowbrook için `npm run gen:meadowbrook` + Tiled.
+> Ayrıntı: **bölüm 42**. Aşağısı eski sistemin belgesi olarak duruyor.
+
 Sehirdeki 5 bina (Kale, Demirci, Bakkal, Asevi, Han) girilebilir. Hepsi
 `tools/gen-indoor-scenes.js` icindeki **tek bir tablodan** uretilir:
 
@@ -402,7 +394,7 @@ cikilir. Hepsi `tools/gen-biomes.js` icindeki tek tablodan uretilir:
 }
 ```
 
-`npm run gen:biomes` haritayi uretir, Meadowbrook'un o kenarindaki duvari
+`npm run gen:biomes` (eski üreteç; meadow-v2 Meadowbrook'a yazmaz, bkz. bölüm 42) haritayi uretir, Meadowbrook'un o kenarindaki duvari
 gecit yerinde acar ve karsilikli `walk` gecitlerini kurar.
 
 ### Gurultu neden var
@@ -605,6 +597,12 @@ hemen ustunde). Su an PNG yok, alan `null` — kod bunu sorunsuz gecer.
 ---
 
 ## 17. Yeni bir dukkan / bina eklemek (BLOK D1)
+
+> **ESKİ ÜRETEÇ — meadow-v2 haritalarında çalışmaz.** Aşağıdaki `INDOOR_TABLE` /
+> `npm run gen:indoor` akışı eski kalıp içindir; Meadowbrook'ta ve mevcut iç
+> mekanlarda reddedilir. Yeni bina için: `npm run gen:ic-mekan` (iç mekan) ve
+> Tiled'da `nesneler` katmanına bina karosu + `door_*` / `from_indoor_*` noktaları
+> (bölüm 42, "Kapılar"). Aşağısı eski sistemin belgesi olarak duruyor.
 
 Artik bina eklemek icin haritayi elle cizmek gerekmiyor. `tools/gen-indoor-scenes.js`
 icindeki `INDOOR_TABLE`'a bir satir yeter:
@@ -909,8 +907,8 @@ Tiled'i ac, `stalls` katmanini sec, **nokta obje** koy:
 Kac tane istersen, nereye istersen, hangi yone istersen. Kod degismez.
 Standi tasimak kiraciyi degistirmez; **adini degistirmek** kiraciligi koparir.
 
-Ilk standlari tohumlamak icin: `npm run gen:market`
-(`tools/gen-market.js` → `=== MARKET_STALLS ===` blogu).
+Ilk standlar tohumlandi. **Meadowbrook'ta tezgahlar (`pazar_01..04`) Tiled'da `stalls` katmanindadir; elle tasi/ekle (bölüm 42).**
+`npm run gen:market` eski üreteçtir, meadow-v2 haritaya yazmaz (`tools/gen-market.js` → `=== MARKET_STALLS ===` blogu yalnız eski haritalar için).
 
 ### Dort hal, tek mekanik
 
@@ -976,9 +974,10 @@ assets/maps/indoor_rent_west.tmj
 | `plot` | ic mekandaki parselin adi |
 | `label` | tabelada gorunen ad |
 
-Ilk binalari tohumlamak icin:
+Kiralik binalar (`kiralik_bati/dogu/guney`) Meadowbrook'ta hazir; tabelalari Tiled'da `buildings` katmanindadir (bölüm 42).
+Eski üreteçler (`npm run gen:indoor && npm run gen:rentals`) meadow-v2 haritalara yazmaz; iç mekan için `npm run gen:ic-mekan` (var olan dosyaya `--force` ister):
 ```bash
-npm run gen:indoor && npm run gen:rentals
+npm run gen:ic-mekan
 ```
 
 ### Ic mekan neden "parsel"?
@@ -2639,10 +2638,48 @@ Bir sahneyi geri acmak:
    icine; kapali haritalardaki gecitler bu adi (`from_darkwood`...) bekliyor.
 3. `bariyer` ve `devrik`'i sil, `npm run harita:carpisma:force`, `npm test`.
 
+### İç mekanları Tiled'da düzenlemek
+
+On iç mekan (`indoor_*.tmj`) `npm run gen:ic-mekan` ile üretildi; üretici bölgeleri
+(`zones`), spawn'ları ve parselleri olduğu gibi taşır. Katmanlar:
+`zemin`, `duvar`, `nesneler`, `spawns`, `zones`, `lights`, `collision_elle`,
+`collision_oto`.
+
+- **Duvarın yüzü `zemin` katmanındadır**: odanın en üst satırı (satır 0) `duvar_ahsap` /
+  `duvar_tas` karolarıyla `zemin` katmanına çizilir. `duvar` katmanı yalnız
+  **kenar ve köşe** karolarını taşır; duvar yüzünü `duvar` katmanına boyama.
+- Eşyalar `nesneler` katmanında karo-nesnesidir (ayak noktası alt-orta). Kiralık
+  binanın **parsel dikdörtgenine eşya koyma**: oyuncu orada kuramaz, `npm test` yakalar.
+- Eşya ekledikten ya da taşıdıktan sonra `npm run harita:carpisma:force`.
+
+### Basamak taşları
+
+Derede duran **basamak taşları (`basamak`) şimdilik yalnızca süstür; üzerinden
+geçilemez.** Taşlar su karosunun üstünde durur ve su çarpışması yürünmez kalır;
+karşıya geçiş gibi görünür ama değildir. Geçilebilir yapmak sonraki alt parçada,
+çarpışma istisnasıyla yapılacak.
+
+### Birleşme günü (dalı main'e alınca)
+
+Yeni Meadowbrook 64x48'dir; eski kayıtlı konumlar ve keşif sisi eskiye aittir.
+Birleşmeden sonra **sırayla**:
+
+1. Sunucuyu durdur.
+2. `npm run admin` çalıştır, **15 "Konumları sıfırla (yeni Meadowbrook)"** seçeneğini seç.
+   (Kapalı sahnedeki ya da eski koordinattaki karakterleri yeni başlangıca taşır,
+   eski Meadowbrook keşif sisini siler.)
+3. Sunucuyu başlat; açılış günlüğünde `[kapali]` satırını (kapalı sahnelerin damgası,
+   yeniden açılanların telafisi) ve oyuncular girerken `[giris]` satırlarını kontrol et.
+4. **Tarayıcı önbelleği:** ağaç resimleri aynı dosya adıyla tek kareden 3 kareli
+   şeride döndü. Eski kopyayı tutan tarayıcılar için istemci resim adreslerine sürüm
+   eki koyuyor (`client/js/assets.js` `GORSEL_SURUMU`); yine de oyunculardan sayfayı
+   (Ctrl+F5) yenilemelerini iste. Resimleri yerinde değiştiren bir sürüm daha çıkarsan
+   `GORSEL_SURUMU`'nü bir artır.
+
 ### devredildi
 
-Haritayi elle duzenlemeye basladiysan `meadowbrook.tmj`'nin harita ozelliklerine
-`devredildi` (bool, true) ekle. O zaman `npm run gen:meadowbrook:force` bile
+**Meadowbrook'u Tiled'da elle düzenlemeye başladığın an** `meadowbrook.tmj`'nin
+harita özelliklerine (Map > Map Properties) `devredildi` (bool, `true`) ekle. O zaman `npm run gen:meadowbrook:force` bile
 yazmaz ("devredildi" der, cikis 1): emegin yanlislikla silinmez. `uretec:
 meadow-v2` ozelligini silme: eski ureticiler (`gen:map`, `gen:biomes`,
 `gen:indoor`, `gen:plots`, `gen:market`, `gen:rentals`, `gen:lights`) bu

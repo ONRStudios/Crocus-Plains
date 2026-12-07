@@ -97,7 +97,7 @@ function zeminBiti(map, gid) {
  */
 export function carpismaOto(tmj, map, uyarilar = []) {
   const engelSet = map.tilesets.find((t) => t.def?.name === 'meadow_engel');
-  if (!engelSet) throw new Error('harita meadow_engel karo setini kullanmiyor');
+  if (!engelSet) throw new Error('harita meadow_engel karo setini kullanmıyor');
   const engelGid = (tur) => {
     const i = ENGEL_TURLERI.indexOf(tur);
     return i < 0 ? 0 : engelSet.firstgid + i;

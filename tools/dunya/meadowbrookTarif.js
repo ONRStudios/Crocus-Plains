@@ -433,11 +433,11 @@ export function yerlesim(karo) {
     isaret(ayrik, tx, ty);
   }
   for (const [ad, tx, ty] of SUS_AGACLARI) {
-    if (!katiKoy(ad, tx, ty)) throw new Error(`SUS_AGACLARI: ${ad} (${tx},${ty}) konamadi - kare yol, su, bina cevresi ya da kati komsulu`);
+    if (!katiKoy(ad, tx, ty)) throw new Error(`SUS_AGACLARI: ${ad} (${tx},${ty}) konamadı - kare yol, su, bina cevresi ya da kati komsulu`);
   }
   for (const [tx, ty, dx = 0] of BASAMAKLAR) {
     if (!icinde(tx, ty) || !sig(tx, ty) || var_(ayrik, tx, ty)) {
-      throw new Error(`BASAMAKLAR: (${tx},${ty}) konamadi - kare tamamen sig su degil ya da dolu`);
+      throw new Error(`BASAMAKLAR: (${tx},${ty}) konamadı - kare tamamen sig su degil ya da dolu`);
     }
     koy('basamak', { x: tx * TS + TS / 2 + dx, y: ty * TS + 13 });
     isaret(ayrik, tx, ty);
