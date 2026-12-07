@@ -36,6 +36,8 @@
     "gen:meadowbrook:force": "node tools/gen-meadowbrook.js --force",
     "gen:ic-zemin": "node tools/gen-ic-zemin.js",
     "gen:ic-zemin:force": "node tools/gen-ic-zemin.js --force",
+    "gen:ic-mekan": "node tools/gen-ic-mekan.js",
+    "gen:ic-mekan:force": "node tools/gen-ic-mekan.js --force",
     "harita:carpisma": "node tools/harita-carpisma.js",
     "harita:carpisma:force": "node tools/harita-carpisma.js --force",
     "gen:zemin:force": "node tools/gen-meadow-zemin.js --force",

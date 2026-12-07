@@ -36,6 +36,8 @@ export const devredildiMi = (json) => ozellik(json, 'devredildi') === true;
  */
 export function eskiUreticiDur(rel, json) {
   if (!json || !yeniUretecHaritasi(json)) return;
-  console.log(`${rel}: bu harita yeni üreteçle yapıldı (uretec: ${YENI_URETEC}) - eski üreteç yazmıyor. Değişiklik için Tiled'ı ya da npm run gen:meadowbrook kullan.`);
+  // Ic mekanlarin yeni ureteci ayri (tools/gen-ic-mekan.js)
+  const yeni = /(^|[\\/])indoor_[^\\/]*\.tmj$/.test(rel) ? 'npm run gen:ic-mekan' : 'npm run gen:meadowbrook';
+  console.log(`${rel}: bu harita yeni üreteçle yapıldı (uretec: ${YENI_URETEC}) - eski üreteç yazmıyor. Değişiklik için Tiled'ı ya da ${yeni} kullan.`);
   process.exit(1);
 }

@@ -1,0 +1,1143 @@
+{
+  "indoor_butcher": {
+    "width": 18,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_butcher",
+      "displayName": "Kasap",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 128,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_butcher"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "npc_butcher",
+        "type": "spawn",
+        "x": 152,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_butcher"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_general_shop": {
+    "width": 20,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_general_shop",
+      "displayName": "Bakkal",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 144,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_general_shop"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "npc_merchant",
+        "type": "spawn",
+        "x": 168,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_merchant"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_kitchen": {
+    "width": 18,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_kitchen",
+      "displayName": "Aşevi",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 128,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_kitchen"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "station_campfire",
+        "type": "spawn",
+        "x": 88,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "station_campfire"
+          }
+        ]
+      },
+      {
+        "id": 1001,
+        "name": "station_cauldron",
+        "type": "spawn",
+        "x": 200,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "station_cauldron"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_lodge": {
+    "width": 22,
+    "height": 16,
+    "properties": {
+      "sceneId": "indoor_lodge",
+      "displayName": "Han",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 176,
+        "y": 192,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 176,
+        "y": 192,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 160,
+        "y": 216,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_lodge"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "station_loom",
+        "type": "spawn",
+        "x": 104,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "station_loom"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_rent_east": {
+    "width": 18,
+    "height": 12,
+    "properties": {
+      "sceneId": "indoor_rent_east",
+      "displayName": "Doğu Dükkânı",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 144,
+        "y": 128,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 144,
+        "y": 128,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 128,
+        "y": 152,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_rent_east"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [],
+    "plots": [
+      {
+        "id": 1000,
+        "name": "indoor_rent_east_floor",
+        "type": "plot",
+        "x": 16,
+        "y": 16,
+        "width": 256,
+        "height": 128,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "building"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_rent_south": {
+    "width": 20,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_rent_south",
+      "displayName": "Güney Atölyesi",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 144,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_rent_south"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [],
+    "plots": [
+      {
+        "id": 1000,
+        "name": "indoor_rent_south_floor",
+        "type": "plot",
+        "x": 16,
+        "y": 16,
+        "width": 288,
+        "height": 160,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "building"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_rent_west": {
+    "width": 18,
+    "height": 12,
+    "properties": {
+      "sceneId": "indoor_rent_west",
+      "displayName": "Batı Dükkânı",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 144,
+        "y": 128,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 144,
+        "y": 128,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 128,
+        "y": 152,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_rent_west"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [],
+    "plots": [
+      {
+        "id": 1000,
+        "name": "indoor_rent_west_floor",
+        "type": "plot",
+        "x": 16,
+        "y": 16,
+        "width": 256,
+        "height": 128,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "building"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_seed_shop": {
+    "width": 18,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_seed_shop",
+      "displayName": "Tohumcu",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 144,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 128,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_seed_shop"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "npc_seedsman",
+        "type": "spawn",
+        "x": 152,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_seedsman"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_smithy": {
+    "width": 20,
+    "height": 14,
+    "properties": {
+      "sceneId": "indoor_smithy",
+      "displayName": "Demirci",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 160,
+        "y": 160,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 144,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_smithy"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "station_forge",
+        "type": "spawn",
+        "x": 88,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "station_forge"
+          }
+        ]
+      },
+      {
+        "id": 1001,
+        "name": "station_anvil",
+        "type": "spawn",
+        "x": 216,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "station_anvil"
+          }
+        ]
+      },
+      {
+        "id": 1002,
+        "name": "npc_trainer",
+        "type": "spawn",
+        "x": 152,
+        "y": 128,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_trainer"
+          }
+        ]
+      },
+      {
+        "id": 1003,
+        "name": "npc_smith",
+        "type": "spawn",
+        "x": 264,
+        "y": 144,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_smith"
+          }
+        ]
+      }
+    ]
+  },
+  "indoor_town_hall": {
+    "width": 24,
+    "height": 18,
+    "properties": {
+      "sceneId": "indoor_town_hall",
+      "displayName": "Kale",
+      "ambient": "indoor"
+    },
+    "backgroundcolor": "#0d0b0a",
+    "zones": [
+      {
+        "id": 1,
+        "name": "from_outside",
+        "type": "zone",
+        "x": 192,
+        "y": 224,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "entry"
+          },
+          {
+            "name": "facing",
+            "type": "string",
+            "value": "up"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "player_start",
+        "type": "zone",
+        "x": 192,
+        "y": 224,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "player_start"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "exit_door",
+        "type": "zone",
+        "x": 176,
+        "y": 248,
+        "width": 32,
+        "height": 32,
+        "point": false,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "portal"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "value": "meadowbrook"
+          },
+          {
+            "name": "toEntry",
+            "type": "string",
+            "value": "from_indoor_town_hall"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "value": "walk"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "value": "Dışarı"
+          }
+        ]
+      }
+    ],
+    "spawns": [
+      {
+        "id": 1000,
+        "name": "npc_elder",
+        "type": "spawn",
+        "x": 200,
+        "y": 96,
+        "width": 0,
+        "height": 0,
+        "point": true,
+        "properties": [
+          {
+            "name": "kind",
+            "type": "string",
+            "value": "npc_elder"
+          }
+        ]
+      }
+    ]
+  }
+}
