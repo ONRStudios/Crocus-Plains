@@ -589,11 +589,21 @@ export class Scene {
      * kutulara birer kesisim, yarim saniyede bir. Isin ancak MESAFE tutunca
      * atilir - uzak isiklar bedava elenir.
      *
+     * ENGELLER TEMBEL: cevredeki engelleri toplamak (Collider.occluders, 200 px
+     * icindeki ~625 kova) kontrolun en pahali kismi - olcum 2026-12-09, gece
+     * Meadowbrook: 34 us / kontrol, golgesiz 1 us. Ilk aday isikta BIR kez
+     * toplanir; menzilde isik yoksa hic toplanmaz (vahsi doga gecesinin cogu).
+     * Kural ayni, yalniz bosuna is yok.
+     *
      * KAPATMA DUGMESI: data/lights.json -> shadows:false ise isin atilmaz,
      * eski kural (menzil yeter) geri gelir. Istemci de ayni bayraga bakar. */
     const golge = this.content.lights?.shadows !== false;
-    const engeller = golge ? this.collider.occluders(p.x, p.y, 200) : null;
-    const ulasir = (x, y) => !golge || hasLineOfSight(x, y, p.x, p.y, engeller);
+    let engeller = null;
+    const ulasir = (x, y) => {
+      if (!golge) return true;
+      engeller ??= this.collider.occluders(p.x, p.y, 200);
+      return hasLineOfSight(x, y, p.x, p.y, engeller);
+    };
 
     const hava = this.weatherMix(now);
     for (const l of this.lights) {

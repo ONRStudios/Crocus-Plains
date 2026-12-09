@@ -286,6 +286,29 @@ console.log('\n--- golge: isik duvardan gecmez ---');
   golgeli([[34, 31]], [], sokak)._refreshDarkness(s2, 1000);
   ok('33f. Sokak mesalesi de duvardan gecmiyor', s1.inDark === false && s2.inDark === true,
     `acik: ${s1.inDark ? 'karanlik' : 'aydinlik'}, duvarli: ${s2.inDark ? 'karanlik' : 'aydinlik'}`);
+
+  /* ENGELLER TEMBEL TOPLANIR (kullanici karari 2026-12-09: sunucu yuku). Cevredeki
+   * engelleri toplamak kontrolun en pahali kismi (olcum: 34 us vs 1 us). Menzilde
+   * hic isik yoksa toplanmaz; birden cok aday isik varsa BIR kez toplanir. Kural
+   * ayni: sonuc (inDark) degismiyor, yalniz gereksiz is yapilmiyor. */
+  const sayacli = (sahne) => {
+    const asil = sahne.collider.occluders;
+    sahne.toplama = 0;
+    sahne.collider = { occluders: (...a) => { sahne.toplama++; return asil(...a); } };
+    return sahne;
+  };
+  const uzakIsik = [{ x: 900, y: 500, radius: 104, weatherProof: false }];
+  const ss = sayacli(golgeli([[33, 31]], [], uzakIsik));
+  const yalniz = sahtePlayer(500, 500);
+  ss._refreshDarkness(yalniz, 1000);
+  ok('33g. Menzilde isik yokken engel TOPLANMIYOR (karanlik sonucu ayni)',
+    ss.toplama === 0 && yalniz.inDark === true, `toplama ${ss.toplama}, ${yalniz.inDark ? 'karanlik' : 'aydinlik'}`);
+
+  const ss2 = sayacli(golgeli([[33, 31], [34, 31]], [komsu], sokak));
+  const ikiAday = sahtePlayer(500, 500);
+  ss2._refreshDarkness(ikiAday, 1000);
+  ok('33h. Iki aday isik (ikisi de duvar arkasinda): engeller BIR kez toplanir, sonuc karanlik',
+    ss2.toplama === 1 && ikiAday.inDark === true, `toplama ${ss2.toplama}, ${ikiAday.inDark ? 'karanlik' : 'aydinlik'}`);
 }
 
 /* --- Sehir aydinlatmasi -------------------------------------------------
