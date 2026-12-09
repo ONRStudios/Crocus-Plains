@@ -51,6 +51,7 @@ const CEVRIMDISI = [
   ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
+  ['canli-cizim', 'canli cizimleri - olcu, kare, iz ve toz rengi, bulut ditheri, isik yumusakligi'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
   ['meadowbrook', 'yeni Meadowbrook - kapilar, carpisma, spawnlar, kapali gecit yok, uretec korumalari'],
   ['ic-mekan', 'ic mekanlar - oda olculeri, korunan zon/spawn/parsel, carpisma, parselde esya yok, ulasilabilirlik, Han masalari'],

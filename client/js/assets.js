@@ -13,6 +13,7 @@
 
 import { SURFACE_COUNT, classifyMask, splitByClass } from '/shared/surface.js';
 import { tileShadowTable } from '/shared/tiles.js';
+import { canliUrlleri } from '/shared/canliCizim.js';
 
 const imageCache = new Map();
 
@@ -141,7 +142,7 @@ export async function loadContentData() {
  * yeni veriyle dilimlenmesin diye istek adresine eklenir. Gorselleri yerinde
  * degistiren bir surum cikarken BIR artir.
  */
-const GORSEL_SURUMU = 'g3-2';
+const GORSEL_SURUMU = 'g3-3';
 
 /** Tek bir PNG yukler (onbellekli). */
 export function loadImage(url) {
@@ -304,6 +305,8 @@ export function buildImageManifest(appearanceOptions) {
     if (m.spriteDead) urls.push(PATHS.sprite(m.spriteDead));
   }
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
+  // Canli dunya cizimleri (ordek, serce, yaprak, isiklar...) - shared/canliCizim.js tablosu
+  urls.push(...canliUrlleri().map(PATHS.sprite));
 
   return [...new Set(urls)];
 }

@@ -28,6 +28,8 @@
     "gen:nesne:force": "node tools/gen-meadow-nesne.js --force",
     "gen:kaynak": "node tools/gen-meadow-kaynak.js",
     "gen:kaynak:force": "node tools/gen-meadow-kaynak.js --force",
+    "gen:canli": "node tools/gen-meadow-canli.js",
+    "gen:canli:force": "node tools/gen-meadow-canli.js --force",
     "gen:dunya-deneme": "node tools/gen-dunya-deneme.js",
     "gen:dunya-deneme:force": "node tools/gen-dunya-deneme.js --force",
     "gen:spawn": "node tools/gen-meadow-spawn.js",
