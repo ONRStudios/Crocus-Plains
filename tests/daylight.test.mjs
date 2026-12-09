@@ -300,7 +300,7 @@ console.log('\n--- golge: isik duvardan gecmez ---');
  * ------------------------------------------------------------------------ */
 {
   /* Yeni Meadowbrook: isik 'lights' katmanindaki noktalar + 'nesneler'deki fenerler
-   * (fener karosunun isik ozelligi; isik noktasi ayagin isikY ustu). Oyun ikisini de
+   * (fener karosunun isik ozelligi; isik noktasi diregin dibi). Oyun ikisini de
    * lightsFromMap ile okur; test de oyle. Carpisma ve spawn turu karo setlerinden. */
   const MB = 'assets/maps/meadowbrook.tmj';
   const json = oku(MB);
@@ -315,9 +315,11 @@ console.log('\n--- golge: isik duvardan gecmez ---');
   ok('35. Oyuncunun dogdugu yer ISIKTA (gece karanlikta uyanmaz)', dogusIsikta,
     `en yakin isik ${Math.round(Math.min(...isiklar.map((d) => Math.hypot(d.x - dogus.x, d.y - dogus.y))))} px`);
 
-  /* Isik duvarin icine konmaz: icerden sizan aydinlik yanlis gorunur. */
-  const duvarda = isiklar.filter((d) => harita.isSolidTile(Math.floor(d.x / 16), Math.floor(d.y / 16)));
-  ok('36. Isiklar kati tile icine konmamis', duvarda.length === 0, `${duvarda.length} duvar ici`);
+  /* Isik duvarin icine konmaz: icerden sizan aydinlik yanlis gorunur. ISIK GECIRMEYEN
+   * (opak) kare sayilir: fenerin isik noktasi kendi diregin dibinde, diregin karesi
+   * 'alcak' - yurunmez ama isigi kesmez (shared/tiles.js lightPassesTile). */
+  const duvarda = isiklar.filter((d) => harita.isOpaqueTile(Math.floor(d.x / 16), Math.floor(d.y / 16)));
+  ok('36. Isiklar isik gecirmeyen kare icine konmamis', duvarda.length === 0, `${duvarda.length} duvar ici`);
 
   /* ASIL KURAL: isik YER KAPLAMAZ. Haritada isik adina bir entity kaldiysa
    * carpisma kutusu geri gelmis demektir - once tam da bu gecitleri

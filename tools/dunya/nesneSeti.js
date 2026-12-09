@@ -187,7 +187,10 @@ function ozellikler(ad, W, H, kare) {
   else if (ad === 'nilufer') o.canli = 'nilufer';
   if (OTLAR.has(ad)) o.egilir = true;
   if (ad === 'uzun_ot' || ad === 'uzun_ot2') o.uzunOt = true;
-  if (ad === 'fener') { o.isik = 'lantern'; o.isikY = 32; }
+  /* Fenerin isik noktasi DIREGIN DIBI (isikY yok = ayak). Tepede (32 px yukarida)
+   * iken yanindaki kuyu/fici "isik arkada" sayilip gece siyah siluet kaliyordu:
+   * on yuz isigi ayagin onundeki zeminden ornekleniyor. Kullanici karari 2026-12-09. */
+  if (ad === 'fener') o.isik = 'lantern';
   if (ad === 'kulube' || agac || bina || ad === 'fener' || IC_YUZEY.has(ad)) o.yuzey = true;
   if (YER.has(ad)) o.yer = true;
   if (ad === 'kopru_arka') o.yurunur = true;

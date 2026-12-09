@@ -2563,7 +2563,9 @@ adli takimi sec -> Terrain Brush (T) ile boya; gecis karolarini Tiled secer.
   ayni adli ozellik yazarsan yalniz o nesne icin ezer.
 - `soluk` (bool): oyuncu nesnenin arkasina girince resim saydamlasir (binalar,
   agaclar). Karonun ozelligi; gerekirse nesnede ezilir.
-- Fener isigini karodaki `isik` ve `isikY` ozelligiyle kendisi verir; `lights`
+- Fener isigini karodaki `isik` ozelligiyle kendisi verir; isik noktasi diregin
+  DIBI (ayak). `isikY` (int, px) yazarsan nokta ayagin o kadar ustune cikar - ama
+  yanindaki nesneler "isik arkada" sayilip gece siluet kalir. `lights`
   katmanina ayrica nokta koyma. Fener KATI bir karede durmamali.
 - Kopru (`kopru_arka` + `kopru_on`) `yurunur`: tabani suyun carpismasini SILER.
   Ikisini ayni ayakla ust uste koy (on parca 2 px yukarida).

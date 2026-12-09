@@ -680,11 +680,6 @@
           "value": "lantern"
         },
         {
-          "name": "isikY",
-          "type": "int",
-          "value": 32
-        },
-        {
           "name": "yuzey",
           "type": "bool",
           "value": true

@@ -30,7 +30,7 @@
     { "id": "torch",   "name": "Meşale",       "radius": 104, "color": "#ffb45a", "weatherProof": false },
     { "id": "brazier", "name": "Mangal",       "radius": 116, "color": "#ffa845", "weatherProof": false },
     { "id": "firepit", "name": "Ateş Çukuru",  "radius": 132, "color": "#ff9a3c", "weatherProof": false },
-    { "id": "lantern", "name": "Fener",        "radius": 92,  "color": "#ffd9a0", "weatherProof": true },
+    { "id": "lantern", "name": "Fener",        "radius": 110, "color": "#ffd9a0", "weatherProof": true },
     { "id": "window",  "name": "Işıklı Pencere","radius": 72, "color": "#ffe0a8", "weatherProof": true },
     { "id": "arcane",  "name": "Büyülü Işık",  "radius": 110, "color": "#a8c8ff", "weatherProof": true }
   ],

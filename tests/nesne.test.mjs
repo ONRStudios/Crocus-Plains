@@ -122,7 +122,7 @@ console.warn = () => {};
 let isiklar;
 try { isiklar = lightsFromMap(harita, lightData); } finally { console.warn = eskiWarn; }
 ok('4.11 isikli nesne isik noktasi uretir', isiklar.some((l) => l.kind === 'lantern' && l.x === fener.x
-  && l.y === fener.y - 32 && l.radius === 92 && l.id === 13), JSON.stringify(isiklar));
+  && l.y === fener.y - 32 && l.radius === lightData.types.find((t) => t.id === 'lantern').radius && l.id === 13), JSON.stringify(isiklar));
 ok('4.12 lights katmani da calisir', isiklar.some((l) => l.kind === 'torch' && l.id === 20));
 
 /* --- KAYNAK AGACI + IZGARA (Gorev 5; plan 4.10-4.14 -> 4.15-4.19) ------------ */
