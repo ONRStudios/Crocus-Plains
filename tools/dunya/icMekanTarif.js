@@ -164,8 +164,10 @@ export const IC_TARIF = {
 
   /* HAN (20x14): ahsap. Kapinin karsisinda ocak; kapidan ocaga kilim yolu,
    * ocagin onunde iki koltuk. Sol arkada dokuma tezgahi ve yun cuvallari, sag
-   * arkada iki yatak; yolun iki yaninda iki sira sandalyeli yemek masasi
-   * (8 masa), alt koselerde bira ficilari, kapinin iki yaninda saksilar. */
+   * arkada iki yatak; yolun iki yaninda DAGINIK yemek masalari (8 masa: solda
+   * uzun bir sofra, tek sandalyeli kose masasi, farkli satirlarda ikiliyle
+   * masalar; kullanici karari 2026-12-09 "masalari biraz dagit"), alt
+   * koselerde bira ficilari, kapinin iki yaninda saksilar. */
   indoor_lodge: {
     zemin: 'ahsap',
     boyut: [20, 14],
@@ -176,15 +178,16 @@ export const IC_TARIF = {
       e('ic_hali_b', 9.5, 3), e('ic_sandalye', 8, 2), e('ic_sandalye', 11, 2, { ayna: true }),
       e('ic_hali_b', 9.5, 5), e('ic_hali_b', 9.5, 7), e('ic_hali_b', 9.5, 9),
       e('ic_yatak', 15, 2), e('ic_yatak', 17, 2), e('ic_hali_k', 16, 3), e('ic_cuval', 18, 2),
-      // yemek masalari: sandalye | masa | sandalye, iki sira
-      e('ic_sandalye', 1, 5), e('ic_masa', 2.5, 5), e('ic_sandalye', 4, 5, { ayna: true }),
-      e('ic_sandalye', 5, 5), e('ic_masa', 6.5, 5), e('ic_sandalye', 8, 5, { ayna: true }),
-      e('ic_sandalye', 11, 5), e('ic_masa', 12.5, 5), e('ic_sandalye', 14, 5, { ayna: true }),
-      e('ic_sandalye', 15, 5), e('ic_masa', 16.5, 5), e('ic_sandalye', 18, 5, { ayna: true }),
-      e('ic_sandalye', 1, 8), e('ic_masa', 2.5, 8), e('ic_sandalye', 4, 8, { ayna: true }),
-      e('ic_sandalye', 5, 8), e('ic_masa', 6.5, 8), e('ic_sandalye', 8, 8, { ayna: true }),
-      e('ic_sandalye', 11, 8), e('ic_masa', 12.5, 8), e('ic_sandalye', 14, 8, { ayna: true }),
-      e('ic_sandalye', 15, 8), e('ic_masa', 16.5, 8), e('ic_sandalye', 18, 8, { ayna: true }),
+      // yemek masalari, daginik: sol (sandalye | masa | sandalye)
+      e('ic_masa', 6.5, 4), e('ic_sandalye', 8, 4, { ayna: true }),               // tek kisilik
+      e('ic_sandalye', 2, 6), e('ic_masa', 3.5, 6), e('ic_masa', 5.5, 6), e('ic_sandalye', 7, 6, { ayna: true }), // uzun sofra
+      e('ic_sandalye', 1, 9), e('ic_masa', 2.5, 9), e('ic_sandalye', 4, 9, { ayna: true }),
+      e('ic_sandalye', 4, 11), e('ic_masa', 5.5, 11), e('ic_sandalye', 7, 11, { ayna: true }),
+      // sag
+      e('ic_sandalye', 12, 4), e('ic_masa', 13.5, 4), e('ic_sandalye', 15, 4, { ayna: true }),
+      e('ic_sandalye', 11, 7), e('ic_masa', 12.5, 7), e('ic_sandalye', 14, 7, { ayna: true }),
+      e('ic_sandalye', 15, 9), e('ic_masa', 16.5, 9), e('ic_sandalye', 18, 9, { ayna: true }),
+      e('fici', 18, 5), e('fici', 18, 6),                                       // bira ficilari
       e('fici', 1, 11), e('fici', 2, 11), e('fici', 1, 12),
       e('fici', 18, 11), e('fici', 17, 12), e('fici', 18, 12),
       e('saksi_m', 8, 12), e('saksi_m', 11, 12),
