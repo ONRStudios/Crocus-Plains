@@ -53,7 +53,7 @@ const CEVRIMDISI = [
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
   ['meadowbrook', 'yeni Meadowbrook - kapilar, carpisma, spawnlar, kapali gecit yok, uretec korumalari'],
-  ['ic-mekan', 'ic mekanlar - korunan zon/spawn/parsel, carpisma, parselde esya yok, ulasilabilirlik'],
+  ['ic-mekan', 'ic mekanlar - oda olculeri, korunan zon/spawn/parsel, carpisma, parselde esya yok, ulasilabilirlik, Han masalari'],
   ['karo-anim', 'hareketli karo - kare secimi, tam katman yigini'],
   ['nesne', 'harita susleri - ayak noktasi, ruzgar karesi, siralama, kirpma, nesneden isik'],
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],

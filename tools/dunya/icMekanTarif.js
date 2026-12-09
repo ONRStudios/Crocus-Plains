@@ -1,14 +1,27 @@
 /**
  * tools/dunya/icMekanTarif.js
  * ---------------------------------------------------------------------------
- * IC MEKAN TARIFI - on ic mekanin malzemesi ve esyalari. tools/gen-ic-mekan.js
- * okur; zonlar, spawnlar ve parseller burada DEGIL, haritanin kendisinde
- * (uretec onlari aynen korur).
+ * IC MEKAN TARIFI - on ic mekanin olcusu, malzemesi, esyalari ve spawn yerleri.
+ * tools/gen-ic-mekan.js okur. Zonlar ve parseller burada DEGIL, haritanin
+ * kendisinde (uretec onlari aynen korur; olcu degisince zonlari zonYeri
+ * formulune gore tasir).
  *
- *   IC_TARIF[sahne] = { zemin: 'ahsap' | 'tas', esyalar: [{ ad, tx, ty, ayna? }] }
+ *   IC_TARIF[sahne] = { zemin: 'ahsap' | 'tas', boyut?: [W, H],
+ *                       spawnlar?: { <spawn adi>: [tx, ty] }, esyalar: [{ ad, tx, ty, ayna? }] }
  *
  *   zemin  : eski haritanin zemini (wood_floor -> ahsap, stone_floor -> tas);
  *            arka duvarin yuzu de ayni malzemeden.
+ *   boyut  : odanin olcusu, kare, duvarlar dahil. W cift (kapi ortada iki kare).
+ *            Yoksa haritanin bugunku olcusu. Her ic mekan kendi olcusunde
+ *            (kullanici karari 2026-12-09): Kale buyuk kalir; kiraliklar da
+ *            (kiracinin parseli esit: oyun kurali, parselli sahnenin olcusu
+ *            degismez); gerisi kucuk ve dolu. Haritadakinden farkliysa uretec
+ *            zonlari zonYeri ile tasir ve her spawn'in `spawnlar`da yeri olmali.
+ *   spawnlar: haritadaki spawn nesnesinin ADI (name) -> AYAK KARESI [tx, ty],
+ *            EXTRA_SPAWNS gibi: ayak x = tx*16+8, y = (ty+1)*16. Tur ve ozellikler
+ *            haritadan aynen. Oda icinde (1..W-2, 1..H-2). Listede olmayan spawn
+ *            haritadaki yerinde kalir. Tiled'da spawn tasiyacaksan once haritaya
+ *            `devredildi` koy: uretec yeniden kosarsa yer buradan gelir.
  *   ad     : meadow_nesne karosu (ic_* esyalar ve dis dunyanin fici, odun,
  *            saksi, kutuk, kaya gibi kucuk susleri).
  *   tx, ty : AYAK KARESI. Ayak = karenin alt ortasi: x = tx*16+8, y = (ty+1)*16.
@@ -35,6 +48,9 @@
  *   Hicbir esyanin resmi yan duvar sutunlarina (0 ve W-1) tasmaz.
  *   Kiralik binalarda yalniz duvara asililar, parsel disi koseler ve paspas:
  *   gerisini kiraci doldurur.
+ *   DOLULUK SINIRI (tests/ic-mekan.test.mjs 10.5): ic alanin en az %70'i yurunur
+ *   kalir; istasyonlarin carpisma kutusu da sayilir, hali ve duvara asili sayilmaz.
+ *   Kucuk odayi doldururken hali, raf ve pencere bu payi yemez.
  * ---------------------------------------------------------------------------
  */
 import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
@@ -49,6 +65,20 @@ const K = 16;
  * 1 px yukari: iki hucre. (Ocagin tepesi duvarin kapak cizgisine 1 px biner.)
  */
 export const AYAK_DY = { ic_ocak: -1, bank: -1 };
+
+/**
+ * ZON FORMULU (W x H oda, duvarlar dahil; butun ic mekanlar buna uyar). Olcusu
+ * degisen odada uretec zonlari buradan konumlar; bilinmeyen zon adi -> null.
+ *   from_outside, player_start : nokta x = W/2*16, y = (H-4)*16: ayak H-5. satirda,
+ *                                ortadaki iki karenin arasinda, kapinin ustunde
+ *   exit_door                  : alt duvarin ortasinda 2x2 kare, yarim kare yukarida
+ *                                (paspas ic_paspas: tx W/2-0.5, ty H-2)
+ */
+export function zonYeri(ad, W, H) {
+  if (ad === 'from_outside' || ad === 'player_start') return { x: (W / 2) * K, y: (H - 4) * K, width: 0, height: 0 };
+  if (ad === 'exit_door') return { x: (W / 2 - 1) * K, y: (H - 2.5) * K, width: 2 * K, height: 2 * K };
+  return null;
+}
 
 const e = (ad, tx, ty, ek = {}) => ({ ad, tx, ty, ...ek });
 
@@ -73,98 +103,134 @@ export const IC_TARIF = {
     ],
   },
 
-  /* DEMIRCI: tas atolye. Ocagin solunda odun yiginlari, ortsun yaninda su
-   * ficilari, duvarda raflar; usta Sadik tezgahinin yaninda, kosede cevher. */
+  /* DEMIRCI (16x12): tas atolye. Sol arkada ocak, yaninda komur ve odun; ocakla
+   * ors arasinda su ficisi, orsun yaninda Usta Dursun; sag arkada Usta Sadik
+   * tezgahinin yaninda; sag duvarda ficilar, alt koselerde cevher ve kutuk. */
   indoor_smithy: {
     zemin: 'tas',
+    boyut: [16, 12],
+    spawnlar: { station_forge: [3, 2], station_anvil: [6, 4], npc_trainer: [8, 4], npc_smith: [12, 2] },
     esyalar: [
-      e('ic_pencere', 4.5, 0), e('ic_raf', 9.5, 0), e('ic_raf', 14.5, 0),
-      e('odun', 1.5, 3), e('odun', 1.5, 5), e('fici', 3, 1),
-      e('fici', 16, 5), e('fici', 17, 5), e('fici', 17, 4),
-      e('ic_tezgah', 17.5, 8),
-      e('odun', 1.5, 11), e('fici', 3, 11),
-      e('kaya_o', 17, 11), e('kaya_k', 18, 11), e('kaya_k', 16, 11),
-      e('ic_paspas', 9.5, 12),
+      e('ic_pencere', 6, 0), e('ic_raf', 9.5, 0), e('ic_raf', 13.5, 0),
+      e('kaya_k', 1, 1), e('kaya_k', 1, 2), e('odun', 5.5, 2), e('ic_tezgah', 13.5, 2),
+      e('fici', 4, 4), e('odun', 1.5, 5), e('odun', 1.5, 7),
+      e('fici', 14, 4), e('fici', 14, 5), e('fici', 13, 5),
+      e('kaya_o', 2, 9), e('kaya_k', 1, 10), e('kaya_k', 3, 10), e('kaya_k', 4, 10),
+      e('kutuk', 11, 9), e('fici', 13, 9), e('fici', 14, 9), e('fici', 14, 10), e('kaya_o', 12, 10),
+      e('ic_paspas', 7.5, 10),
     ],
   },
 
-  /* BAKKAL: tezgahin ortasinda Tuccar Sabri, tezgah uclarinda mal; arkada
-   * raflar, cuvallar ve ficilar; onunde musteri kilimi. */
+  /* BAKKAL (16x11): tezgahin ortasinda Tuccar Sabri, tezgah uclarinda mal;
+   * arkada kitapliklar, cuvallar ve ficilar; onunde musteri kilimi, yanlarda
+   * teshir masalari, cuval ve fici yiginlari. */
   indoor_general_shop: {
     zemin: 'ahsap',
+    boyut: [16, 11],
+    spawnlar: { npc_merchant: [8, 3] },
     esyalar: [
-      e('ic_raf', 3.5, 0), e('ic_pencere', 7, 0), e('ic_raf', 10, 0), e('ic_pencere', 13, 0), e('ic_raf', 16.5, 0),
+      e('ic_pencere', 2, 0), e('ic_raf', 8, 0), e('ic_pencere', 13.5, 0),
       e('ic_cuval', 1, 1), e('ic_cuval', 2, 1), e('ic_cuval', 1, 2),
-      e('fici', 17, 1), e('fici', 18, 1), e('fici', 18, 2),
-      e('ic_cuval', 7, 5), e('ic_tezgah', 8.5, 5), e('ic_tezgah', 11.5, 5, { ayna: true }), e('fici', 13, 5),
-      e('ic_hali_b', 10, 7),
-      e('ic_cuval', 1, 9), e('ic_cuval', 1, 10), e('fici', 18, 9), e('fici', 18, 10),
+      e('ic_kitaplik', 4.5, 1), e('ic_kitaplik', 11.5, 1),
+      e('fici', 13, 1), e('fici', 14, 1), e('fici', 14, 2),
+      e('ic_cuval', 5, 3), e('ic_tezgah', 6.5, 3), e('ic_tezgah', 9.5, 3, { ayna: true }), e('fici', 11, 3),
+      e('ic_hali_b', 8, 5),
+      e('ic_masa', 2.5, 5), e('ic_cuval', 1, 7), e('ic_cuval', 2, 7),
+      e('fici', 14, 5), e('ic_masa', 12.5, 7), e('fici', 14, 7),
+      e('ic_cuval', 1, 9), e('fici', 14, 9), e('saksi_m', 6, 9), e('saksi_m', 9, 9),
+      e('ic_paspas', 7.5, 9),
+    ],
+  },
+
+  /* ASEVI (16x11): tas mutfak. Arka duvarda ocak ve onunde kilim, iki yaninda
+   * hazirlik masalari; altlarinda kamp atesi ve kazan istasyonlari; yanda odun,
+   * kilerde fici ve cuval; altta sandalyeli iki yemek masasi. */
+  indoor_kitchen: {
+    zemin: 'tas',
+    boyut: [16, 11],
+    spawnlar: { station_campfire: [4, 4], station_cauldron: [11, 4] },
+    esyalar: [
+      e('ic_raf', 2.5, 0), e('ic_ocak', 7.5, 1), e('ic_raf', 12.5, 0),
+      e('fici', 1, 1), e('fici', 1, 2), e('ic_masa', 4.5, 2), e('ic_masa', 10.5, 2),
+      e('ic_cuval', 13, 1), e('ic_cuval', 14, 1), e('ic_cuval', 14, 2),
+      e('ic_hali_k', 7.5, 3),
+      e('odun', 1.5, 4), e('fici', 14, 4),
+      e('ic_sandalye', 1, 7), e('ic_masa', 2.5, 7), e('ic_sandalye', 4, 7, { ayna: true }),
+      e('ic_sandalye', 11, 7), e('ic_masa', 12.5, 7), e('ic_sandalye', 14, 7, { ayna: true }),
+      e('fici', 1, 9), e('fici', 14, 9),
+      e('ic_paspas', 7.5, 9),
+    ],
+  },
+
+  /* HAN (20x14): ahsap. Kapinin karsisinda ocak; kapidan ocaga kilim yolu,
+   * ocagin onunde iki koltuk. Sol arkada dokuma tezgahi ve yun cuvallari, sag
+   * arkada iki yatak; yolun iki yaninda iki sira sandalyeli yemek masasi
+   * (8 masa), alt koselerde bira ficilari, kapinin iki yaninda saksilar. */
+  indoor_lodge: {
+    zemin: 'ahsap',
+    boyut: [20, 14],
+    spawnlar: { station_loom: [3, 2] },
+    esyalar: [
+      e('ic_pencere', 3, 0), e('ic_raf', 6.5, 0), e('ic_ocak', 9.5, 1), e('ic_raf', 12.5, 0), e('ic_pencere', 16, 0),
+      e('ic_cuval', 1, 1), e('ic_cuval', 1, 2), e('ic_cuval', 5, 2),
+      e('ic_hali_b', 9.5, 3), e('ic_sandalye', 8, 2), e('ic_sandalye', 11, 2, { ayna: true }),
+      e('ic_hali_b', 9.5, 5), e('ic_hali_b', 9.5, 7), e('ic_hali_b', 9.5, 9),
+      e('ic_yatak', 15, 2), e('ic_yatak', 17, 2), e('ic_hali_k', 16, 3), e('ic_cuval', 18, 2),
+      // yemek masalari: sandalye | masa | sandalye, iki sira
+      e('ic_sandalye', 1, 5), e('ic_masa', 2.5, 5), e('ic_sandalye', 4, 5, { ayna: true }),
+      e('ic_sandalye', 5, 5), e('ic_masa', 6.5, 5), e('ic_sandalye', 8, 5, { ayna: true }),
+      e('ic_sandalye', 11, 5), e('ic_masa', 12.5, 5), e('ic_sandalye', 14, 5, { ayna: true }),
+      e('ic_sandalye', 15, 5), e('ic_masa', 16.5, 5), e('ic_sandalye', 18, 5, { ayna: true }),
+      e('ic_sandalye', 1, 8), e('ic_masa', 2.5, 8), e('ic_sandalye', 4, 8, { ayna: true }),
+      e('ic_sandalye', 5, 8), e('ic_masa', 6.5, 8), e('ic_sandalye', 8, 8, { ayna: true }),
+      e('ic_sandalye', 11, 8), e('ic_masa', 12.5, 8), e('ic_sandalye', 14, 8, { ayna: true }),
+      e('ic_sandalye', 15, 8), e('ic_masa', 16.5, 8), e('ic_sandalye', 18, 8, { ayna: true }),
+      e('fici', 1, 11), e('fici', 2, 11), e('fici', 1, 12),
+      e('fici', 18, 11), e('fici', 17, 12), e('fici', 18, 12),
+      e('saksi_m', 8, 12), e('saksi_m', 11, 12),
       e('ic_paspas', 9.5, 12),
     ],
   },
 
-  /* ASEVI: tas mutfak. Arka duvarda ocak ve hazirlik masasi, iki yaninda
-   * kazan ve kamp atesi istasyonlari; altta sandalyeli iki yemek masasi. */
-  indoor_kitchen: {
-    zemin: 'tas',
-    esyalar: [
-      e('ic_raf', 3.5, 0), e('ic_ocak', 8.5, 1), e('ic_raf', 13.5, 0),
-      e('fici', 1, 1), e('fici', 2, 1), e('ic_masa', 5.5, 2),
-      e('ic_cuval', 15, 1), e('ic_cuval', 16, 1), e('ic_cuval', 16, 2),
-      e('ic_sandalye', 2, 9), e('ic_masa', 3.5, 9), e('ic_sandalye', 5, 9, { ayna: true }),
-      e('ic_sandalye', 12, 9), e('ic_masa', 13.5, 9), e('ic_sandalye', 15, 9, { ayna: true }),
-      e('fici', 1, 12), e('fici', 16, 12),
-      e('ic_paspas', 8.5, 12),
-    ],
-  },
-
-  /* HAN: ahsap. Kapinin karsisinda ocak, onunde kilim ve iki koltuk; sagda
-   * iki yatak, solda dokuma tezgahi ve yun cuvallari; altta iki yemek masasi,
-   * koselerde bira ficilari. */
-  indoor_lodge: {
-    zemin: 'ahsap',
-    esyalar: [
-      e('ic_pencere', 2.5, 0), e('ic_raf', 5.5, 0), e('ic_ocak', 10.5, 1), e('ic_pencere', 14.5, 0), e('ic_pencere', 18, 0),
-      e('ic_hali_b', 10.5, 3), e('ic_sandalye', 8, 2), e('ic_sandalye', 13, 2, { ayna: true }),
-      e('ic_yatak', 17, 2), e('ic_yatak', 19, 2), e('ic_hali_k', 18, 3),
-      e('ic_cuval', 3, 5), e('ic_cuval', 4, 5),
-      e('ic_sandalye', 3, 9), e('ic_masa', 4.5, 9), e('ic_sandalye', 6, 9, { ayna: true }),
-      e('ic_sandalye', 14, 9), e('ic_masa', 15.5, 9), e('ic_sandalye', 17, 9, { ayna: true }),
-      e('fici', 1, 12), e('fici', 2, 12), e('fici', 1, 13),
-      e('fici', 20, 12), e('fici', 19, 13), e('fici', 20, 13),
-      e('ic_paspas', 10.5, 14),
-    ],
-  },
-
-  /* TOHUMCU: ahsap. Tezgahin ortasinda Tohumcu Zehra; arkada tohum cuvallari,
-   * pencerelerin altinda, yan duvarlarda ve kapinin iki yaninda saksilar. */
+  /* TOHUMCU (14x10): ahsap. Tezgahin ortasinda Tohumcu Zehra, onunde kilim;
+   * arkada tohum cuvallari ve saksilar, yan duvarlarda saksi siralari,
+   * kapinin iki yaninda saksilar. */
   indoor_seed_shop: {
     zemin: 'ahsap',
+    boyut: [14, 10],
+    spawnlar: { npc_seedsman: [7, 3] },
     esyalar: [
-      e('ic_pencere', 4, 0), e('ic_raf', 9, 0), e('ic_pencere', 14, 0),
-      e('saksi_k', 3, 1), e('saksi_m', 4, 1), e('saksi_k', 5, 1),
-      e('saksi_m', 13, 1), e('saksi_k', 14, 1), e('saksi_m', 15, 1),
-      e('ic_cuval', 1, 3), e('ic_cuval', 2, 3), e('ic_cuval', 1, 4),
-      e('ic_cuval', 15, 3), e('ic_cuval', 16, 3), e('ic_cuval', 16, 4),
-      e('ic_tezgah', 7.5, 5), e('ic_tezgah', 10.5, 5, { ayna: true }),
-      e('saksi_m', 1, 7), e('saksi_k', 1, 8), e('saksi_k', 16, 7), e('saksi_m', 16, 8),
-      e('ic_cuval', 1, 11), e('ic_cuval', 2, 11), e('ic_cuval', 16, 11),
-      e('saksi_m', 7, 12), e('saksi_m', 10, 12),
-      e('ic_paspas', 8.5, 12),
+      e('ic_pencere', 3, 0), e('ic_raf', 6.5, 0), e('ic_pencere', 10, 0),
+      e('ic_cuval', 1, 1), e('ic_cuval', 2, 1), e('ic_cuval', 1, 2),
+      e('saksi_k', 4, 1), e('saksi_m', 5, 1), e('saksi_m', 9, 1), e('saksi_k', 10, 1),
+      e('ic_cuval', 11, 1), e('ic_cuval', 12, 1), e('ic_cuval', 12, 2),
+      e('ic_tezgah', 5.5, 3), e('ic_tezgah', 8.5, 3, { ayna: true }),
+      e('ic_hali_b', 7, 5),
+      e('saksi_m', 1, 4), e('saksi_k', 1, 5), e('saksi_m', 1, 6),
+      e('saksi_k', 12, 4), e('saksi_m', 12, 5), e('saksi_k', 12, 6),
+      e('ic_cuval', 1, 8), e('ic_cuval', 2, 8), e('ic_cuval', 12, 8),
+      e('saksi_m', 5, 8), e('saksi_m', 8, 8),
+      e('ic_paspas', 6.5, 8),
     ],
   },
 
-  /* KASAP: tas. Tezgahin ortasinda Kasap Niyazi; arkada et masasi, et kutugu
-   * ve salamura ficilari, duvarda raflar. */
+  /* KASAP (14x10): tas. Tezgahin ortasinda Kasap Niyazi; arkada et kutugu, et
+   * masasi ve salamura ficilari, duvarda raflar; yanlarda tuz cuvallari ve
+   * ficilar, kosede odun, kapinin iki yaninda saksilar. */
   indoor_butcher: {
     zemin: 'tas',
+    boyut: [14, 10],
+    spawnlar: { npc_butcher: [7, 3] },
     esyalar: [
-      e('ic_raf', 4.5, 0), e('ic_raf', 13.5, 0),
+      e('ic_raf', 3.5, 0), e('ic_pencere', 7, 0), e('ic_raf', 10.5, 0),
       e('fici', 1, 1), e('fici', 2, 1), e('fici', 1, 2),
-      e('ic_masa', 13.5, 2), e('kutuk', 11, 2), e('fici', 16, 1), e('fici', 16, 2),
-      e('ic_tezgah', 7.5, 5), e('ic_tezgah', 10.5, 5, { ayna: true }),
-      e('odun', 1.5, 10), e('fici', 1, 11), e('fici', 16, 10), e('fici', 16, 11),
-      e('ic_paspas', 8.5, 12),
+      e('kutuk', 4, 1), e('ic_masa', 10.5, 1), e('fici', 12, 1), e('fici', 12, 2),
+      e('ic_tezgah', 5.5, 3), e('ic_tezgah', 8.5, 3, { ayna: true }),
+      e('ic_cuval', 1, 5), e('ic_cuval', 1, 6), e('ic_cuval', 2, 6),
+      e('fici', 12, 5), e('fici', 12, 6), e('fici', 11, 6),
+      e('odun', 1.5, 8), e('fici', 12, 8), e('fici', 11, 8),
+      e('saksi_m', 5, 8), e('saksi_m', 8, 8),
+      e('ic_paspas', 6.5, 8),
     ],
   },
 

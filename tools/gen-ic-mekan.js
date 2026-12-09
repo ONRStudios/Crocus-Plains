@@ -5,10 +5,17 @@
  * Malzeme ve esyalar tools/dunya/icMekanTarif.js'te; bu dosya yalniz Tiled
  * JSON'unu kurar.
  *
- * VAR OLAN HARITAYI OKUR ve sunlari AYNEN korur: olcu, sceneId / displayName /
+ * VAR OLAN HARITAYI OKUR ve sunlari AYNEN korur: sceneId / displayName /
  * ambient, backgroundcolor, 'zones', 'spawns' ve (varsa) 'plots' katmanlarinin
  * nesneleri (kapilar, varis noktalari, NPC/istasyon yerleri, kiracinin parseli
- * bunlara bagli). Gerisi yeniden kurulur:
+ * bunlara bagli). Istisnalar (tarif, tools/dunya/icMekanTarif.js):
+ *   - OLCU tarifte `boyut` varsa ondan, yoksa haritanin olcusu. Olcu degisince
+ *     zonlar formulle yeniden konumlanir (zonYeri: varis noktalari ve cikis
+ *     kapisi; ad, tur, kimlik ve butun ozellikler aynen) ve her spawn'in tarifte
+ *     (`spawnlar`) yeri olmali. Parselli sahnenin olcusu degismez (kiraci alani).
+ *   - SPAWN tarifin `spawnlar` listesinde varsa ayagi oradan (tur ve ozellikler
+ *     aynen); yoksa aynen.
+ * Gerisi yeniden kurulur:
  *
  *   zemin         : ic_zemin. 0. SATIR ARKA DUVARIN YUZU (duvar_ahsap / duvar_tas),
  *                   1. satirdan asagisi zemin (ahsap / tas). Duvar yuzu bu katmanda,
@@ -19,7 +26,7 @@
  *                   yuzunun ustune biner). Tiled'da duvar yuzunu degistirmek icin
  *                   'zemin' katmaninin en ust satirina bak.
  *   nesneler      : tariften esyalar (meadow_nesne karo-nesneleri)
- *   spawns, zones, plots : aynen
+ *   spawns, zones, plots : aynen (olcu ve spawn istisnalari yukarida)
  *   lights        : bos (ic mekan isigi sabit, data/scenes.json indoorLight)
  *   collision_elle: cerceve kareleri ('duvar' engeli)
  *   collision_oto : esya tabanlarindan (tools/dunya/harita.js carpismaOto;
@@ -46,7 +53,8 @@ import { devredildiMi } from './dunya/koruma.js';
 import { hash } from './dunya/firca.js';
 import { ENGEL_TURLERI } from './dunya/zeminDuzen.js';
 import { icZeminId, icDuvarId, icKenarId, IC_OLASILIK } from './dunya/icDuzen.js';
-import { IC_TARIF, AYAK_DY, kuralHatalari } from './dunya/icMekanTarif.js';
+import { IC_TARIF, AYAK_DY, kuralHatalari, zonYeri } from './dunya/icMekanTarif.js';
+import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -96,12 +104,62 @@ const ozellik = (name, value) => ({
   name, type: typeof value === 'boolean' ? 'bool' : Number.isInteger(value) ? 'int' : typeof value === 'number' ? 'float' : 'string', value,
 });
 
+/**
+ * Olcu degisince zonlar ve spawnlar: ad, tur, kimlik ve BUTUN ozellikler aynen;
+ * zonlarin x/y/olcusu formulden (zonYeri), spawnlarin ayagi tariften (spawnlar).
+ * Olcu ayniysa zonlar aynen; tarifte yeri olan spawn tariften, olmayan aynen.
+ */
+function yerlestir(sahne, korunan, tarif, W, H, olcuDegisti) {
+  const zonlar = korunan.zones.objects.map((z) => {
+    if (!olcuDegisti) return z;
+    const yer = zonYeri(z.name, W, H);
+    if (!yer) throw new Error(`ölçü değişiyor ama '${z.name}' bölgesinin formülü yok (zonYeri: from_outside, player_start, exit_door)`);
+    return { ...z, ...yer };
+  });
+  if (olcuDegisti && (korunan.plots?.objects || []).length) {
+    throw new Error('parselli sahnenin ölçüsü değiştirilemez (kiracı alanı eşit kalmalı)');
+  }
+
+  const eskiSpawnlar = korunan.spawns?.objects || [];
+  const tSpawn = tarif.spawnlar || {};
+  const adlar = eskiSpawnlar.map((o) => o.name);
+  const cift = adlar.filter((a, i) => adlar.indexOf(a) !== i);
+  if (Object.keys(tSpawn).length && cift.length) throw new Error(`aynı adlı spawn var (${[...new Set(cift)].join(', ')}): tarifteki yer hangisinin belli değil`);
+  const yok = Object.keys(tSpawn).filter((a) => !adlar.includes(a));
+  if (yok.length) throw new Error(`tarifteki spawn haritada yok: ${yok.join(', ')}`);
+  const zemindeMi = (tx, ty) => tx >= 1 && tx <= W - 2 && ty >= 1 && ty <= H - 2;
+  const spawnlar = eskiSpawnlar.map((o) => {
+    const t = tSpawn[o.name];
+    if (!t) {
+      if (olcuDegisti) throw new Error(`ölçü değişiyor ama '${o.name}' spawn'ının tarifte yeri yok (spawnlar)`);
+      return o;
+    }
+    const [tx, ty] = t;
+    if (!zemindeMi(tx, ty)) throw new Error(`'${o.name}' spawn'ı (${tx},${ty}) oda içinde değil (1..${W - 2}, 1..${H - 2})`);
+    const ayakX = tx * K + K / 2, ayakY = (ty + 1) * K;
+    if (!o.gid) return { ...o, x: ayakX, y: ayakY };
+    // Karo-nesnesi spawn: x sol kenar, y alt kenar (+ ayakPay; server/game/spawns.js spawnAyak)
+    const pay = Number((o.properties || []).find((p) => p.name === 'ayakPay')?.value) || 0;
+    return { ...o, x: ayakX - o.width / 2, y: ayakY + pay };
+  });
+  const disaridaEk = (EXTRA_SPAWNS[sahne] || []).filter((s) => !zemindeMi(s.tx, s.ty));
+  if (disaridaEk.length) {
+    throw new Error(`EXTRA_SPAWNS oda dışında: ${disaridaEk.map((s) => `${s.kind} (${s.tx},${s.ty})`).join(', ')} - server/game/spawns.js`);
+  }
+  return { zonlar, spawnlar };
+}
+
 /** Eski haritadan yeni Tiled JSON'u (tarif + korunan alanlar). */
 function kur(sahne, eski, tarif, tohum) {
-  const W = eski.width, H = eski.height;
+  const [W, H] = tarif.boyut || [eski.width, eski.height];
+  if (!Number.isInteger(W) || !Number.isInteger(H) || W < 6 || H < 6 || W % 2) {
+    throw new Error(`boyut ${W}x${H} geçersiz: tam sayı, en az 6x6, genişlik çift (kapı ortada iki kare)`);
+  }
+  const olcuDegisti = W !== eski.width || H !== eski.height;
   const katmanOf = (ad) => (eski.layers || []).find((l) => l.name === ad && l.type === 'objectgroup');
   const korunan = { zones: katmanOf('zones'), spawns: katmanOf('spawns'), plots: katmanOf('plots') };
   if (!korunan.zones) throw new Error('zones katmanı yok');
+  const { zonlar, spawnlar } = yerlestir(sahne, korunan, tarif, W, H, olcuDegisti);
 
   /* zemin: 0. satir arka duvarin yuzu, gerisi zemin */
   const zemin = [];
@@ -149,8 +207,8 @@ function kur(sahne, eski, tarif, tohum) {
       karoKatman('zemin', zemin),
       karoKatman('duvar', duvar),
       nesneKatman('nesneler', esyalar),
-      nesneKatman('spawns', korunan.spawns?.objects || []),
-      nesneKatman('zones', korunan.zones.objects),
+      nesneKatman('spawns', spawnlar),
+      nesneKatman('zones', zonlar),
       ...(korunan.plots ? [nesneKatman('plots', korunan.plots.objects)] : []),
       nesneKatman('lights', []),
       karoKatman('collision_elle', elle, { visible: false, properties: CARPISMA }),
@@ -166,7 +224,8 @@ function kur(sahne, eski, tarif, tohum) {
   const uyarilar = [];
   tmj.layers.find((l) => l.name === 'collision_oto').data = carpismaOto(tmj, harita, uyarilar);
   const hatalar = kuralHatalari(harita, sahne);
-  return { tmj, esyaSayisi: esyalar.length, uyarilar, hatalar };
+  const olcu = `${W}x${H}${olcuDegisti ? ` (eski ${eski.width}x${eski.height})` : ''}`;
+  return { tmj, esyaSayisi: esyalar.length, olcu, uyarilar, hatalar };
 }
 
 /* --- calistir --- */
@@ -209,6 +268,6 @@ for (const [sahne, tarif] of Object.entries(IC_TARIF)) {
     continue;
   }
   fs.writeFileSync(dosya, `${JSON.stringify(sonuc.tmj)}\n`, 'utf8');
-  console.log(`  + yazildi: ${gosterilen} (${tarif.zemin}, ${sonuc.esyaSayisi} eşya)`);
+  console.log(`  + yazildi: ${gosterilen} (${tarif.zemin}, ${sonuc.olcu}, ${sonuc.esyaSayisi} eşya)`);
 }
 process.exit(hataVar ? 1 : 0);

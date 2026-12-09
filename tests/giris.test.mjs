@@ -3,11 +3,20 @@
  *
  * Kapali sahnede, harita disinda ya da duvar icinde kayitli karakter giriste
  * varsayilan sahnenin baslangicina konur. Ayrica spawn ayak noktasi ve harita
- * disi EXTRA_SPAWNS davranisi. Harita bellekte kurulur (gercek TiledMap).
+ * disi EXTRA_SPAWNS davranisi. Harita bellekte kurulur (gercek TiledMap);
+ * 3.9/3.10 kuculen ic mekanlarin gercek haritalarini diskten okur.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { TiledMap } from '../shared/tiledMap.js';
 import { girisYeri } from '../server/game/girisYeri.js';
 import { spawnAyak, collectSpawns } from '../server/game/spawns.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { PLAYER_HITBOX } from '../shared/constants.js';
+import { footRect } from '../shared/movement.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, detay = '') => {
@@ -63,6 +72,43 @@ const liste = collectSpawns('stonepass', haritaKur(8, 6), icerik);
 console.warn = eskiWarn;
 ok('3.8 harita disi EXTRA_SPAWNS uyarilip atlanir',
   uyarilar.some((u) => u.includes('harita disinda - atlandi')) && !liste.some((s) => s.x > 8 * 16), `${uyarilar.length} uyari`);
+
+/* 3.9 / 3.10 KUCULEN IC MEKAN (2026-12-09): kayitli karakter eski, buyuk odanin
+ * bir kosesinde olabilir. Yeni oda daha kucuk: konum harita disina (3.9) ya da
+ * yeni yan duvarin icine (3.10) duser. girisYeri karakteri AYNI ic mekanin
+ * player_start'ina koyar (Meadowbrook'a degil); orasi oda icinde ve yurunur.
+ * Eski olculer tests/fixtures/ic-mekan-oncesi.json'dan, yeni harita diskten. */
+const FIKSTUR = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/ic-mekan-oncesi.json'), 'utf8'));
+function icSahne(id) {
+  const rel = `assets/maps/${id}.tmj`, abs = path.join(ROOT, rel);
+  const j = JSON.parse(fs.readFileSync(abs, 'utf8'));
+  const map = new TiledMap(j, rel, { tilesetDefs: readTilesetDefs(j, abs) });
+  const z = map.findZone('player_start');
+  return { id, map, startPoint: { x: z.x, y: z.y } };
+}
+const kuculenler = Object.keys(FIKSTUR).map(icSahne)
+  .filter((s) => s.map.width < FIKSTUR[s.id].width && s.map.height < FIKSTUR[s.id].height);
+/** Karakter sahnenin baslangicina, oda icinde ve yurunur yere kondu mu? */
+const baslangicta = (yer, s) => yer.duzeltildi && yer.scene.id === s.id && esitXY(yer, s.startPoint.x, s.startPoint.y)
+  && s.map.inBounds(Math.floor(yer.x / 16), Math.floor((yer.y - 1) / 16)) && !s.map.rectBlocked(...footRect(yer.x, yer.y, PLAYER_HITBOX));
+const icDunya = (s) => ({ scenes: new Map([[s.id, s], ['meadowbrook', dunyaYeni.defaultScene()]]), defaultScene: () => dunyaYeni.defaultScene() });
+
+const disaridaKalan = [], duvardaKalan = [];
+for (const s of kuculenler) {
+  const f = FIKSTUR[s.id], W = s.map.width;
+  // Eski odanin sag-alt zemin karesi (eski W-2, H-2): yeni haritanin disinda
+  const eski = { scene_id: s.id, x: (f.width - 2) * 16 + 8, y: (f.height - 2) * 16 + 12 };
+  const y1 = girisYeri(icDunya(s), eski);
+  if (!(y1.neden === 'disarida' && baslangicta(y1, s))) disaridaKalan.push(`${s.id} (${eski.x},${eski.y}) -> ${y1.neden || 'yerinde'} ${y1.scene.id} (${y1.x},${y1.y})`);
+  // Eski odada zemin, yeni odada sag duvar sutunu (W-1)
+  const duvar = { scene_id: s.id, x: (W - 1) * 16 + 8, y: 3 * 16 + 12 };
+  const y2 = girisYeri(icDunya(s), duvar);
+  if (!(y2.neden === 'duvar' && baslangicta(y2, s))) duvardaKalan.push(`${s.id} (${duvar.x},${duvar.y}) -> ${y2.neden || 'yerinde'} ${y2.scene.id} (${y2.x},${y2.y})`);
+}
+ok('3.9 kuculen ic mekanda eski buyuk koordinat (harita disi) ayni odanin baslangicina',
+  kuculenler.length > 0 && disaridaKalan.length === 0, disaridaKalan.join(' | ') || (kuculenler.length ? `${kuculenler.length} oda` : 'kuculen ic mekan yok'));
+ok('3.10 kuculen ic mekanda yeni yan duvara dusen eski konum ayni odanin baslangicina',
+  kuculenler.length > 0 && duvardaKalan.length === 0, duvardaKalan.join(' | ') || (kuculenler.length ? `${kuculenler.length} oda` : 'kuculen ic mekan yok'));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

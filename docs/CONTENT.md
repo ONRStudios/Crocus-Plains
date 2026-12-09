@@ -2642,10 +2642,28 @@ Bir sahneyi geri acmak:
 
 ### İç mekanları Tiled'da düzenlemek
 
-On iç mekan (`indoor_*.tmj`) `npm run gen:ic-mekan` ile üretildi; üretici bölgeleri
-(`zones`), spawn'ları ve parselleri olduğu gibi taşır. Katmanlar:
+On iç mekan (`indoor_*.tmj`) `npm run gen:ic-mekan` ile üretildi (tarif
+`tools/dunya/icMekanTarif.js`); üretici var olan haritayı okur, bölgelerin (`zones`),
+spawn'ların ve parsellerin adını, türünü ve özelliklerini olduğu gibi taşır. Katmanlar:
 `zemin`, `duvar`, `nesneler`, `spawns`, `zones`, `lights`, `collision_elle`,
 `collision_oto`.
+
+- **Her iç mekanın kendi ölçüsü var**: tarifte `boyut: [W, H]` (kare, duvarlar dahil;
+  W çift, çünkü kapı ortada iki kare). Kale büyük kalır (24x18); kiralık binalar da
+  aynı ölçüde kalır, çünkü kiracının parseli eşit olmalı. Diğerleri küçük ve dolu:
+  Han 20x14, Demirci 16x12, Bakkal 16x11, Aşevi 16x11, Tohumcu 14x10, Kasap 14x10.
+- **Ölçü değişince bölgeler formülle yerleşir** (`zonYeri`): varış noktaları
+  (`from_outside`, `player_start`) kapının üstünde ortada, `exit_door` alt duvarın
+  ortasında; adları ve özellikleri aynen kalır. Kapı paspası (`ic_paspas`) tarifte,
+  `exit_door`'un üstünde.
+- **NPC ve istasyon yerleri tarifte**: `spawnlar: { <spawn adı>: [tx, ty] }`, ayak karesi
+  (x = tx*16+8, y = (ty+1)*16). Ölçüsü değişen odada her spawn'ın burada yeri olmalı;
+  yoksa üretici o haritayı yazmaz.
+- **Tiled'da elle düzenlemeye başladığın an** haritanın özelliklerine `devredildi`
+  (bool, `true`) ekle (Meadowbrook'taki gibi, aşağıda). Yoksa `npm run gen:ic-mekan:force`
+  eşyaları ve spawn yerlerini tariften geri yazar, senin taşıdıkların kaybolur.
+- Kayıtlı karakter eski, büyük odanın bir köşesindeyse konumu yeni odanın dışına ya da
+  duvarına düşer; girişte aynı iç mekanın başlangıcına (`player_start`) konur.
 
 - **Duvarın yüzü `zemin` katmanındadır**: odanın en üst satırı (satır 0) `duvar_ahsap` /
   `duvar_tas` karolarıyla `zemin` katmanına çizilir. `duvar` katmanı yalnız
