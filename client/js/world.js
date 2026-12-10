@@ -92,6 +92,16 @@ export class ClientWorld {
     return ambientLight(this.timeOfDay, Data.dayPhases) * (this.weatherMix()?.lightMult ?? 1);
   }
 
+  /**
+   * Gunun KENDI karanligi - currentLight'in hava carpani olmadan hali.
+   * Canli dunya (ates bocegi vakti) bunu okur: firtina gunduzu karartir ama
+   * gece yapmaz, ates bocegi cikmaz. Ic mekanda ve faz yoksa sunucu degeri.
+   */
+  ambiyansIsigi() {
+    if (this.indoor || !Data.dayPhases?.length) return this.light;
+    return ambientLight(this.timeOfDay, Data.dayPhases);
+  }
+
   /** Hava gecisinin ilerlemesi 0..1 (sunucuyla ayni hesap). */
   weatherT() {
     return weatherProgress(Date.now(), this.weatherAt, (Data.weatherTransitionSec ?? 8) * 1000);

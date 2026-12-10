@@ -1,0 +1,149 @@
+/**
+ * client/js/canli/gece.js
+ * ---------------------------------------------------------------------------
+ * GECE - ates bocekleri, pencere ve fener parlamasi. Davranislar taslaktan
+ * (docs/.../dunya-taslak/index.html, "AKSAM" bolumu).
+ *
+ *  - AtesBocekleri : Sistem. Yalniz disarida ve gun dongusunun karanliginda
+ *                    (ortam.ambiyans; hava karartmasi SAYILMAZ) saz ve uzun
+ *                    ottan dogar. Her bocek `gece` listesine kendini,
+ *                    `delik` listesine ayni konum ve alfayla isigini koyar:
+ *                    renderer isigi perdeye destination-out ile deler, bocegi
+ *                    perdeden sonra cizer.
+ *  - emitKumeleri  : bina/fener yuzey maskesinin EMIT (beyaz) pikselleri ->
+ *                    pencere ve fener cami kumeleri, ayaga gore ofsetle.
+ *                    Cizim basina bir kez hesaplanir (renderer onbellekler).
+ *  - parlamaAlfa / titreme : hale ve zemin havuzunun gucu.
+ *
+ * YERLER koda yazilmaz: kaynaklar `canli: yusufcuk` (saz) ve `uzunOt`
+ * ozellikli nesnelerdir; pencereler sanatcinin boyadigi maskeden gelir.
+ * DOM yok; node testleri sahte saatle surer.
+ * ---------------------------------------------------------------------------
+ */
+import { SURFACE } from '/shared/surface.js';
+import { TAVAN, Havuz, zamanla, kutuda, aralik } from './zaman.js';
+
+/** Ambiyans bu esigin altindaysa (disarida) ates bocegi vakti. */
+export const ATES_ESIGI = 0.35;
+const ATES_ARA = 0.22;
+
+/** Zemin havuzu yalniz ayaktan bu kadar yukaridaki (kapi, zemin kat penceresi) isiklara. */
+export const HAVUZ_DY = 48;
+
+/** Ates bocegi vakti mi? Yalniz disarida ve gunun karanliginda. */
+export const atesVakti = (ortam) => !!ortam && ortam.disari === true && ortam.ambiyans <= ATES_ESIGI;
+
+/** Fener halesinin canli titremesi: iki periyot ust uste, 0.82-0.98 arasi. */
+export const titreme = (tSn, faz) => 0.9 + Math.sin(tSn * 7 + faz) * 0.05 + Math.sin(tSn * 13 + faz) * 0.03;
+
+/** Hale ve zemin havuzunun gucu: gunduz (>= 0.98) 0, gece (<= 0.10) 1. */
+export const parlamaAlfa = (isik) => Math.min(1, Math.max(0, (0.98 - isik) / 0.88));
+
+/**
+ * Maskenin bir karesindeki EMIT kumeleri.
+ *
+ * `classes` butun resmin sinif dizisi (genislik imgW); kare `[rx, rx+w) x
+ * [0, h)`. 4-komsulu kumeler, en az 3 piksel (tek tuk boya pencere sayilmaz),
+ * soldan saga. Kume merkezi piksel merkezlerinin ortalamasi; donus ayak
+ * noktasina (karenin alt ortasi) gore: dx = round(ortX - w/2), dy =
+ * round(ortY - h) (negatif = yukarida). Kume kare sinirini asmaz: serit
+ * resimde komsu karenin pikselleri sayilmaz.
+ */
+export function emitKumeleri(classes, imgW, rx, w, h) {
+  const W = Math.max(0, Math.min(w, imgW - rx));
+  const H = Math.max(0, Math.min(h, Math.floor(classes.length / imgW)));
+  const goruldu = new Uint8Array(W * H);
+  const yigin = new Int32Array(W * H);
+  const kumeler = [];
+  const emit = (x, y) => classes[y * imgW + rx + x] === SURFACE.EMIT;
+  for (let y0 = 0; y0 < H; y0++) {
+    for (let x0 = 0; x0 < W; x0++) {
+      const i0 = y0 * W + x0;
+      if (goruldu[i0] || !emit(x0, y0)) continue;
+      goruldu[i0] = 1;
+      let ust = 0, n = 0, sx = 0, sy = 0;
+      yigin[ust++] = i0;
+      while (ust > 0) {
+        const i = yigin[--ust], x = i % W, y = (i - x) / W;
+        n++; sx += x + 0.5; sy += y + 0.5;
+        if (x > 0 && !goruldu[i - 1] && emit(x - 1, y)) { goruldu[i - 1] = 1; yigin[ust++] = i - 1; }
+        if (x < W - 1 && !goruldu[i + 1] && emit(x + 1, y)) { goruldu[i + 1] = 1; yigin[ust++] = i + 1; }
+        if (y > 0 && !goruldu[i - W] && emit(x, y - 1)) { goruldu[i - W] = 1; yigin[ust++] = i - W; }
+        if (y < H - 1 && !goruldu[i + W] && emit(x, y + 1)) { goruldu[i + W] = 1; yigin[ust++] = i + W; }
+      }
+      if (n >= 3) kumeler.push({ ortX: sx / n, ortY: sy / n, n });
+    }
+  }
+  kumeler.sort((a, b) => a.ortX - b.ortX || a.ortY - b.ortY);
+  return kumeler.map((k) => ({ dx: Math.round(k.ortX - w / 2), dy: Math.round(k.ortY - h), n: k.n }));
+}
+
+/* ==========================================================================
+ * ATES BOCEKLERI - vakitse 0.22 sn'de bir (tek saat) gorustaki saz ve uzun
+ * otlardan rastgele birinin ustunde bocek dogar; 4-7 sn yasar, yavasca
+ * suzulur, yanip soner, omrunun ortasinda en parlak. Vakit bitince yeni
+ * dogum olmaz, var olanlar omrunu bitirir.
+ * ========================================================================== */
+export class AtesBocekleri {
+  constructor({ nesneler = [], rng }) {
+    this.rng = rng;
+    this.saat = {};
+    this.havuz = new Havuz(TAVAN.ates);
+    this._g = null;                       // dogum gorusu (zamanla oncesi kurulur)
+    this._dogur = (t) => this._dogum(t);
+    // statik kaynaklar kurulusta bir kez: { x, y } (ayak)
+    this.kaynaklar = [];
+    for (const n of nesneler) {
+      const p = n.props;
+      if (p?.canli === 'yusufcuk' || p?.uzunOt === true) this.kaynaklar.push({ x: n.x, y: n.y });
+    }
+  }
+
+  adim(tSn, b) {
+    this.havuz.temizle(tSn);
+    if (!atesVakti(b.ortam)) {
+      // saat yerinde tutulur: karanlik basladiginda geriye donuk telafi patlamasi olmasin
+      if (this.saat.ates !== undefined) this.saat.ates = tSn;
+      return;
+    }
+    this._g = b.gorus;
+    zamanla(this.saat, 'ates', ATES_ARA, tSn, this._dogur);
+  }
+
+  _dogum(t) {
+    const r = this.rng, g = this._g, K = this.kaynaklar;
+    let n = 0;
+    for (let i = 0; i < K.length; i++) if (kutuda(g, K[i].x, K[i].y)) n++;
+    if (n === 0) return;
+    let k = Math.floor(r() * n), s = null;
+    for (let i = 0; i < K.length; i++) {
+      if (!kutuda(g, K[i].x, K[i].y)) continue;
+      if (k-- === 0) { s = K[i]; break; }
+    }
+    const x0 = s.x + (r() - 0.5) * 24, y0 = s.y - 4 - r() * 14;
+    this.havuz.ekle({
+      ad: 'ates', kare: 0, x: x0, y: y0, ayna: false, alfa: 0, sira: y0,
+      x0, y0, t0: t, omur: aralik(r, 4, 7), faz: r() * 6,
+      // perdedeki deligi: ayni konum ve alfa, kendi kalici Parca'si
+      isik: { ad: 'ates_isik', kare: 0, x: x0, y: y0, ayna: false, alfa: 0, sira: y0 },
+    });
+  }
+
+  topla(L, tSn, b) {
+    const D = this.havuz.dizi, g = b.gorus;
+    for (let i = 0; i < D.length; i++) {
+      const p = D[i], yas = tSn - p.t0;
+      if (yas < 0 || yas >= p.omur) continue;
+      p.x = p.x0 + Math.sin(yas * 0.9 + p.faz) * 8;
+      p.y = p.y0 + Math.cos(yas * 0.7 + p.faz) * 5;
+      p.sira = p.y;
+      if (!kutuda(g, p.x, p.y)) continue;
+      p.kare = Math.sin(yas * 6 + p.faz) > 0 ? 1 : 0;
+      p.alfa = Math.sin((yas / p.omur) * Math.PI);
+      const q = p.isik;
+      q.x = p.x; q.y = p.y; q.sira = p.y; q.alfa = p.alfa;
+      L.gece.push(p);
+      L.delik.push(q);
+    }
+  }
+}

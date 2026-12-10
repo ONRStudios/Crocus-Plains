@@ -25,6 +25,7 @@ import { PAY, gorusKutusu, tohumluRng } from './zaman.js';
 import { Dalgaciklar, Isiltilar, Akintilar, Baliklar, Ordekler, Kurbagalar } from './su.js';
 import { Serceler, Kelebekler, Yusufcuklar } from './kara.js';
 import { Yapraklar, Tohumlar, Bulutlar, Dumanlar } from './hava.js';
+import { AtesBocekleri } from './gece.js';
 import { Yuruyenler } from './yuruyen.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
@@ -61,6 +62,8 @@ export class CanliDunya {
       new Tohumlar({ nesneler, rng: akis(10) }),
       new Bulutlar({ genislik: map.pixelWidth, yukseklik: map.pixelHeight }),
       new Dumanlar({ nesneler, rng: akis(12) }),
+      // Gece en SONDA: ates bocekleri yalniz disarida ve gunun karanliginda dogar
+      new AtesBocekleri({ nesneler, rng: akis(13) }),
     ];
 
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */

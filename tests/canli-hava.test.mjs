@@ -214,9 +214,10 @@ console.log('=== HAVA CANLILARI ===\n');
   const uzak = { x: -9000, y: -9000, w: 480, h: 270 };
   for (let t = 100; t <= 120; t += 1 / 30) dunya.adim(t, uzak, DISARI, [], [{ x: 5000, y: 5000, w: 40, h: 60 }]);
   const uzakHava = dunya.listeler.hava.length;
-  // sistem sirasi: yeni dort sistem SONDA (eski rastgele akislar korunur)
+  // sistem sirasi: dort hava sistemi 9-12. sirada, su ve karadan SONRA (eski
+  // rastgele akislar korunur; gece sistemi bunlarin da arkasina eklendi)
   const ad = (s) => s.constructor.name;
-  const son4 = dunya.sistemler.slice(-4).map(ad).join(',');
+  const son4 = dunya.sistemler.slice(9, 13).map(ad).join(',');
   // gercek haritada baca ve agac kaynagi var; ormanda yaprak, binada duman
   const say = (cam) => {
     const dn = new CanliDunya({ map: mb, nesneler, tohum: 1234 });

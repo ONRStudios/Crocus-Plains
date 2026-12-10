@@ -7,6 +7,7 @@
  *   2. golge + entity sprite'lari (ayak y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
+ *   4a. gece parlamasi (pencere/fener halesi, ates bocekleri) - perdenin ustunde
  *   4b. hava (yagmur / sis / firtina + yildirim) - isigin USTUNDE, cunku
  *       gece yagan yagmuru gormek gerekir
  *   5. ekran uzayinda etiketler (isim, can cubugu, hedef cercevesi)
@@ -31,6 +32,7 @@ import { gokGurultusu } from '../ui/sfx.js';
 import { CanliDunya, CANLI } from '../canli/dunya.js';
 import { agacKaynagiMi } from '../canli/hava.js';
 import { PAY as CANLI_PAY } from '../canli/zaman.js';
+import { HAVUZ_DY, emitKumeleri, parlamaAlfa, titreme } from '../canli/gece.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
@@ -160,6 +162,10 @@ export class Renderer {
     this._agacNesne = [];
     /** Sirali canlilarin cizim ogeleri: kalici havuz, her karede yerinde yazilir. */
     this._canliOgeler = [];
+    /** Pencere/fener EMIT kumeleri: 'dosya|rx|w' -> [{dx, dy, n}] (cizim basina bir kez). */
+    this._emitler = new Map();
+    /** Hale ve zemin havuzu cizimi icin tek kalici Parca (kare basina nesne yok). */
+    this._isikParca = { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 };
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -177,6 +183,9 @@ export class Renderer {
     this._yerIzgara = izgaraKur(this._yerNesneler);
     this._dikIzgara = izgaraKur(this._dikNesneler);
     this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
+    /* EMIT kumeleri sahne basina: yeni haritanin nesne resimleri ve maskeleri
+     * loadTiledMap'te (setTilemap'ten once) yuklendi, eski kayitlar atilir. */
+    this._emitler.clear();
     /* Canli dunya haritanin su karolarindan, 'canli' katmanindan ve nilufer
      * nesnelerinden kurulur; sahne degisince eski canlilar gider. */
     const map = tilemapRenderer?.map;
@@ -259,9 +268,10 @@ export class Renderer {
     this._updateCamera(local.renderX(), local.renderY() - 4);
 
     /* Canli dunya: kamera oturduktan sonra bir adim (dogum, durum, listeler).
-     * ambiyans simdilik 1: gunun karanligi canlilara henuz baglanmadi. */
+     * ambiyans gunun KENDI karanligi (hava carpansiz): firtina gunduzu ates
+     * bocegi cikarmaz. */
     this._canliOrtam.disari = !this.world.indoor;
-    this._canliOrtam.ambiyans = 1;
+    this._canliOrtam.ambiyans = this.world.ambiyansIsigi();
     this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), this._agaclariTopla());
     const CL = this.canli ? this.canli.listeler : null;
 
@@ -326,6 +336,9 @@ export class Renderer {
 
     // 4) Isik / karanlik
     this._drawLight(list, timeMs);
+
+    // 4a) Gece parlamasi - perdenin USTUNDE: pencere/fener halesi ve ates bocekleri
+    this._drawParilti(list, timeMs);
 
     // 4b) Hava - isigin USTUNDE: gece yagan yagmuru da gormelisin
     this._drawWeather(timeMs);
@@ -837,12 +850,96 @@ export class Renderer {
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
     this._drawLitFaces(lc, list, isiklar, timeMs);
 
+    // d) CANLI DUNYA: ates bocegi isiklari ve kapi onundeki sicak havuz perdeyi deler
+    this._delikleriAc(lc, list, light);
+
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';
 
     // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
     // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
     this.ctx.drawImage(this.lightCanvas, 0, 0);
+  }
+
+  /**
+   * GECE DELIKLERI (isik tuvalinde, on yuzlerden sonra): ates bocegi
+   * isiklari (canli dunyanin `delik` listesi) ve isiksiz (fener olmayan)
+   * binalarin ayaga yakin EMIT kumeleri - kapi, zemin kat penceresi - icin
+   * ayaginin onunde sicak bir havuz. Kip destination-out: perde orada incelir.
+   * Havuzun gucu 0.7 x parlama; ust kat pencereleri (HAVUZ_DY'den yukari)
+   * yere isik dusurmez. EMIT piksellerinin kendi isigi (W3) _drawLitFaces'te,
+   * burada degismez. Sonda kip source-over, alfa 1.
+   */
+  _delikleriAc(lc, list, light) {
+    lc.globalCompositeOperation = 'destination-out';
+    lc.globalAlpha = 1;
+    const D = this.canli?.listeler.delik;
+    if (D) canliListeCiz(lc, D, this.cam);
+    const alfa = 0.7 * parlamaAlfa(light);
+    if (alfa > 0) {
+      const P = this._isikParca, camX = this.cam.x, camY = this.cam.y;
+      P.ad = 'zemin_isik'; P.alfa = alfa;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i].e;
+        if (e.t !== NESNE || e.n.isik) continue;
+        const n = e.n, K = this._emitNoktalari(n);
+        if (!K) continue;
+        for (let j = 0; j < K.length; j++) {
+          if (-K[j].dy > HAVUZ_DY) continue;
+          P.x = n.x + (n.flipX ? -K[j].dx : K[j].dx);
+          P.y = n.y + 4;
+          canliCiz(lc, P, camX, camY);
+        }
+      }
+    }
+    lc.globalCompositeOperation = 'source-over';
+  }
+
+  /**
+   * GECE PARLAMASI - perdeden (_drawLight) SONRA, havadan once. Gorunen
+   * nesnelerin EMIT kumelerine 'lighter' ile hale: fenerin camina titreyen
+   * fener_isik, binanin penceresine pencere_isik. Sonra ates bocekleri
+   * source-over (perdenin ustunde parlak). Gunduz (parlama 0) hic cizilmez.
+   */
+  _drawParilti(list, timeMs) {
+    const a = parlamaAlfa(this.world.currentLight() ?? 1);
+    if (a <= 0) return;
+    const ctx = this.ctx, P = this._isikParca, camX = this.cam.x, camY = this.cam.y, t = timeMs / 1000;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i].e;
+      if (e.t !== NESNE) continue;
+      const n = e.n, K = this._emitNoktalari(n);
+      if (!K || !K.length) continue;
+      P.ad = n.isik ? 'fener_isik' : 'pencere_isik';
+      P.alfa = n.isik ? a * titreme(t, n.faz) : a;
+      for (let j = 0; j < K.length; j++) {
+        P.x = n.x + (n.flipX ? -K[j].dx : K[j].dx);
+        P.y = n.y + K[j].dy;
+        canliCiz(ctx, P, camX, camY);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    const G = this.canli?.listeler.gece;
+    if (G) canliListeCiz(ctx, G, this.cam);
+  }
+
+  /**
+   * Bir nesnenin pencere/fener cami noktalari (EMIT kumeleri, ayaga gore
+   * {dx, dy}) - onbellekli, anahtar 'dosya|rx|w' (ayni resim tek hesap).
+   * Resim (ya da maskesi) henuz hazir degilse null: onbellege yazilmaz,
+   * sonraki karede yeniden denenir. Maskesiz nesne [].
+   */
+  _emitNoktalari(n) {
+    const anahtar = `${n.dosya}|${n.rx}|${n.w}`;
+    let k = this._emitler.get(anahtar);
+    if (k) return k;
+    const s = surfaceLayers(PATHS.sprite(n.dosya));
+    if (!s) return null;
+    k = s.classes ? emitKumeleri(s.classes, s.w, n.rx ?? 0, n.w, n.h) : [];
+    this._emitler.set(anahtar, k);
+    return k;
   }
 
   /**

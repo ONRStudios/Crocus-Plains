@@ -180,7 +180,7 @@ export async function loadImages(urls) {
  * boyadikca gorunum iyilesir, boyamadikca hicbir sey bozulmaz.
  * ========================================================================== */
 const maskReady = new Map();    // sprite url -> maske Image
-const layerCache = new Map();   // sprite url -> { layers, masked }
+const layerCache = new Map();   // sprite url -> { layers, masked, classes, w }
 const maskUrlOf = (url) => url.replace(/\.png$/, '.yuzey.png');
 
 /** Sprite + maske -> sinif basina tuval (o sinifta piksel yoksa null). */
@@ -207,7 +207,11 @@ export function surfaceSplit(image, mask) {
   return { layers, rgba, classes, w, h };
 }
 
-/** Yuklenmis sprite'in sinif katmanlari (tembel). Maskesizse FRONT = sprite'in kendisi. */
+/**
+ * Yuklenmis sprite'in sinif katmanlari (tembel). Maskesizse FRONT = sprite'in
+ * kendisi. `classes` piksel basina SURFACE sinifi (resim genisligi `w`;
+ * maskesizde null) - pencere/fener EMIT kumeleri bundan okunur.
+ */
 export function surfaceLayers(url) {
   let s = layerCache.get(url);
   if (s) return s;
@@ -218,9 +222,10 @@ export function surfaceLayers(url) {
   if (mask && !uyumlu) {
     console.warn(`Yuzey maskesi olcusu uymuyor, yok sayildi: ${url} ${image.width}x${image.height} vs ${mask.width}x${mask.height}`);
   }
-  s = uyumlu
-    ? { layers: surfaceSplit(image, mask).layers, masked: true }
-    : { layers: [image, null, null, null, null], masked: false };
+  if (uyumlu) {
+    const p = surfaceSplit(image, mask);
+    s = { layers: p.layers, masked: true, classes: p.classes, w: p.w };
+  } else s = { layers: [image, null, null, null, null], masked: false, classes: null, w: image.width };
   layerCache.set(url, s);
   return s;
 }
