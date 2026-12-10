@@ -383,7 +383,8 @@ const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;
 {
   const dunya = new CanliDunya({ map: mb, nesneler, tohum: 1234 });
   const ad = (s) => s.constructor.name;
-  const son = dunya.sistemler.at(-1);
+  // gece sistemi 13. sirada: arkasina yalniz yuruyus efektleri eklendi (Gorev 8)
+  const son = dunya.sistemler[13];
   const kaynakSayisi = nesneler.filter((n) => n.props?.canli === 'yusufcuk' || n.props?.uzunOt === true).length;
   const eski = 'Baliklar,Akintilar,Dalgaciklar,Isiltilar,Ordekler,Kurbagalar,Serceler,Kelebekler,Yusufcuklar,Yapraklar,Tohumlar,Bulutlar,Dumanlar';
   const kam = { x: 800, y: 340, w: 240, h: 160 };
@@ -391,8 +392,8 @@ const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;
   const geceSayi = dunya.listeler.gece.length;
   const gunduz = new CanliDunya({ map: mb, nesneler, tohum: 1234 });
   for (let t = 100; t <= 110; t += 1 / 30) gunduz.adim(t, kam, AKSAM, [], []);
-  ok('7.13 canli dunya: ates bocekleri en sonda (eski akislar aynen), kaynak saz + uzun ot; golde gece var, aksam yok',
-    son instanceof AtesBocekleri && dunya.sistemler.slice(0, -1).map(ad).join(',') === eski
+  ok('7.13 canli dunya: ates bocekleri eski akislardan sonra (eski akislar aynen), kaynak saz + uzun ot; golde gece var, aksam yok',
+    son instanceof AtesBocekleri && dunya.sistemler.slice(0, 13).map(ad).join(',') === eski
     && son.kaynaklar.length === kaynakSayisi && kaynakSayisi > 50 && geceSayi > 0
     && dunya.listeler.delik.length === geceSayi && gunduz.listeler.gece.length === 0 && gunduz.listeler.delik.length === 0,
     `${kaynakSayisi} kaynak, golde ${geceSayi} bocek`);

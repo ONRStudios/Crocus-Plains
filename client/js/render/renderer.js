@@ -291,11 +291,14 @@ export class Renderer {
       this.tilemap.drawAnimated(ctx, this.cam, 'below', timeMs);
       // Su alti canlilari (balik, akinti, dalgacik, isilti): akan suyun ustunde, niluferin altinda
       if (CL) canliListeCiz(ctx, CL.suAlti, this.cam);
-      // Yere yatan suslar (patika, nilufer...): zeminin hemen ustunde, siralamaya girmez
+      // Yere yatan suslar (patika, nilufer...): zeminin hemen ustunde, siralamaya girmez.
+      // Yanindan gecilen egilir sus once yuruyus egilmesine bakar, yoksa ruzgar karesi.
       const yerGorunen = this._yerIzgara ? izgaradanGorunur(this._yerIzgara, this.cam, 8) : [];
       yerGorunen.sort((a, b) => a.sn - b.sn);
+      const tSn = timeMs / 1000;
       for (const n of yerGorunen) {
-        drawNesne(ctx, n, nesneKaresi(n, timeMs / 1000), n.x - this.cam.x, n.y - this.cam.y);
+        const ek = this.canli ? this.canli.egikKare(n, tSn) : -1;
+        drawNesne(ctx, n, ek >= 0 ? ek : nesneKaresi(n, tSn), n.x - this.cam.x, n.y - this.cam.y);
       }
       // Yerdeki canli izleri: yer suslerinin ustunde, siralananlarin altinda
       if (CL) canliListeCiz(ctx, CL.yer, this.cam);
@@ -393,10 +396,12 @@ export class Renderer {
       dikGorunen.sort((a, b) => a.sn - b.sn);
       for (const n of dikGorunen) {
         const sy = n.y - cy;
+        // yuruyus egilmesi (canli dunya) ruzgar karesinin onune gecer
+        const ek = this.canli ? this.canli.egikKare(n, t) : -1;
         out.push({
           e: { t: NESNE, id: 'n' + n.id, n }, isSelf: false, wx: n.x, wy: n.y,
           sx: n.x - cx, sy, sira: siraAnahtari(n) - cy,
-          kare: nesneKaresi(n, t), soluk: solukMu(n, oyuncuKutu, ly),
+          kare: ek >= 0 ? ek : nesneKaresi(n, t), soluk: solukMu(n, oyuncuKutu, ly),
         });
       }
     }

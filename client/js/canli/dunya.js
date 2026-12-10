@@ -27,6 +27,7 @@ import { Serceler, Kelebekler, Yusufcuklar } from './kara.js';
 import { Yapraklar, Tohumlar, Bulutlar, Dumanlar } from './hava.js';
 import { AtesBocekleri } from './gece.js';
 import { Yuruyenler } from './yuruyen.js';
+import { YuruyusEfektleri } from './yuruyus.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
 export const CANLI = 'canli';
@@ -38,7 +39,8 @@ export class CanliDunya {
 
     const sekil = canliSekilleri(map);
     for (const u of sekil.uyarilar) console.warn(u);
-    const su = suIzgarasi(map, zeminTablosu(map));
+    const tablo = zeminTablosu(map);
+    const su = suIzgarasi(map, tablo);
     const akis = (i) => tohumluRng(tohum + i * 7919);
 
     /* Sira = cizim sirasi (taslak): balik suyun dibinde, ustunde akinti,
@@ -47,6 +49,8 @@ export class CanliDunya {
      * (indeksini) degistirmez. */
     const dalgalar = new Dalgaciklar({ map, su, rng: akis(2) });
     const suIzi = (x, y, tDogum, omur) => dalgalar.suIziEkle(x, y, tDogum, omur);
+    /** Yuruyus efektleri: nesnelerin egik karesini de o bilir (egikKare). */
+    this._yuruyus = new YuruyusEfektleri({ map, tablo, nesneler, rng: akis(14) });
     this.sistemler = [
       new Baliklar({ baliklar: sekil.baliklar }),
       new Akintilar({ dereler: sekil.dereler, rng: akis(1) }),
@@ -64,6 +68,8 @@ export class CanliDunya {
       new Dumanlar({ nesneler, rng: akis(12) }),
       // Gece en SONDA: ates bocekleri yalniz disarida ve gunun karanliginda dogar
       new AtesBocekleri({ nesneler, rng: akis(13) }),
+      // Yuruyus efektleri en SONDA: toz, iz, kirinti ve egilme yuruyen takibinden
+      this._yuruyus,
     ];
 
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */
@@ -96,6 +102,6 @@ export class CanliDunya {
 
   /** Bir nesnenin canli kaynakli egilme karesi; egilmiyorsa -1. */
   egikKare(n, tSn) {
-    return -1;
+    return this._yuruyus.egikKare(n, tSn);
   }
 }
