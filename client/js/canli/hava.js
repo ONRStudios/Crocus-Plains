@@ -76,6 +76,8 @@ export class Yapraklar {
     this.rng = rng;
     this.saat = {};
     this._k = { x: 0, y: 0, w: 0, tac: false };
+    this._b = null;
+    this._dogur = (t) => this._dogum(t);
     this.havuz = new Havuz(TAVAN.yaprak);
     // statik kaynaklar kurulusta bir kez: { x, y (tac ortasi), w, tac }
     this.kaynaklar = [];
@@ -87,15 +89,17 @@ export class Yapraklar {
 
   adim(tSn, b) {
     this.havuz.temizle(tSn);
-    const r = this.rng, g = b.gorus;
-    zamanla(this.saat, 'yaprak', YAPRAK_ARA, tSn, (t) => {
-      const k = this._k;
-      if (!gorunenSec(r, g, this.kaynaklar, b.agaclar || BOS, k)) return;
-      const p = parcacik(k.tac ? 'tac' : sec(r, YAPRAK_RENK),
-        k.x + (r() - 0.5) * k.w, k.y + (r() - 0.5) * 8, t, aralik(r, 3.2, 4.4), r() * 6);
-      p.dusus = aralik(r, 9, 15);
-      this.havuz.ekle(p);
-    });
+    this._b = b;
+    zamanla(this.saat, 'yaprak', YAPRAK_ARA, tSn, this._dogur);
+  }
+
+  _dogum(t) {
+    const r = this.rng, b = this._b, k = this._k;
+    if (!gorunenSec(r, b.gorus, this.kaynaklar, b.agaclar || BOS, k)) return;
+    const p = parcacik(k.tac ? 'tac' : sec(r, YAPRAK_RENK),
+      k.x + (r() - 0.5) * k.w, k.y + (r() - 0.5) * 8, t, aralik(r, 3.2, 4.4), r() * 6);
+    p.dusus = aralik(r, 9, 15);
+    this.havuz.ekle(p);
   }
 
   topla(L, tSn, b) {
@@ -123,6 +127,8 @@ export class Tohumlar {
     this.rng = rng;
     this.saat = {};
     this.havuz = new Havuz(TAVAN.tohum);
+    this._g = null;
+    this._dogur = (t) => this._dogum(t);
     // dogum noktasi (n.x, n.y - n.h + 2) kurulusta bir kez
     this.kaynaklar = [];
     for (const n of nesneler) if (n.props?.canli === 'tohum') this.kaynaklar.push({ x: n.x, yd: n.y - n.h + 2 });
@@ -130,18 +136,21 @@ export class Tohumlar {
 
   adim(tSn, b) {
     this.havuz.temizle(tSn);
-    const r = this.rng, g = b.gorus, K = this.kaynaklar;
-    zamanla(this.saat, 'tohum', TOHUM_ARA, tSn, (t) => {
-      let n = 0;
-      for (let i = 0; i < K.length; i++) if (kutuda(g, K[i].x, K[i].yd)) n++;
-      if (n === 0) return;
-      let k = Math.floor(r() * n), s = null;
-      for (let i = 0; i < K.length; i++) {
-        if (!kutuda(g, K[i].x, K[i].yd)) continue;
-        if (k-- === 0) { s = K[i]; break; }
-      }
-      this.havuz.ekle(parcacik('tohum', s.x, s.yd, t, aralik(r, 7, 10), r() * 6));
-    });
+    this._g = b.gorus;
+    zamanla(this.saat, 'tohum', TOHUM_ARA, tSn, this._dogur);
+  }
+
+  _dogum(t) {
+    const r = this.rng, g = this._g, K = this.kaynaklar;
+    let n = 0;
+    for (let i = 0; i < K.length; i++) if (kutuda(g, K[i].x, K[i].yd)) n++;
+    if (n === 0) return;
+    let k = Math.floor(r() * n), s = null;
+    for (let i = 0; i < K.length; i++) {
+      if (!kutuda(g, K[i].x, K[i].yd)) continue;
+      if (k-- === 0) { s = K[i]; break; }
+    }
+    this.havuz.ekle(parcacik('tohum', s.x, s.yd, t, aralik(r, 7, 10), r() * 6));
   }
 
   topla(L, tSn, b) {
@@ -207,6 +216,8 @@ export class Dumanlar {
     this.rng = rng;
     this.saat = {};
     this.havuz = new Havuz(TAVAN.duman);
+    this._c = null;                       // dogurulan baca (zamanla oncesi kurulur)
+    this._dogur = (t) => this.havuz.ekle(parcacik('duman', this._c.x, this._c.y, t, 3, this.rng() * 6));
     this.bacalar = [];
     for (const n of nesneler) {
       const p = n.props;
@@ -221,13 +232,12 @@ export class Dumanlar {
 
   adim(tSn, b) {
     this.havuz.temizle(tSn);
-    const r = this.rng, g = b.gorus, C = this.bacalar;
+    const g = b.gorus, C = this.bacalar;
     for (let i = 0; i < C.length; i++) {
       const c = C[i];
       if (!kutuda(g, c.x, c.y)) continue;
-      zamanla(this.saat, c.anahtar, DUMAN_ARA, tSn, (t) => {
-        this.havuz.ekle(parcacik('duman', c.x, c.y, t, 3, r() * 6));
-      });
+      this._c = c;
+      zamanla(this.saat, c.anahtar, DUMAN_ARA, tSn, this._dogur);
     }
   }
 

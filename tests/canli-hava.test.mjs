@@ -87,7 +87,6 @@ console.log('=== HAVA CANLILARI ===\n');
 
   const omurSinirda = P.every((p) => p.omur >= 3.2 && p.omur <= 4.4 && p.dusus >= 9 && p.dusus <= 15);
   // kapali fonksiyon: dusus yaprak yas*dusus kadar iner
-  const p0 = [...d.gorulen].find((p) => p.alfa !== undefined) || P[P.length - 1];
   d.L.hava.length = 0; sis.topla(d.L, 141, d.b);
   const q = d.L.hava.find((x) => 141 - x.t0 < x.omur && 141 - x.t0 >= 0);
   const yas = q ? 141 - q.t0 : 0;
@@ -219,7 +218,6 @@ console.log('=== HAVA CANLILARI ===\n');
   const ad = (s) => s.constructor.name;
   const son4 = dunya.sistemler.slice(-4).map(ad).join(',');
   // gercek haritada baca ve agac kaynagi var; ormanda yaprak, binada duman
-  const ham = {};
   const say = (cam) => {
     const dn = new CanliDunya({ map: mb, nesneler, tohum: 1234 });
     const sayac = {};
@@ -233,7 +231,7 @@ console.log('=== HAVA CANLILARI ===\n');
   const bacali = nesneler.filter((n) => n.props?.bacaX !== undefined);
   const evler = bacali[0] ? say({ x: bacali[0].x - 200, y: bacali[0].y - 200, w: 400, h: 300 }) : {};
   ok('6.7 gorus disindaki baca ve agac dogurmaz; yeni sistemler sonda',
-    uzakHava === 0 && son4 === 'Yapraklar,Tohumlar,Bulutlar,Dumanlar' && (evler.duman || 0) > 0 && ham !== null,
+    uzakHava === 0 && son4 === 'Yapraklar,Tohumlar,Bulutlar,Dumanlar' && (evler.duman || 0) > 0,
     `uzak ${uzakHava}, sonlar ${son4}, ev ${JSON.stringify(evler)}`);
 }
 
