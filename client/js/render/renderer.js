@@ -153,6 +153,8 @@ export class Renderer {
 
     /** Canli dunya (su canlilari, kuslar...): sahne basina, setTilemap kurar. */
     this.canli = null;
+    /** Hata ayiklama: render'a eklenen zaman kaymasi (ms); ileri() artirir. */
+    this.zamanOfs = 0;
     /** Canli dunyanin ortami: kalici nesne, her karede yerinde yazilir. */
     this._canliOrtam = { disari: true, ambiyans: 1 };
     /** Canli dunyaya verilen yuruyenler: kalici dizi ve { id, x, y } nesneleri. */
@@ -260,10 +262,39 @@ export class Renderer {
   }
 
   /**
+   * Hata ayiklama: zamani sn saniye ileri sarar (canli dunya 1/60 adimlarla
+   * surulur, karo animasyonu/ruzgar/isik titremesi kayar). Gercek saate bagli
+   * ates sureleri de ayni kadar kayar ki sonmesin.
+   */
+  ileri(sn) {
+    this.canli?.ileri(sn);
+    const ms = sn * 1000;
+    this.zamanOfs += ms;
+    for (const f of this.fires) { f.t0 += ms; f.until += ms; }
+  }
+
+  /**
+   * Hata ayiklama: dunya pikseli dikdortgenini (x, y, w, h) ana tuvalden en
+   * yakin komsu olcekle `olcek` kati buyutup PNG dataURL olarak dondurur.
+   * Son render'in kamerasina gore; dikdortgen gorus alani icinde olmali.
+   */
+  kirp(x, y, w, h, olcek = 3) {
+    const s = this.pixelScale;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * olcek));
+    c.height = Math.max(1, Math.round(h * olcek));
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(this.canvas, (x - this.cam.x) * s, (y - this.cam.y) * s, w * s, h * s, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+
+  /**
    * @param local  LocalPlayer (tahmini konum)
    * @param target etkilesim hedefi (vurgulanacak entity) | null
    */
   render(local, target, timeMs) {
+    timeMs += this.zamanOfs;   // hata ayiklama: elle ilerletilen zaman (ileri)
     const ctx = this.ctx;
     const scale = this.pixelScale;
 

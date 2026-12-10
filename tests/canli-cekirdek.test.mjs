@@ -197,5 +197,59 @@ ok('2.11 su izgarasi: su hucresi carpismada kati (kopru ve basamak tasi altinda 
 ok('2.11b izgara boyutu harita kadar, kara hucresi 0',
   su.length === mb.width * mb.height && su.some((v) => v === 0));
 
+/* --- 2.12 / 2.13: HATA AYIKLAMA KANCALARI ------------------------------------ */
+const { CanliDunya } = await import(pathToFileURL(`${ROOT}/client/js/canli/dunya.js`).href);
+const { nesneleriCoz } = await import(pathToFileURL(`${ROOT}/shared/nesne.js`).href);
+const kaynak = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+/** `ad(` ile baslayan metot tanimindan eslesen kapanis suslu parantezine kadar. */
+function govde(metin, ad) {
+  const m = new RegExp(`^[ \\t]*${ad}\\(`, 'm').exec(metin);
+  if (!m) return '';
+  let i = m.index + m[0].length, derin = 1;
+  while (i < metin.length && derin > 0) { if (metin[i] === '(') derin++; else if (metin[i] === ')') derin--; i++; }
+  let d = 0;
+  for (let j = metin.indexOf('{', i); j >= 0 && j < metin.length; j++) {
+    if (metin[j] === '{') d++;
+    else if (metin[j] === '}' && --d === 0) return metin.slice(m.index, j + 1);
+  }
+  return '';
+}
+
+const mbNesneler = nesneleriCoz(mb);
+const KAM = { x: 780, y: 340, w: 240, h: 160 };           // gol + dere
+const ORTAM = { disari: true, ambiyans: 1 };
+const YURUYEN = [{ id: 'oyuncu', x: 900, y: 430 }];
+const KARE = 600;                                          // 10 sn
+const TB = 100;
+
+/** Butun sistem durumu: harita ve kapanislar atilir, sayilar 1e-3'e yuvarlanir. */
+const ATLA = new Set(['map', 'tablo', 'su', 'nesneler', 'rng', 'izgara']);
+function dok(v, ata = new Set()) {
+  if (typeof v === 'number') return Math.round(v * 1e3) / 1e3;
+  if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+  if (ata.has(v)) return '<ref>';        // ayni nesne bir kez yazilir (dongu ve komsu agi)
+  ata.add(v);
+  return Array.isArray(v) ? v.map((x) => dok(x, ata))
+    : Object.fromEntries(Object.keys(v).filter((k) => !ATLA.has(k)).map((k) => [k, dok(v[k], ata)]));
+}
+const durum = (d) => dok(d.sistemler);
+const listeBoylari = (d) => Object.fromEntries(Object.entries(d.listeler).map(([k, v]) => [k, v.length]));
+
+const adimlarla = new CanliDunya({ map: mb, nesneler: mbNesneler, tohum: 99 });
+for (let k = 0; k <= KARE; k++) adimlarla.adim(TB + k / 60, KAM, ORTAM, YURUYEN, []);
+const ileriyle = new CanliDunya({ map: mb, nesneler: mbNesneler, tohum: 99 });
+ileriyle.adim(TB, KAM, ORTAM, YURUYEN, []);
+const yeniT = ileriyle.ileri(KARE / 60);
+const dolu = JSON.stringify(durum(adimlarla)).length > 2000;
+ok('2.12 ileri(10) 60 kare/sn adimlariyla ayni canli durumunu verir',
+  esitJson(durum(ileriyle), durum(adimlarla)) && esitJson(listeBoylari(ileriyle), listeBoylari(adimlarla)) && dolu && yakin(yeniT, TB + KARE / 60),
+  `${JSON.stringify(listeBoylari(adimlarla))}`);
+const bos = new CanliDunya({ map: mb, nesneler: mbNesneler, tohum: 99 });
+ok('2.12b adim\'dan once ileri guvenli: bir sey yapmaz', (() => { try { return Number.isNaN(bos.ileri(1)) || typeof bos.ileri(1) === 'number'; } catch { return false; } })());
+
+const RS = kaynak('client/js/render/renderer.js');
+ok('2.13 hata ayiklama kancalari bagli', kaynak('client/js/main.js').includes('ileri: (sn) => renderer.ileri(sn)')
+  && govde(RS, 'render').includes('this.zamanOfs') && govde(RS, 'kirp').includes('toDataURL'));
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

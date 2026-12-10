@@ -75,6 +75,7 @@ export class CanliDunya {
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */
     this.takip = new Yuruyenler();
     /** Kare baglami: kalici, her adimda yerinde guncellenir. */
+    this._sonT = 0; this._sonKam = null; this._sonYuruyen = null;
     this._b = { gorus: { x0: 0, y0: 0, x1: 0, y1: 0 }, ortam: null, yuruyenler: this.takip.liste, agaclar: null };
   }
 
@@ -98,6 +99,23 @@ export class CanliDunya {
     const S = this.sistemler;
     for (let i = 0; i < S.length; i++) S[i].adim(tSn, b);
     for (let i = 0; i < S.length; i++) S[i].topla(L, tSn, b);
+
+    // ileri() icin son baglam: yalniz basvurular, kare basina yeni nesne yok
+    this._sonT = tSn;
+    this._sonKam = kam;
+    this._sonYuruyen = yuruyenKaynak;
+  }
+
+  /**
+   * Hata ayiklama: son adim'in baglamiyla (kamera, ortam, yuruyen, agac) sn
+   * saniyeyi 1/60'lik adimlarla ileri sarar; yeni tSn'yi dondurur. Hic adim
+   * atilmadiysa bir sey yapmaz ve 0 dondurur.
+   */
+  ileri(sn) {
+    if (!this._sonKam) return 0;
+    const t0 = this._sonT, n = Math.round(sn * 60);
+    for (let k = 1; k <= n; k++) this.adim(t0 + k / 60, this._sonKam, this._b.ortam, this._sonYuruyen, this._b.agaclar);
+    return t0 + n / 60;
   }
 
   /** Bir nesnenin canli kaynakli egilme karesi; egilmiyorsa -1. */

@@ -356,7 +356,11 @@ async function girisCekirdegi(ayar) {
     hud.setTime({ tod: world.timeOfDay, phase: world.phase, light: world.light });
 
     // Hata ayiklama kolu: tarayici konsolundan __crocus ile her seye bakabilirsin
-    window.__crocus = { net, input, world, local, renderer, hud, panels, Data };
+    window.__crocus = {
+      net, input, world, local, renderer, hud, panels, Data,
+      ileri: (sn) => renderer.ileri(sn),
+      kirp: (...a) => renderer.kirp(...a),
+    };
 
     hud.addChat({ text: `${world.sceneName}, hoş geldin ${welcome.you.name}.`, channel: 'system' });
     if (welcome.you.isNew) {
