@@ -28,6 +28,8 @@ import {
   kaynakKaresi, kaynakKutusu, izgaraKur, izgaradanGorunur,
 } from '/shared/nesne.js';
 import { gokGurultusu } from '../ui/sfx.js';
+import { CanliDunya, CANLI } from '../canli/dunya.js';
+import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
@@ -70,6 +72,11 @@ const YUZ_TEPE_KARARMA_TAVAN = 0.45;
  * kuzeydeyse zaten orasi da karanliktir - dogru cevap yine cikar.
  */
 const YUZ_ONU = 1;
+
+/** Canli dunyaya verilen bos kaynak (kare basina dizi uretmemek icin tek). */
+const BOS = [];
+/** Siralanan canli Parca'larin ortak sahte entity'si (CANLI turu). */
+const CANLI_E = { t: CANLI };
 
 /**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
@@ -141,6 +148,11 @@ export class Renderer {
     this._silKatman = Array.from({ length: SURFACE_COUNT }, katman);
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
+
+    /** Canli dunya (su canlilari, kuslar...): sahne basina, setTilemap kurar. */
+    this.canli = null;
+    /** Canli dunyanin ortami: kalici nesne, her karede yerinde yazilir. */
+    this._canliOrtam = { disari: true, ambiyans: 1 };
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -158,6 +170,10 @@ export class Renderer {
     this._yerIzgara = izgaraKur(this._yerNesneler);
     this._dikIzgara = izgaraKur(this._dikNesneler);
     this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
+    /* Canli dunya haritanin su karolarindan, 'canli' katmanindan ve nilufer
+     * nesnelerinden kurulur; sahne degisince eski canlilar gider. */
+    const map = tilemapRenderer?.map;
+    this.canli = map ? new CanliDunya({ map, nesneler: hepsi }) : null;
   }
 
   setZoom(z) {
@@ -235,6 +251,13 @@ export class Renderer {
     this._local = local;
     this._updateCamera(local.renderX(), local.renderY() - 4);
 
+    /* Canli dunya: kamera oturduktan sonra bir adim (dogum, durum, listeler).
+     * ambiyans simdilik 1: gunun karanligi canlilara henuz baglanmadi. */
+    this._canliOrtam.disari = !this.world.indoor;
+    this._canliOrtam.ambiyans = 1;
+    this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, BOS, BOS);
+    const CL = this.canli ? this.canli.listeler : null;
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#101a12';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -246,12 +269,16 @@ export class Renderer {
       this.tilemap.draw(ctx, this.cam, 'below');
       // Akan su: chunk onbellegine pisirilmez, her karede o anki karesiyle cizilir
       this.tilemap.drawAnimated(ctx, this.cam, 'below', timeMs);
+      // Su alti canlilari (balik, akinti, dalgacik, isilti): akan suyun ustunde, niluferin altinda
+      if (CL) canliListeCiz(ctx, CL.suAlti, this.cam);
       // Yere yatan suslar (patika, nilufer...): zeminin hemen ustunde, siralamaya girmez
       const yerGorunen = this._yerIzgara ? izgaradanGorunur(this._yerIzgara, this.cam, 8) : [];
       yerGorunen.sort((a, b) => a.sn - b.sn);
       for (const n of yerGorunen) {
         drawNesne(ctx, n, nesneKaresi(n, timeMs / 1000), n.x - this.cam.x, n.y - this.cam.y);
       }
+      // Yerdeki canli izleri: yer suslerinin ustunde, siralananlarin altinda
+      if (CL) canliListeCiz(ctx, CL.yer, this.cam);
     }
 
     // 1b) Arazi sinirlari (BLOK E1) - zeminin ustunde, entity'lerin altinda:
@@ -267,6 +294,12 @@ export class Renderer {
 
     // 2b) Ucan mermiler - canlilarin ustunde, catinin altinda (BLOK F)
     this._drawShots(ctx);
+
+    // 2c) Havadaki canlilar ve bulut golgesi - catinin altinda, isiktan once (perdeyle kararir)
+    if (CL) {
+      canliListeCiz(ctx, CL.hava, this.cam);
+      canliListeCiz(ctx, CL.bulut, this.cam);
+    }
 
     // 3) Ustte kalan katman (cati vb.)
     if (this.tilemap) {
@@ -344,6 +377,15 @@ export class Renderer {
         });
       }
     }
+
+    // Canlilar (ordek, kurbaga...): kendi sira anahtarlariyla ayni listede
+    if (this.canli) {
+      const S = this.canli.listeler.sirali;
+      for (let i = 0; i < S.length; i++) {
+        const p = S[i];
+        out.push({ e: CANLI_E, c: p, sx: p.x - cx, sy: p.y - cy, sira: p.sira - cy });
+      }
+    }
     return out;
   }
 
@@ -382,6 +424,7 @@ export class Renderer {
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP || e.t === NESNE) return;   // sus golgesi cizimin icinde
+    if (e.t === CANLI) return;                          // canli: lekesiz, cizimi yeter
     /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
      * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
@@ -434,6 +477,9 @@ export class Renderer {
     switch (e.t) {
       case NESNE:
         drawNesne(ctx, e.n, it.kare, it.sx, it.sy, it.soluk ? 0.5 : 1);
+        break;
+      case CANLI:
+        canliCiz(ctx, it.c, this.cam.x, this.cam.y);
         break;
       case ENTITY.PLAYER: {
         // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
@@ -875,6 +921,7 @@ export class Renderer {
 
     // b) ENTITY'LER - maskeli olanlar sinif sinif, digerleri tek parca FRONT
     for (const it of list) {
+      if (it.e.t === CANLI) continue;            // canli yuz almaz: perdenin altinda duz kararir
       const kutu = this._spriteBoxOf(it.e);
       if (!kutu) continue;
       const dx = Math.round(it.sx - kutu.w / 2), dy = Math.round(it.sy - kutu.h);
@@ -1416,7 +1463,7 @@ export class Renderer {
 
     for (const it of list) {
       const e = it.e;
-      if (e.t === NESNE) continue;
+      if (e.t === NESNE || e.t === CANLI) continue;
       const sx = it.sx * z, sy = it.sy * z;
 
       // Hedef vurgusu
