@@ -21,7 +21,7 @@ export const NESNE = 'nesne';
 
 // deterministik kucuk tamsayi hash -> [0,1) (tools/dunya/firca.js'tekinin kopyasi;
 // shared/ tools/'dan almaz, tarayici yukleyemez)
-const hash = (x, y = 0) => {
+export const hash = (x, y = 0) => {
   let h = (x * 374761393 + y * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296;
 };
