@@ -294,13 +294,16 @@ export const SUSLER = [
 ];
 
 /**
- * Basamak taslari [tx, ty, dx?]: dere ve gol sig suyunda sus (yer nesnesi, kopuk halkali).
- * Carpismasi yok, su yine kati: gecit degil, gecit kopru. Kare tamamen sig su olmali.
+ * Basamak taslari [tx, ty, dx?]: dere ve gol kiyisinda yurunur gecit (yer nesnesi, kopuk halkali).
+ * Taslar yurunur: carpismaOto taban karesini 0 yapar, yani su karesinde bile gecilir.
+ * Dere uc satirda (4, 15, 22) derenin kati genisligi boyunca uc tasla gecilir; golde iskele.
+ * Kare en az 2 su kosesi ('w'/'d') icermeli ve bos olmali.
  */
 export const BASAMAKLAR = [
-  [56, 4, -1], [55, 15, 1],           // dere: ormanin dogusu, kopru ile meydan yolu arasi
-  [55, 22, 0],                        // derenin gole dokuldugu yer
-  [52, 26, 1], [52, 27, -2],          // gol bati kiyisi, bankin onunde
+  [55, 4, -1], [56, 4, 1], [57, 4, 0],        // dere: ormanin dogusu
+  [54, 15, 1], [55, 15, -1], [56, 15, 0],     // dere: kopru ile meydan yolu arasi
+  [54, 22, 0], [55, 22, 1], [56, 22, -1],     // derenin gole dokuldugu yer
+  [51, 26, 0], [52, 26, 1],                   // gol bati kiyisi: iskele, bankin onu
 ];
 
 /** Kasaba ici sus agaclari [ad, tx, ty]: meydanin cevresi ve bina aralari. */
@@ -477,8 +480,8 @@ export function yerlesim(karo) {
     if (!katiKoy(ad, tx, ty)) throw new Error(`SUS_AGACLARI: ${ad} (${tx},${ty}) konamadı - kare yol, su, bina cevresi ya da kati komsulu`);
   }
   for (const [tx, ty, dx = 0] of BASAMAKLAR) {
-    if (!icinde(tx, ty) || !sig(tx, ty) || var_(ayrik, tx, ty)) {
-      throw new Error(`BASAMAKLAR: (${tx},${ty}) konamadı - kare tamamen sig su degil ya da dolu`);
+    if (!icinde(tx, ty) || koseler(tx, ty).filter((c) => c === 'w' || c === 'd').length < 2 || var_(ayrik, tx, ty)) {
+      throw new Error(`BASAMAKLAR: (${tx},${ty}) konamadı - karede en az 2 su köşesi yok ya da kare dolu`);
     }
     koy('basamak', { x: tx * TS + TS / 2 + dx, y: ty * TS + 13 });
     isaret(ayrik, tx, ty);

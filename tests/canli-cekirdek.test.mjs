@@ -182,16 +182,16 @@ for (const i of derinler) { mx += i % mb.width; my += Math.floor(i / mb.width); 
 mx /= derinler.length; my /= derinler.length;
 const golOrtasi = derinler.length ? derinler.reduce((en, i) =>
   (Math.hypot(i % mb.width - mx, Math.floor(i / mb.width) - my) < Math.hypot(en % mb.width - mx, Math.floor(en / mb.width) - my) ? i : en)) : -1;
-// Gercek veri: su hucresi kati, YALNIZ kopru altindakiler (yurunebilir) haric
+// Gercek veri: su hucresi kati, YALNIZ kopru ve basamak tasi altindakiler (yurunebilir) haric
 const kopruKutulari = mbJson.layers.find((l) => l.name === 'nesneler').objects
-  .filter((o) => o.gid && mb.tileName(o.gid).startsWith('kopru'))
+  .filter((o) => o.gid && /^(kopru|basamak)/.test(mb.tileName(o.gid)))
   .map((o) => ({ x0: o.x, y0: o.y - o.height, x1: o.x + o.width, y1: o.y }));
 const kopruAltinda = (i) => {
   const cx = (i % mb.width) * 16 + 8, cy = Math.floor(i / mb.width) * 16 + 8;
   return kopruKutulari.some((k) => cx >= k.x0 && cx <= k.x1 && cy >= k.y0 && cy <= k.y1);
 };
 const yurunebilirSu = suHucreleri.filter((i) => !mb.collision[i]);
-ok('2.11 su izgarasi: su hucresi carpismada kati (kopru altinda haric), derin su icinde, gol ortasi derin',
+ok('2.11 su izgarasi: su hucresi carpismada kati (kopru ve basamak tasi altinda haric), derin su icinde, gol ortasi derin',
   suHucreleri.length > 0 && yurunebilirSu.every(kopruAltinda) && derinler.every((i) => su[i] > 0) && su[golOrtasi] === 2,
   `su ${suHucreleri.length}, derin ${derinler.length}, kopru altinda ${yurunebilirSu.length}`);
 ok('2.11b izgara boyutu harita kadar, kara hucresi 0',

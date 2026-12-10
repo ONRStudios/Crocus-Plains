@@ -497,6 +497,14 @@ if (!fs.existsSync(path.join(ROOT, BASE_MAP_REL))) {
   process.exit(1);
 }
 
+// === ON DENETIM: yeni üreteçle yapılmış harita varsa, hiçbir dosyaya yazmadan dur ===
+eskiUreticiDur(BASE_MAP_REL, readJson(BASE_MAP_REL));
+for (const b of BUILDINGS) {
+  const rel = `assets/maps/${b.id}.tmj`;
+  if (fs.existsSync(path.join(ROOT, rel))) eskiUreticiDur(rel, readJson(rel));
+}
+// === /ON DENETIM ===
+
 for (const b of BUILDINGS) {
   const rel = `assets/maps/${b.id}.tmj`;
   if (fs.existsSync(path.join(ROOT, rel)) && !FORCE) {

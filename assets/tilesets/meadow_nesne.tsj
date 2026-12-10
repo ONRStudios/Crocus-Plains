@@ -1337,6 +1337,16 @@
           "name": "yer",
           "type": "bool",
           "value": true
+        },
+        {
+          "name": "yurunur",
+          "type": "bool",
+          "value": true
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-6,-8,12,7"
         }
       ]
     },

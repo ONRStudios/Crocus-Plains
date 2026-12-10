@@ -194,6 +194,8 @@ function ozellikler(ad, W, H, kare) {
   if (ad === 'kulube' || agac || bina || ad === 'fener' || IC_YUZEY.has(ad)) o.yuzey = true;
   if (YER.has(ad)) o.yer = true;
   if (ad === 'kopru_arka') o.yurunur = true;
+  // basamak tasi: su karesinde yurunur gecit (engel yok; carpismaOto taban karesini 0 yapar)
+  if (ad === 'basamak') { o.yurunur = true; o.taban = '-6,-8,12,7'; }
 
   // taban + engel
   if (ad === 'kulube') { o.taban = '-34,-34,68,27'; o.engel = 'duvar'; }

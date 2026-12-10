@@ -332,5 +332,33 @@ ok('8.17 eski ureticiler korunuyor', yeniUretecHaritasi(tmj) && !yeniUretecHarit
     s.kusAlanlari.length === 3 && s.kusAlanlari.every((a) => cimOrani(a) >= 0.85 && !canavarIcinde(a)), oranlar.join(', '));
 }
 
+/* 8.23 / 8.24 - basamak taslari (Gorev 9) */
+{
+  const kati = (x, y) => !!m.collision[y * m.width + x];
+  const sira = (kaynakMetin, parca) => kaynakMetin.indexOf(parca);
+  const aralikTam = (x0, x1) => Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
+  const taslar = (m.objectLayers.nesneler || []).filter((o) => o.tile?.name === 'basamak');
+  const tasKare = (o) => kare({ x: o.x + (o.tile.rect?.w || 16) / 2, y: o.y - 1 });
+  const kapalilar = [];
+  for (const t of taslar) {
+    const [x, y] = tasKare(t);
+    if (kati(x, y)) kapalilar.push(`(${x},${y}) kati`);
+    else if (!bas || yolBul('meadowbrook', ...kare(bas), x, y) === null) kapalilar.push(`(${x},${y}) ulasilamaz`);
+  }
+  const gecitler = [[4, 54, 58], [15, 53, 57], [22, 53, 57]];
+  for (const [ty, x0, x1] of gecitler) for (const x of aralikTam(x0, x1)) if (kati(x, ty)) kapalilar.push(`gecit satir ${ty} x ${x} kati`);
+  ok('8.23 basamak taslari yurunur ve baslangictan ulasilir; 4, 15, 22. satirda dere karsiya gecilir',
+    taslar.length === 11 && kapalilar.length === 0, `${taslar.length} tas; ${kapalilar.join(', ')}`);
+
+  const GI = kaynak('tools/gen-indoor-scenes.js');
+  const onDenetim = sira(GI, 'eskiUreticiDur(BASE_MAP_REL, readJson(BASE_MAP_REL))');
+  const yazim = sira(GI, 'writeJson(rel, buildInterior(b))');
+  const blok = onDenetim >= 0 ? GI.slice(onDenetim, yazim) : '';
+  const onDenetimTumBinalar = /for \(const b of BUILDINGS\)[\s\S]*?existsSync[\s\S]*?eskiUreticiDur\(rel, readJson\(rel\)\)/.test(blok);
+  ok('8.24 eski ic mekan ureteci yazmadan once butun haritalari denetler',
+    onDenetim >= 0 && yazim > onDenetim && sira(GI, '\npatchScenes();') > onDenetim && sira(GI, '\npatchBaseMap();') > onDenetim
+      && onDenetimTumBinalar, `on denetim ${onDenetim}, ilk yazim ${yazim}`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

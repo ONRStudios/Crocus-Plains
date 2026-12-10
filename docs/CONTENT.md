@@ -2697,10 +2697,20 @@ spawn'ların ve parsellerin adını, türünü ve özelliklerini olduğu gibi ta
 
 ### Basamak taşları
 
-Derede duran **basamak taşları (`basamak`) şimdilik yalnızca süstür; üzerinden
-geçilemez.** Taşlar su karosunun üstünde durur ve su çarpışması yürünmez kalır;
-karşıya geçiş gibi görünür ama değildir. Geçilebilir yapmak sonraki alt parçada,
-çarpışma istisnasıyla yapılacak.
+**Basamak taşları (`basamak`) yürünür.** Karonun `yurunur` özelliği açıktır ve
+`taban` kutusu (`-6,-8,12,7`, ayağa göre) tek bir karenin içinde kalır; `engel`
+özelliği yoktur. Otomatik çarpışma, taşın taban karesini sıfırlar: su karesi bile
+olsa taşın durduğu kare yürünür olur.
+
+- Dere üç yerden taşlarla geçilir (4., 15. ve 22. satır). Her geçitte derenin tüm
+  genişliği boyunca üç taş sıralanır.
+- Gölün batı kıyısında iki taşlı bir iskele vardır.
+- Yeni taş koyarken: taşın taban karesi yürünür kalır, yani çevresindeki su
+  karelerinden biri taşsız bırakılırsa yine yürünmezdir. Taşı Tiled'da ya da tarifte
+  (`BASAMAKLAR`) koyduktan sonra **`npm run harita:carpisma:force`** çalıştır; yoksa
+  çarpışma katmanı eski kalır.
+- Tarifte bir taş, en az iki su köşesi olan boş bir kareye konabilir; değilse üreteç
+  Türkçe hata verir.
 
 ### Birleşme günü (dalı main'e alınca)
 

@@ -51,7 +51,7 @@ ok('3.2 genislik = kare x kareW, yukseklik = kareH', ts.tiles.every((t) =>
 ok('3.3 yuzey maskesi ayni olcude', ts.tiles.filter((t) => ozl(t).yuzey).every((t) => olcuAyni(t, maske(t))));
 ok('3.4 adlar tekil', new Set(ts.tiles.map((t) => t.type)).size === ts.tiles.length);
 ok('3.5 taban 4 tamsayi, engel ancak tabanla',
-  ts.tiles.every((t) => (ozl(t).taban === undefined) === (ozl(t).engel === undefined)
+  ts.tiles.every((t) => ((ozl(t).taban === undefined) === (ozl(t).engel === undefined) || (ozl(t).yurunur === true && ozl(t).engel === undefined))
     && (!ozl(t).taban || /^-?\d+,-?\d+,\d+,\d+$/.test(ozl(t).taban))
     && (!ozl(t).engel || ['duvar', 'govde', 'alcak'].includes(ozl(t).engel))));
 ok('3.6 sallan agac|ot', ts.tiles.every((t) => !ozl(t).sallan || ['agac', 'ot'].includes(ozl(t).sallan)));
@@ -148,7 +148,11 @@ ok('3.27 yer ortuleri yer=true; kalanlar tabanli ve taban resmin icinde; pencere
   && ['ic_pencere', 'ic_ocak'].every((a) => maskeSay(tile(a), 'EMIT') > 0),
 IC.filter((a) => tile(a)).map((a) => `${a} ${tile(a).width}x${tile(a).height} ${p(tile(a)).taban ?? '-'}`).join(', '));
 
-const dosyalar = [TSJ, ...ts.tiles.map((t) => resim(t))];
+// --- basamak taslari yurunur (Gorev 9) ---
+ok('3.28 basamak yurunur, tabani resmin icinde ve tek karede', p(tile('basamak')).yurunur === true && p(tile('basamak')).taban === '-6,-8,12,7'
+  && !p(tile('basamak')).engel && tabanResimde(tile('basamak')));
+
+const dosyalar = [TSJ,...ts.tiles.map((t) => resim(t))];
 const mtimeOnce = dosyalar.map((r) => fs.statSync(abs(r)).mtimeMs);
 const cikti = execSync('node tools/gen-meadow-nesne.js', { cwd: ROOT, encoding: 'utf8' });
 const mtimeAyni = dosyalar.every((r, i) => fs.statSync(abs(r)).mtimeMs === mtimeOnce[i]);
