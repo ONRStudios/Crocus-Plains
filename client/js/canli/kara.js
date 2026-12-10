@@ -33,7 +33,10 @@ const GAGA_SN = 0.35;
 const SEKME_SN = 0.22;
 const SEKME_YUKSEK = 3;
 const UCUS_SN = 3.5;
-const YUKSELME = 26;            // px/sn
+/** Ucusun son / inisin ilk SOLMA sn'sinde serce ve golgesi solar (havada yok olma/belirme yok). */
+const SOLMA_UCUS = 0.6;
+const SOLMA_INIS = 0.5;
+const YUKSELME = 26;           // px/sn
 const INIS_SN = 2.6;
 const INIS_YUKSEK = 70;
 const INIS_YATAY = 220;
@@ -242,13 +245,18 @@ export class Serceler {
       const k = S[i];
       if (k.durum === 'bekle') continue;                // gorus disinda bir yerde
       const p = k.p, gl = k.g;
+      let alfa = 1;
       if (k.durum === 'yer') {
         this._yerKonum(k, tSn);
         p.kare = tSn < k.gagaBitis ? 1 : 0;
       } else {
         this._havaKonum(k, tSn);
         p.kare = 2 + (Math.floor(tSn * 12) % 2);
+        // kapali fonksiyonlu solma: kalkista sonda sonuyor, inista basta beliriyor
+        alfa = k.durum === 'kalk' ? (UCUS_SN - (tSn - k.tDurum)) / SOLMA_UCUS : (tSn - k.tDurum) / SOLMA_INIS;
+        alfa = alfa < 0 ? 0 : alfa > 1 ? 1 : alfa;
       }
+      p.alfa = alfa; gl.alfa = alfa;
       p.x = k.x; p.y = k.y - k.h; p.sira = k.y; p.ayna = k.ayna;
       gl.x = k.x; gl.y = k.y; gl.sira = k.y;
       if (k.durum === 'yer') {

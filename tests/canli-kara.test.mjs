@@ -351,6 +351,30 @@ console.log('=== KARA CANLILARI ===\n');
     esitJson(a, b) && gecis >= 20, `${gecis} durum gecisi`);
 }
 
+/* --- 5.9b: UCUS VE INIS SOLMASI (havada yok olma/belirme yok) ----------------------- */
+{
+  const alan = { id: 1, x: 100, y: 100, w: 200, h: 100, sayi: 1 };
+  const sis = new Serceler({ kusAlanlari: [alan], map: BOS_HARITA, rng: tohumluRng(5) });
+  const s = surucu(sis);
+  const k = sis.serceler[0];
+  let yerAlfa = true, ucusSonu = null, inisBasi = null, inisSonra = null, yerGecti = false;
+  for (let i = 0; i <= 80 * 100; i++) {
+    const t = T0 + i / 100;
+    s.adim(t);
+    if (k.durum === 'yer') { if (k.p.alfa !== 1) yerAlfa = false; if (k.g.alfa !== 1) yerAlfa = false; }
+    if (k.durum === 'kalk' && t - k.tDurum > 3.4 && !ucusSonu) ucusSonu = { pa: k.p.alfa, ga: k.g.alfa };
+    if (k.durum === 'in' && t - k.tDurum < 0.02 && !inisBasi) inisBasi = { pa: k.p.alfa, ga: k.g.alfa };
+    if (k.durum === 'in' && t - k.tDurum > 0.3 && inisBasi && !inisSonra) inisSonra = { pa: k.p.alfa, ga: k.g.alfa };
+    if (k.durum === 'in' && t - k.tDurum > 1.0 && k.p.alfa < 1) yerGecti = true;
+  }
+  ok('5.9b ucus sonunda serce ve golgesi solar (alfa < 1)',
+    ucusSonu && ucusSonu.pa < 1 && ucusSonu.ga < 1, JSON.stringify(ucusSonu));
+  ok('5.9b inis basinda alfa ~0, sonra yukselir',
+    inisBasi && inisBasi.pa < 0.1 && inisBasi.ga < 0.1 && inisSonra && inisSonra.pa > inisBasi.pa && inisSonra.ga > inisBasi.ga && !yerGecti,
+    `${JSON.stringify(inisBasi)} -> ${JSON.stringify(inisSonra)}`);
+  ok('5.9b yerdeki serce ve golgesi tam opak (alfa 1)', yerAlfa);
+}
+
 /* --- 5.10: KELEBEK ------------------------------------------------------------------- */
 {
   const RENK = ['t', 'm', 'b'];
