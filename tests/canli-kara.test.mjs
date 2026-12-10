@@ -518,7 +518,7 @@ console.log('=== KARA CANLILARI ===\n');
   const havuzlu = c1.length === 2 && c2[0] === c1[0] && c2[1] === c1[1] && c2[0].c === p1 && c2[0].sira === 15
     && c2[1].sx === 25 && c2[0].e.t === 'canli';
   const g = govde(R, '_yuruyenleriTopla');
-  const kaynak = govde(R, 'render').includes('this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), BOS)')
+  const kaynak = govde(R, 'render').includes('this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), this._agaclariTopla())')
     && g.includes('ENTITY.PLAYER') && g.includes('ENTITY.NPC') && !g.includes('ENTITY.MOB');
   ok('5.12 renderer: yuruyenler yerel oyuncu + diger oyuncular + NPC (canavar yok), dizi ve nesneler yeniden kullanilir; canli ogeleri havuzdan',
     yuruyenDogru && yeniden && havuzlu && kaynak, `yuruyen ${yuruyenDogru}, yeniden ${yeniden}, havuz ${havuzlu}, kaynak ${kaynak}`);

@@ -56,6 +56,7 @@ const CEVRIMDISI = [
   ['canli-cekirdek', 'canli cekirdek - kare hizindan bagimsiz dogum, 2 sn telafi, tavan, zemin kose biti, su izgarasi'],
   ['canli-su', 'su canlilari - dalgacik, isilti, akinti, balik, ordek, kurbaga; cizim sirasi'],
   ['canli-kara', 'kara canlilari - yuruyen takibi, serce kacisi ve inisi, kelebek, yusufcuk'],
+  ['canli-hava', 'hava canlilari - dusen yaprak, tohum, bulut golgesi, baca dumani'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
   ['meadowbrook', 'yeni Meadowbrook - kapilar, carpisma, spawnlar, kapali gecit yok, uretec korumalari'],
   ['ic-mekan', 'ic mekanlar - oda olculeri, korunan zon/spawn/parsel, carpisma, parselde esya yok, ulasilabilirlik, Han masalari'],

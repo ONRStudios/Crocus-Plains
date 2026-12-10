@@ -29,6 +29,8 @@ import {
 } from '/shared/nesne.js';
 import { gokGurultusu } from '../ui/sfx.js';
 import { CanliDunya, CANLI } from '../canli/dunya.js';
+import { agacKaynagiMi } from '../canli/hava.js';
+import { PAY as CANLI_PAY } from '../canli/zaman.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
@@ -73,8 +75,6 @@ const YUZ_TEPE_KARARMA_TAVAN = 0.45;
  */
 const YUZ_ONU = 1;
 
-/** Canli dunyaya verilen bos kaynak (kare basina dizi uretmemek icin tek). */
-const BOS = [];
 /** Siralanan canli Parca'larin ortak sahte entity'si (CANLI turu). */
 const CANLI_E = { t: CANLI };
 
@@ -156,6 +156,8 @@ export class Renderer {
     /** Canli dunyaya verilen yuruyenler: kalici dizi ve { id, x, y } nesneleri. */
     this._yuruyenDizi = [];
     this._yuruyenNesne = [];
+    this._agacDizi = [];
+    this._agacNesne = [];
     /** Sirali canlilarin cizim ogeleri: kalici havuz, her karede yerinde yazilir. */
     this._canliOgeler = [];
     this.resize();
@@ -260,7 +262,7 @@ export class Renderer {
      * ambiyans simdilik 1: gunun karanligi canlilara henuz baglanmadi. */
     this._canliOrtam.disari = !this.world.indoor;
     this._canliOrtam.ambiyans = 1;
-    this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), BOS);
+    this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), this._agaclariTopla());
     const CL = this.canli ? this.canli.listeler : null;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -416,6 +418,30 @@ export class Renderer {
       if (e.id === W.selfId || (e.t !== ENTITY.PLAYER && e.t !== ENTITY.NPC)) continue;
       const o = H[n] || (H[n] = { id: null, x: 0, y: 0 });
       o.id = e.id; o.x = e.rx; o.y = e.ry;
+      D[n++] = o;
+    }
+    D.length = n;
+    return D;
+  }
+
+  /**
+   * Yaprak dokebilen kaynak agaclari (tukenmis kutuk degil): gorus + canli pay
+   * icindekiler { x, y (ayak), w, h }. Dizi ve nesneler yeniden kullanilir.
+   */
+  _agaclariTopla() {
+    const D = this._agacDizi, H = this._agacNesne, cam = this.cam;
+    let n = 0;
+    for (const e of this.world.entities.values()) {
+      if (e.t !== ENTITY.NODE) continue;
+      const def = Data.nodes[e.k];
+      if (!agacKaynagiMi(def, e.s)) continue;
+      const kutu = this._spriteBoxOf(e);
+      if (!kutu) continue;
+      const ayak = e.ry + (Number(def.ayakPay) || 0);
+      if (e.rx < cam.x - CANLI_PAY || e.rx > cam.x + cam.w + CANLI_PAY
+        || ayak < cam.y - CANLI_PAY || ayak - kutu.h > cam.y + cam.h + CANLI_PAY) continue;
+      const o = H[n] || (H[n] = { x: 0, y: 0, w: 0, h: 0 });
+      o.x = e.rx; o.y = ayak; o.w = kutu.w; o.h = kutu.h;
       D[n++] = o;
     }
     D.length = n;

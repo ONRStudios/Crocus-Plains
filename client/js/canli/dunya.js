@@ -24,6 +24,7 @@ import { zeminTablosu, suIzgarasi } from '/shared/zeminTuru.js';
 import { PAY, gorusKutusu, tohumluRng } from './zaman.js';
 import { Dalgaciklar, Isiltilar, Akintilar, Baliklar, Ordekler, Kurbagalar } from './su.js';
 import { Serceler, Kelebekler, Yusufcuklar } from './kara.js';
+import { Yapraklar, Tohumlar, Bulutlar, Dumanlar } from './hava.js';
 import { Yuruyenler } from './yuruyen.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
@@ -55,6 +56,11 @@ export class CanliDunya {
       new Serceler({ kusAlanlari: sekil.kusAlanlari, map, rng: akis(6) }),
       new Kelebekler({ nesneler }),
       new Yusufcuklar({ nesneler, rng: akis(8) }),
+      // Hava canlilari en SONDA (ayni nedenle): bulut golgesi dunya alaninca sayili
+      new Yapraklar({ nesneler, rng: akis(9) }),
+      new Tohumlar({ nesneler, rng: akis(10) }),
+      new Bulutlar({ genislik: map.pixelWidth, yukseklik: map.pixelHeight }),
+      new Dumanlar({ nesneler, rng: akis(12) }),
     ];
 
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */
