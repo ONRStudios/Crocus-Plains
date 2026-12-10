@@ -47,11 +47,16 @@ const KACIS_DURAN = 14;
 const DURAN_SN = 0.4;
 /** Kati olmayan nokta arama denemesi. */
 const NOKTA_DENEME = 24;
+/** Ilk kalkis kademeli (taslak 10 + i * 7): alandaki k. serce t0 + 10 + 7k + 0-3 sn'de. */
+const ILK_KALKIS = 10;
+const ILK_ARA = 7;
+const ILK_OYNA = 3;
 
 /* ==========================================================================
  * SERCELER - kus alanlarinda gagalar, seker, doner. Yuruyen yaklasinca
  * (hareketliyse 30, duruyorsa 14 px) ters yone kacar; kendiliginden de
- * 12-26 sn'de bir kalkar. Ucar (3.5 sn), gorunmez bekler (4-9 sn), sonra
+ * inisten 12-26 sn sonra kalkar (ilk kalkis alan icinde kademeli: bir alan
+ * birden bosalmaz). Ucar (3.5 sn), gorunmez bekler (4-9 sn), sonra
  * rastgele bir alanda, kati olmayan ve yuruyene uzak bir kareye konar (2.6 sn).
  *
  * Durumlar: yer -> kalk -> bekle -> in -> yer. `tDurum` o durumun baslangici.
@@ -65,7 +70,7 @@ export class Serceler {
       for (let j = 0; j < kusAlanlari[a].sayi && this.serceler.length < TAVAN.serce; j++) {
         const r = tohumluRng((rng() * 2 ** 32) >>> 0);
         const k = {
-          rng: r, alan: a, durum: 'yer', tDurum: NaN,
+          rng: r, alan: a, alanSira: j, durum: 'yer', tDurum: NaN,
           // yer: taban konum + surmekte olan sekme
           bx: 0, by: 0, hdx: 0, hdy: 0, ht0: NaN, gagaBitis: -Infinity, sonra: NaN, kalkis: NaN, ayna: false,
           // kalk: kalkis noktasi ve hiz
@@ -104,7 +109,7 @@ export class Serceler {
       if (Number.isNaN(k.tDurum)) {
         k.tDurum = tSn;
         k.sonra = tSn + aralik(k.rng, 0.5, 1.6);
-        k.kalkis = tSn + aralik(k.rng, 12, 26);
+        k.kalkis = tSn + ILK_KALKIS + k.alanSira * ILK_ARA + aralik(k.rng, 0, ILK_OYNA);
       }
       this._olaylar(k, tSn, Y);
       if (k.durum === 'yer' && Y.length) this._kacis(k, tSn, Y);
@@ -318,7 +323,7 @@ export class Yusufcuklar {
   constructor({ nesneler = [], rng }) {
     // Saz ve komsulari kurulusta bir kez (atilis yalniz 96 px icine)
     this.sazlar = nesneler.filter((n) => n.props?.canli === 'yusufcuk')
-      .map((n) => ({ id: n.id, x: n.x, y: n.y, komsu: [] }));
+      .map((n) => ({ id: n.id, x: n.x, y: n.y, faz: Number.isFinite(n.faz) ? n.faz : fazOf(n.id), komsu: [] }));
     for (const a of this.sazlar) {
       for (const c of this.sazlar) if (c !== a && Math.hypot(a.x - c.x, a.y - c.y) <= ATILIS_PX) a.komsu.push(c);
     }
@@ -326,7 +331,8 @@ export class Yusufcuklar {
     const evler = this.sazlar.slice().sort((a, b) => hash(a.id, 13) - hash(b.id, 13)).slice(0, sayi);
     this.yusufcuklar = evler.map((ev) => ({
       rng: tohumluRng((rng() * 2 ** 32) >>> 0),
-      saz: ev, onceki: ev, durum: 'asili', tDurum: NaN, bitis: NaN, ayna: false,
+      // titreme fazi ev sazindan: yusufcuklar ayni anda ayni yone kipirdamaz
+      faz: ev.faz, saz: ev, onceki: ev, durum: 'asili', tDurum: NaN, bitis: NaN, ayna: false,
       p: yeniParca('yusufcuk'),
     }));
   }
@@ -358,7 +364,6 @@ export class Yusufcuklar {
 
   topla(L, tSn, b) {
     const Y = this.yusufcuklar;
-    const ox = Math.sin(tSn * 6) * 1.2, oy = Math.cos(tSn * 4.3) * 1;
     for (let i = 0; i < Y.length; i++) {
       const y = Y[i], s = y.saz, p = y.p;
       let bx = s.x, by = s.y;
@@ -368,8 +373,8 @@ export class Yusufcuklar {
         bx = a.x + (s.x - a.x) * e;
         by = a.y + (s.y - a.y) * e;
       }
-      p.x = bx + ox;
-      p.y = by - SAZ_USTU + oy;
+      p.x = bx + Math.sin(tSn * 6 + y.faz) * 1.2;
+      p.y = by - SAZ_USTU + Math.cos(tSn * 4.3 + y.faz) * 1;
       p.sira = p.y;
       p.ayna = y.ayna;
       if (!kutuda(b.gorus, p.x, p.y)) continue;

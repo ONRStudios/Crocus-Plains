@@ -301,11 +301,34 @@ console.log('=== KARA CANLILARI ===\n');
   const s = surucu(sis);
   const kayit = gecisKaydi(sis);
   for (let k = 0; k <= 300 * 30; k++) { s.adim(T0 + k / 30); kayit.kaydet(); }
+  // inisten sonraki yerde kalis (ilk kalkis kademeli, 5.8b)
   const kalkislar = [];
-  for (const g of kayit.g) for (let i = 1; i < g.length; i++) if (g[i - 1].durum === 'yer') kalkislar.push(g[i].t - g[i - 1].t);
-  ok('5.8 yuruyen yokken kendiliginden kalkis 12-26 sn sonra',
+  for (const g of kayit.g) {
+    for (let i = 2; i < g.length; i++) if (g[i - 2].durum === 'in' && g[i - 1].durum === 'yer') kalkislar.push(g[i].t - g[i - 1].t);
+  }
+  ok('5.8 yuruyen yokken kendiliginden kalkis inisten 12-26 sn sonra',
     kalkislar.length >= 15 && kalkislar.every((d) => d >= 12 && d <= 26),
     `${kalkislar.length} kalkis, en kisa ${Math.min(...kalkislar).toFixed(2)}, en uzun ${Math.max(...kalkislar).toFixed(2)}`);
+}
+
+/* --- 5.8b: ILK KALKIS KADEMELI (taslak: 10 + i * 7) ---------------------------------- */
+{
+  // alan icindeki k. serce ilk kez t0 + 10 + 7k + [0, 3] sn'de kalkar: bir alan birden bosalmaz
+  const alanlar = [{ id: 1, x: 100, y: 100, w: 200, h: 100, sayi: 4 }, { id: 2, x: 400, y: 100, w: 200, h: 100, sayi: 3 }];
+  const sis = new Serceler({ kusAlanlari: alanlar, map: BOS_HARITA, rng: tohumluRng(23) });
+  const alanSirasi = sis.serceler.map((q, i) => sis.serceler.slice(0, i).filter((r) => r.alan === q.alan).length);
+  const ilkAlan = sis.serceler.map((q) => q.alan);
+  const s = surucu(sis);
+  const ilk = sis.serceler.map(() => NaN);
+  for (let k = 0; k <= 60 * 30; k++) {
+    s.adim(T0 + k / 30);
+    sis.serceler.forEach((q, i) => { if (Number.isNaN(ilk[i]) && q.durum === 'kalk') ilk[i] = q.tDurum - T0; });
+  }
+  const pencerede = ilk.every((d, i) => d >= 10 + 7 * alanSirasi[i] - 1e-9 && d <= 13 + 7 * alanSirasi[i] + 1e-9);
+  const dortlu = ilk.filter((_, i) => ilkAlan[i] === 0);
+  const ayrik = dortlu.length === 4 && dortlu.every((a, i) => dortlu.every((b, j) => i === j || Math.abs(a - b) >= 5));
+  ok('5.8b ilk kalkis kademeli: alandaki k. serce t0 + 10 + 7k + 0-3 sn\'de; 4 serceli alanda ikiser en az 5 sn arayla',
+    pencerede && ayrik, `ilk kalkislar ${ilk.map((d) => d.toFixed(2)).join(', ')} sn`);
 }
 
 /* --- 5.9: KARE HIZINDAN BAGIMSIZLIK -------------------------------------------------- */
@@ -379,6 +402,10 @@ console.log('=== KARA CANLILARI ===\n');
   const once = Y.map((y) => ({ durum: y.durum, t: y.tDurum }));
   const atilislar = [];
   let asiliSinirda = true, kareDogru = true, aynaDogru = true, asiliKare = 0;
+  // titreme fazi: her yusufcugun ev sazinin fazi (baska saza gecse de degismez)
+  const evFaz = Y.map((y) => sazlar.find((n) => n.id === y.saz.id).faz);
+  let fazDogru = true, ayriKare = 0, ayriFaz = true;
+  const ofs = Y.map(() => ({ dx: 0, dy: 0 }));
   for (let k = 0; k <= 60 * 60; k++) {
     const t = T0 + k / 60;
     s.adim(t);
@@ -389,7 +416,21 @@ console.log('=== KARA CANLILARI ===\n');
         asiliKare++;
         // titreme: bir sazin 1.2 x 1 px cevresinde, sazin 18 px ustunde
         if (!sazlar.some((n) => Math.abs(p.x - n.x) <= 1.2 + 1e-9 && Math.abs(p.y - (n.y - 18)) <= 1 + 1e-9)) asiliSinirda = false;
+        const f = evFaz[i];
+        if (!(yakin(p.x, y.saz.x + Math.sin(t * 6 + f) * 1.2) && yakin(p.y, y.saz.y - 18 + Math.cos(t * 4.3 + f) * 1))) fazDogru = false;
       }
+      ofs[i].dx = p.x - y.saz.x; ofs[i].dy = p.y - (y.saz.y - 18);
+    });
+    // ayni anda asili iki yusufcugun titreme kaymasi farkli
+    const asili = Y.map((y, i) => i).filter((i) => Y[i].durum === 'asili');
+    if (asili.length >= 2) {
+      ayriKare++;
+      for (const a of asili) for (const b of asili) {
+        if (a < b && Math.abs(ofs[a].dx - ofs[b].dx) < 1e-9 && Math.abs(ofs[a].dy - ofs[b].dy) < 1e-9) ayriFaz = false;
+      }
+    }
+    Y.forEach((y, i) => {
+      const p = y.p;
       const o = once[i];
       if (o.durum === 'atil' && y.durum === 'asili') {
         atilislar.push({ mesafe: Math.hypot(y.saz.x - y.onceki.x, y.saz.y - y.onceki.y), sure: y.tDurum - o.t });
@@ -425,6 +466,8 @@ console.log('=== KARA CANLILARI ===\n');
     asiliSinirda && atilislar.length >= 20 && atilislar.every((a) => a.mesafe <= 96 && a.mesafe > 0 && yakin(a.sure, 0.45))
     && sayiDogru && evDogru && kareDogru && aynaDogru && asiliKare > 0 && yerinde && olayZamaninda,
     `${Y.length} yusufcuk, ${atilislar.length} atilis, ev ${evDogru}, kare ${kareDogru}, ayna ${aynaDogru}, yalniz ${yerinde}, olay ${olayZamaninda}`);
+  ok('5.11b her yusufcuk ev sazinin faziyla titrer: ayni anda iki yusufcugun kaymasi farkli',
+    fazDogru && ayriFaz && ayriKare > 0, `faz ${fazDogru}, ${ayriKare} karede ikiden cok asili, ayri ${ayriFaz}`);
 }
 
 /* --- 5.12: RENDERER YURUYEN KAYNAGI VE CANLI OGE HAVUZU ------------------------------ */
