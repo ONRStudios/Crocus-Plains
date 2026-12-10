@@ -404,7 +404,7 @@ ok('4.11b canli adimi kameradan sonra; hava ve bulut mermilerden sonra, catidan 
   && sira(r, 'this._drawShots(ctx)') < sira(r, '.hava,') && sira(r, '.hava,') < sira(r, '.bulut,')
   && sira(r, '.bulut,') < sira(r, "draw(ctx, this.cam, 'above')") && sira(r, '.bulut,') < sira(r, 'this._drawLight(')
   && govde(R, 'setTilemap').includes('new CanliDunya({ map, nesneler: hepsi })')
-  && govde(R, '_collectVisible').includes('sira: p.sira - cy') && govde(R, '_drawEntity').includes('case CANLI:'));
+  && govde(R, '_collectVisible').includes('o.sira = p.sira - cy') && govde(R, '_drawEntity').includes('case CANLI:'));
 
 /* --- 4.12: canliCiz (sahte tuval, sahte resim) ----------------------------------------- */
 {
@@ -464,7 +464,8 @@ ok('4.11b canli adimi kameradan sonra; hava ve bulut mermilerden sonra, catidan 
   const dizi = L.sirali;
   d.adim(T0, GOL, DISARI);
   const dolu = L.sirali.length > 0;
-  d.adim(T0 + 0.5, KURU, DISARI);
+  // harita disi gorus: hicbir canli gorunmez (KURU gorusunde artik bir kus alani var)
+  d.adim(T0 + 0.5, { x: -4000, y: -4000, w: 240, h: 160 }, DISARI);
   ok('4.13 Listeler kalici ve her adimda bosalir; egikKare -1; CANLI turu',
     adlar === 'suAlti,yer,sirali,hava,bulut,gece,delik' && L.sirali === dizi && dolu && L.sirali.length === 0
     && d.egikKare({ id: 1 }, T0) === -1 && CANLI === 'canli');

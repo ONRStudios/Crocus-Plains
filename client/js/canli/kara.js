@@ -1,0 +1,380 @@
+/**
+ * client/js/canli/kara.js
+ * ---------------------------------------------------------------------------
+ * KARA CANLILARI - serce, kelebek, yusufcuk. Davranislar taslaktan
+ * (docs/.../dunya-taslak/index.html).
+ *
+ * Her sinif bir Sistem: `adim(tSn, b)` durumu ilerletir, `topla(L, tSn, b)`
+ * gorunenleri cizim listelerine koyar. DOM yok; node testleri sahte saatle
+ * surer.
+ *
+ * YERLER koda yazilmaz: kus alanlari haritanin `canli` katmanindan, cicek ve
+ * sazlar `canli: kelebek` / `canli: yusufcuk` ozellikli nesnelerden gelir;
+ * kati kare haritanin carpisma katmanindan okunur.
+ *
+ * Kare hizindan bagimsizlik: serce ve yusufcugun durum makinesi KENDI olay
+ * zamanlarinda ilerler (gizli panel saniyede birkac kare cizse de ayni olay
+ * dizisi); her birinin kendi tohumlu rastgele akisi var. Konumlar olay
+ * zamanindan itibaren t'nin kapali fonksiyonu. Kelebek tamamen t'nin
+ * fonksiyonu (durum yok).
+ *
+ * Sicak dongu: kare basina dizi/nesne uretilmez; her canli kendi kalici
+ * Parca'sini gunceller.
+ * ---------------------------------------------------------------------------
+ */
+import { hash, fazOf } from '/shared/nesne.js';
+import { TAVAN, kutuda, aralik, tohumluRng } from './zaman.js';
+
+/** Kalici Parca (kurulusta bir kez). */
+const yeniParca = (ad) => ({ ad, kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 });
+
+/* --- serce sabitleri (taslak) --- */
+const GAGA_SN = 0.35;
+const SEKME_SN = 0.22;
+const SEKME_YUKSEK = 3;
+const UCUS_SN = 3.5;
+const YUKSELME = 26;            // px/sn
+const INIS_SN = 2.6;
+const INIS_YUKSEK = 70;
+const INIS_YATAY = 220;
+const INIS_DIKEY = 30;
+/** Inis yeri en yakin yuruyenden en az bu kadar uzak (px). */
+const INIS_UZAK = 60;
+/** Hareketli yuruyen bu yaricapta, duran yuruyen KACIS_DURAN'da kacirir (px). */
+const KACIS_HAREKETLI = 30;
+const KACIS_DURAN = 14;
+/** Son adimi bundan eski yuruyen "duruyor" sayilir (sn). */
+const DURAN_SN = 0.4;
+/** Kati olmayan nokta arama denemesi. */
+const NOKTA_DENEME = 24;
+
+/* ==========================================================================
+ * SERCELER - kus alanlarinda gagalar, seker, doner. Yuruyen yaklasinca
+ * (hareketliyse 30, duruyorsa 14 px) ters yone kacar; kendiliginden de
+ * 12-26 sn'de bir kalkar. Ucar (3.5 sn), gorunmez bekler (4-9 sn), sonra
+ * rastgele bir alanda, kati olmayan ve yuruyene uzak bir kareye konar (2.6 sn).
+ *
+ * Durumlar: yer -> kalk -> bekle -> in -> yer. `tDurum` o durumun baslangici.
+ * ========================================================================== */
+export class Serceler {
+  constructor({ kusAlanlari = [], map = null, rng }) {
+    this.alanlar = kusAlanlari;
+    this.map = map;
+    this.serceler = [];
+    for (let a = 0; a < kusAlanlari.length; a++) {
+      for (let j = 0; j < kusAlanlari[a].sayi && this.serceler.length < TAVAN.serce; j++) {
+        const r = tohumluRng((rng() * 2 ** 32) >>> 0);
+        const k = {
+          rng: r, alan: a, durum: 'yer', tDurum: NaN,
+          // yer: taban konum + surmekte olan sekme
+          bx: 0, by: 0, hdx: 0, hdy: 0, ht0: NaN, gagaBitis: -Infinity, sonra: NaN, kalkis: NaN, ayna: false,
+          // kalk: kalkis noktasi ve hiz
+          x0: 0, y0: 0, h0: 0, vx: 0, vy: 0,
+          // bekle / in
+          donus: NaN, hx: 0, hy: 0, sx: 0, sy: 0,
+          // son hesaplanan yer izdusumu ve yukseklik
+          x: 0, y: 0, h: 0,
+          p: yeniParca('serce'), g: yeniParca('kus_golge'),
+        };
+        this._alanNoktasi(kusAlanlari[a], r, k);
+        k.bx = k.hx; k.by = k.hy; k.x = k.bx; k.y = k.by;
+        k.ayna = r() < 0.5;
+        this.serceler.push(k);
+      }
+    }
+  }
+
+  _kati(x, y) { return this.map?.isSolidPixel ? this.map.isSolidPixel(x, y) : false; }
+
+  /** Alanda kati olmayan rastgele nokta -> k.hx, k.hy (yoksa alanin ortasi). */
+  _alanNoktasi(A, r, k) {
+    for (let d = 0; d < NOKTA_DENEME; d++) {
+      const x = A.x + r() * A.w, y = A.y + r() * A.h;
+      if (this._kati(x, y)) continue;
+      k.hx = x; k.hy = y;
+      return;
+    }
+    k.hx = A.x + A.w / 2; k.hy = A.y + A.h / 2;
+  }
+
+  adim(tSn, b) {
+    const S = this.serceler, Y = b.yuruyenler;
+    for (let i = 0; i < S.length; i++) {
+      const k = S[i];
+      if (Number.isNaN(k.tDurum)) {
+        k.tDurum = tSn;
+        k.sonra = tSn + aralik(k.rng, 0.5, 1.6);
+        k.kalkis = tSn + aralik(k.rng, 12, 26);
+      }
+      this._olaylar(k, tSn, Y);
+      if (k.durum === 'yer' && Y.length) this._kacis(k, tSn, Y);
+    }
+  }
+
+  /** tSn'ye kadar birikmis olaylari kendi zamanlarinda, sirayla isler. */
+  _olaylar(k, tSn, Y) {
+    for (;;) {
+      if (k.durum === 'yer') {
+        if (k.kalkis <= k.sonra) {
+          if (k.kalkis > tSn) return;
+          this._kalk(k, k.kalkis, k.rng() < 0.5 ? -1 : 1, false);
+        } else {
+          if (k.sonra > tSn) return;
+          this._eylem(k, k.sonra);
+        }
+      } else if (k.durum === 'kalk') {
+        const te = k.tDurum + UCUS_SN;
+        if (te > tSn) return;
+        k.durum = 'bekle'; k.tDurum = te;
+        k.donus = te + aralik(k.rng, 4, 9);
+      } else if (k.durum === 'bekle') {
+        if (k.donus > tSn) return;
+        this._inisBasla(k, k.donus, Y);
+      } else {
+        const te = k.tDurum + INIS_SN;
+        if (te > tSn) return;
+        k.durum = 'yer'; k.tDurum = te;
+        k.bx = k.hx; k.by = k.hy; k.hdx = 0; k.hdy = 0; k.ht0 = NaN; k.gagaBitis = -Infinity;
+        k.kalkis = te + aralik(k.rng, 12, 26);
+        k.sonra = te + aralik(k.rng, 0.5, 1.6);
+      }
+    }
+  }
+
+  /** Yerde bir eylem (te aninda): %40 gaga, %45 sekme, kalani donus. */
+  _eylem(k, te) {
+    // onceki sekme coktan bitti (eylem araligi >= 0.5 > SEKME_SN): tabana yaz
+    k.bx += k.hdx; k.by += k.hdy; k.hdx = 0; k.hdy = 0; k.ht0 = NaN;
+    const r = k.rng, z = r();
+    if (z < 0.4) k.gagaBitis = te + GAGA_SN;
+    else if (z < 0.85) {
+      let dx = aralik(r, -8, 8), dy = aralik(r, -4, 4);
+      // alanin icinde kal: disari sekecekse ters yone seker
+      const A = this.alanlar[k.alan];
+      if (k.bx + dx < A.x || k.bx + dx > A.x + A.w) dx = -dx;
+      if (k.by + dy < A.y || k.by + dy > A.y + A.h) dy = -dy;
+      k.ayna = dx > 0;                                  // cizim sola bakar
+      if (!this._kati(k.bx + dx, k.by + dy)) { k.hdx = dx; k.hdy = dy; k.ht0 = te; }
+    } else k.ayna = !k.ayna;
+    k.sonra = te + aralik(r, 0.5, 1.6);
+  }
+
+  /** te aninda havalanir; yon -1/1, kacis ise daha hizli. */
+  _kalk(k, te, yon, kacis) {
+    this._yerKonum(k, te);                              // sekmenin ortasinda da kalkabilir
+    k.x0 = k.x; k.y0 = k.y; k.h0 = k.h;
+    const r = k.rng;
+    k.vx = yon * (kacis ? aralik(r, 58, 72) : aralik(r, 45, 60));
+    k.vy = aralik(r, -16, -6);
+    k.ayna = k.vx > 0;
+    k.durum = 'kalk'; k.tDurum = te;
+    k.hdx = 0; k.hdy = 0; k.ht0 = NaN; k.gagaBitis = -Infinity;
+  }
+
+  /** Yerdeyken: herhangi bir yuruyen yaricapina girdiyse ondan uzaga kacar. */
+  _kacis(k, tSn, Y) {
+    this._yerKonum(k, tSn);
+    for (let i = 0; i < Y.length; i++) {
+      const y = Y[i];
+      const r = tSn - y.sonHareket < DURAN_SN ? KACIS_HAREKETLI : KACIS_DURAN;
+      const dx = k.x - y.x, dy = k.y - y.y;
+      if (dx * dx + dy * dy < r * r) { this._kalk(k, tSn, Math.sign(dx) || 1, true); return; }
+    }
+  }
+
+  /**
+   * Inis hedefi: rastgele bir alanda, kati olmayan, en yakin yuruyene
+   * INIS_UZAK'tan uzak bir nokta (yoksa ilk kati olmayan nokta). Kus hedefin
+   * 220 px yaninda, 30 px yukarisinda belirir, 70 px yukseklikten suzulur.
+   */
+  _inisBasla(k, te, Y) {
+    const r = k.rng, A = this.alanlar;
+    let yedek = false;
+    for (let d = 0; d < NOKTA_DENEME; d++) {
+      const a = Math.floor(r() * A.length), al = A[a];
+      const x = al.x + r() * al.w, y = al.y + r() * al.h;
+      if (this._kati(x, y)) continue;
+      const uzak = yuruyeneUzak(Y, x, y, INIS_UZAK);
+      if (uzak || !yedek) { k.alan = a; k.hx = x; k.hy = y; yedek = true; }
+      if (uzak) break;
+    }
+    if (!yedek) { const al = A[k.alan]; k.hx = al.x + al.w / 2; k.hy = al.y + al.h / 2; }
+    const yon = r() < 0.5 ? -1 : 1;
+    k.sx = k.hx + yon * INIS_YATAY;
+    k.sy = k.hy - INIS_DIKEY;
+    k.ayna = yon < 0;                                   // soldan gelen saga bakar
+    k.durum = 'in'; k.tDurum = te;
+  }
+
+  /** Yerdeki konum (sekme ara konumu dahil) -> k.x, k.y, k.h. */
+  _yerKonum(k, t) {
+    let q = (t - k.ht0) / SEKME_SN;
+    if (!(q > 0)) q = 0;                                // sekme yok (NaN) ya da baslamadi
+    else if (q > 1) q = 1;
+    k.x = k.bx + k.hdx * q;
+    k.y = k.by + k.hdy * q;
+    k.h = q > 0 && q < 1 ? Math.sin(Math.PI * q) * SEKME_YUKSEK : 0;
+  }
+
+  /** Havadaki konum (kapali fonksiyon) -> k.x, k.y, k.h. */
+  _havaKonum(k, t) {
+    if (k.durum === 'kalk') {
+      const s = t - k.tDurum;
+      k.x = k.x0 + k.vx * s;
+      k.y = k.y0 + k.vy * s;
+      k.h = k.h0 + YUKSELME * s;
+    } else {
+      const q = Math.min(1, (t - k.tDurum) / INIS_SN), e = 1 - (1 - q) * (1 - q);
+      k.x = k.sx + (k.hx - k.sx) * e;
+      k.y = k.sy + (k.hy - k.sy) * e;
+      k.h = INIS_YUKSEK * (1 - e);
+    }
+  }
+
+  topla(L, tSn, b) {
+    const g = b.gorus, S = this.serceler;
+    for (let i = 0; i < S.length; i++) {
+      const k = S[i];
+      if (k.durum === 'bekle') continue;                // gorus disinda bir yerde
+      const p = k.p, gl = k.g;
+      if (k.durum === 'yer') {
+        this._yerKonum(k, tSn);
+        p.kare = tSn < k.gagaBitis ? 1 : 0;
+      } else {
+        this._havaKonum(k, tSn);
+        p.kare = 2 + (Math.floor(tSn * 12) % 2);
+      }
+      p.x = k.x; p.y = k.y - k.h; p.sira = k.y; p.ayna = k.ayna;
+      gl.x = k.x; gl.y = k.y; gl.sira = k.y;
+      if (k.durum === 'yer') {
+        if (!kutuda(g, k.x, k.y)) continue;
+        L.sirali.push(p);
+        if (k.h > 0) L.yer.push(gl);                    // sekerken golgesi (taslak)
+      } else {
+        if (kutuda(g, p.x, p.y)) L.hava.push(p);
+        if (kutuda(g, gl.x, gl.y)) L.yer.push(gl);
+      }
+    }
+  }
+}
+
+/** Butun yuruyenler (x, y)'den r'den uzak mi? */
+function yuruyeneUzak(Y, x, y, r) {
+  for (let i = 0; i < Y.length; i++) {
+    const dx = Y[i].x - x, dy = Y[i].y - y;
+    if (dx * dx + dy * dy <= r * r) return false;
+  }
+  return true;
+}
+
+/* ==========================================================================
+ * KELEBEKLER - `canli: kelebek` ciceklerin bir kismi (hash'e gore, belirli;
+ * hash sirasiyla en cok TAVAN.kelebek) cicegin ustunde suzulur. Durum yok:
+ * konum t'nin fonksiyonu, her istemcide ayni kelebek ayni yerde.
+ * ========================================================================== */
+const KELEBEK_ORAN = 0.12;
+const KELEBEK_RENK = ['t', 'm', 'b'];
+
+export class Kelebekler {
+  constructor({ nesneler = [] }) {
+    const secilen = nesneler
+      .filter((n) => n.props?.canli === 'kelebek' && hash(n.id, 11) < KELEBEK_ORAN)
+      .sort((a, b) => hash(a.id, 11) - hash(b.id, 11))
+      .slice(0, TAVAN.kelebek);
+    this.kelebekler = secilen.map((n) => ({
+      cicek: n,
+      faz: Number.isFinite(n.faz) ? n.faz : fazOf(n.id),
+      p: yeniParca(`kelebek_${KELEBEK_RENK[Math.floor(hash(n.id, 12) * 3)]}`),
+    }));
+  }
+
+  adim() {}
+
+  topla(L, tSn, b) {
+    const K = this.kelebekler;
+    for (let i = 0; i < K.length; i++) {
+      const k = K[i], n = k.cicek, f = k.faz, p = k.p;
+      p.x = n.x + Math.sin(tSn * 0.7 + f) * 20 + Math.sin(tSn * 1.9 + f) * 5;
+      p.y = n.y - 12 + Math.cos(tSn * 1.1 + f) * 9 + Math.sin(tSn * 3.3 + f) * 2;
+      p.sira = p.y;
+      if (!kutuda(b.gorus, p.x, p.y)) continue;
+      p.kare = Math.floor(tSn * 9 + f) % 2;
+      L.hava.push(p);
+    }
+  }
+}
+
+/* ==========================================================================
+ * YUSUFCUKLAR - `canli: yusufcuk` sazlarin 8'de biri kadar (en cok
+ * TAVAN.yusufcuk) yusufcuk; ev sazlari hash sirasiyla. Sazin ustunde asili
+ * titrer, 1-3.5 sn'de bir 96 px icindeki baska bir saza 0.45 sn'de atilir
+ * (komsu yoksa yerinde kalir).
+ * ========================================================================== */
+const ATILIS_PX = 96;
+const ATILIS_SN = 0.45;
+const SAZ_USTU = 18;
+
+export class Yusufcuklar {
+  constructor({ nesneler = [], rng }) {
+    // Saz ve komsulari kurulusta bir kez (atilis yalniz 96 px icine)
+    this.sazlar = nesneler.filter((n) => n.props?.canli === 'yusufcuk')
+      .map((n) => ({ id: n.id, x: n.x, y: n.y, komsu: [] }));
+    for (const a of this.sazlar) {
+      for (const c of this.sazlar) if (c !== a && Math.hypot(a.x - c.x, a.y - c.y) <= ATILIS_PX) a.komsu.push(c);
+    }
+    const sayi = Math.min(TAVAN.yusufcuk, Math.ceil(this.sazlar.length / 8));
+    const evler = this.sazlar.slice().sort((a, b) => hash(a.id, 13) - hash(b.id, 13)).slice(0, sayi);
+    this.yusufcuklar = evler.map((ev) => ({
+      rng: tohumluRng((rng() * 2 ** 32) >>> 0),
+      saz: ev, onceki: ev, durum: 'asili', tDurum: NaN, bitis: NaN, ayna: false,
+      p: yeniParca('yusufcuk'),
+    }));
+  }
+
+  adim(tSn) {
+    const Y = this.yusufcuklar;
+    for (let i = 0; i < Y.length; i++) {
+      const y = Y[i];
+      if (Number.isNaN(y.tDurum)) { y.tDurum = tSn; y.bitis = tSn + aralik(y.rng, 1, 3.5); }
+      for (;;) {
+        if (y.durum === 'asili') {
+          if (y.bitis > tSn) break;
+          const K = y.saz.komsu;
+          if (!K.length) { y.bitis += aralik(y.rng, 1, 3.5); continue; }   // komsu yok: yerinde
+          y.onceki = y.saz;
+          y.saz = K[Math.floor(y.rng() * K.length)];
+          // cizim sola bakar (tools/dunya/canli.js): saga atilirken aynalanir
+          y.ayna = y.saz.x > y.onceki.x;
+          y.durum = 'atil'; y.tDurum = y.bitis;
+        } else {
+          const te = y.tDurum + ATILIS_SN;
+          if (te > tSn) break;
+          y.durum = 'asili'; y.tDurum = te;
+          y.bitis = te + aralik(y.rng, 1, 3.5);
+        }
+      }
+    }
+  }
+
+  topla(L, tSn, b) {
+    const Y = this.yusufcuklar;
+    const ox = Math.sin(tSn * 6) * 1.2, oy = Math.cos(tSn * 4.3) * 1;
+    for (let i = 0; i < Y.length; i++) {
+      const y = Y[i], s = y.saz, p = y.p;
+      let bx = s.x, by = s.y;
+      if (y.durum === 'atil') {
+        // iki sazin titreme noktasi arasinda smoothstep: iki ucta da kesintisiz
+        const q = Math.min(1, (tSn - y.tDurum) / ATILIS_SN), e = q * q * (3 - 2 * q), a = y.onceki;
+        bx = a.x + (s.x - a.x) * e;
+        by = a.y + (s.y - a.y) * e;
+      }
+      p.x = bx + ox;
+      p.y = by - SAZ_USTU + oy;
+      p.sira = p.y;
+      p.ayna = y.ayna;
+      if (!kutuda(b.gorus, p.x, p.y)) continue;
+      p.kare = Math.floor(tSn * 24) % 2;
+      L.hava.push(p);
+    }
+  }
+}

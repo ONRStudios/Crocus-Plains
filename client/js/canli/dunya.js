@@ -12,7 +12,8 @@
  *              ilerler (biri digerine dogum yazabilir: ordek -> su izi), sonra
  *              hepsi toplar.
  *   KareBaglami b = { gorus: {x0,y0,x1,y1}, ortam: { disari, ambiyans },
- *              yuruyenler, agaclar }
+ *              yuruyenler, agaclar } - yuruyenler: Yuruyenler kayitlari
+ *              (yuruyen.js; renderer'in verdigi oyuncu + NPC konumlarindan)
  *
  * Canlilar yalniz bu istemcidedir: sunucuya bir sey gitmez, oyuncular arasinda
  * esitlenmez. Sistem i'nin rastgele akisi tohumluRng(tohum + i * 7919).
@@ -22,6 +23,8 @@ import { canliSekilleri } from '/shared/canliKatman.js';
 import { zeminTablosu, suIzgarasi } from '/shared/zeminTuru.js';
 import { PAY, gorusKutusu, tohumluRng } from './zaman.js';
 import { Dalgaciklar, Isiltilar, Akintilar, Baliklar, Ordekler, Kurbagalar } from './su.js';
+import { Serceler, Kelebekler, Yusufcuklar } from './kara.js';
+import { Yuruyenler } from './yuruyen.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
 export const CANLI = 'canli';
@@ -37,7 +40,9 @@ export class CanliDunya {
     const akis = (i) => tohumluRng(tohum + i * 7919);
 
     /* Sira = cizim sirasi (taslak): balik suyun dibinde, ustunde akinti,
-     * dalgacik ve su izi, en ustte isilti; sonra siralanan ordek ve kurbaga. */
+     * dalgacik ve su izi, en ustte isilti; sonra siralanan ordek ve kurbaga.
+     * Kara canlilari SONDA: yeni sistem eklemek eskilerin rastgele akisini
+     * (indeksini) degistirmez. */
     const dalgalar = new Dalgaciklar({ map, su, rng: akis(2) });
     const suIzi = (x, y, tDogum, omur) => dalgalar.suIziEkle(x, y, tDogum, omur);
     this.sistemler = [
@@ -47,15 +52,21 @@ export class CanliDunya {
       new Isiltilar({ map, su }),
       new Ordekler({ ordekYollari: sekil.ordekYollari, suIzi }),
       new Kurbagalar({ nesneler, suIzi, rng: akis(5) }),
+      new Serceler({ kusAlanlari: sekil.kusAlanlari, map, rng: akis(6) }),
+      new Kelebekler({ nesneler }),
+      new Yusufcuklar({ nesneler, rng: akis(8) }),
     ];
 
+    /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */
+    this.takip = new Yuruyenler();
     /** Kare baglami: kalici, her adimda yerinde guncellenir. */
-    this._b = { gorus: { x0: 0, y0: 0, x1: 0, y1: 0 }, ortam: null, yuruyenler: [], agaclar: null };
+    this._b = { gorus: { x0: 0, y0: 0, x1: 0, y1: 0 }, ortam: null, yuruyenler: this.takip.liste, agaclar: null };
   }
 
   /**
-   * Bir kare: listeleri bosaltir, gorus kutusunu (kamera + PAY) kurar, once
-   * butun sistemleri ilerletir, sonra toplatir.
+   * Bir kare: listeleri bosaltir, gorus kutusunu (kamera + PAY) kurar,
+   * yuruyenleri gunceller (yuruyenKaynak = Array<{ id, x, y }>), once butun
+   * sistemleri ilerletir, sonra toplatir.
    */
   adim(tSn, kam, ortam, yuruyenKaynak = [], agaclar = []) {
     const L = this.listeler;
@@ -66,7 +77,8 @@ export class CanliDunya {
     gorusKutusu(kam, PAY, b.gorus);
     b.ortam = ortam;
     b.agaclar = agaclar;
-    b.yuruyenler.length = 0;              // yuruyenKaynak henuz okunmuyor: yuruyen yok
+    this.takip.guncelle(tSn, yuruyenKaynak);
+    b.yuruyenler = this.takip.liste;
 
     const S = this.sistemler;
     for (let i = 0; i < S.length; i++) S[i].adim(tSn, b);

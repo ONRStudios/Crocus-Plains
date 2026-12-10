@@ -153,6 +153,11 @@ export class Renderer {
     this.canli = null;
     /** Canli dunyanin ortami: kalici nesne, her karede yerinde yazilir. */
     this._canliOrtam = { disari: true, ambiyans: 1 };
+    /** Canli dunyaya verilen yuruyenler: kalici dizi ve { id, x, y } nesneleri. */
+    this._yuruyenDizi = [];
+    this._yuruyenNesne = [];
+    /** Sirali canlilarin cizim ogeleri: kalici havuz, her karede yerinde yazilir. */
+    this._canliOgeler = [];
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -255,7 +260,7 @@ export class Renderer {
      * ambiyans simdilik 1: gunun karanligi canlilara henuz baglanmadi. */
     this._canliOrtam.disari = !this.world.indoor;
     this._canliOrtam.ambiyans = 1;
-    this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, BOS, BOS);
+    this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), BOS);
     const CL = this.canli ? this.canli.listeler : null;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -378,15 +383,43 @@ export class Renderer {
       }
     }
 
-    // Canlilar (ordek, kurbaga...): kendi sira anahtarlariyla ayni listede
+    // Canlilar (ordek, kurbaga, serce...): kendi sira anahtarlariyla ayni listede.
+    // Ogeler havuzdan: kare basina canli basina nesne uretilmez.
     if (this.canli) {
-      const S = this.canli.listeler.sirali;
+      const S = this.canli.listeler.sirali, H = this._canliOgeler;
       for (let i = 0; i < S.length; i++) {
         const p = S[i];
-        out.push({ e: CANLI_E, c: p, sx: p.x - cx, sy: p.y - cy, sira: p.sira - cy });
+        const o = H[i] || (H[i] = { e: CANLI_E, c: null, sx: 0, sy: 0, sira: 0 });
+        o.c = p; o.sx = p.x - cx; o.sy = p.y - cy; o.sira = p.sira - cy;
+        out.push(o);
       }
     }
     return out;
+  }
+
+  /**
+   * Canli dunyanin yuruyenleri (serce kacisi, yuruyus efektleri): yerel
+   * oyuncu tahmini konumuyla, diger oyuncular ve NPC'ler cizim konumuyla.
+   * Canavarlar yuruyen sayilmaz. Dizi ve { id, x, y } nesneleri yeniden
+   * kullanilir: kare basina uretim yok.
+   */
+  _yuruyenleriTopla() {
+    const D = this._yuruyenDizi, H = this._yuruyenNesne;
+    const W = this.world, local = this._local;
+    let n = 0;
+    if (local && W.selfId != null) {
+      const o = H[n] || (H[n] = { id: null, x: 0, y: 0 });
+      o.id = W.selfId; o.x = local.renderX(); o.y = local.renderY();
+      D[n++] = o;
+    }
+    for (const e of W.entities.values()) {
+      if (e.id === W.selfId || (e.t !== ENTITY.PLAYER && e.t !== ENTITY.NPC)) continue;
+      const o = H[n] || (H[n] = { id: null, x: 0, y: 0 });
+      o.id = e.id; o.x = e.rx; o.y = e.ry;
+      D[n++] = o;
+    }
+    D.length = n;
+    return D;
   }
 
   /**
