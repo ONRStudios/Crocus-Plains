@@ -2622,6 +2622,13 @@ yerleri istemci koduna yazılmaz. Dört ad vardır, `Name` alanına aynen yaz:
 - `hiz` (float, radyan/sn): `ordek_yolu` ve `balik` için dönüş hızı, işareti
   yönü belirler. Yoksa ördek 0.13, balık 0.35 (yönü nesne kimliğinden).
 - `sayi` (int): `kus_alani` için kuş sayısı, yoksa 3.
+- Yalnızca ilk `ordek_yolu` kullanılır; sonrakiler sessizce yok sayılır
+  (ördekler tek bir yolda döner).
+- Üst sınırlar: oyunda en çok 8 balık ve 16 serçe olur. Fazla `balik` elipsi
+  ya da `kus_alani` `sayi` toplamı bu sınırı aşarsa fazlası çizilmez, uyarı da
+  verilmez.
+- Elipsin döndürmesi (rotation) yok sayılır: şekil her zaman eksenlere paralel
+  alınır; yolu çevirmek için elipsi döndürme, genişlik ve yüksekliğini değiştir.
 - Elips ve çizgiyi suyun içine çiz; kuş alanını yürünür çimene koy,
   canavar spawn'larını alanın dışında tut (`npm test` 8.20-8.22 bakar).
 - Yanlış ad ya da yanlış şekil (örneğin dikdörtgen `dere`, boyutsuz nesne)
