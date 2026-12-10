@@ -93,6 +93,47 @@ export const golDeger = (x, y) => ((x - GOL.x) / GOL.rx) ** 2 + ((y - GOL.y) / G
 /** Kopru: dogu yolu dereyi bu karo satirinda gecer. */
 export const KOPRU_SATIR = 19;
 
+// === CANLI YERLERI (3. alt parca) ===
+/**
+ * `canli` katmaninin nesneleri (dunya pikseli): ordek yolu, balik, dere, kus alani.
+ * Gol ve dereden turetilir; uretec bunlari Tiled nesnesine cevirir.
+ *   elips : { ad: 'ordek_yolu' | 'balik', sekil: 'elips', cx, cy, rx, ry, hiz }
+ *   cizgi : { ad: 'dere', sekil: 'cizgi', noktalar: [{ x, y }] }   (akis noktalarin sirasiyla)
+ *   alan  : { ad: 'kus_alani', sekil: 'alan', x, y, w, h, sayi }   (karo dikdortgeni, ucu dahil)
+ */
+function canliYerleri() {
+  const gx = GOL.x * TS, gy = GOL.y * TS;
+  const yerler = [{ ad: 'ordek_yolu', sekil: 'elips', cx: gx, cy: gy, rx: 56, ry: 30, hiz: 0.13 }];
+
+  yerler.push({ ad: 'balik', sekil: 'elips', cx: gx - 16, cy: gy + 8, rx: 36, ry: 14, hiz: 0.35 });
+  yerler.push({ ad: 'balik', sekil: 'elips', cx: gx + 14, cy: gy - 7, rx: 28, ry: 10, hiz: -0.5 });
+  // derede balik: satir araligi boyunca dere sutunu sabit olmali (elips dik, tek karo genisliginde)
+  for (const [[s0, s1], hiz] of [[[3, 7], 0.6], [[13, 17], -0.45]]) {
+    const sutunlar = new Set(DERE.slice(s0, s1 + 1));
+    if (sutunlar.size !== 1) {
+      throw new Error(`Dere balığı: satır aralığı ${s0}-${s1} içinde dere sütunu sabit değil (${[...sutunlar].join(', ')}) - aralığı değiştir`);
+    }
+    yerler.push({ ad: 'balik', sekil: 'elips', cx: DERE[s0] * TS + 8, cy: ((s0 + s1) / 2) * TS, rx: 4, ry: (s1 - s0) * 8 - 8, hiz });
+  }
+
+  // dere: her kose satiri icin (su sutunu ortasi, satir ustu); ayni dogrultudaki ara noktalar atilir
+  const ham = DERE.map((c, r) => ({ x: c * TS + 8, y: r * TS }));
+  const noktalar = ham.filter((p, i) => {
+    if (i === 0 || i === ham.length - 1) return true;
+    const a = ham[i - 1], b = ham[i + 1];
+    return (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) !== 0;
+  });
+  yerler.push({ ad: 'dere', sekil: 'cizgi', noktalar });
+
+  // kus alanlari: guney cayiri (canavar spawnlari) bilerek disarida
+  for (const [x0, y0, x1, y1, sayi] of [[23, 30, 36, 34, 4], [13, 8, 21, 12, 3], [3, 36, 9, 41, 3]]) {
+    yerler.push({ ad: 'kus_alani', sekil: 'alan', x: x0 * TS, y: y0 * TS, w: (x1 - x0 + 1) * TS, h: (y1 - y0 + 1) * TS, sayi });
+  }
+  return yerler;
+}
+export const CANLI_YERLERI = canliYerleri();
+// === /CANLI YERLERI ===
+
 /** Agil: cit halkasinin karolari (dahil); bati citinde kapi boslugu (satirlar). */
 export const AGIL = { x0: 50, y0: 36, x1: 61, y1: 44, kapi: [40, 41] };
 

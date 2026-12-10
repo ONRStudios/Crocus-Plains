@@ -61,6 +61,9 @@ function parseObject(o, map) {
     width: o.width || 0,
     height: o.height || 0,
     point: !!o.point,
+    ellipse: !!o.ellipse,
+    // cizgi noktalari nesne konumuna gore goreli gelir; mutlak dunya pikseline cevrilir
+    polyline: Array.isArray(o.polyline) ? o.polyline.map((q) => ({ x: o.x + q.x, y: o.y + q.y })) : null,
     props: allProps,
     gid,
     flipX: (raw & FLIP_X) !== 0,

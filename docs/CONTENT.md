@@ -2525,7 +2525,7 @@ bundan sonra **kaynak haritanin kendisi**: Tiled'da ac, degistir, kaydet,
 | `acik_cim`, `yol`, `kum`, `su`, `derin` | karo | arazi firca katmanlari (asagida) |
 | `nesneler` | nesne | binalar, agaclar, cicek, fener, cit, kopru, bariyer... (`meadow_nesne` karolari) |
 | `spawns` | nesne | kaynak, istasyon, canavar (`meadow_spawn` karolari) |
-| `canli` | nesne | bos; 3. alt parca doldurur |
+| `canli` | nesne | ördek yolu, balık (elips), dere (çizgi), kuş alanı (dikdörtgen); 3. alt parça |
 | `zones` | nesne | `player_start`, `town_safe_zone`, `door_*`, `from_indoor_*` |
 | `stalls` | nesne | pazar tezgahlari `pazar_01..04` (nokta, `facing`) |
 | `buildings` | nesne | kiralik tabelalari `kiralik_*` (nokta) |
@@ -2606,6 +2606,29 @@ tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
   gezinen canavari kapidan gezinme yaricapi kadar (60-90 px) uzak tut.
 - Koddaki ek spawn listesi (`server/game/spawns.js` `EXTRA_SPAWNS.meadowbrook`)
   bos; oraya yazilan nokta Tiled'da gorunmez.
+
+### Canlı katmanı (`canli`)
+
+Gölün ve derenin canlı süsü (ördek, balık, su zerresi, kuş) bu katmandan okunur;
+yerleri istemci koduna yazılmaz. Dört ad vardır, `Name` alanına aynen yaz:
+
+| Ad | Şekil | Ne olur |
+|---|---|---|
+| `ordek_yolu` | elips (dikdörtgen de olur, sınır kutusu alınır) | ördekler bu elips üzerinde tur atar |
+| `balik` | elips | balık elipste döner |
+| `dere` | çizgi (Insert Polyline) | akış noktaların sırasıyla gider: ilk nokta kaynak, son nokta göl |
+| `kus_alani` | dikdörtgen | kuşlar bu alanda gezip konar |
+
+- `hiz` (float, radyan/sn): `ordek_yolu` ve `balik` için dönüş hızı, işareti
+  yönü belirler. Yoksa ördek 0.13, balık 0.35 (yönü nesne kimliğinden).
+- `sayi` (int): `kus_alani` için kuş sayısı, yoksa 3.
+- Elips ve çizgiyi suyun içine çiz; kuş alanını yürünür çimene koy,
+  canavar spawn'larını alanın dışında tut (`npm test` 8.20-8.22 bakar).
+- Yanlış ad ya da yanlış şekil (örneğin dikdörtgen `dere`, boyutsuz nesne)
+  oyunu bozmaz: oyun tarayıcı konsoluna Türkçe bir uyarı yazar ve o nesneyi
+  atlar. Katman boşsa ya da yoksa uyarı da yoktur.
+- Üretici (`tools/dunya/meadowbrookTarif.js`, `CANLI YERLERI` bloğu) bu
+  nesneleri göl ve dereden türetip yazar; devirden sonra Tiled'da sürükle.
 
 ### Kapilar
 

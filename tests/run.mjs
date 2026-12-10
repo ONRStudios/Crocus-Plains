@@ -52,6 +52,7 @@ const CEVRIMDISI = [
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
   ['canli-cizim', 'canli cizimleri - olcu, kare, iz ve toz rengi, bulut ditheri, isik yumusakligi'],
+  ['canli-katman', 'canli katmani - elips ve cizgi ayristirma, adlar, Turkce uyarilar'],
   ['canli-cekirdek', 'canli cekirdek - kare hizindan bagimsiz dogum, 2 sn telafi, tavan, zemin kose biti, su izgarasi'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],
   ['meadowbrook', 'yeni Meadowbrook - kapilar, carpisma, spawnlar, kapali gecit yok, uretec korumalari'],

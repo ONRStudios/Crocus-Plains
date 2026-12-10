@@ -8,7 +8,7 @@
  *   zemin   : cim, acik_cim, yol, kum, su, derin (kose haritasindan Wang karolari)
  *   nesneler: binalar (tek parca karo-nesnesi), susler, kopru, cit, bariyer
  *   spawns  : karo-nesnesi (meadow_spawn seti; kind ve ayakPay karodan)
- *   canli   : bos (3. alt parca doldurur)
+ *   canli   : ordek yolu, balik, dere, kus alani (CANLI_YERLERI; 3. alt parca)
  *   zones   : player_start, town_safe_zone, door_* ve from_indoor_* noktalari
  *   stalls / buildings : pazar tezgahlari, kiralik tabelalari
  *   lights  : bos (fenerler nesneden isik verir)
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { zeminKatmanlari, carpismaOto } from './dunya/harita.js';
-import { GEN, YUK, koseHaritasi, yerlesim } from './dunya/meadowbrookTarif.js';
+import { GEN, YUK, koseHaritasi, yerlesim, CANLI_YERLERI } from './dunya/meadowbrookTarif.js';
 import { devredildiMi } from './dunya/koruma.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,6 +141,26 @@ const kiraliklar = y.kiraliklar.map((r) => nokta(r.ad, 'building', r.x, r.y, {
   indoor: `indoor_${r.bina}`, tier: r.tier, plot: `indoor_${r.bina}_floor`, label: r.etiket,
 }));
 
+/* --- canli: ordek yolu, balik (elips), dere (cizgi), kus alani (dikdortgen).
+ * Kimlikleri en sona verilir: diger katmanlarin nesne kimlikleri degismez. --- */
+const canliNesneleri = CANLI_YERLERI.map((c) => {
+  const temel = { id: yeniId(), name: c.ad, type: '', rotation: 0, visible: true };
+  if (c.sekil === 'elips') {
+    return {
+      ...temel, ellipse: true, x: c.cx - c.rx, y: c.cy - c.ry, width: c.rx * 2, height: c.ry * 2,
+      properties: [ozellik('hiz', c.hiz)],
+    };
+  }
+  if (c.sekil === 'cizgi') {
+    const [ilk] = c.noktalar;
+    return {
+      ...temel, x: ilk.x, y: ilk.y, width: 0, height: 0,
+      polyline: c.noktalar.map((p) => ({ x: p.x - ilk.x, y: p.y - ilk.y })),
+    };
+  }
+  return { ...temel, x: c.x, y: c.y, width: c.w, height: c.h, properties: [ozellik('sayi', c.sayi)] };
+});
+
 /* --- katmanlar --- */
 let katmanNo = 0;
 const zemin = zeminKatmanlari(koseHaritasi(), ilkGid.meadow_zemin);
@@ -171,7 +191,7 @@ const tmj = {
     karoKatman('derin', zemin.derin),
     nesneKatman('nesneler', nesneler),
     nesneKatman('spawns', spawnlar),
-    nesneKatman('canli', []),
+    nesneKatman('canli', canliNesneleri),
     nesneKatman('zones', zonlar),
     nesneKatman('stalls', tezgahlar),
     nesneKatman('buildings', kiraliklar),

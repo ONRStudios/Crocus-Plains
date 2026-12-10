@@ -26,6 +26,8 @@ import { yeniUretecHaritasi } from '../tools/dunya/koruma.js';
 import { carpismaOto } from '../tools/dunya/harita.js';
 import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 import { izgara, yolBul } from './_yol.mjs';
+import { canliSekilleri, cizgiNoktasi } from '../shared/canliKatman.js';
+import { zeminTablosu, ayakZemini, suIzgarasi } from '../shared/zeminTuru.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -263,6 +265,71 @@ ok('8.17 eski ureticiler korunuyor', yeniUretecHaritasi(tmj) && !yeniUretecHarit
     `taban ${JSON.stringify(hucre.map(anahtar))}, beklenen ${JSON.stringify(beklenen.map(anahtar))}, `
       + `duvar disi kati: ${disarida.filter(([x, y]) => kati(x, y)).map(anahtar).join(' ') || '-'}, `
       + `esik (${ex},${ey}) ${kati(ex, ey) ? 'KATI' : 'yurunur'}; ${tabanHatalari(h).join(' | ')}`);
+}
+
+/* 8.19-8.22 - canli katmani (3. alt parca): yerler haritadan gelir, suda ve cimde dururlar */
+{
+  const s = canliSekilleri(m);
+  const tablo = zeminTablosu(m);
+  const su = suIzgarasi(m, tablo);
+  const hucreSuda = (px, py) => {
+    const tx = Math.floor(px / 16), ty = Math.floor(py / 16);
+    return tx >= 0 && ty >= 0 && tx < m.width && ty < m.height && su[ty * m.width + tx] > 0;
+  };
+  const suPikseli = (px, py) => ['su', 'derin'].includes(ayakZemini(m, tablo, px, py));
+
+  ok('8.19 canli katmani: 1 ordek yolu, 4 balik, 1 dere, 3 kus alani, uyari yok', s.ordekYollari.length === 1 && s.baliklar.length === 4
+    && s.dereler.length === 1 && s.kusAlanlari.length === 3 && s.uyarilar.length === 0, s.uyarilar.join(' | '));
+
+  const disaridakiler = [];
+  const elipsSuda = (el) => {
+    let hepsi = true;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * 2 * Math.PI;
+      const x = el.cx + Math.cos(a) * el.rx, y = el.cy + Math.sin(a) * el.ry;
+      if (!hucreSuda(x, y)) { hepsi = false; disaridakiler.push(`#${el.id}(${Math.round(x)},${Math.round(y)})`); }
+    }
+    return hepsi;
+  };
+  ok('8.20 ordek ve balik elipsleri suda (24 cevre noktasi su hucresinde)', [...s.ordekYollari, ...s.baliklar].every(elipsSuda),
+    disaridakiler.join(', '));
+
+  const dere = s.dereler[0];
+  const sonNokta = dere?.noktalar[dere.noktalar.length - 1] || { x: -1, y: -1 };
+  const ornekler = [];
+  const disaridaOrnek = [];
+  if (dere) {
+    const n = {};
+    for (let d = 0; d <= dere.boy; d += 4) {
+      cizgiNoktasi(dere, d, n);
+      ornekler.push({ x: n.x, y: n.y });
+      if (!suPikseli(n.x, n.y)) disaridaOrnek.push(`(${Math.round(n.x)},${Math.round(n.y)})`);
+    }
+  }
+  ok('8.21 dere kuzey kenarindan gole iner, 4 px\'te bir ornek suda', !!dere && dere.noktalar[0].y <= 16
+    && suPikseli(sonNokta.x, sonNokta.y) && ornekler.length > 50 && disaridaOrnek.length === 0,
+    disaridaOrnek.slice(0, 8).join(' '));
+
+  const cimTuru = new Set(['cim', 'acik']);
+  const oranlar = [];
+  const cimOrani = (a) => {
+    let toplam = 0, cim = 0;
+    for (let ty = Math.floor(a.y / 16); ty < Math.ceil((a.y + a.h) / 16); ty++) {
+      for (let tx = Math.floor(a.x / 16); tx < Math.ceil((a.x + a.w) / 16); tx++) {
+        toplam++;
+        if (!m.collision[ty * m.width + tx] && cimTuru.has(ayakZemini(m, tablo, tx * 16 + 8, ty * 16 + 8))) cim++;
+      }
+    }
+    oranlar.push(`#${a.id} ${(cim / toplam).toFixed(2)}`);
+    return cim / toplam;
+  };
+  const canavarIcinde = (a) => m.spawns.some((o) => {
+    if (!String(o.kind).startsWith('mob_')) return false;
+    const q = spawnAyak(o);
+    return q.x >= a.x && q.x < a.x + a.w && q.y >= a.y && q.y < a.y + a.h;
+  });
+  ok('8.22 kus alanlari en az %85 yurunur cim, icinde canavar spawni yok',
+    s.kusAlanlari.length === 3 && s.kusAlanlari.every((a) => cimOrani(a) >= 0.85 && !canavarIcinde(a)), oranlar.join(', '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
