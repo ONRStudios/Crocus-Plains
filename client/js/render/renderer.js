@@ -32,6 +32,9 @@ import { gokGurultusu } from '../ui/sfx.js';
 import { CanliDunya, CANLI } from '../canli/dunya.js';
 import { agacKaynagiMi } from '../canli/hava.js';
 import { PAY as CANLI_PAY } from '../canli/zaman.js';
+/** _agaclariTopla kaba elemesi: ayakPay'in ustu (px) ve alt kenarda uzun tac payi (px). */
+const AGAC_AYAK_PAY = 64;
+const AGAC_TAC_PAY = 256;
 import { HAVUZ_DY, emitKumeleri, parlamaAlfa, titreme } from '../canli/gece.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
@@ -487,6 +490,9 @@ export class Renderer {
       if (e.t !== ENTITY.NODE) continue;
       const def = Data.nodes[e.k];
       if (!agacKaynagiMi(def, e.s)) continue;
+      // kaba eleme once (kutu hesabi nesne uretir): alt kenarda uzun taclar icin genis pay
+      if (e.rx < cam.x - CANLI_PAY || e.rx > cam.x + cam.w + CANLI_PAY
+        || e.ry < cam.y - CANLI_PAY - AGAC_AYAK_PAY || e.ry > cam.y + cam.h + CANLI_PAY + AGAC_TAC_PAY) continue;
       const kutu = this._spriteBoxOf(e);
       if (!kutu) continue;
       const ayak = e.ry + (Number(def.ayakPay) || 0);

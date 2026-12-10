@@ -217,6 +217,18 @@ console.log('=== HAVA CANLILARI ===\n');
   ok('6.3b renderer: yalniz dolu kaynak agaci, gorus icinde, ayak + ayakPay; dizi ve nesne yeniden kullanilir',
     a1.length === 1 && o1.x === 100 && o1.y === 203 && o1.w === 40 && o1.h === 60 && a2 === ilkDizi && a2[0] === o1,
     JSON.stringify(a1));
+
+  // uzak agac icin kutu hesabi (nesne uretimi) yapilmaz; yuksek tacli yakin agac yine alinir
+  let kutuSayisi = 0;
+  const sahte2 = {
+    world: { entities: new Map([ent(1, 'agac', 'full', 100, 200), ent(2, 'agac', 'full', 5000, 5000), ent(3, 'agac', 'full', -4000, 100), ent(4, 'agac', 'full', 200, 9000),
+      ent(5, 'agac', 'full', 240, 270 + 48 + 150)]) },
+    cam: { x: 0, y: 0, w: 480, h: 270 }, _agacDizi: [], _agacNesne: [],
+    _spriteBoxOf: () => { kutuSayisi++; return { w: 40, h: 200 }; },
+  };
+  const a3 = Renderer.prototype._agaclariTopla.call(sahte2);
+  ok('6.3c renderer: gorus disindaki agac icin sprite kutusu hesaplanmaz; yuksek tacli agac (ayak pay disinda, tepe iceride) alinir',
+    kutuSayisi <= 3 && a3.length === 2 && a3.some((o) => o.x === 100) && a3.some((o) => o.x === 240), `${kutuSayisi} kutu, ${a3.length} agac`);
 }
 
 /* --- 6.7: GORUS DISI -------------------------------------------------------- */
