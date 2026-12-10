@@ -204,6 +204,13 @@ ok('7.6 emitKumeleri: iki pencere iki kume, tek piksel sayilmaz, kare ofseti', e
   && esitJson(ikinciKare, [{ dx: -5, dy: -3, n: 4 }]),
   JSON.stringify(ikinciKare));
 
+// 12x8: kayitli (kafesli) pencere - dort 2x2 cam, aralarinda 1 px EMIT olmayan kayit (x 2-3 | 5-6, y 1-2 | 4-5);
+// sagda 3 px bosluklu ayri bir pencere (x 10-11, y 1-2) birlesmez
+const kafes = boya(new Uint8Array(12 * 8), 12, [...kare2(2, 1), ...kare2(5, 1), ...kare2(2, 4), ...kare2(5, 4), ...kare2(10, 1)]);
+const kafesK = emitKumeleri(kafes, 12, 0, 12, 8);
+ok('7.6b kayitli pencere tek aciklik: 2 px\'e kadar bosluklu kumeler birlesir, n toplanir, merkez n agirlikli',
+  esitJson(kafesK, [{ dx: -1, dy: -4, n: 16 }, { dx: 5, dy: -6, n: 4 }]), JSON.stringify(kafesK));
+
 const maskeOku = (rel) => {
   const d = decodePNG(fs.readFileSync(path.join(ROOT, rel)));
   return { w: d.width, h: d.height, cls: classifyMask(d.rgba, d.width * d.height) };
@@ -213,11 +220,16 @@ const hanKume = emitKumeleri(hanM.cls, hanM.w, 0, 128, 112);
 const icinde = (k) => k.n >= 3 && k.dx >= -64 && k.dx <= 64 && k.dy <= 0 && k.dy >= -112;
 const fenerM = maskeOku('assets/sprites/dunya/fener.yuzey.png');
 const fenerKume = emitKumeleri(fenerM.cls, fenerM.w, 0, 12, 38);
+/** Iki kumenin merkezleri (Chebyshev) en az `px` uzakta mi? Kayitli pencerenin camlari 5-7 px arayla dizilir. */
+const ayriKumeler = (K, px) => K.every((a, i) => K.every((b, j) => j <= i || Math.max(Math.abs(a.dx - b.dx), Math.abs(a.dy - b.dy)) > px));
+const demirciM = maskeOku('assets/sprites/dunya/bina_demirci.yuzey.png');
+const demirciKume = emitKumeleri(demirciM.cls, demirciM.w, 0, demirciM.w, demirciM.h);
 ok('7.7 gercek bina maskesi: en az 2 pencere, hepsi resmin icinde', hanKume.length >= 2 && hanKume.every(icinde)
+  && ayriKumeler(hanKume, 4) && ayriKumeler(hanKume, 8) && ayriKumeler(demirciKume, 8)
   && hanKume.some((k) => -k.dy <= HAVUZ_DY) && hanKume.some((k) => -k.dy > HAVUZ_DY) && HAVUZ_DY === 48
   && hanKume.every((k, i) => i === 0 || hanKume[i - 1].dx <= k.dx)
   && fenerKume.length === 1 && fenerKume[0].dx === 0 && fenerKume[0].dy < -HAVUZ_DY / 2,
-  `han ${hanKume.length} kume (${hanKume.filter((k) => -k.dy <= HAVUZ_DY).length} zeminde), fener ${JSON.stringify(fenerKume)}`);
+  `han ${hanKume.length} kume (${hanKume.filter((k) => -k.dy <= HAVUZ_DY).length} zeminde), demirci ${demirciKume.length}, fener ${JSON.stringify(fenerKume)}`);
 
 /* --- 7.8: PARLAMA VE TITREME ------------------------------------------------ */
 const titremeler = [];
@@ -267,16 +279,22 @@ const fener = nesneler.find((n) => n.isik && n.dosya === 'dunya/fener.png');
 const papatya = nesneler.find((n) => n.dosya === 'dunya/papatya.png');
 
 {
-  const sahte = { _emitler: new Map() };
+  const sahte = { _emitler: new Map(), _emitNesne: new WeakMap() };
   const emit = (n) => Renderer.prototype._emitNoktalari.call(sahte, n);
   const yuklenmeden = emit(han);
-  const tekrarDener = yuklenmeden === null && sahte._emitler.size === 0;
+  const tekrarDener = yuklenmeden === null && sahte._emitler.size === 0 && !sahte._emitNesne.has(han);
   await loadImages([han, fener, papatya].map((n) => PATHS.sprite(n.dosya)));
   await loadSurfaceMasks([han, fener].map((n) => PATHS.sprite(n.dosya)));
   const e1 = emit(han), e2 = emit(han), ep = emit(papatya), ef = emit(fener);
-  ok('7.10 _emitNoktalari: resim yokken null (onbellege yazmaz), sonra gercek maskenin kumeleri; onbellekli, maskesiz []',
+  // ayni resimli baska nesne ortak (metin anahtarli) onbellekten ayni diziyi alir
+  const kopya = { ...han };
+  const ortak = emit(kopya) === e1 && sahte._emitler.size === 3;
+  // nesneye yazilmis sonuc: ortak onbellek bosalsa da ayni dizi doner (metin anahtari kurulmaz, yeniden hesap yok)
+  sahte._emitler.clear();
+  const nesnede = emit(han) === e1 && emit(kopya) === e1 && sahte._emitNesne.get(han) === e1 && sahte._emitler.size === 0;
+  ok('7.10 _emitNoktalari: resim yokken null (hicbir onbellege yazmaz), sonra gercek maskenin kumeleri; nesneye ve resme onbellekli, maskesiz []',
     tekrarDener && esitJson(e1, hanKume) && e1 === e2 && Array.isArray(ep) && ep.length === 0 && ep === emit(papatya)
-    && esitJson(ef, fenerKume) && sahte._emitler.size === 3, `once ${yuklenmeden}, han ${e1?.length}, papatya ${ep?.length}`);
+    && esitJson(ef, fenerKume) && ortak && nesnede, `once ${yuklenmeden}, han ${e1?.length}, papatya ${ep?.length}, ortak ${ortak}, nesnede ${nesnede}`);
 }
 
 await loadImages(canliUrlleri().map(PATHS.sprite));
@@ -301,7 +319,7 @@ const bocekIsik = { ad: 'ates_isik', kare: 0, x: 500, y: 400, ayna: false, alfa:
 const cam = { x: 0, y: 0, w: 1024, h: 768 };
 const sahteR = (isik) => ({
   world: { currentLight: () => isik }, cam, canli: { listeler: { gece: [bocek], delik: [bocekIsik] } },
-  _emitler: new Map(), _isikParca: { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 },
+  _emitler: new Map(), _emitNesne: new WeakMap(), _isikParca: { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 },
   _emitNoktalari: Renderer.prototype._emitNoktalari,
 });
 const hedef = (ad, x, y) => ({ dx: Math.round(x - CANLI_CIZIM[ad].ox - cam.x), dy: Math.round(y - CANLI_CIZIM[ad].oy - cam.y) });

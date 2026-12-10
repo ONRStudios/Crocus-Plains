@@ -164,6 +164,8 @@ export class Renderer {
     this._canliOgeler = [];
     /** Pencere/fener EMIT kumeleri: 'dosya|rx|w' -> [{dx, dy, n}] (cizim basina bir kez). */
     this._emitler = new Map();
+    /** Ayni sonuc nesne basina: kare basina anahtar metni kurulmaz (nesne -> kumeler). */
+    this._emitNesne = new WeakMap();
     /** Hale ve zemin havuzu cizimi icin tek kalici Parca (kare basina nesne yok). */
     this._isikParca = { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 };
     this.resize();
@@ -186,6 +188,7 @@ export class Renderer {
     /* EMIT kumeleri sahne basina: yeni haritanin nesne resimleri ve maskeleri
      * loadTiledMap'te (setTilemap'ten once) yuklendi, eski kayitlar atilir. */
     this._emitler.clear();
+    this._emitNesne = new WeakMap();
     /* Canli dunya haritanin su karolarindan, 'canli' katmanindan ve nilufer
      * nesnelerinden kurulur; sahne degisince eski canlilar gider. */
     const map = tilemapRenderer?.map;
@@ -927,18 +930,24 @@ export class Renderer {
 
   /**
    * Bir nesnenin pencere/fener cami noktalari (EMIT kumeleri, ayaga gore
-   * {dx, dy}) - onbellekli, anahtar 'dosya|rx|w' (ayni resim tek hesap).
-   * Resim (ya da maskesi) henuz hazir degilse null: onbellege yazilmaz,
-   * sonraki karede yeniden denenir. Maskesiz nesne [].
+   * {dx, dy}) - iki kat onbellek: once nesnenin kendisi (WeakMap; sicak
+   * dongude metin anahtari kurulmaz), yoksa 'dosya|rx|w' (ayni resimli
+   * nesneler tek hesap). Resim (ya da maskesi) henuz hazir degilse null:
+   * hicbir onbellege yazilmaz, sonraki karede yeniden denenir. Maskesiz [].
+   * Nesneler setTilemap'te yeniden kurulur; eski kayitlar kendiliginden duser.
    */
   _emitNoktalari(n) {
-    const anahtar = `${n.dosya}|${n.rx}|${n.w}`;
-    let k = this._emitler.get(anahtar);
+    let k = this._emitNesne.get(n);
     if (k) return k;
-    const s = surfaceLayers(PATHS.sprite(n.dosya));
-    if (!s) return null;
-    k = s.classes ? emitKumeleri(s.classes, s.w, n.rx ?? 0, n.w, n.h) : [];
-    this._emitler.set(anahtar, k);
+    const anahtar = `${n.dosya}|${n.rx}|${n.w}`;
+    k = this._emitler.get(anahtar);
+    if (!k) {
+      const s = surfaceLayers(PATHS.sprite(n.dosya));
+      if (!s) return null;
+      k = s.classes ? emitKumeleri(s.classes, s.w, n.rx ?? 0, n.w, n.h) : [];
+      this._emitler.set(anahtar, k);
+    }
+    this._emitNesne.set(n, k);
     return k;
   }
 

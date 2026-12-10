@@ -39,13 +39,20 @@ export const titreme = (tSn, faz) => 0.9 + Math.sin(tSn * 7 + faz) * 0.05 + Math
 /** Hale ve zemin havuzunun gucu: gunduz (>= 0.98) 0, gece (<= 0.10) 1. */
 export const parlamaAlfa = (isik) => Math.min(1, Math.max(0, (0.98 - isik) / 0.88));
 
+/** Bu kadar (px) ya da daha dar bosluklu kumeler tek aciklik: pencere kaydi, kapi kasasi. */
+const KAYIT_PX = 2;
+
 /**
- * Maskenin bir karesindeki EMIT kumeleri.
+ * Maskenin bir karesindeki EMIT kumeleri - aciklik basina BIR kume.
  *
  * `classes` butun resmin sinif dizisi (genislik imgW); kare `[rx, rx+w) x
- * [0, h)`. 4-komsulu kumeler, en az 3 piksel (tek tuk boya pencere sayilmaz),
- * soldan saga. Kume merkezi piksel merkezlerinin ortalamasi; donus ayak
- * noktasina (karenin alt ortasi) gore: dx = round(ortX - w/2), dy =
+ * [0, h)`. Once 4-komsulu kumeler, en az 3 piksel (tek tuk boya pencere
+ * sayilmaz). Sonra kutulari arasindaki bosluk iki eksende de KAYIT_PX'ten
+ * dar olanlar birlesir (degisiklik kalmayana dek): kayitli pencerenin dort
+ * cami tek pencere sayilir - yoksa dort hale ve dort havuz ust uste biner,
+ * pencere bembeyaz patlar (8093 gece gozlemi). n toplanir, merkez butun
+ * piksel merkezlerinin ortalamasi (n agirlikli). Soldan saga sirali; donus
+ * ayak noktasina (karenin alt ortasi) gore: dx = round(ortX - w/2), dy =
  * round(ortY - h) (negatif = yukarida). Kume kare sinirini asmaz: serit
  * resimde komsu karenin pikselleri sayilmaz.
  */
@@ -61,21 +68,42 @@ export function emitKumeleri(classes, imgW, rx, w, h) {
       const i0 = y0 * W + x0;
       if (goruldu[i0] || !emit(x0, y0)) continue;
       goruldu[i0] = 1;
-      let ust = 0, n = 0, sx = 0, sy = 0;
+      let ust = 0, n = 0, sx = 0, sy = 0, x0k = x0, x1k = x0, y0k = y0, y1k = y0;
       yigin[ust++] = i0;
       while (ust > 0) {
         const i = yigin[--ust], x = i % W, y = (i - x) / W;
         n++; sx += x + 0.5; sy += y + 0.5;
+        if (x < x0k) x0k = x; else if (x > x1k) x1k = x;
+        if (y < y0k) y0k = y; else if (y > y1k) y1k = y;
         if (x > 0 && !goruldu[i - 1] && emit(x - 1, y)) { goruldu[i - 1] = 1; yigin[ust++] = i - 1; }
         if (x < W - 1 && !goruldu[i + 1] && emit(x + 1, y)) { goruldu[i + 1] = 1; yigin[ust++] = i + 1; }
         if (y > 0 && !goruldu[i - W] && emit(x, y - 1)) { goruldu[i - W] = 1; yigin[ust++] = i - W; }
         if (y < H - 1 && !goruldu[i + W] && emit(x, y + 1)) { goruldu[i + W] = 1; yigin[ust++] = i + W; }
       }
-      if (n >= 3) kumeler.push({ ortX: sx / n, ortY: sy / n, n });
+      if (n >= 3) kumeler.push({ n, sx, sy, x0: x0k, x1: x1k, y0: y0k, y1: y1k });
     }
   }
-  kumeler.sort((a, b) => a.ortX - b.ortX || a.ortY - b.ortY);
-  return kumeler.map((k) => ({ dx: Math.round(k.ortX - w / 2), dy: Math.round(k.ortY - h), n: k.n }));
+  // Ayni acikligin parcalari: kutular arasi bosluk (Chebyshev) <= KAYIT_PX ise birlesir
+  const bosluk = (a0, a1, b0, b1) => Math.max(0, b0 - a1 - 1, a0 - b1 - 1);
+  for (let degisti = true; degisti;) {
+    degisti = false;
+    for (let i = 0; i < kumeler.length; i++) {
+      const a = kumeler[i];
+      for (let j = kumeler.length - 1; j > i; j--) {
+        const b = kumeler[j];
+        if (bosluk(a.x0, a.x1, b.x0, b.x1) > KAYIT_PX || bosluk(a.y0, a.y1, b.y0, b.y1) > KAYIT_PX) continue;
+        a.n += b.n; a.sx += b.sx; a.sy += b.sy;
+        a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1);
+        a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1);
+        kumeler.splice(j, 1);
+        degisti = true;
+      }
+    }
+  }
+  return kumeler
+    .map((k) => ({ ortX: k.sx / k.n, ortY: k.sy / k.n, n: k.n }))
+    .sort((a, b) => a.ortX - b.ortX || a.ortY - b.ortY)
+    .map((k) => ({ dx: Math.round(k.ortX - w / 2), dy: Math.round(k.ortY - h), n: k.n }));
 }
 
 /* ==========================================================================
