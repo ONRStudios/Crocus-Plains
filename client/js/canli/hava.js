@@ -226,6 +226,8 @@ export class Dumanlar {
         anahtar: `duman${n.id}`,
         x: n.x - n.w / 2 + (n.flipX ? n.w - p.bacaX : p.bacaX),
         y: n.y - n.h + p.bacaY,
+        // faz ofseti: ayni karede gorunen bacalar eszamanli tutmaz (komsu id'ler icin iki tur karistirilir)
+        ofs: hash(Math.floor(hash(n.id, 31) * 65536), 17) * DUMAN_ARA,
       });
     }
   }
@@ -237,6 +239,7 @@ export class Dumanlar {
       const c = C[i];
       if (!kutuda(g, c.x, c.y)) continue;
       this._c = c;
+      if (this.saat[c.anahtar] === undefined) this.saat[c.anahtar] = tSn - c.ofs;
       zamanla(this.saat, c.anahtar, DUMAN_ARA, tSn, this._dogur);
     }
   }

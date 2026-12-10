@@ -187,6 +187,21 @@ console.log('=== HAVA CANLILARI ===\n');
     bacada && aynaliDogru && aralikDogru && yukseliyor && sis.havuz.tavan === TAVAN.duman, `${P.length} duman`);
 }
 
+/* --- 6.6b: BACALAR AYNI KAREDE GORUNSE DE ESZAMANLI TUTMAZ ----------------- */
+{
+  const a = nes(11, 300, 400, 120, 100, { bacaX: 92, bacaY: 2 });
+  const c = nes(12, 700, 400, 120, 100, { bacaX: 92, bacaY: 2 });
+  const sis = new Dumanlar({ nesneler: [a, c], rng: tohumluRng(9) });
+  const d = surucu(sis);
+  d.sur(100, 110);
+  const ax = 300 - 60 + 92, cx = 700 - 60 + 92;
+  const ta = [...d.gorulen].filter((p) => p.x0 === ax).map((p) => p.t0);
+  const tc = [...d.gorulen].filter((p) => p.x0 === cx).map((p) => p.t0);
+  const ortak = ta.filter((t) => tc.some((u) => Math.abs(t - u) < 0.01));
+  ok('6.6b ayni karede gorunen iki baca ayni anlarda tutmaz (faz ofseti), her biri 0.55 sn',
+    ta.length > 10 && tc.length > 10 && ortak.length === 0, `${ta.length}/${tc.length} duman, ortak ${ortak.length}`);
+}
+
 /* --- 6.3b: RENDERER _agaclariTopla ----------------------------------------- */
 {
   Data.nodes = { agac: { sallan: 'agac', ayakPay: 3 }, tas: { sallan: '' } };
