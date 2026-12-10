@@ -258,6 +258,15 @@ const nes = (id, x, y, props = {}, flipX = false) => ({ id, ad: 'x', x, y, w: 16
     && egikKare(asagida, t) === -1 && egikKare(sagdaki, t + 0.44) === 2,
     `son tetik ${(t - T0) * HIZ} px`);
 
+  // 1 kareli resimde 1/2 karesi yok: bos kare gostermesin
+  const tek = { ...nes(8, 44, 40, { egilir: true }), kare: 1 };
+  const iki = { ...nes(9, 44, 40, { egilir: true }), kare: 2 };
+  const d2 = surucu({ nesneler: [tek, iki] });
+  d2.yuru(1, 40, 20, 40, 60);
+  const t2 = tek.egilBitis - EGILME_SN;
+  ok('8.5a 3 kareden az resimde egilme kare dondurmez (-1)', tek.egilBitis > t2 && d2.sis.egikKare(tek, t2) === -1
+    && d2.sis.egikKare(iki, t2) === -1, `kare 1 -> ${d2.sis.egikKare(tek, t2)}, kare 2 -> ${d2.sis.egikKare(iki, t2)}`);
+
   const izg = egilirIzgarasi([sagdaki, egilmez, asagida], 8);
   ok('8.5b egilir izgarasi ayak karesine gore, yalniz egilir nesneler', izg instanceof Map
     && izg.get(2 * 8 + 2)?.[0] === sagdaki && izg.get(4 * 8 + 2)?.[0] === asagida && [...izg.values()].flat().length === 2);

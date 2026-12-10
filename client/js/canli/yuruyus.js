@@ -253,8 +253,8 @@ export class YuruyusEfektleri {
 
   /** Nesnenin yuruyus kaynakli egik karesi; egik degilse -1. Aynali 3+ kareli resimde kare aynalanir. */
   egikKare(n, tSn) {
-    if (!(n.egilBitis > tSn)) return -1;
+    if (!(n.egilBitis > tSn) || !(n.kare >= 3)) return -1;   // 1/2 karesi yalniz 3+ kareli resimde var
     const k = n.egilYon;
-    return n.flipX && n.kare >= 3 ? 3 - k : k;
+    return n.flipX ? 3 - k : k;
   }
 }
