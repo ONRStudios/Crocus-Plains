@@ -245,11 +245,16 @@ ok('2.12 ileri(10) 60 kare/sn adimlariyla ayni canli durumunu verir',
   esitJson(durum(ileriyle), durum(adimlarla)) && esitJson(listeBoylari(ileriyle), listeBoylari(adimlarla)) && dolu && yakin(yeniT, TB + KARE / 60),
   `${JSON.stringify(listeBoylari(adimlarla))}`);
 const bos = new CanliDunya({ map: mb, nesneler: mbNesneler, tohum: 99 });
-ok('2.12b adim\'dan once ileri guvenli: bir sey yapmaz', (() => { try { return Number.isNaN(bos.ileri(1)) || typeof bos.ileri(1) === 'number'; } catch { return false; } })());
+const bosSonuc = (() => { try { return bos.ileri(1); } catch { return 'hata'; } })();
+ok('2.12b adim\'dan once ileri 0 dondurur ve bir sey yapmaz',
+  bosSonuc === 0 && Object.values(bos.listeler).every((l) => l.length === 0), `dondu ${bosSonuc}`);
 
 const RS = kaynak('client/js/render/renderer.js');
 ok('2.13 hata ayiklama kancalari bagli', kaynak('client/js/main.js').includes('ileri: (sn) => renderer.ileri(sn)')
   && govde(RS, 'render').includes('this.zamanOfs') && govde(RS, 'kirp').includes('toDataURL'));
+
+ok('2.14 ileriden sonra dogan ates zamanOfs kadar kaydirilir (ilk karede silinmez)',
+  /const ts = simdi \+ this\.zamanOfs;[\s\S]{0,80}t0: ts \+ 180, until: ts \+ m\.fire\.ms/.test(govde(RS, 'addBolt')));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

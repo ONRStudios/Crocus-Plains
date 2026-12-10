@@ -1408,7 +1408,9 @@ export class Renderer {
     if (this.bolts.length > 6) this.bolts.shift();
     /* Ates carpmadan biraz SONRA gorunur: once simsek, sonra tutusma. */
     if (m.fire) {
-      this.fires.push({ x: m.x, y: m.y, t0: simdi + 180, until: simdi + m.fire.ms, r: m.fire.r });
+      // render zamani zamanOfs kadar kaymis olabilir (ileri); ates ayni saatte yasar
+      const ts = simdi + this.zamanOfs;
+      this.fires.push({ x: m.x, y: m.y, t0: ts + 180, until: ts + m.fire.ms, r: m.fire.r });
       if (this.fires.length > 8) this.fires.shift();
     }
     gokGurultusu();
