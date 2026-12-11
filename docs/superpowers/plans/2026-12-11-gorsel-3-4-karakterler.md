@@ -56,8 +56,9 @@ onden karakteri `docs/superpowers/specs/2026-12-04-dunya-taslak/kaynak/nesne.mjs
 - K2 Yan gorunusler aynadir: `sol = ayna(sag)`. Yan bakista ana el (mainhand) YAKIN el,
   yan el (offhand) UZAK el; uzak eldeki esya siluetle kirpilir. Asagi bakista ana el ekranin
   solunda (karakterin sagi), yukari bakista ekranin saginda.
-- K3 Ten katmani ciplak degil: acik keten atlet + kahve sort + ciplak ayak. Ilk giris
-  yapan, hic giysisi olmayan karakter boyle gorunur.
+- K3 KULLANICI KARARI (2026-12-11): karakterler CIPLAK baslar. Ten katmani yalniz deri
+  (deri + golge tonu, yuz, anahat); atlet/sort/ic giysi YOK. Ayrinti cizilmez (sade piksel
+  figur); giysiler ustune biner.
 - K4 Golge ayri PNG: `assets/sprites/dunya/karakter_golge.png` 16x4, taslak formulu
   (merkez 8, 2.5; rx 6.5, ry 1.9; r<=0.5 dolu, r<=1 dama; renk [22,32,24,90]). Ayagin
   altina (x-8, y-4) cizilir.
@@ -77,8 +78,8 @@ onden karakteri `docs/superpowers/specs/2026-12-04-dunya-taslak/kaynak/nesne.mjs
 
 ## Review Focus
 
-1. Butun yuvalari dolu karakter (migfer+gogusluk+zirhli eldiven+dizlik+cizme+sirt cantasi+
-   sadak+kalkan+kilic+muska): her yonde ten/atlet govdeden, bacaktan, ayaktan, elden
+1. Butun yuvalari dolu karakter (gomlek+pantolon+migfer+gogusluk+zirhli eldiven+dizlik+cizme+
+   sirt cantasi+sadak+kalkan+kilic+muska): her yonde deri govdeden, bacaktan, ayaktan, elden
    sizmamali - Task 6 testi 6.9 (tam takim bileskesi).
 2. Sapka + uzun sac: sac sapkanin ALTINDA kalmali (sira sac -> sapka) - Task 5 testi 5.6.
 3. Yukari bakis + sirt cantasi + uzun sac: canta gorunur, sacin altinda - Task 6 testi 6.6.
@@ -171,8 +172,8 @@ Taslak harf eslemesi (1.9): `H,h -> s`, `s -> d`, `S -> D`, `c -> y`, `e -> g`, 
 - Produces: `TEN_PALETI[id] = { d, D, y }` (d = bugunku SKIN_COLORS ana, D = golge,
   y = d ile `#ee9a96`'nin %35 karisimi); sac adlari ayni (`hair_short_brown`,
   `hair_short_black`, `hair_long_blonde`); `export const KARAKTER_TEPE = 23` (sprites.js).
-- Ten katmani K3: `t/T` atlet `#e6dcc6 / #c4b598`, `w` + bacagin ust satiri sort `#7a5a3c / #5c4430`,
-  `a` ciplak ayak `D`, anahat `INK`.
+- Ten katmani K3: butun bolgeler deri (`d`, golge yanlari `D`; `t/T/o/w/p/a` de deri
+  tonlariyla), yuz `y/g/m`, anahat `INK`. Ic giysi yok.
 
 - [ ] **Step 1: Testi yaz** (`karakter-cizim.test.mjs`, tablodan yurur - sonraki gorevler satir ekler):
 ```js
@@ -290,7 +291,7 @@ ok('6.5 kalkan yan bakista siluet icinde piksel birakmiyor', ...);
 ok('6.6 yukari bakis + uzun sac + canta bileskesinde canta gorunur ve sac cantanin ustunde', ...);
 ok('6.7 asalar ve yay hucre disina tasmiyor, tutma noktasi bos', ...);
 ok('6.8 muska yukari bakista bos', ...);
-ok('6.9 tam takim bileskesi: her yonde t/T/o/w/p/a/e bolgelerinde atlet/sort/deri rengi yok', ...);
+ok('6.9 tam takim bileskesi (gomlek+pantolon+zirh+eldiven+cizme): her yonde t/T/o/w/p/a/e bolgelerinde deri rengi yok', ...);
 ```
 - [ ] **Step 2-4:** kirmizi -> ciz + uret -> yesil (karakter-cizim, appearance, daylight,
   sprite-format; `npm test` bir kez).
