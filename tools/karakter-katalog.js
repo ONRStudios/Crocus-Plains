@@ -77,7 +77,7 @@ function iskeletHaritasi() {
     for (let kare = 0; kare < KARE_SAYISI; kare++) {
       const fig = hucreFiguru(yon, kare), ox = kare * HUCRE * k, oy = satir * HUCRE * k;
       t.kutu(ox, oy, HUCRE * k, HUCRE * k, HUCRE_ZEMIN);
-      t.kutu(ox + fig.x0 * k, oy + 12 * k, FIGUR_EN * k, FIGUR_BOY * k, KUTU_ZEMIN);
+      t.kutu(ox + fig.x0 * k, oy + fig.y0 * k, FIGUR_EN * k, FIGUR_BOY * k, KUTU_ZEMIN);
       fig.satirlar.forEach((s, gy) => [...s].forEach((h, gx) => {
         if (h !== '.') t.kutu(ox + (fig.x0 + gx) * k, oy + (fig.y0 + gy) * k, k, k, BOLGE_RENGI[h]);
       }));

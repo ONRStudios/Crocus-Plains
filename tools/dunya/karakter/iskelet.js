@@ -101,6 +101,7 @@ const SAG_GOVDE = [
   '....kttkekTkk...',
   '....kwwwwwwk....',
 ];
+// Kontrolor karari (Task 1 incelemesi, test 1.12): profilde duruyor = bacaklar bitisik, adim = acik; on/arka bakista duruyor = bacaklar acik.
 const SAG_BACAK = {
   acik: ['.....kppppk.....', '.....kaaaak.....'],
   kapali: ['...kpppppppk....', '...kaak.kaak....'],

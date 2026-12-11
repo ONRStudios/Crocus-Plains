@@ -52,19 +52,30 @@ ok('1.1 yedek: 23 PNG + _LAYOUT.txt, eski PNGler 128x128',
   `${yedekPng.length} PNG, _LAYOUT ${layoutVar ? 'var' : 'yok'}`);
 
 /* --- 1.2 olcu ve yer -------------------------------------------------------- */
+// Figur kutusu (izgara) her yonde tam 16 en x 20 boy ve hucrede tam 8..23 x 12..31.
+// Siluet bu kutunun icinde: asagi/yukari kutuya ortali ve simetrik (taslak: 14 px, kenar
+// sutunlari bos), yan bakis en fazla 16 en; boy duruyorken tam 20 (12..31), adimda govde
+// 1 px indigi icin 13..31; ayak her pozda 31. satirda.
 {
-  const hatalar = [];
+  const hatalar = [], enler = {};
   for (const [yon, poz] of herIkili) {
     const f = figur(yon, poz);
-    if (f.satirlar.length !== 20 || f.satirlar.some((s) => s.length !== 16)) { hatalar.push(`${yon}/${poz} izgara`); continue; }
-    if (f.x0 !== 8 || f.y0 !== 12) hatalar.push(`${yon}/${poz} x0,y0 ${f.x0},${f.y0}`);
+    if (f.satirlar.length !== 20 || f.satirlar.some((s) => s.length !== 16)) { hatalar.push(`${yon}/${poz} izgara 16x20 degil`); continue; }
+    if (f.x0 !== 8 || f.y0 !== 12) hatalar.push(`${yon}/${poz} kutu ${f.x0},${f.y0} (8,12 olmali)`);
     const p = dolular(f).map(({ gx, gy }) => [f.x0 + gx, f.y0 + gy]);
     const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
-    if (Math.min(...xs) < 8 || Math.max(...xs) > 23) hatalar.push(`${yon}/${poz} x ${Math.min(...xs)}..${Math.max(...xs)}`);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), en = x1 - x0 + 1;
+    enler[yon] = en;
+    if (x0 < 8 || x1 > 23 || en > 16) hatalar.push(`${yon}/${poz} x ${x0}..${x1}`);
+    if (yon === 'asagi' || yon === 'yukari') {
+      const sil = siluet(yon, poz);
+      if (x0 + x1 !== 31 || sil.some((v, i) => v !== sil[(i - (i % 32)) + 31 - (i % 32)])) hatalar.push(`${yon}/${poz} kutuya ortali ve simetrik degil`);
+    }
     const ust = poz === 'acik' ? 12 : 13;              // adim pozunda govde 1 px asagi
     if (Math.min(...ys) !== ust || Math.max(...ys) !== 31) hatalar.push(`${yon}/${poz} y ${Math.min(...ys)}..${Math.max(...ys)}`);
   }
-  ok('1.2 her yon/poz figuru 16 en, 20 boy, hucrede 8..23 x 12..31', hatalar.length === 0, hatalar.join('; '));
+  ok('1.2 her yon/poz figuru 16 en, 20 boy, hucrede 8..23 x 12..31', hatalar.length === 0,
+    hatalar.length ? hatalar.join('; ') : `siluet eni ${Object.entries(enler).map(([y, e]) => `${y} ${e}`).join(', ')}`);
 }
 
 /* --- 1.3 kafa genisligi ----------------------------------------------------- */
@@ -116,6 +127,27 @@ ok('1.1 yedek: 23 PNG + _LAYOUT.txt, eski PNGler 128x128',
     }
   }
   ok('1.6 ayak pikseli disari tasmaz: her `a` pikselinin ustunde `p`/`w`/`k`/`a` var ve ayaklar bacak sutunlarinin disina cikmaz',
+    hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 1.12 bacak fazi (kontrolor karari) -------------------------------------- */
+// Yan bakista duruyor = bacaklar bitisik, adim = acik (profil); asagi/yukari bakista
+// duruyor = bacaklar acik, adim = bitisik (taslak). Kume: satirdaki ardisik piksel dizisi.
+{
+  const kume = (s, desen) => (s.match(desen) || []).length;
+  const PA = /[pa]+/g, A = /a+/g, DOLU = /[^.]+/g;
+  const hatalar = [];
+  for (const [yon, poz] of herIkili) {
+    const bacak = figur(yon, poz).satirlar.slice(BACAK_SATIRI), ayak = bacak[bacak.length - 1];
+    const yan = yon === 'sol' || yon === 'sag';
+    let dogru;
+    if (yan && poz === 'acik') dogru = bacak.every((s) => kume(s, PA) === 1) && kume(ayak, DOLU) === 1;
+    else if (yan) dogru = kume(ayak, A) === 2 && kume(ayak, DOLU) === 2;
+    else if (poz === 'acik') dogru = bacak.every((s) => kume(s, PA) === 2 && kume(s, DOLU) === 2);
+    else dogru = kume(ayak, DOLU) === 1;
+    if (!dogru) hatalar.push(`${yon}/${poz}: ${bacak.join(' / ')}`);
+  }
+  ok('1.12 bacak fazi: yan bakista duruyorken bacaklar bitisik, adimda iki ayri ayak; asagi/yukari bakista duruyorken iki ayri bacak, adimda bitisik',
     hatalar.length === 0, hatalar.join('; '));
 }
 
