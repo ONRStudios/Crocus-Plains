@@ -7,6 +7,8 @@
  *   - ten ve sac figur kutusunda (uzun sac 1 px pay); ten ciplak (K3: yalniz deri + INK)
  *   - kisa sac kafada, uzun sac omuza iner; sac her yonde `s` bolgesini tamamen orter
  *   - karakter golgesi PNG; oyunda oyuncu/NPC golgesi ve etiket yuksekligi
+ *   - giysiler: gomlek t/T/o (eller acik), pantolon w/p, cizme a bolgesini orter; kafaya
+ *     piksel koymaz; uc gomlek ayni bicim (alfa maskesi), farkli renk
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -266,6 +268,83 @@ function govde(metin, ad) {
   if (/const cell = 16;/.test(e)) hatalar.push('_drawLabels hala sabit cell = 16');
   ok('2.10 renderer oyuncu/NPC golgesinde fillRect yok, karakter_golge cizimi var; etiket KARAKTER_TEPE ile',
     hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 3.x giysiler: gomlek, pantolon, cizme -------------------------------------------- */
+const giysiler = tur('giysi');
+const GIYSI_ADLARI = ['shirt_linen', 'shirt_red', 'shirt_blue', 'pants_wool', 'pants_leather', 'boots_leather'];
+const gomlekler = giysiler.filter((k) => k.dosya.startsWith('shirt_'));
+const pantolonlar = giysiler.filter((k) => k.dosya.startsWith('pants_'));
+const cizmeler = giysiler.filter((k) => k.dosya.startsWith('boots_'));
+const pozu = (kare) => (kare % 2 ? 'kapali' : 'acik');
+/** Katmanin her hucresinde verilen bolgelerin kosula uymayan pikselleri ("dosya/yon/kare: x,y ..."). */
+function bolgeDenetle(k, harfler, kosul) {
+  const p = katmanPng(k.dosya), hatalar = [];
+  if (!p) return [`${k.dosya} yok`];
+  herHucre((yon, satir, kare) => {
+    const yanlis = bolgePikselleri(yon, pozu(kare), harfler).filter(([x, y]) => !kosul(hucrePiksel(p, satir, kare, x, y)));
+    if (yanlis.length) hatalar.push(`${k.dosya}/${yon}/${kare}: ${yanlis.map((q) => q.join(',')).join(' ')}`);
+  });
+  return hatalar;
+}
+const tamOpak = (c) => c[3] === 255, bos = (c) => c[3] === 0;
+/** Figurde verilen bolgelere 4-komsu anahat (k) pikselleri, hucre uzayinda [x, y]. */
+function komsuAnahat(fig, harfler) {
+  const h = (x, y) => (fig.satirlar[y] || '')[x] || '.';
+  const cikti = [];
+  fig.satirlar.forEach((s, gy) => [...s].forEach((c, gx) => {
+    if (c === 'k' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => harfler.includes(h(gx + dx, gy + dy)))) cikti.push([fig.x0 + gx, fig.y0 + gy]);
+  }));
+  return cikti;
+}
+
+{
+  const hatalar = gomlekler.length === 3 ? [] : [`tabloda ${gomlekler.length}/3 gomlek`];
+  for (const k of gomlekler) {
+    hatalar.push(...bolgeDenetle(k, 'tTo', tamOpak).map((h) => `ortulmeyen ${h}`));
+    hatalar.push(...bolgeDenetle(k, 'e', bos).map((h) => `el ortulmus ${h}`));   // uzun kol bilege kadar, el tende kalir
+    const p = katmanPng(k.dosya);
+    if (p) herHucre((yon, satir, kare) => {
+      const yanlis = komsuAnahat(hucreFiguru(yon, kare), 'tTo').filter(([x, y]) => { const c = hucrePiksel(p, satir, kare, x, y); return c[3] !== 255 || rgbHex(c) !== INK; });
+      if (yanlis.length) hatalar.push(`anahat ${k.dosya}/${yon}/${kare}: ${yanlis.map((q) => q.join(',')).join(' ')}`);
+    });
+  }
+  ok('3.1 gomlek her hucrede tenin t/T/o piksellerinin hepsini ortuyor', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `${gomlekler.length} gomlek x 16 hucre; eller acik, kenar anahati INK`);
+}
+
+{
+  const hatalar = pantolonlar.length === 2 && cizmeler.length === 1 ? [] : [`tabloda ${pantolonlar.length}/2 pantolon, ${cizmeler.length}/1 cizme`];
+  for (const k of pantolonlar) hatalar.push(...bolgeDenetle(k, 'wp', tamOpak));
+  for (const k of cizmeler) hatalar.push(...bolgeDenetle(k, 'a', tamOpak));
+  ok('3.2 pantolon w/p, cizme a bolgesini tamamen ortuyor', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `${pantolonlar.length} pantolon, ${cizmeler.length} cizme x 16 hucre`);
+}
+
+{
+  const hatalar = [];
+  const adlar = giysiler.map((k) => k.dosya);
+  if (adlar.join() !== GIYSI_ADLARI.join()) hatalar.push(`tablo ${adlar.join(',') || 'bos'} != ${GIYSI_ADLARI.join(',')}`);
+  for (const k of giysiler) hatalar.push(...bolgeDenetle(k, 'sdDygm', bos));
+  ok('3.3 giysiler kafa bolgesine piksel koymuyor', hatalar.length === 0, hatalar.slice(0, 4).join('; '));
+}
+
+{
+  const hatalar = [];
+  const sayfalar = gomlekler.map((k) => katmanPng(k.dosya));
+  if (sayfalar.length !== 3 || sayfalar.some((p) => !p)) hatalar.push(`${sayfalar.filter(Boolean).length}/3 gomlek diskte`);
+  else {
+    for (let i = 1; i < 3; i++) {
+      const a = sayfalar[0].rgba, b = sayfalar[i].rgba;
+      let fark = 0;
+      for (let j = 3; j < a.length; j += 4) if (a[j] !== b[j]) fark++;
+      if (fark) hatalar.push(`${gomlekler[i].dosya} alfa maskesi ${gomlekler[0].dosya}'den ${fark} pikselde farkli`);
+    }
+    const [tx, ty] = bolgePikselleri('asagi', 'acik', 't')[0];
+    const ana = sayfalar.map((p) => rgbHex(hucrePiksel(p, 0, 0, tx, ty)));
+    if (new Set(ana).size !== 3) hatalar.push(`ana renkler ayni: ${ana.join(' ')}`);
+  }
+  ok('3.4 uc gomlegin alfa maskesi ayni, renkleri farkli', hatalar.length === 0, hatalar.join('; '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

@@ -17,6 +17,7 @@ import { SKIN_TONES } from '../../shared/paperdoll.js';
 import { hex } from './firca.js';
 import { tenCiz } from './karakter/ten.js';
 import { sacCiz } from './karakter/sac.js';
+import { gomlekCiz, pantolonCiz, cizmeCiz } from './karakter/giysi.js';
 
 export const KATMAN_TURLERI = ['ten', 'sac', 'giysi', 'tutulan', 'zirh', 'sirt', 'boyun'];
 
@@ -53,11 +54,29 @@ const SAC_RENKLERI = {
   sarisin: { A: '#f2d27a', h: '#d6a84a', G: '#a87c38' },
 };
 
-/* Tablo: ten (SKIN_TONES sirasiyla) ve sac (HAIR_STYLES adlariyla); sonraki adimlarda
- * giysi, tutulan, zirh, sirt ve boyun satirlari eklenir. */
+/* GIYSI PALETLERI - ana ton (A), golge tonu (B), 1 px ayrinti (C: yaka, kirisim). Renk
+ * aileleri eski yer tutucu ile ayni (keten, kirmizi, mavi; yun, deri). Cizme taslagin cizme
+ * rengi (A) ve burun parlakligi (B); ayrinti tonu yok. */
+const GIYSI_RENKLERI = {
+  keten:   { A: '#d6c6a0', B: '#b09d78', C: '#8c7a5a' },
+  kirmizi: { A: '#c4553f', B: '#963b30', C: '#6e2a24' },
+  mavi:    { A: '#5276bc', B: '#3b5796', C: '#2b3f70' },
+  yun:     { A: '#625a68', B: '#4a4352', C: '#36303c' },
+  deri:    { A: '#7a5234', B: '#5c3d26', C: '#42291a' },
+  cizme:   { A: '#3e2c24', B: '#5c4232' },
+};
+
+/* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi; sonraki adimlarda
+ * tutulan, zirh, sirt ve boyun satirlari eklenir. */
 export const KARAKTER_KATMANLARI = [
   ...SKIN_TONES.map(({ id }) => ({ dosya: id, tur: 'ten', ciz: () => tenCiz(TEN_PALETI[id]) })),
   { dosya: 'hair_short_brown', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.kumral) },
   { dosya: 'hair_short_black', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.siyah) },
   { dosya: 'hair_long_blonde', tur: 'sac', ciz: () => sacCiz('uzun', SAC_RENKLERI.sarisin) },
+  { dosya: 'shirt_linen', tur: 'giysi', ciz: () => gomlekCiz(GIYSI_RENKLERI.keten) },
+  { dosya: 'shirt_red', tur: 'giysi', ciz: () => gomlekCiz(GIYSI_RENKLERI.kirmizi) },
+  { dosya: 'shirt_blue', tur: 'giysi', ciz: () => gomlekCiz(GIYSI_RENKLERI.mavi) },
+  { dosya: 'pants_wool', tur: 'giysi', ciz: () => pantolonCiz(GIYSI_RENKLERI.yun) },
+  { dosya: 'pants_leather', tur: 'giysi', ciz: () => pantolonCiz(GIYSI_RENKLERI.deri) },
+  { dosya: 'boots_leather', tur: 'giysi', ciz: () => cizmeCiz(GIYSI_RENKLERI.cizme) },
 ];
