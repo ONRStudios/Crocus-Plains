@@ -25,20 +25,21 @@ import { Canvas } from './png.js';
 import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
 import { SKIN_TONES } from '../shared/paperdoll.js';
 import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
-import { atlanirMi } from './dunya/sahiplik.js';
+import { atlanirMi, sahibi } from './dunya/sahiplik.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
 let written = 0, skipped = 0, sahipli = 0;
 
 /* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon cizimlerini (ayni dosya adlari) artik
- * tools/gen-meadow-kaynak.js uretir (tools/dunya/sahiplik.js). Bu arac onlari --force
- * ile de EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
+ * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js uretir
+ * (tools/dunya/sahiplik.js). Bu arac onlari --force ile de EZMEZ - yoksa yeni
+ * cizimlerin yerine yer tutucu kutular gelirdi. */
 function save(relPath, canvas) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const atla = atlanirMi(relPath, fs.existsSync(abs), FORCE);
-  if (atla === 'sahipli') { sahipli++; console.log(`  - atlandi (gen:kaynak'in dosyasi): ${relPath}`); return; }
+  if (atla === 'sahipli') { sahipli++; console.log(`  - atlandi (${sahibi(relPath)} dosyasi): ${relPath}`); return; }
   if (atla) { skipped++; console.log(`  - atlandi (zaten var): ${relPath}`); return; }
   fs.writeFileSync(abs, canvas.toPNG());
   written++;
@@ -1370,5 +1371,5 @@ genUI();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
-if (sahipli) console.log(`${sahipli} dosya yeni uretecin (npm run gen:kaynak) - --force ile de ezilmez.`);
+if (sahipli) console.log(`${sahipli} dosya yeni ureteclerin (npm run gen:kaynak, gen:karakter) - --force ile de ezilmez.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

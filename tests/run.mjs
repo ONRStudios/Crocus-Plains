@@ -67,6 +67,7 @@ const CEVRIMDISI = [
   ['collision', 'mob carpismasi - istemci ve sunucu ayni kurali kullaniyor mu'],
   ['smoothness', 'hareket puruzsuzlugu - 20 Hz simulasyon 60 Hz cizimde akiyor mu'],
   ['sprite-format', 'sprite bicimi - olculer PNG den mi okunuyor'],
+  ['karakter-iskelet', 'karakter iskeleti - olcu, kafa, pozlar, ayna, tutma noktalari, yedek'],
   ['appearance', 'karakter olusturma - ten renkleri kozmetik mi, isim kutusu calisiyor mu'],
   ['stats', 'karakter statlari - hasar/direnc/kapasite dogru mu turetiliyor'],
   ['effects', 'ihtiyac sistemi - aclik statlari dusuruyor mu, buff/alkol calisiyor mu'],
