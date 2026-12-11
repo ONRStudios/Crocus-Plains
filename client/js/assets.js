@@ -276,6 +276,9 @@ export const PATHS = {
   mapIcons: (rel) => `/assets/sprites/${rel}`,
 };
 
+/** Oyuncu ve NPC golgesi (16x4 PNG, tools/gen-karakter.js); ayagin altina cizilir. */
+export const KARAKTER_GOLGE = 'dunya/karakter_golge.png';
+
 /**
  * Oyunun ihtiyac duyacagi tum PNG listesini data dosyalarindan uretir.
  * Yeni bir kiyafet/mob/istasyon eklendiginde bu liste kendiliginden buyur.
@@ -288,6 +291,7 @@ export function buildImageManifest(appearanceOptions) {
     for (const n of list) urls.push(PATHS.character(n));
   }
   for (const it of Data.itemList) if (it.paperdoll) urls.push(PATHS.character(it.paperdoll));
+  urls.push(PATHS.sprite(KARAKTER_GOLGE));
   // Node'lar tek parca PNG: dolu ve bos halleri AYRI dosya
   for (const n of Object.values(Data.nodes)) {
     if (n.sprite) urls.push(PATHS.sprite(n.sprite));

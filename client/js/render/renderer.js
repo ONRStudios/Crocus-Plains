@@ -20,7 +20,7 @@ import {
   ENTITY, DIRECTIONS, TILE_SIZE,
   LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
 } from '/shared/constants.js';
-import { Data, surfaceLayers, PATHS } from '../assets.js';
+import { Data, surfaceLayers, PATHS, KARAKTER_GOLGE } from '../assets.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
@@ -41,7 +41,7 @@ import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
   drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
   drawTargetRing, walkFrame,
-  worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile,
+  worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile, KARAKTER_TEPE,
 } from './sprites.js';
 
 /**
@@ -547,6 +547,12 @@ export class Renderer {
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
     if (e.t === ENTITY.BUILD && Data.buildables[e.k]?.shadowBlob === false) return;
     if (e.t === ENTITY.NODE && Data.nodes[e.k]?.shadowBlob === false) return;   // kendi golgesini tasir
+    /* Oyuncu ve NPC: golge de PNG (istemci sekil cizmez). 16x4 resim ayagin altina
+     * (x-8, y-4) oturur; ayagin son satiri y-1. Resim yuklenmediyse golge yok. */
+    if (e.t === ENTITY.PLAYER || e.t === ENTITY.NPC) {
+      drawWorldSprite(ctx, KARAKTER_GOLGE, it.sx, it.sy);
+      return;
+    }
     let rx = 5;
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;
@@ -1709,7 +1715,8 @@ export class Renderer {
       }
       if (!label) continue;
 
-      const cell = 16;
+      // Oyuncu/NPC: cizimin tepesi (figur + sapka payi); digerleri eski 16 px
+      const cell = e.t === ENTITY.PLAYER || e.t === ENTITY.NPC ? KARAKTER_TEPE : 16;
       const ly = sy - cell * z - (e.t === ENTITY.MOB ? 14 : 6);
       ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
       ctx.lineWidth = 3;

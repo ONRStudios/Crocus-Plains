@@ -111,6 +111,12 @@ export function drawNesne(ctx, n, kare, x, y, alpha = 1) {
  * KARAKTER / NPC  (paperdoll - katman katman ayni izgara)
  * ========================================================================== */
 /**
+ * Karakterin ayaktan tepeye yuksekligi (dunya pikseli): 20 px figur + 3 px sapka
+ * payi. Isim etiketi bunun ustune yazilir; hucre (32) degil, cizimin kendisi.
+ */
+export const KARAKTER_TEPE = 23;
+
+/**
  * Paperdoll: katmanlar ust uste ayni izgarada cizilir.
  *
  * Tum katmanlar AYNI kare olcusunu paylasmalidir (hepsi ayni sheet duzeni).

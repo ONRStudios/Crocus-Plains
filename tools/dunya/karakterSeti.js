@@ -15,6 +15,8 @@
  */
 import { SKIN_TONES } from '../../shared/paperdoll.js';
 import { hex } from './firca.js';
+import { tenCiz } from './karakter/ten.js';
+import { sacCiz } from './karakter/sac.js';
 
 export const KATMAN_TURLERI = ['ten', 'sac', 'giysi', 'tutulan', 'zirh', 'sirt', 'boyun'];
 
@@ -43,5 +45,19 @@ for (const id of Object.keys(TEN_TONLARI)) {
   if (!TEN_PALETI[id]) throw new Error(`TEN_TONLARI içinde SKIN_TONES'ta olmayan ton: ${id}`);
 }
 
-/* Bu tablo sonraki adimlarda dolar (ten, sac, giysi, tutulan, zirh, sirt, boyun). */
-export const KARAKTER_KATMANLARI = [];
+/* SAC PALETI - acik ton (A), ana ton (h), koyu ton (G). Kumral ve sarisin taslaktan
+ * (KOYLU ve GEZGIN saclari); siyahin acik ve ana tonu anahattan (INK) acik kalir, sac okunsun. */
+const SAC_RENKLERI = {
+  kumral:  { A: '#9a6a3e', h: '#6b4530', G: '#4e3226' },
+  siyah:   { A: '#4e4244', h: '#3a3030', G: '#261e1f' },
+  sarisin: { A: '#f2d27a', h: '#d6a84a', G: '#a87c38' },
+};
+
+/* Tablo: ten (SKIN_TONES sirasiyla) ve sac (HAIR_STYLES adlariyla); sonraki adimlarda
+ * giysi, tutulan, zirh, sirt ve boyun satirlari eklenir. */
+export const KARAKTER_KATMANLARI = [
+  ...SKIN_TONES.map(({ id }) => ({ dosya: id, tur: 'ten', ciz: () => tenCiz(TEN_PALETI[id]) })),
+  { dosya: 'hair_short_brown', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.kumral) },
+  { dosya: 'hair_short_black', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.siyah) },
+  { dosya: 'hair_long_blonde', tur: 'sac', ciz: () => sacCiz('uzun', SAC_RENKLERI.sarisin) },
+];
