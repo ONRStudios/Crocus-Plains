@@ -62,9 +62,23 @@ KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):
   Bas esyasi: migfer saci ortur (sac cizilmez); sapka/kep sacin USTUNE oturur
   (items.json "sacUstu": true).
 
+  Sirt esyasi (canta, sadak) govde siluetinin icine kirpilir (askilar disinda) asagi ve
+  yan bakista; yukari bakista kirpilmaz, sacin altinda kalir.
+  Elde tutulanlar: ana el yakin ele, yan el uzak ele; yan bakista uzak eldeki esya
+  siluetle kirpilir. Yukari bakista govdenin arkasinda kalan kisim kirpilir (tutus pikseli kalir).
+
+YUVA KURALLARI:
+  Yuva basina tek esya. Her govde parcasi t/T/o bolgesinin tamamini, her bacak parcasi
+  w/p bolgesinin tamamini kaplar; cizme yalniz a (ayak). Karakter ciplak baslar (K3).
+  Yuzukler cizilmez. Uc kademe (bakir, demir, celik) ayni alfa maskesini kullanir,
+  yalniz paleti degisir (tools/dunya/karakterSeti.js K6).
+  Yurume: yan bakista duran poz bacaklar bitisik, adim pozu aciklik; asagi ve arka
+  bakista duran poz bacaklar ayrik.
+
 Yeni bir sac/kiyafet eklemek: tools/dunya/karakterSeti.js tablosuna bir satir,
 cizimi tools/dunya/karakter/ altinda; sonra data/items.json icinde ilgili esyanin
-"paperdoll" alanina dosya adini yaz.
+"paperdoll" alanina dosya adini yaz. Sonra npm run gen:karakter, npm run karakter:katalog.
+Gorseller yerinde degistiyse client/js/assets.js GORSEL_SURUMU'nu bir artir.
 `;
 
 /* --- isler: once hepsi cizilir ve denetlenir, sonra yazilir ----------------- */

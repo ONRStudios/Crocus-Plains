@@ -35,7 +35,8 @@ const TAKIMLAR = [
   { ad: 'koylu', katmanlar: ['base_tan', 'pants_wool', 'boots_leather', 'shirt_linen', 'hair_short_black', 'head_hat_linen', 'held_hoe'] },
   // gece: yan elde mesale + ana elde balta (yan bakista alet alevi ortmemeli)
   { ad: 'gece', katmanlar: ['base_bronze', 'pants_leather', 'boots_leather', 'shirt_red', 'hair_long_blonde', 'held_torch', 'held_axe'] },
-  { ad: 'zirhli', katmanlar: ['base_fair', 'pants_wool', 'legs_greaves_iron', 'feet_boots_iron', 'shirt_blue', 'chest_cuirass_iron',
+  // yuva basina tek esya: legs_greaves pantolonun, chest_cuirass gomlegin yerine gecer
+  { ad: 'zirhli', katmanlar: ['base_fair', 'legs_greaves_iron', 'feet_boots_iron', 'chest_cuirass_iron',
     'hands_gauntlets_iron', 'head_helm_iron', 'off_shield_iron', 'held_sword'] },
   { ad: 'tam takim', katmanlar: ['base_olive', 'pants_leather', 'legs_greaves_steel', 'feet_boots_steel', 'shirt_red', 'chest_cuirass_steel',
     'neck_amulet_herb', 'hands_gauntlets_steel', 'back_backpack_leather', 'back_quiver_wood', 'head_helm_steel', 'off_shield_wood', 'held_sword'] },

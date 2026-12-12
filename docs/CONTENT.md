@@ -2760,3 +2760,69 @@ ozelligi gorunce haritaya hic yazmadan durur.
 
 Kapali sahne bekcisi (`tests/_kapali.mjs`) ayrica butun acik sahnelerde kapali
 sahneye gecit ve kapali ozellik arar.
+
+
+## 43. Karakter katmanlari (gorsel yenileme 3, 4. parca)
+
+Karakterin butun katmanlari (ten, sac, giysi, zirh, elde tutulan, sirt, muska) TEK
+iskeletten uretilir; elle PNG cizilmez. Eski cizimler `assets/eski/karakter-v1/`
+altinda saklidir, oyun onlari yuklemez.
+
+### Iskelet ve bolge harfleri - tek yer: `tools/dunya/karakter/iskelet.js`
+
+- Her katman 128x128'dir: 4 sutun (kare 0-3) x 4 satir (asagi, sol, sag, yukari),
+  hucre 32x32. Figur 16 en x 20 boy ve hucrenin alt-ortasindadir (sutun 8..23, satir
+  12..31); kafa satir 0-11, govde 12-17, bacak 18-19. Ustteki bos alan sapka ve asa icindir.
+- Bolge harfleri: `k` anahat, `d`/`D` deri ve golgesi, `y` yanak, `g` goz, `m` agiz,
+  `s` sac yeri, `t`/`T` govde, `o` kol, `e` el, `w` bel, `p` bacak, `a` ayak.
+- Tutma noktalari: `elAna` (ana el), `elYan` (yan el), `tepe`, `boyun`, `sirt`.
+- Sol bakis sag bakisin aynasidir (`sol = ayna(sag)`). Yan bakista duran poz bacaklar
+  bitisik, adim pozu aciklik; asagi/arka bakista duran poz bacaklar ayrik.
+- Yukari bakista elde tutulan govdenin arkasinda kirpilir (tutus pikseli kalir).
+- **Karakter ciplak baslar**: ten katmani + sac; giysi ve zirh sonradan giyilir.
+
+### Katman sirasi ve yuva kurallari
+
+- Sira (`shared/paperdoll.js` `LAYER_ORDER`): base, legs, feet, chest, neck, hands,
+  back, head, offhand, mainhand.
+- **`back_` kurali:** adi `back_` ile baslayan yan el esyasi (sadak) `back` sirasina
+  konur. Sirt esyalari asagi ve yan bakista siluetin icine kirpilir (askilar disinda);
+  yukari bakista kirpilmaz ve sacin altinda kalir.
+- **`sacUstu`:** `data/items.json`'da `"sacUstu": true` olan bas esyasi (sapka, kep)
+  sacin USTUNE biner (sira: sac sonra sapka). Migfer `sacUstu` degildir, saci ortup yok eder.
+- **Yuva basina tek esya.** Her govde parcasi `t`/`T`/`o`'nun, her bacak parcasi
+  `w`/`p`'nin tamamini kaplar (gomlek + gogusluk ust uste binmez, birinin yerine gecer).
+  Cizme yalniz `a`'yi kaplar. Yuzukler hic cizilmez.
+- **Kademe paletleri:** bakir, demir, celik ayni kalibin ayni alfa maskesidir; yalniz
+  `karakterSeti.js` icindeki palet (K6) degisir. Yeni kademe = yeni palet satiri.
+
+### Yeni giysi / zirh / elde tutulan esya ekleme
+
+1. `tools/dunya/karakterSeti.js` `KARAKTER_KATMANLARI`'na bir satir ekle:
+   `{ dosya, tur, ciz }` (dosya adi `[a-z0-9_]`, tur listede olmali).
+2. Cizimi `tools/dunya/karakter/` altinda yaz: giysi `giysi.js`, zirh `zirh.js`,
+   bas `baslik.js`, elde tutulan `tutulan.js` + `tutulanlar.js`, sirt `sirt.js`,
+   muska `boyun.js`. Bolge boya (`bolgePikselleri`) ya da capaya oturt; elle koordinat yazma.
+3. `data/items.json`'da esyanin `paperdoll` alanina dosya adini yaz (sapkaysa
+   `"sacUstu": true`).
+4. `npm run gen:karakter` PNG'yi uretir; var olan dosyanin uzerine yazmaz. Cizimi
+   degistirdiysen `npm run gen:karakter:force`.
+5. `npm run karakter:katalog` butun katmanlari 4 yon, 2 poz ve hazir takimlarla
+   `onizleme/karakter/katalog.png`'ye dizer; komut satirina katman adi yazarak kendi
+   takimini da bakabilirsin. Takimlar da tek esya kuralina uymali.
+6. `npm test` (`karakter-cizim`, `karakter-iskelet` testleri) bolge ve siluet
+   kurallarini denetler.
+7. Resimler yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir
+   (tarayici eski kopyayi tutmasin); `_LAYOUT.txt`'yi `gen:karakter:force` yeniler.
+
+### Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run gen:karakter` | tablodaki eksik katman PNG'lerini, `_LAYOUT.txt`'yi ve golgeyi yazar |
+| `npm run gen:karakter:force` | hepsini yeniden yazar (cizim 128x128 degilse hicbirini yazmaz) |
+| `npm run karakter:katalog` | `onizleme/karakter/katalog.png` onizleme sayfasi |
+
+Golge: `assets/sprites/dunya/karakter_golge.png` (16x4), oyuncu ve NPC'lerin altina
+cizilir. Isim etiketi `KARAKTER_TEPE` (23), tiklama kutusu `KARAKTER_BOY` (20)
+degerlerini kullanir (`client/js/render/sprites.js`).

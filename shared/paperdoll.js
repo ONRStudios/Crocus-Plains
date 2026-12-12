@@ -34,8 +34,8 @@ const SIRT_ONEKI = 'back_';
  *     BAGIMSIZ secilecek.
  * Bu yuzden burada renk disinda hicbir alan yok - olmamali da.
  *
- * Yeni bir ton eklemek: buraya bir satir + ayni adda bir PNG
- * (tools/gen-placeholder-assets.js icindeki SKIN_COLORS'a da bir renk).
+ * Yeni bir ton eklemek: buraya bir satir + tools/dunya/karakterSeti.js TEN_PALETI'ne
+ * (ten.js bu renklerle cizer) bir renk; sonra npm run gen:karakter.
  * ========================================================================== */
 export const SKIN_TONES = [
   { id: 'base_porcelain', label: 'Porselen' },

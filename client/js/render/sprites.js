@@ -115,6 +115,8 @@ export function drawNesne(ctx, n, kare, x, y, alpha = 1) {
  * payi. Isim etiketi bunun ustune yazilir; hucre (32) degil, cizimin kendisi.
  */
 export const KARAKTER_TEPE = 23;
+/** Karakter figurunun boyu (iskelet FIGUR_BOY ile ayni): tiklama kutusu bu kadar uzun. */
+export const KARAKTER_BOY = 20;
 
 /**
  * Paperdoll: katmanlar ust uste ayni izgarada cizilir.

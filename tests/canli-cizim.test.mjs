@@ -134,8 +134,8 @@ const sonra = ADLAR.filter(var_).map((a) => fs.statSync(spr(a)).mtimeMs);
 ok('1.8 --force olmadan yazmaz', cikti.includes('atlandi') && !cikti.includes('+ yazildi') && once.join() === sonra.join());
 
 const assets = kaynak('client/js/assets.js');
-ok('1.9 istemci canli cizimlerini yukler, gorsel surumu g3-3',
-  assets.includes('canliUrlleri(') && assets.includes("GORSEL_SURUMU = 'g3-3'") && canliUrlleri().length === ADLAR.length);
+ok('1.9 istemci canli cizimlerini yukler, gorsel surumu tanimli',
+  assets.includes('canliUrlleri(') && /const GORSEL_SURUMU = '[^']+'/.test(assets) && canliUrlleri().length === ADLAR.length);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

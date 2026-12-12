@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { decodePNG } from '../tools/png.js';
 import { KARAKTER_KATMANLARI, TEN_PALETI } from '../tools/dunya/karakterSeti.js';
-import { HUCRE, YONLER, KAFA_SATIRI, hucreFiguru, bolgePikselleri, siluet } from '../tools/dunya/karakter/iskelet.js';
+import { FIGUR_BOY, HUCRE, YONLER, KAFA_SATIRI, hucreFiguru, bolgePikselleri, siluet } from '../tools/dunya/karakter/iskelet.js';
 import { SKIN_TONES, HAIR_STYLES, resolveLayers } from '../shared/paperdoll.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -850,6 +850,40 @@ function bileske(katmanlar, satir, kare, x, y) {
   }
   ok('6.9 tam takim bileskesi (migfer+gogusluk+eldiven+dizlik+cizme+canta+muska; kalkan+kilic, sadak+yay): her yonde t/T/o/w/p/a/e bolgelerinde deri rengi yok',
     tenler.length === 9 && hatalar.length === 0, hatalar.length ? hatalar.slice(0, 3).join('; ') : `3 kademe x 2 takim x 9 ten x 16 hucre = ${sinanan}`);
+}
+
+/* --- 7.x belge, gorsel surumu, tiklama kutusu ----------------------------------------------- */
+{
+  const oku = (rel) => fs.readFileSync(abs(rel), 'utf8');
+  const L = fs.existsSync(abs('assets/sprites/characters/_LAYOUT.txt')) ? oku('assets/sprites/characters/_LAYOUT.txt') : '';
+  const eksik = [];
+  if (!/16x20|16 en x 20 boy/.test(L)) eksik.push('16x20 figur');
+  if (!L.includes('base -> legs -> feet -> chest -> neck -> hands -> back -> head -> offhand -> mainhand')) eksik.push('LAYER_ORDER');
+  if (!/back_/.test(L)) eksik.push('back_');
+  if (!/sacUstu/.test(L)) eksik.push('sacUstu');
+  if (!/yuva basina tek esya/i.test(L)) eksik.push('yuva basina tek esya');
+  ok('7.1 _LAYOUT.txt 16x20 figuru, LAYER_ORDER sirasini, back_ ve sacUstu kurallarini anlatiyor', eksik.length === 0, eksik.join('; '));
+
+  const C = oku('docs/CONTENT.md');
+  const i = C.search(/^## 43\. Karakter katmanlari/m);
+  const b = i < 0 ? '' : C.slice(i);
+  ok('7.2 CONTENT.md 43. bolum var ve gen:karakter / karakter:katalog geciyor',
+    i >= 0 && b.includes('gen:karakter') && b.includes('gen:karakter:force') && b.includes('karakter:katalog') && b.includes('sacUstu') && b.includes('back_'));
+
+  const A = oku('client/js/assets.js');
+  const surum = /const GORSEL_SURUMU = '([^']+)'/.exec(A)?.[1];
+  const yukle = govde(A, 'loadImage');
+  ok('7.3 GORSEL_SURUMU g3-4 ve karakter adresleri surum eki aliyor',
+    surum === 'g3-4' && /v=\$\{GORSEL_SURUMU\}/.test(yukle) && /img\.src\s*=/.test(yukle),
+    `surum=${surum}`);
+
+  const M = oku('client/js/main.js'), S = oku('client/js/render/sprites.js');
+  const pick = govde(M, 'pickEntityAt');
+  const boy = /export const KARAKTER_BOY = (\d+)\b/.exec(S)?.[1];
+  ok('7.4 pickEntityAt oyuncu/NPC icin KARAKTER_BOY (= FIGUR_BOY) kullanir',
+    /ENTITY\.(PLAYER|NPC)[^\n;]*KARAKTER_BOY/.test(pick) && Number(boy) === 20 && Number(boy) === FIGUR_BOY
+      && /import\s*\{[^}]*\bKARAKTER_BOY\b[^}]*\}\s*from '\.\/render\/sprites\.js'/.test(M),
+    `KARAKTER_BOY=${boy}`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
