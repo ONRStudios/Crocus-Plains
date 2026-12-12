@@ -19,6 +19,8 @@ import { tenCiz } from './karakter/ten.js';
 import { sacCiz } from './karakter/sac.js';
 import { gomlekCiz, pantolonCiz, cizmeCiz } from './karakter/giysi.js';
 import { TUTULANLAR, tutulanCiz } from './karakter/tutulan.js';
+import { yelekCiz, goguslukCiz, eldivenCiz, zirhliEldivenCiz, dizlikCiz, metalCizmeCiz } from './karakter/zirh.js';
+import { baslikCiz } from './karakter/baslik.js';
 
 export const KATMAN_TURLERI = ['ten', 'sac', 'giysi', 'tutulan', 'zirh', 'sirt', 'boyun'];
 
@@ -67,10 +69,22 @@ const GIYSI_RENKLERI = {
   cizme:   { A: '#3e2c24', B: '#5c4232' },
 };
 
-/* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi, elde tutulan;
- * sonraki adimlarda zirh, sirt ve boyun satirlari eklenir. Elde tutulanlarin eli
- * items.json yuvasiyla ayni: aletler ana elde (mainhand), mesale yan elde (offhand; mum da
- * ayni PNG'yi kullanir). Alet basi notr demir: ayni PNG bakir ve demir kademede. */
+/* METAL PALETLERI (K6, koyudan aciga): C koyu, B golge, A ana, P 1 px parlaklik.
+ * Ayni kalibin uc kademesi yalniz bu paletle ayrilir (ayni alfa maskesi). */
+const K6 = {
+  copper: ['#4a2a1c', '#8a4b2c', '#c0703f', '#e8a46a'],
+  iron:   ['#2b2d33', '#5a5e66', '#8a8f98', '#c2c6cc'],
+  steel:  ['#26303a', '#4f6272', '#8aa2b4', '#dde8f0'],
+};
+const METAL = Object.fromEntries(Object.entries(K6).map(([kademe, [C, B, A, P]]) => [kademe, { C, B, A, P }]));
+const kademeli = (ad, ciz) => Object.entries(METAL).map(([kademe, renk]) => ({ dosya: `${ad}_${kademe}`, tur: 'zirh', ciz: () => ciz(renk) }));
+
+/* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi, elde tutulan,
+ * zirh ve baslik (K7 adlari); sonraki adimlarda sirt ve boyun satirlari eklenir.
+ * Elde tutulanlarin eli items.json yuvasiyla ayni: aletler ana elde (mainhand), mesale yan
+ * elde (offhand; mum da ayni PNG'yi kullanir). Alet basi notr demir: ayni PNG bakir ve
+ * demir kademede. Deri yelek, kep ve eldiven deri pantolonun paletinden, keten sapka keten
+ * gomlegin; metal parcalar K6 kademeleri. */
 export const KARAKTER_KATMANLARI = [
   ...SKIN_TONES.map(({ id }) => ({ dosya: id, tur: 'ten', ciz: () => tenCiz(TEN_PALETI[id]) })),
   { dosya: 'hair_short_brown', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.kumral) },
@@ -87,4 +101,13 @@ export const KARAKTER_KATMANLARI = [
   { dosya: 'held_hoe', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.capa) },
   { dosya: 'held_sword', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kilic) },
   { dosya: 'held_torch', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.mesale) },
+  { dosya: 'head_hat_linen', tur: 'zirh', ciz: () => baslikCiz('sapka', GIYSI_RENKLERI.keten) },
+  { dosya: 'head_cap_leather', tur: 'zirh', ciz: () => baslikCiz('kep', GIYSI_RENKLERI.deri) },
+  ...kademeli('head_helm', (renk) => baslikCiz('migfer', renk)),
+  { dosya: 'chest_vest_leather', tur: 'zirh', ciz: () => yelekCiz(GIYSI_RENKLERI.deri) },
+  ...kademeli('chest_cuirass', goguslukCiz),
+  { dosya: 'hands_gloves_leather', tur: 'zirh', ciz: () => eldivenCiz(GIYSI_RENKLERI.deri) },
+  ...kademeli('hands_gauntlets', zirhliEldivenCiz),
+  ...kademeli('legs_greaves', dizlikCiz),
+  ...kademeli('feet_boots', metalCizmeCiz),
 ];

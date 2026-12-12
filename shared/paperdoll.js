@@ -88,10 +88,15 @@ export function resolveLayers(appearance, equipped = {}) {
   push('chest');
   push('hands');
 
-  // Sac, baslik yoksa gorunur
+  /**
+   * Bas esyasi: migfer saci ORTER (sac cizilmez); sapka/kep sacin USTUNE oturur
+   * (items.json "sacUstu": true -> once sac, sonra baslik). Bas esyasi yoksa sac.
+   */
   const head = equipped.head;
-  if (head && head.paperdoll) layers.push(head.paperdoll);
-  else if (a.hair) layers.push(a.hair);
+  if (head && head.paperdoll) {
+    if (head.sacUstu && a.hair) layers.push(a.hair);
+    layers.push(head.paperdoll);
+  } else if (a.hair) layers.push(a.hair);
 
   /**
    * BOS EL once cizilir: mesale/kalkan arka planda, alet onde kalsin.

@@ -12,6 +12,10 @@
  *   - elde tutulanlar: kabza elde (tutma noktasi bos, ustu ve alti opak); aletler ana elde,
  *     mesale yan elde; kilic capraz ve kafaya girmez; uzak eldeki mesale siluetle kirpilir
  *     ama alevi her hucrede gorunur
+ *   - zirh ve basliklar: uc kademe ayni maske + K6 paleti; migfer s'yi ve tepe anahatini
+ *     orter (en fazla 2 px yukari, yuz acik); eldiven e, dizlik p (bel acik), cizme a (bacak
+ *     acik); yelek t/T, gogusluk t/T + omuz; sapka/kep sacin ustune oturur (en fazla 3 px
+ *     yukari, sacin tepesini orter, altinda sac gorunur); items.json'da 19 esyanin K7 adi
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -461,6 +465,170 @@ const tutulan = (dosya) => tutulanlar.find((k) => k.dosya === dosya);
   }
   ok('4.5 mesale alevi (sicak renk) her 16 hucrede gorunur; kare 1 ve 3 farkli (alev oynar)', hatalar.length === 0,
     hatalar.length ? hatalar.slice(0, 6).join('; ') : `hucre basina ${Math.min(...sayilar)}..${Math.max(...sayilar)} sicak piksel`);
+}
+
+/* --- 5.x zirh ve basliklar ------------------------------------------------------------- */
+const zirhlar = tur('zirh');
+const zirh = (dosya) => zirhlar.find((k) => k.dosya === dosya);
+/* K6 metal paletleri (koyudan aciga); son ton 1 px parlaklik. */
+const K6 = {
+  copper: ['#4a2a1c', '#8a4b2c', '#c0703f', '#e8a46a'],
+  iron: ['#2b2d33', '#5a5e66', '#8a8f98', '#c2c6cc'],
+  steel: ['#26303a', '#4f6272', '#8aa2b4', '#dde8f0'],
+};
+const KADEMELI = ['head_helm', 'chest_cuirass', 'hands_gauntlets', 'legs_greaves', 'feet_boots'];
+/* K7: items.json esyasi -> paperdoll adi (19 esya). */
+const ZIRH_ESYALARI = {
+  hat_linen: 'head_hat_linen', cap_leather: 'head_cap_leather',
+  helm_copper: 'head_helm_copper', helm_iron: 'head_helm_iron', helm_steel: 'head_helm_steel',
+  vest_leather: 'chest_vest_leather',
+  cuirass_copper: 'chest_cuirass_copper', cuirass_iron: 'chest_cuirass_iron', cuirass_steel: 'chest_cuirass_steel',
+  gloves_leather: 'hands_gloves_leather',
+  gauntlets_copper: 'hands_gauntlets_copper', gauntlets_iron: 'hands_gauntlets_iron', gauntlets_steel: 'hands_gauntlets_steel',
+  greaves_copper: 'legs_greaves_copper', greaves_iron: 'legs_greaves_iron', greaves_steel: 'legs_greaves_steel',
+  boots_copper: 'feet_boots_copper', boots_iron: 'feet_boots_iron', boots_steel: 'feet_boots_steel',
+};
+const SAPKALAR = ['head_hat_linen', 'head_cap_leather'];
+const YUZ = 'dDyg';   // kafa bolgesinden yuz (sac yeri s haric)
+const KAFA_HARFLERI = 'sdDygm';
+/** Figurun en ust satiri (kafanin tepe anahati) hucre y'si. */
+const tepeY = (fig) => fig.capa.tepe[1];
+
+{
+  const hatalar = [];
+  for (const kalip of KADEMELI) {
+    const katmanlar = Object.keys(K6).map((kademe) => ({ kademe, dosya: `${kalip}_${kademe}`, p: zirh(`${kalip}_${kademe}`) && katmanPng(`${kalip}_${kademe}`) }));
+    const eksik = katmanlar.filter((k) => !k.p);
+    if (eksik.length) { hatalar.push(`${eksik.map((k) => k.dosya).join(',')} tabloda/diskte yok`); continue; }
+    for (const { dosya, p } of katmanlar.slice(1)) {
+      let fark = 0;
+      for (let j = 3; j < p.rgba.length; j += 4) if (p.rgba[j] !== katmanlar[0].p.rgba[j]) fark++;
+      if (fark) hatalar.push(`${dosya} alfa maskesi ${katmanlar[0].dosya}'den ${fark} pikselde farkli`);
+    }
+    for (const { kademe, dosya, p } of katmanlar) {
+      const izinli = new Set([INK, ...K6[kademe]]), kullanilan = new Set(), yabanci = new Set();
+      herHucre((yon, satir, kare) => opaklar(p, satir, kare).forEach(({ c }) => {
+        const r = rgbHex(c);
+        if (c[3] !== 255 || !izinli.has(r)) yabanci.add(`${r}/${c[3]}`); else kullanilan.add(r);
+      }));
+      if (yabanci.size) hatalar.push(`${dosya} K6 ${kademe} disi renk ${[...yabanci].join(',')}`);
+      // ana ton ve 1 px parlaklik (en acik ton) kullaniliyor
+      for (const ton of K6[kademe].slice(2)) if (!kullanilan.has(ton)) hatalar.push(`${dosya} ${ton} tonunu kullanmiyor`);
+    }
+  }
+  ok('5.1 her zirh kalibinin uc kademesinin alfa maskesi ayni, paletleri K6', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${KADEMELI.length} kalip x 3 kademe; yalniz INK + K6 tonlari`);
+}
+
+{
+  const hatalar = [];
+  const migferler = Object.keys(K6).map((kademe) => `head_helm_${kademe}`);
+  for (const dosya of migferler) {
+    const k = zirh(dosya), p = k && katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
+    hatalar.push(...bolgeDenetle(k, 's', tamOpak).map((h) => `s ortulmuyor ${h}`));
+    hatalar.push(...bolgeDenetle(k, YUZ, bos).map((h) => `yuz ortulmus ${h}`));
+    herHucre((yon, satir, kare) => {
+      const fig = hucreFiguru(yon, kare), ust = tepeY(fig);
+      // kafanin ust anahati: tepe satirindaki anahat pikselleri
+      const anahat = [...fig.satirlar[ust - fig.y0]].map((c, gx) => [fig.x0 + gx, ust, c]).filter(([, , c]) => c === 'k');
+      const acik = anahat.filter(([x, y]) => !tamOpak(hucrePiksel(p, satir, kare, x, y)));
+      if (acik.length) hatalar.push(`${dosya}/${yon}/${kare} tepe anahati ortulmuyor ${acik.map((q) => q.slice(0, 2).join(',')).join(' ')}`);
+      const enUst = Math.min(HUCRE, ...opaklar(p, satir, kare).map((q) => q.y));
+      if (enUst < ust - 2) hatalar.push(`${dosya}/${yon}/${kare} tepeden ${ust - enUst} px yukari (en fazla 2)`);
+    });
+  }
+  ok('5.2 migfer her hucrede s bolgesini tamamen ortuyor', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${migferler.length} migfer x 16 hucre; tepe anahati ortulu, en fazla 2 px yukari, yuz acik`);
+}
+
+{
+  const hatalar = [];
+  const kademeli = (kalip) => Object.keys(K6).map((kademe) => `${kalip}_${kademe}`);
+  const denetim = [
+    ...['hands_gloves_leather', ...kademeli('hands_gauntlets')].map((dosya) => ({ dosya, ortu: 'e' })),
+    ...kademeli('legs_greaves').map((dosya) => ({ dosya, ortu: 'p', acik: 'w' })),       // bel pantolonda
+    ...kademeli('feet_boots').map((dosya) => ({ dosya, ortu: 'a', acik: 'p' })),          // Ruling 7: bilek yok
+  ];
+  for (const { dosya, ortu, acik } of denetim) {
+    const k = zirh(dosya);
+    if (!k || !katmanPng(dosya)) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
+    hatalar.push(...bolgeDenetle(k, ortu, tamOpak).map((h) => `${ortu} ortulmuyor ${h}`));
+    if (acik) hatalar.push(...bolgeDenetle(k, acik, bos).map((h) => `${acik} ortulmus ${h}`));
+  }
+  ok('5.3 eldiven e, dizlik p, cizme a bolgesini ortuyor', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${denetim.length} katman x 16 hucre; dizlik beli, cizme bacagi acik birakir`);
+}
+
+{
+  const hatalar = [];
+  const esyalar = Object.fromEntries(ESYALAR.map((e) => [e.id, e]));
+  for (const [id, ad] of Object.entries(ZIRH_ESYALARI)) {
+    const e = esyalar[id];
+    if (!e) { hatalar.push(`${id} items.json'da yok`); continue; }
+    if (e.paperdoll !== ad) { hatalar.push(`${id} paperdoll ${e.paperdoll} (beklenen ${ad})`); continue; }
+    if (!fs.existsSync(abs(`assets/sprites/characters/${ad}.png`))) hatalar.push(`${ad}.png diskte yok`);
+    if (zirh(ad)?.tur !== 'zirh') hatalar.push(`${ad} tabloda zirh turunde degil`);
+  }
+  // sacUstu yalniz sapka ve kepte; sunucu ve istemci ayni tanimi kullanir
+  const sacUstu = ESYALAR.filter((e) => e.sacUstu !== undefined).map((e) => `${e.id}=${e.sacUstu}`).sort();
+  if (sacUstu.join() !== 'cap_leather=true,hat_linen=true') hatalar.push(`sacUstu alanlari: ${sacUstu.join(',') || 'yok'}`);
+  ok('5.4 items.json: 19 esyanin paperdoll dosyasi diskte', Object.keys(ZIRH_ESYALARI).length === 19 && hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : '19 esya, K7 adlari; sacUstu: hat_linen, cap_leather');
+}
+
+{
+  /* Gogus parcalari: yelek t/T (kollar gomlekte kalir); gogusluk t/T + omuz (`o` ust 2 satiri). */
+  const hatalar = [];
+  const gogusler = ['chest_vest_leather', ...Object.keys(K6).map((kademe) => `chest_cuirass_${kademe}`)];
+  for (const dosya of gogusler) {
+    const k = zirh(dosya), p = k && katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
+    hatalar.push(...bolgeDenetle(k, 'tT', tamOpak).map((h) => `t/T ortulmuyor ${h}`));
+    hatalar.push(...bolgeDenetle(k, 'e' + KAFA_HARFLERI, bos).map((h) => `el/kafa ortulmus ${h}`));
+    herHucre((yon, satir, kare) => {
+      const kollar = bolgePikselleri(yon, pozu(kare), 'o');
+      const ustSatirlar = [...new Set(kollar.map(([, y]) => y))].sort((a, b) => a - b).slice(0, 2);
+      const omuz = kollar.filter(([, y]) => ustSatirlar.includes(y));
+      const yanlis = dosya === 'chest_vest_leather'
+        ? kollar.filter(([x, y]) => !bos(hucrePiksel(p, satir, kare, x, y)))
+        : [...omuz.filter(([x, y]) => !tamOpak(hucrePiksel(p, satir, kare, x, y))),
+          ...kollar.filter(([x, y]) => !ustSatirlar.includes(y) && !bos(hucrePiksel(p, satir, kare, x, y)))];
+      if (yanlis.length) hatalar.push(`${dosya}/${yon}/${kare} kol ${yanlis.map((q) => q.join(',')).join(' ')}`);
+    });
+  }
+  ok('5.7 yelek yalniz t/T, gogusluk t/T + omuz (o ust 2 satiri) ortuyor; eller ve kafa acik', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${gogusler.length} katman x 16 hucre`);
+}
+
+{
+  /* Sapka ve kep sacin USTUNE oturur: her sac bicimiyle tepeyi orter, altta sac gorunur. */
+  const hatalar = [];
+  let gorunenEnAz = Infinity;
+  for (const dosya of SAPKALAR) {
+    const k = zirh(dosya), p = k && katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
+    hatalar.push(...bolgeDenetle(k, YUZ, bos).map((h) => `yuz ortulmus ${h}`));
+    herHucre((yon, satir, kare) => {
+      const ust = tepeY(hucreFiguru(yon, kare));
+      const enUst = Math.min(HUCRE, ...opaklar(p, satir, kare).map((q) => q.y));
+      if (enUst < ust - 3) hatalar.push(`${dosya}/${yon}/${kare} tepeden ${ust - enUst} px yukari (en fazla 3)`);
+      for (const s of saclar) {
+        const sp = katmanPng(s.dosya);
+        if (!sp) continue;
+        const sacPik = opaklar(sp, satir, kare);
+        // kafanin ust 4 satirindaki her sac pikseli sapkanin altinda
+        const acik = sacPik.filter(({ x, y }) => y <= ust + 3 && !tamOpak(hucrePiksel(p, satir, kare, x, y)));
+        if (acik.length) hatalar.push(`${dosya}+${s.dosya}/${yon}/${kare} tepede sac gorunuyor ${acik.map((q) => `${q.x},${q.y}`).join(' ')}`);
+        const gorunen = sacPik.filter(({ x, y }) => !tamOpak(hucrePiksel(p, satir, kare, x, y))).length;
+        gorunenEnAz = Math.min(gorunenEnAz, gorunen);
+        if (!gorunen) hatalar.push(`${dosya}+${s.dosya}/${yon}/${kare} sac hic gorunmuyor`);
+      }
+    });
+  }
+  ok('5.8 sapka ve kep: tepeden en fazla 3 px yukari, her sacin ustunu orter, altinda sac gorunur, yuz acik',
+    saclar.length === 3 && hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${SAPKALAR.length} baslik x 3 sac x 16 hucre; en az ${gorunenEnAz} sac pikseli gorunur`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

@@ -99,6 +99,20 @@ const baslikli = resolveLayers({ base: 'base_light', hair: 'hair_short_black' },
 ok('11. Baslik takilinca sac cizilmiyor',
   baslikli.includes('hat_linen') && !baslikli.includes('hair_short_black'), baslikli.join(' -> '));
 
+/* Bas esyasi kurali: migfer saci ORTER, sapka/kep sacin USTUNE oturur (items.json "sacUstu").
+ * Tanimlar items.json'dan: sunucu ayni tanimi resolveLayers'a verir. */
+const ESYALAR = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'items.json'), 'utf8')).items.map((e) => [e.id, e]));
+const a = { base: 'base_light', hair: 'hair_long_blonde' };
+const helmDef = ESYALAR.helm_iron, hatDef = ESYALAR.hat_linen, capDef = ESYALAR.cap_leather;
+const migferli = resolveLayers(a, { head: helmDef });
+ok('5.5 migferle sac cizilmez',
+  !migferli.includes(a.hair) && migferli.includes('head_helm_iron'), migferli.join(' -> '));
+const sapkali = resolveLayers(a, { head: hatDef }), kepli = resolveLayers(a, { head: capDef });
+const sacAltta = (l, baslik) => l.indexOf(a.hair) >= 0 && l.indexOf(a.hair) < l.indexOf(baslik);
+ok('5.6 sapkada once sac sonra sapka',
+  sacAltta(sapkali, 'head_hat_linen') && sacAltta(kepli, 'head_cap_leather'),
+  `${sapkali.join(' -> ')} | ${kepli.join(' -> ')}`);
+
 /* --- 7) BLOK L #31: isim kutusuna harf yazilabiliyor ---------------------- */
 ok('12. Yazi alanina giden tuslari oyun YUTMUYOR (isim kutusu hatasi)',
   Input.isTextTarget({ tagName: 'INPUT' }) === true &&

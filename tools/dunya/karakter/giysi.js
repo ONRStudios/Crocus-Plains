@@ -20,6 +20,9 @@
  * Ayrinti yalniz kalibin boyadigi pikselin tonunu degistirir, bicimi degistirmez.
  *
  *   gomlekCiz({ A, B, C })  pantolonCiz({ A, B, C })  cizmeCiz({ A, B })  -> Tuval(128, 128)
+ *
+ * Zirh (zirh.js) ayni makineyi kullanir: kalipCiz, kalipDenetle, kalipPikselleri; zirhin
+ * kalibi bolgeye ek olarak `ek` ile bolgenin bir kismini (omuzluk, kolcak) bicime katar.
  * ---------------------------------------------------------------------------
  */
 import { INK } from '../nesne.js';
@@ -67,20 +70,32 @@ const CIZME = {
   })[yon],
 };
 
-const ayna = (gx) => FIGUR_EN - 1 - gx;
-
-/** Kalibin bir figurdeki pikselleri: Map(gy * FIGUR_EN + gx -> ton); ton 'k' INK anahattir. */
-function kalipPikselleri(kalip, yon, poz) {
+/**
+ * Kalibin bir figurdeki pikselleri: Map(gy * FIGUR_EN + gx -> ton); ton 'k' INK anahattir.
+ * Sol bakis sag bakisin aynasidir (K2). Istege bagli kalip.ek(fig, yon, adim) bicime figurun
+ * bolge pikselleri ekler ([[gx, gy, ton]]; ornek: zirhin omuzlugu `o` bolgesinin bir kismi).
+ */
+export function kalipPikselleri(kalip, yon, poz) {
+  if (yon === 'sol') {
+    const sag = kalipPikselleri(kalip, 'sag', poz), ayna = new Map();
+    for (const [i, ton] of sag) ayna.set(i - (i % FIGUR_EN) + FIGUR_EN - 1 - (i % FIGUR_EN), ton);
+    return ayna;
+  }
   const fig = figur(yon, poz), adim = poz === 'kapali' ? 1 : 0;
   const h = (x, y) => (fig.satirlar[y] || '')[x] || '.';
   const piksel = new Map();
+  fig.satirlar.forEach((s, gy) => [...s].forEach((c, gx) => { if (kalip.bolge[c]) piksel.set(gy * FIGUR_EN + gx, kalip.bolge[c]); }));
+  for (const [gx, gy, ton] of kalip.ek ? kalip.ek(fig, yon, adim) : []) {
+    if (h(gx, gy) === '.' || h(gx, gy) === 'k') throw new Error(`Giysi eki ${yon}/${poz} (${gx},${gy}): figurun bolge pikselinde degil`);
+    piksel.set(gy * FIGUR_EN + gx, ton);
+  }
+  // kenar anahati: boyanan piksele 4-komsu anahat pikseli
+  const bicim = new Set(piksel.keys());   // anahat kendi komsusunu buyutmesin
+  const boyali = (x, y) => x >= 0 && x < FIGUR_EN && bicim.has(y * FIGUR_EN + x);
   fig.satirlar.forEach((s, gy) => [...s].forEach((c, gx) => {
-    if (kalip.bolge[c]) piksel.set(gy * FIGUR_EN + gx, kalip.bolge[c]);
-    // kenar anahati: boyanan bolgeye 4-komsu anahat pikseli
-    else if (c === 'k' && KOMSU.some(([dx, dy]) => kalip.bolge[h(gx + dx, gy + dy)])) piksel.set(gy * FIGUR_EN + gx, 'k');
+    if (c === 'k' && KOMSU.some(([dx, dy]) => boyali(gx + dx, gy + dy))) piksel.set(gy * FIGUR_EN + gx, 'k');
   }));
-  const ayrinti = yon === 'sol' ? kalip.ayrinti('sag', adim).map(([gx, gy, ton]) => [ayna(gx), gy, ton]) : kalip.ayrinti(yon, adim);
-  for (const [gx, gy, ton] of ayrinti) {
+  for (const [gx, gy, ton] of kalip.ayrinti(yon, adim)) {
     const i = gy * FIGUR_EN + gx;
     // ayrinti bicimi degistirmez: yalniz kalibin boyadigi (anahat disi) pikselin tonu
     if (!piksel.has(i) || piksel.get(i) === 'k') throw new Error(`Giysi ayrıntısı ${yon}/${poz} (${gx},${gy}): kalıbın boyadığı pikselde değil`);
@@ -89,10 +104,8 @@ function kalipPikselleri(kalip, yon, poz) {
   return piksel;
 }
 
-const GIYSI_KALIPLARI = { gomlek: GOMLEK, pantolon: PANTOLON, cizme: CIZME };
-
-/* Kalip denetimi: modul yuklenirken - kafaya tasan giysi katman uretmesin. */
-for (const [ad, kalip] of Object.entries(GIYSI_KALIPLARI)) {
+/** Kalip denetimi (modul yuklenirken cagrilir): kafaya tasan giysi katman uretmesin. */
+export function kalipDenetle(ad, kalip) {
   for (const yon of YONLER) for (const poz of POZLAR) {
     const fig = figur(yon, poz);
     for (const i of kalipPikselleri(kalip, yon, poz).keys()) {
@@ -102,8 +115,11 @@ for (const [ad, kalip] of Object.entries(GIYSI_KALIPLARI)) {
   }
 }
 
-/** Giysi katmani: kalip (gomlek/pantolon/cizme) ve palet ({ A, B, C }). */
-function kalipCiz(kalip, renk) {
+const GIYSI_KALIPLARI = { gomlek: GOMLEK, pantolon: PANTOLON, cizme: CIZME };
+for (const [ad, kalip] of Object.entries(GIYSI_KALIPLARI)) kalipDenetle(ad, kalip);
+
+/** Giysi katmani: kalip ve palet ({ A, B, C ... }; kalibin kullandigi her ton). */
+export function kalipCiz(kalip, renk) {
   const harita = { k: INK, ...renk };
   return katmanCiz((t, ox, oy, yon, kare, fig) => {
     for (const [i, ton] of kalipPikselleri(kalip, yon, kare % 2 ? 'kapali' : 'acik')) {
