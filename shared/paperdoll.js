@@ -5,10 +5,11 @@
  *
  * Karakter tek bir sprite degil, ust uste bindirilmis PNG katmanlaridir.
  * Her katman assets/sprites/characters/ altinda AYNI izgaraya sahip bir PNG:
- *   4 sutun (frame) x 4 satir (yon), hucre 16x16.
+ *   4 sutun (frame) x 4 satir (yon), hucre 32x32 (icinde 16x20 figur), sayfa 128x128.
  *
- * Yeni kiyafet eklemek = yeni PNG + data/items.json icinde "paperdoll" alani.
- * Kod degismez.
+ * PNG elle cizilmez: tools/dunya/karakter/ iskeletinden uretilir. Yeni kiyafet = tablo satiri
+ * (tools/dunya/karakterSeti.js) + data/items.json "paperdoll" alani; adimlar docs/CONTENT.md bolum 43.
+ * Bu dosyadaki kod degismez.
  * ---------------------------------------------------------------------------
  */
 

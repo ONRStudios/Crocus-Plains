@@ -84,11 +84,11 @@ async function buildAppearanceChoices() {
       b.title = appearanceLabel(name);
       b.dataset.value = name;
       b.classList.toggle('on', appearance[key] === name);
-      b.style.backgroundImage = `url('${PATHS.character(name)}')`;
       b.style.backgroundPosition = '0px 0px';        // sutun 0, satir 0 = asagi bakan idle
       b.style.imageRendering = 'pixelated';
       try {
         const im = await loadImage(PATHS.character(name));
+        b.style.backgroundImage = `url('${im.src}')`;   // loadImage'in surum ekli adresi (eski onbellek gorunmesin)
         const cell = im.width / FRAMES_PER_DIR;
         b.style.backgroundSize = `${im.width * (SWATCH_PX / cell)}px auto`;
       } catch { /* eksik PNG - dugme bos kalir, oyun yine acilir */ }

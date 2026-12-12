@@ -473,6 +473,23 @@ const tutulan = (dosya) => tutulanlar.find((k) => k.dosya === dosya);
     hatalar.length ? hatalar.slice(0, 6).join('; ') : `hucre basina ${Math.min(...sayilar)}..${Math.max(...sayilar)} sicak piksel`);
 }
 
+/* --- 4.6 yuz korumasi: yeni esya yuze piksel koyamaz ---------------------------------------- */
+{
+  // Yuz pikselleri iskeletten gelir (bolge harfleri d D y g m). Elde tutulan, yan el, sirt,
+  // muska ve bas esyalarinin hicbiri bir hucrede yuze opak piksel koymamali. Bas esyalarindan
+  // yalniz sapka ve kep (sacUstu) kapsanir: migfer saci ve kafayi bilerek orter (5.2), o yuzden
+  // migfer ve sonraki tum "head_helm_*" katmanlari disarida kalir; yuzu cizen bir kask gelirse
+  // buraya degil 5.2'ye yazilir.
+  const YUZ = 'dDygm';
+  const kapsam = KARAKTER_KATMANLARI.filter((k) => ['tutulan', 'sirt', 'boyun'].includes(k.tur)
+    || (k.tur === 'zirh' && k.dosya.startsWith('head_') && !k.dosya.startsWith('head_helm_')));
+  const hatalar = [];
+  for (const k of kapsam) hatalar.push(...bolgeDenetle(k, YUZ, bos).map((h) => `yuzde ${h}`));
+  ok('4.6 elde tutulan, sirt, muska, sapka ve kep hicbir hucrede yuz (d D y g m) pikseline dokunmuyor',
+    kapsam.length >= 20 && hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `${kapsam.length} katman x 16 hucre`);
+}
+
 /* --- 5.x zirh ve basliklar ------------------------------------------------------------- */
 const zirhlar = tur('zirh');
 const zirh = (dosya) => zirhlar.find((k) => k.dosya === dosya);

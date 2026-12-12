@@ -11,16 +11,16 @@
  *   - karakter katmanlari: tools/gen-karakter.js (tablo karakterSeti.js). Karakter
  *     klasorunun TAMAMI (her PNG ve _LAYOUT.txt) onek kuraliyla sahipli: tabloya
  *     henuz girmemis eski bir katman da yer tutucu cizimle ezilmez.
- * Liste tablolardan turetilir: tabloya yeni bir cizim eklemek onu kendiliginden sahiplenir.
+ * Kaynak listesi tablodan turetilir; karakter tarafi tabloya hic bakmaz.
  *
- *   SAHIPLENILEN   'assets/sprites/...' yollari: her cizimin .png'si ve maskesi (.yuzey.png)
+ *   SAHIPLENILEN   'assets/sprites/...' yollari: kaynak cizimlerinin .png'si ve maskesi (.yuzey.png);
+ *                  karakter klasoru bunda yok, klasor onekiyle sahiplenir
  *   sahipliMi(rel) proje kokune gore yol (Windows ters bolusu de olur)
  *   sahibi(rel)    dosyanin ureteci ('gen:kaynak' | 'gen:karakter') ya da null
  *   atlanirMi(rel, varMi, force)  yer tutucu uretecin yazma karari (saf, testli)
  * ---------------------------------------------------------------------------
  */
 import { KAYNAKLAR } from './kaynakSeti.js';
-import { KARAKTER_KATMANLARI } from './karakterSeti.js';
 
 const yol = (dosya) => `assets/sprites/${dosya}`;
 const KARAKTER_KLASORU = yol('characters/');
@@ -28,12 +28,9 @@ const KARAKTER_KLASORU = yol('characters/');
 const KAYNAK_DOSYALARI = KAYNAKLAR.flatMap((k) => [
   yol(k.dosya), ...(k.maske ? [yol(k.dosya.replace(/\.png$/, '.yuzey.png'))] : []),
 ]);
-const KARAKTER_DOSYALARI = [
-  ...KARAKTER_KATMANLARI.map((k) => `${KARAKTER_KLASORU}${k.dosya}.png`),
-  `${KARAKTER_KLASORU}_LAYOUT.txt`,
-];
-
-export const SAHIPLENILEN = [...KAYNAK_DOSYALARI, ...KARAKTER_DOSYALARI];
+// Karakter klasoru ONEK kuraliyla sahiplenir (sahibi); tabloyu burada okumak, yarim kalmis bir
+// cizim modulu dogrulama hatasi verdiginde gen:assets ve kaynak-seti'ni de dusururdu.
+export const SAHIPLENILEN = [...KAYNAK_DOSYALARI];
 
 const KAYNAK_KUMESI = new Set(KAYNAK_DOSYALARI);
 const duzelt = (rel) => String(rel).replace(/\\/g, '/').replace(/^\.\//, '');

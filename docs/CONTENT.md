@@ -217,13 +217,9 @@ PNG genisligi / 4 ve yuksekligi / 4 olarak bulunur - yani 128x128 bir sheet
 tileset PNG'sini o sirayla genislet ve `assets/tilesets/crocus_terrain.tsj`
 icindeki `tilecount` / `imageheight` degerlerini guncelle.
 
-**Yeni paperdoll parcasi:** `assets/sprites/characters/` icine ayni izgarada
-yeni bir PNG koy, sonra `data/items.json` icinde ilgili esyanin `paperdoll`
-alanina dosya adini (uzantisiz) yaz. Katman sirasi `shared/paperdoll.js`:
-
-```
-base → legs → feet → chest → hands → head(veya sac) → mainhand
-```
+**Yeni paperdoll parcasi:** katman PNG'leri elle cizilmez, tek iskeletten uretilir
+(`tools/dunya/karakter/`); hucre 32x32, icinde 16x20'lik figur. Adimlar ve katman sirasi
+(`shared/paperdoll.js` `LAYER_ORDER`; `back` eldivenden sonra, basliktan once) **bolum 43**'te.
 
 > `npm run gen:assets` var olan dosyalarin **uzerine yazmaz**. Yani cizimlerin
 > guvende. Yalnizca `npm run gen:assets:force` hepsini yeniden uretir.
@@ -590,9 +586,9 @@ esya kusanildiginda `stats.carrySlots` kadar EK SLOT acilir:
 - Kucuk cantaya gecerken de ayni kural: sigmayacaksa takas engellenir.
 - Tavan `MAX_EXTRA_SLOTS` (24). Daha buyugunu isteyen once bu sabiti buyutur.
 
-Cizim: `paperdoll` alanina bir PNG adi yazarsan canta karakterin sirtinda
-gorunur (katman sirasi `shared/paperdoll.js` → `LAYER_ORDER`, "back" tenin
-hemen ustunde). Su an PNG yok, alan `null` — kod bunu sorunsuz gecer.
+Cizim: `paperdoll` alanindaki ad karakterin sirtindaki katmandir (`back_pouch_small`,
+`back_backpack_leather`); katman sirasinda `back` eldivenden sonra, basliktan once gelir.
+Yeni sirt esyasi icin bolum 43. Alan `null` ise cizim yoktur, kod bunu sorunsuz gecer.
 
 ---
 
@@ -2811,9 +2807,19 @@ altinda saklidir, oyun onlari yuklemez.
    `onizleme/karakter/katalog.png`'ye dizer; komut satirina katman adi yazarak kendi
    takimini da bakabilirsin. Takimlar da tek esya kuralina uymali.
 6. `npm test` (`karakter-cizim`, `karakter-iskelet` testleri) bolge ve siluet
-   kurallarini denetler.
+   kurallarini denetler. Bu testler envanteri **sayarak**
+   sabitler: yeni esya eklemek onlari bilerek kirar, listeyi guncelle (adim 8).
 7. Resimler yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir
    (tarayici eski kopyayi tutmasin); `_LAYOUT.txt`'yi `gen:karakter:force` yeniler.
+8. `tests/karakter-cizim.test.mjs` icindeki sabit listeleri guncelle:
+   - yeni gomlek, pantolon veya cizme: `GIYSI_ADLARI` (3.3), gomlekse ayrica `gomlekler.length === 3` (3.1);
+   - yeni elde tutulan, yan el esyasi veya kova: `TUTULAN_ADLARI` (4.1, 4.3);
+   - yeni zirh parcasi: `ZIRH_ESYALARI` ve `19` sayisi (5.4); gogus ya da bacak parcasiysa
+     5.7'deki `7` gogus / `5` bacak sayisi; `sacUstu` olan bas esyasi 5.4'teki `sacUstu` listesine de girer;
+   - yeni sirt esyasi veya muska: `YENI_ESYALAR` ve `33` sayisi (6.1);
+   - yeni ten tonu veya sac: `tenler.length === 9` (2.6, 2.8), `saclar.length === 3` (2.7).
+   Yeni elde tutulan, sirt, muska, sapka ve kep 4.6 yuz korumasi testine kendiliginden girer
+   (listeye yazmak gerekmez); yuze opak piksel koyarsa kirmizi olur.
 
 ### Komutlar
 

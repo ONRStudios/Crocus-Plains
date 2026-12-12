@@ -23,7 +23,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas } from './png.js';
 import { TILE_NAMES, TILESET_COLUMNS, tileIsFace } from '../shared/tiles.js';
-import { SKIN_TONES } from '../shared/paperdoll.js';
 import { SURFACE, SURFACE_COLORS } from '../shared/surface.js';
 import { atlanirMi, sahibi } from './dunya/sahiplik.js';
 
@@ -268,163 +267,6 @@ function genTileset() {
     `  tileIsFace isim listesi calisir. Kurallar docs/CONTENT.md bolum 39.\n`);
 }
 
-/* ==========================================================================
- * 2) KARAKTER / PAPERDOLL  ->  assets/sprites/characters/*.png
- *    Her katman ayni izgarayi kullanir:  4 frame (sutun) x 4 yon (satir)
- *    Hucre 32x32  ->  sheet 128x128   (cizim 16x16, etrafi paperdoll payi)
- *    Satirlar: 0=asagi 1=sol 2=sag 3=yukari
- *    Sutunlar: 0=idle  1=yuru A  2=idle  3=yuru B
- * ========================================================================== */
-/**
- * KARAKTER HUCRESI 32x32.
- *
- * Cizimin kendisi hala 16x16 (ART). Hucre buyudu cunku paperdoll katmanlari
- * govdenin DISINA tasar: sapkanin sorgucu, omuzdan gecen mizrak, sirt cantasi,
- * savrulan pelerin. 16x16 hucrede bunlarin hepsi kirpilirdi.
- *
- * Cizim hucrenin ALT-ORTASINA oturur:
- *   yanlarda (32-16)/2 = 8 px,  ustte 32-16 = 16 px bos alan.
- * Ayak noktasi hucrenin alt kenarindadir - anchor sozlesmesi degismedi.
- *
- * Ileride 48x48 gerekirse: burada CH'yi degistir, PNG'ler buyur, KOD DEGISMEZ
- * (istemci kare olcusunu PNG'den okuyor).
- */
-const CH = 32;                  // hucre
-const ART = 16;                 // cizimin kendi olcusu
-const PAD_X = (CH - ART) / 2;   // 8  - yatayda ortala
-const PAD_Y = CH - ART;         // 16 - dikeyde ALTA yasla
-const DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;
-
-/** Iskelet: yon+frame icin govde parcalarinin yerini verir. */
-function skeleton(dir, frame) {
-  const bob = (frame === 1 || frame === 3) ? 1 : 0;          // yururken 1px zipla
-  const legSwing = frame === 1 ? 1 : frame === 3 ? -1 : 0;    // bacak salinimi
-  const side = dir === 'left' || dir === 'right';
-  return {
-    bob, legSwing, side, dir,
-    head:  { x: side ? 5 : 4, y: 2 - bob, w: side ? 7 : 8, h: 7 },
-    torso: { x: side ? 6 : 5, y: 9 - bob, w: side ? 5 : 6, h: 4 },
-    armL:  { x: side ? 5 : 3, y: 9 - bob + (legSwing > 0 ? 1 : 0), w: 2, h: 4 },
-    armR:  { x: side ? 9 : 11, y: 9 - bob + (legSwing < 0 ? 1 : 0), w: 2, h: 4 },
-    legL:  { x: side ? 6 : 5, y: 13 - bob, w: 2, h: 3, dx: side ? legSwing : 0 },
-    legR:  { x: side ? 9 : 9, y: 13 - bob, w: 2, h: 3, dx: side ? -legSwing : 0 },
-    handL: { x: side ? 5 : 3, y: 12 - bob },
-    handR: { x: side ? 9 : 12, y: 12 - bob },
-  };
-}
-
-function eachCell(cb) {
-  const cv = new Canvas(FRAMES * CH, DIRS.length * CH);
-  DIRS.forEach((dir, r) => {
-    // Cizim kodu hala 16x16 koordinat uzayinda dusunur; PAD ile hucrenin
-    // alt-ortasina kaydiriyoruz. Boylece tek bir cizim satiri degismedi.
-    for (let f = 0; f < FRAMES; f++) {
-      cb(cv, f * CH + PAD_X, r * CH + PAD_Y, skeleton(dir, f), dir, f);
-    }
-  });
-  return cv;
-}
-
-function genCharacterBase(name, skin, skinD) {
-  const cv = eachCell((cv, ox, oy, s, dir) => {
-    const R = (b, c) => cv.rect(ox + b.x + (b.dx || 0), oy + b.y, b.w, b.h, c);
-    // bacaklar + kollar + govde + kafa (hepsi ten rengi; giysi katmanlari ustune biner)
-    R(s.legL, skinD); R(s.legR, skinD);
-    R(s.torso, skin);
-    R(s.armL, skinD); R(s.armR, skinD);
-    R(s.head, skin);
-    cv.rect(ox + s.head.x, oy + s.head.y + s.head.h - 1, s.head.w, 1, skinD); // cene golgesi
-    // yuz
-    if (dir === 'down') {
-      cv.set(ox + s.head.x + 2, oy + s.head.y + 4, C.outline);
-      cv.set(ox + s.head.x + 5, oy + s.head.y + 4, C.outline);
-    } else if (dir === 'left') {
-      cv.set(ox + s.head.x + 1, oy + s.head.y + 4, C.outline);
-    } else if (dir === 'right') {
-      cv.set(ox + s.head.x + 5, oy + s.head.y + 4, C.outline);
-    }
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-function genHair(name, col, colD, long) {
-  const cv = eachCell((cv, ox, oy, s, dir) => {
-    const h = s.head;
-    cv.rect(ox + h.x, oy + h.y, h.w, 3, col);
-    cv.rect(ox + h.x, oy + h.y, h.w, 1, colD);
-    if (dir === 'up') cv.rect(ox + h.x, oy + h.y, h.w, 6, col);
-    if (dir === 'left') cv.rect(ox + h.x + h.w - 2, oy + h.y, 2, 5, col);
-    if (dir === 'right') cv.rect(ox + h.x, oy + h.y, 2, 5, col);
-    if (long) {
-      cv.rect(ox + h.x - 1, oy + h.y + 2, 2, dir === 'up' ? 8 : 6, col);
-      cv.rect(ox + h.x + h.w - 1, oy + h.y + 2, 2, dir === 'up' ? 8 : 6, col);
-    }
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-function genShirt(name, col, colD) {
-  const cv = eachCell((cv, ox, oy, s) => {
-    cv.rect(ox + s.torso.x, oy + s.torso.y, s.torso.w, s.torso.h, col);
-    cv.rect(ox + s.torso.x, oy + s.torso.y + s.torso.h - 1, s.torso.w, 1, colD);
-    cv.rect(ox + s.armL.x, oy + s.armL.y, s.armL.w, 2, colD);
-    cv.rect(ox + s.armR.x, oy + s.armR.y, s.armR.w, 2, colD);
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-function genPants(name, col, colD) {
-  const cv = eachCell((cv, ox, oy, s) => {
-    cv.rect(ox + s.legL.x + s.legL.dx, oy + s.legL.y, s.legL.w, 2, col);
-    cv.rect(ox + s.legR.x + s.legR.dx, oy + s.legR.y, s.legR.w, 2, col);
-    cv.rect(ox + s.torso.x, oy + s.torso.y + s.torso.h - 1, s.torso.w, 1, colD);
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-function genBoots(name, col, colD) {
-  const cv = eachCell((cv, ox, oy, s) => {
-    cv.rect(ox + s.legL.x + s.legL.dx, oy + s.legL.y + 2, s.legL.w, 1, col);
-    cv.rect(ox + s.legR.x + s.legR.dx, oy + s.legR.y + 2, s.legR.w, 1, col);
-    cv.set(ox + s.legL.x + s.legL.dx, oy + s.legL.y + 2, colD);
-    cv.set(ox + s.legR.x + s.legR.dx + 1, oy + s.legR.y + 2, colD);
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-/** Elde tutulan alet/silah katmani (paperdoll ile ayni izgara). */
-function genHeld(name, headCol, handleCol) {
-  const cv = eachCell((cv, ox, oy, s, dir) => {
-    const hand = dir === 'left' ? s.handL : s.handR;
-    const hx = ox + hand.x, hy = oy + hand.y;
-    cv.rect(hx, hy - 4, 1, dir === 'up' ? 5 : 6, handleCol);
-    cv.rect(hx - 1, hy - 5, 3, 2, headCol);
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
-/**
- * BOS ELDE TUTULAN ISIK: MESALE  (BLOK H)
- *
- * Alet katmani SAG eli kullanir; mesale bilerek DIGER ele konur, boylece
- * bir elinde balta bir elinde mesale ile gece odun kesebilirsin. Alev
- * hucrenin ustunde kalir - paperdoll payi tam bunun icin var.
- */
-function genTorch(name) {
-  const cv = eachCell((cv, ox, oy, s, dir, f) => {
-    const hand = dir === 'left' ? s.handR : s.handL;
-    const hx = ox + hand.x, hy = oy + hand.y;
-    cv.rect(hx, hy - 5, 1, 7, C.woodD);                    // sap
-    cv.rect(hx - 1, hy - 7, 3, 2, [96, 62, 38]);           // bez sargi
-    // Alev iki kareli: yururken hafifce oynar, sabitken de canli durur
-    const yuk = f === 1 || f === 3 ? 1 : 0;
-    cv.rect(hx - 1, hy - 9 - yuk, 3, 2, [238, 158, 62]);
-    cv.set(hx, hy - 10 - yuk, [252, 214, 118]);
-    cv.set(hx, hy - 8, [252, 236, 190]);
-  });
-  save(`assets/sprites/characters/${name}.png`, cv);
-}
-
 /**
  * YIKIK YAPILAR  ->  assets/sprites/resources/*_ruined.png
  *
@@ -532,67 +374,6 @@ function genRuins() {
   }
 }
 
-/**
- * TEN TONU PALETI  (BLOK C: 6-9 secenek, aciktan koyuya)
- *
- * Ton LISTESI shared/paperdoll.js icindedir (oyun onu okur); burada sadece
- * her tonun placeholder RENGI durur - yani sanatci tarafi. Sanatci bir tonun
- * PNG'sini kendi cizimiyle degistirdiginde buradaki renk bir daha kullanilmaz.
- *
- * [ ana ten , golge ]  - golge bacak/kol ve cene altinda kullanilir.
- */
-const SKIN_COLORS = {
-  base_porcelain: [[246, 218, 190], [214, 182, 152]],
-  base_light:     [C.skin,          C.skinD],
-  base_fair:      [[220, 170, 126], [184, 136,  96]],
-  base_tan:       [[198, 148, 100], [162, 116,  76]],
-  base_olive:     [[176, 132,  92], [142, 102,  68]],
-  base_bronze:    [[158, 112,  74], [124,  84,  54]],
-  base_dark:      [[140,  96,  64], [108,  72,  46]],
-  base_umber:     [[112,  74,  50], [ 86,  56,  36]],
-  base_ebony:     [[ 86,  56,  40], [ 64,  40,  28]],
-};
-
-function genCharacters() {
-  // Ton listesi TEK YERDE: shared/paperdoll.js. Buraya yeni ton eklenmez -
-  // oraya eklenir, sonra ustteki palete rengi yazilir.
-  for (const tone of SKIN_TONES) {
-    const renk = SKIN_COLORS[tone.id];
-    if (!renk) throw new Error(`Ten tonu icin renk tanimli degil: ${tone.id} (tools/gen-placeholder-assets.js -> SKIN_COLORS)`);
-    genCharacterBase(tone.id, renk[0], renk[1]);
-  }
-  genHair('hair_short_brown', C.hairBrown, C.hairBrownD, false);
-  genHair('hair_short_black', C.hairBlack, C.hairBlackD, false);
-  genHair('hair_long_blonde', C.hairBlonde, C.hairBlondeD, true);
-  genShirt('shirt_linen', C.linen, C.linenD);
-  genShirt('shirt_red', C.shirtRed, C.shirtRedD);
-  genShirt('shirt_blue', C.shirtBlue, C.shirtBlueD);
-  genPants('pants_wool', C.wool, C.woolD);
-  genPants('pants_leather', C.leather, C.leatherD);
-  genBoots('boots_leather', C.leatherD, C.black);
-  genHeld('held_axe', C.iron, C.wood);
-  genHeld('held_pickaxe', C.stoneL, C.wood);
-  genHeld('held_sword', C.iron, C.woodD);
-  genHeld('held_hoe', C.copper, C.wood);
-  genTorch('held_torch');
-  saveText('assets/sprites/characters/_LAYOUT.txt',
-    `CROCUS PLAINS - KARAKTER / PAPERDOLL DUZENI\n` +
-    `===========================================\n` +
-    `Her katman dosyasi AYNI izgarayi kullanir:\n` +
-    `  hucre : ${CH}x${CH} px\n` +
-    `  sheet : ${FRAMES * CH}x${DIRS.length * CH} px  (4 sutun x 4 satir)\n` +
-    `  cizim : ${ART}x${ART} px, hucrenin ALT-ORTASINA oturur.\n` +
-    `          Ustte ${PAD_Y} px, yanlarda ${PAD_X} px BOS ALAN vardir -\n` +
-    `          sapka sorgucu, mizrak, sirt cantasi tasmadan sigsin diye.\n\n` +
-    `OLCU KODA YAZILI DEGIL: oyun kare olcusunu PNG'den okur (genislik / 4).\n` +
-    `Butun katmanlari 48x48'e buyutmek istersen PNG'leri degistirmen yeter.\n\n` +
-    `SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari\n` +
-    `SUTUNLAR (frame): 0=idle   1=yuru A  2=idle  3=yuru B\n\n` +
-    `KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):\n` +
-    `  base -> pants -> boots -> shirt -> hair -> held\n\n` +
-    `Yeni bir sac/kiyafet eklemek icin: ayni izgarada yeni PNG koy ve\n` +
-    `data/items.json icinde ilgili itemin "paperdoll" alanina dosya adini yaz.\n`);
-}
 
 /* ==========================================================================
  * 3) KAYNAK NODE'LARI (agac, tas, maden...) -> assets/sprites/resources/*.png
@@ -1160,6 +941,7 @@ function genStations() {
 /* ==========================================================================
  * 5) MOBLAR -> assets/sprites/mobs/*.png  (karakterle ayni 4x4 izgara)
  * ========================================================================== */
+const DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;   // satir = yon, sutun = kare
 function genMob(name, cell, draw) {
   const cv = new Canvas(FRAMES * cell, DIRS.length * cell);
   DIRS.forEach((dir, r) => { for (let f = 0; f < FRAMES; f++) draw(cv, f * cell, r * cell, dir, f, cell); });
@@ -1363,7 +1145,6 @@ function genUI() {
 console.log('\nCROCUS PLAINS - placeholder varlik uretimi');
 console.log(FORCE ? '(--force: var olan dosyalarin uzerine YAZILACAK)\n' : '(var olan dosyalar korunur; ustune yazmak icin --force)\n');
 genTileset();
-genCharacters();
 genNodes();
 genStations();
 genMobs();

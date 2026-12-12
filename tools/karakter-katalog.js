@@ -38,8 +38,8 @@ const TAKIMLAR = [
   // yuva basina tek esya: legs_greaves pantolonun, chest_cuirass gomlegin yerine gecer
   { ad: 'zirhli', katmanlar: ['base_fair', 'legs_greaves_iron', 'feet_boots_iron', 'chest_cuirass_iron',
     'hands_gauntlets_iron', 'head_helm_iron', 'off_shield_iron', 'held_sword'] },
-  { ad: 'tam takim', katmanlar: ['base_olive', 'pants_leather', 'legs_greaves_steel', 'feet_boots_steel', 'shirt_red', 'chest_cuirass_steel',
-    'neck_amulet_herb', 'hands_gauntlets_steel', 'back_backpack_leather', 'back_quiver_wood', 'head_helm_steel', 'off_shield_wood', 'held_sword'] },
+  { ad: 'tam takim', katmanlar: ['base_olive', 'legs_greaves_steel', 'feet_boots_steel', 'chest_cuirass_steel',
+    'neck_amulet_herb', 'hands_gauntlets_steel', 'back_backpack_leather', 'head_helm_steel', 'off_shield_wood', 'held_sword'] },
 ];
 const ekTakim = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (ekTakim.length) TAKIMLAR.push({ ad: 'komut satiri', katmanlar: ekTakim });
