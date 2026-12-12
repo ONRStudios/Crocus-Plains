@@ -20,8 +20,9 @@ import { CANAVAR_ADLARI, canavarDosyalari } from './canavar/adlar.js';
 import { sayfaCiz, oluCiz, golgeCiz, tanimDenetle } from './canavar/sayfa.js';
 import { domuz } from './canavar/domuz.js';
 import { koyun } from './canavar/koyun.js';
+import { balcik } from './canavar/balcik.js';
 
-export const CANAVARLAR = [domuz, koyun];
+export const CANAVARLAR = [domuz, koyun, balcik];
 CANAVARLAR.forEach(tanimDenetle);
 
 const MOBS = 'assets/sprites/mobs';

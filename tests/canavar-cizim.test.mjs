@@ -11,6 +11,8 @@
  *   - sahiplik: yer tutucu uretec canavar dosyalarini ezmez (K11); gen-canavar --force
  *     olmadan yazmaz
  *   - koyun (2.x): tabloda, sayfa eni 96, golge 16x4; kafasi acik renk (K6)
+ *   - balcik (3.x): tabloda, sayfa eni 64, golge 12x3; govde yari saydam, anahat ve parlama
+ *     opak (K7); ziplama kareleri (K3)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -291,6 +293,71 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
   }
   ok('2.2 koyun kafasi (asagi ve yan bakis, kare 0) acik renk: en acik pikselin (R+G+B)/3 >= 150', hatalar.length === 0,
     hatalar.join('; ') || ozet.join(', '));
+}
+
+/* --- 3.1 balcik tabloda ------------------------------------------------------ */
+{
+  const c = CANAVARLAR.find((q) => q.ad === 'slime'), golgeRel = `${MOBS}/slime_golge.png`;
+  let gecti = false, ayrinti = 'balcik CANAVARLAR tablosunda yok';
+  if (c) {
+    const p = sayfaOf(c), g = fs.existsSync(abs(golgeRel)) ? png(golgeRel) : null;
+    gecti = p.width === 64 && !!g && g.width === 12 && g.height === 3;
+    ayrinti = `sayfa ${p.width}x${p.height} (hucre ${c.hucre.en}x${c.hucre.boy}), golge ${g ? `${g.width}x${g.height}` : 'yok'}`;
+  }
+  ok('3.1 balcik tabloda; sayfa eni 64, golge 12x3', gecti, ayrinti);
+}
+
+/* Balcik testleri (3.2, 3.3) tanimdan bagimsiz: diskteki slime.png, hucre PNG/4. */
+const BALCIK = png(`${MOBS}/slime.png`);
+const B_EN = BALCIK.width / 4, B_BOY = BALCIK.height / 4;
+/** Hucrenin dolu kutusu: { sol, sag, ust, alt, en, boy } (bossa null). */
+function doluKutu(satir, kare) {
+  const h = hucre(BALCIK, B_EN, B_BOY, satir, kare);
+  let sol = B_EN, sag = -1, ust = B_BOY, alt = -1;
+  for (let y = 0; y < B_BOY; y++) for (let x = 0; x < B_EN; x++) {
+    if (h.dolu(x, y)) { sol = Math.min(sol, x); sag = Math.max(sag, x); ust = Math.min(ust, y); alt = Math.max(alt, y); }
+  }
+  return sag < 0 ? null : { sol, sag, ust, alt, en: sag - sol + 1, boy: alt - ust + 1 };
+}
+
+/* --- 3.2 yari saydam govde, opak anahat ve parlama (K7) ---------------------- */
+// Asagi bakis, kare 0: govdede alfasi 200-220 olan en az 20 piksel; bos bir 4-komsusu olan
+// her dolu piksel (dis kenar) tam opak INK; INK olmayan en az bir tam opak piksel (parlama).
+{
+  const INK_RGB = [0x2a, 0x1f, 0x24];
+  const h = hucre(BALCIK, B_EN, B_BOY, 0, 0);
+  const inkMi = (c) => c[0] === INK_RGB[0] && c[1] === INK_RGB[1] && c[2] === INK_RGB[2];
+  let yariSaydam = 0, opakAnahat = 0, kotuKenar = 0, parlama = 0;
+  for (let y = 0; y < B_BOY; y++) for (let x = 0; x < B_EN; x++) {
+    if (!h.dolu(x, y)) continue;
+    const c = h.px(x, y);
+    if (c[3] >= 200 && c[3] <= 220) yariSaydam++;
+    const kenar = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !h.dolu(x + a, y + b));
+    if (kenar) { if (c[3] === 255 && inkMi(c)) opakAnahat++; else kotuKenar++; }
+    if (c[3] === 255 && !inkMi(c)) parlama++;
+  }
+  ok('3.2 balcik (asagi, kare 0): alfasi 200-220 en az 20 piksel; dis kenar tam opak INK; tam opak parlama var (K7)',
+    yariSaydam >= 20 && opakAnahat > 0 && kotuKenar === 0 && parlama > 0,
+    `${yariSaydam} yari saydam, ${opakAnahat} opak anahat, ${kotuKenar} opak olmayan kenar, ${parlama} parlama pikseli`);
+}
+
+/* --- 3.3 ziplama kareleri (K3) ----------------------------------------------- */
+// Her yonde: kare 2 (havada) en alt dolu satiri kare 0'inkinden en az 3 yukarida; kare 3
+// (basik) daha genis ve alcak; kare 1 (gerilmis) daha dar ve 1-2 px uzun.
+{
+  const hatalar = [], ozet = [];
+  for (let satir = 0; satir < 4; satir++) {
+    const [k0, k1, k2, k3] = [0, 1, 2, 3].map((kare) => doluKutu(satir, kare));
+    if (!k0 || !k1 || !k2 || !k3) { hatalar.push(`satir ${satir}: bos kare`); continue; }
+    if (k0.alt - k2.alt < 3) hatalar.push(`satir ${satir}: havada ${k0.alt - k2.alt} px yukarida, en az 3 olmali`);
+    if (!(k3.en > k0.en)) hatalar.push(`satir ${satir}: basik en ${k3.en}, duran ${k0.en} - genis olmali`);
+    if (!(k3.boy < k0.boy)) hatalar.push(`satir ${satir}: basik boy ${k3.boy}, duran ${k0.boy} - alcak olmali`);
+    if (!(k1.en < k0.en)) hatalar.push(`satir ${satir}: gerilmis en ${k1.en}, duran ${k0.en} - dar olmali`);
+    if (k1.boy - k0.boy < 1 || k1.boy - k0.boy > 2) hatalar.push(`satir ${satir}: gerilmis boy ${k1.boy}, duran ${k0.boy} - 1-2 px uzun olmali`);
+    ozet.push(`${['asagi', 'sol', 'sag', 'yukari'][satir]} ${[k0, k1, k2, k3].map((k) => `${k.en}x${k.boy}`).join('/')} havada ${k0.alt - k2.alt}`);
+  }
+  ok('3.3 balcik kareleri: 2 havada (en az 3 px), 3 basik (genis, alcak), 1 gerilmis (dar, 1-2 px uzun)', hatalar.length === 0,
+    hatalar.slice(0, 4).join('; ') || ozet.join(', '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

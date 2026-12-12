@@ -258,11 +258,11 @@
       "type": "mob_slime",
       "image": "../sprites/mobs/slime.png",
       "imagewidth": 64,
-      "imageheight": 64,
+      "imageheight": 56,
       "x": 0,
       "y": 0,
       "width": 16,
-      "height": 16,
+      "height": 14,
       "properties": [
         {
           "name": "kind",
