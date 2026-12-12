@@ -10,6 +10,7 @@
  *   - diskteki dosyalar uretecin ciktisiyla bayt bayt ayni; spawn karosu PNG olcusunden
  *   - sahiplik: yer tutucu uretec canavar dosyalarini ezmez (K11); gen-canavar --force
  *     olmadan yazmaz
+ *   - koyun (2.x): tabloda, sayfa eni 96, golge 16x4; kafasi acik renk (K6)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -248,6 +249,48 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     fs.rmSync(gecici, { recursive: true, force: true });
   }
   ok('1.10 gen-canavar --force olmadan var olan dosyaya yazmaz ve "atlandi" der', gecti, ayrinti);
+}
+
+/* --- 2.1 koyun tabloda ------------------------------------------------------- */
+{
+  const c = CANAVARLAR.find((q) => q.ad === 'sheep'), golgeRel = `${MOBS}/sheep_golge.png`;
+  let gecti = false, ayrinti = 'koyun CANAVARLAR tablosunda yok';
+  if (c) {
+    const p = sayfaOf(c), g = fs.existsSync(abs(golgeRel)) ? png(golgeRel) : null;
+    gecti = p.width === 96 && !!g && g.width === 16 && g.height === 4;
+    ayrinti = `sayfa ${p.width}x${p.height} (hucre ${c.hucre.en}x${c.hucre.boy}), golge ${g ? `${g.width}x${g.height}` : 'yok'}`;
+  }
+  ok('2.1 koyun tabloda; sayfa eni 96, golge 16x4', gecti, ayrinti);
+}
+
+/* --- 2.2 koyun kafasi acik renk (K6) ------------------------------------------ */
+// Eski uretec dersi: koyu gri kafa gece zeminle birlesiyordu. Kafa bolgesi tanimdan bagimsiz,
+// diskteki PNG'nin gozlerinden bulunur (goz: hucrenin ust %60'inda, dort komsusu dolu INK
+// pikseli). Bolge: asagi bakista iki goz arasi, yan (sag) bakista gozden burun ucuna; ikisinde
+// de goz satirindan 3 satir. Hucre PNG/4 (kod hucre olcusu varsaymaz).
+{
+  const INK_RGB = [0x2a, 0x1f, 0x24];
+  const p = png(`${MOBS}/sheep.png`), en = p.width / 4, boy = p.height / 4;
+  const inkMi = (c) => c[3] > 0 && c[0] === INK_RGB[0] && c[1] === INK_RGB[1] && c[2] === INK_RGB[2];
+  const hatalar = [], ozet = [];
+  for (const [satir, ad, enAzGoz] of [[0, 'asagi', 2], [2, 'yan', 1]]) {
+    const h = hucre(p, en, boy, satir, 0), gozler = [];
+    for (let y = 1; y < Math.floor(boy * 0.6); y++) for (let x = 1; x < en - 1; x++) {
+      if (inkMi(h.px(x, y)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => h.dolu(x + a, y + b))) gozler.push([x, y]);
+    }
+    if (gozler.length < enAzGoz) { hatalar.push(`${ad}: goz bulunamadi`); continue; }
+    const gy = Math.min(...gozler.map((g) => g[1])), x0 = Math.min(...gozler.map((g) => g[0]));
+    const x1 = ad === 'yan' ? en - 1 : Math.max(...gozler.map((g) => g[0]));
+    let enAcik = -1;
+    for (let y = gy; y <= gy + 2; y++) for (let x = x0; x <= x1; x++) {
+      const c = h.px(x, y);
+      if (c[3] > 0 && !inkMi(c)) enAcik = Math.max(enAcik, (c[0] + c[1] + c[2]) / 3);
+    }
+    ozet.push(`${ad} ${Math.round(enAcik)}`);
+    if (enAcik < 150) hatalar.push(`${ad}: kafanin en acik pikseli ${Math.round(enAcik)}, en az 150 olmali`);
+  }
+  ok('2.2 koyun kafasi (asagi ve yan bakis, kare 0) acik renk: en acik pikselin (R+G+B)/3 >= 150', hatalar.length === 0,
+    hatalar.join('; ') || ozet.join(', '));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

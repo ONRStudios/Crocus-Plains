@@ -19,8 +19,9 @@ import { encodePNG } from '../png.js';
 import { CANAVAR_ADLARI, canavarDosyalari } from './canavar/adlar.js';
 import { sayfaCiz, oluCiz, golgeCiz, tanimDenetle } from './canavar/sayfa.js';
 import { domuz } from './canavar/domuz.js';
+import { koyun } from './canavar/koyun.js';
 
-export const CANAVARLAR = [domuz];
+export const CANAVARLAR = [domuz, koyun];
 CANAVARLAR.forEach(tanimDenetle);
 
 const MOBS = 'assets/sprites/mobs';

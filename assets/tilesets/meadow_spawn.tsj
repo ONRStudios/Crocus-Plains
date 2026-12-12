@@ -239,11 +239,11 @@
       "id": 11,
       "type": "mob_sheep",
       "image": "../sprites/mobs/sheep.png",
-      "imagewidth": 64,
+      "imagewidth": 96,
       "imageheight": 64,
       "x": 0,
       "y": 0,
-      "width": 16,
+      "width": 24,
       "height": 16,
       "properties": [
         {

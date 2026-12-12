@@ -20,6 +20,14 @@ YENI TARZ CANAVARLAR:
                 asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
               les: yan yatmis, bacaklar disarida, goz kapali
               dosyalar: pig_dead.png 22x9 (les), pig_golge.png 16x4 (golge)
+  sheep.png   hucre 24x16, sayfa 96x64
+              koyun (Meadowbrook): kabarik krem yun (dama golgeli); kafa ve bacaklar yundan tasar,
+                kafa acik ten rengi (koyu kafa gece zeminle birlesiyordu)
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                yan bakista capraz bacak ciftleri one/arkaya (1 ve 3 birbirinin tersi),
+                asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
+              les: yan yatmis, bacaklar disarida, goz kapali
+              dosyalar: sheep_dead.png 24x10 (les), sheep_golge.png 16x4 (golge)
 
 LES (<ad>_dead.png): ayri, tek kareli, siki olculu PNG; sayfaya satir eklenmez.
   Yatik poz, gozler kapali; ayakta duran kareden alcak, alt satiri yere basar.
@@ -27,7 +35,7 @@ GOLGE (<ad>_golge.png): ayri PNG, sayfada DEGIL - canavar kipirdasa da yerde kal
   Karakter golgesinin formulu (renk [22,32,24,90], ic dolu, kenar dama). Alt-orta
   noktasi ayaga gelir; canli ve les icin ayni.
 
-HENUZ ESKI YER TUTUCU: sheep, slime, crow - yeni cizimleri sirada. Dosyalari
+HENUZ ESKI YER TUTUCU: slime, crow - yeni cizimleri sirada. Dosyalari
   yine de gen:canavar'in; npm run gen:assets onlari ezmez.
 
 KAPALI HARITA CANAVARLARI: boar.png (hucre 32x32), spitter.png, nightshade.png (16x16)
