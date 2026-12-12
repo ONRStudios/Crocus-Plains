@@ -9,6 +9,9 @@
  *   - karakter golgesi PNG; oyunda oyuncu/NPC golgesi ve etiket yuksekligi
  *   - giysiler: gomlek t/T/o (eller acik), pantolon w/p, cizme a bolgesini orter; kafaya
  *     piksel koymaz; uc gomlek ayni bicim (alfa maskesi), farkli renk
+ *   - elde tutulanlar: kabza elde (tutma noktasi bos, ustu ve alti opak); aletler ana elde,
+ *     mesale yan elde; kilic capraz ve kafaya girmez; uzak eldeki mesale siluetle kirpilir
+ *     ama alevi her hucrede gorunur
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import { decodePNG } from '../tools/png.js';
 import { KARAKTER_KATMANLARI, TEN_PALETI } from '../tools/dunya/karakterSeti.js';
-import { HUCRE, YONLER, KAFA_SATIRI, hucreFiguru, bolgePikselleri } from '../tools/dunya/karakter/iskelet.js';
+import { HUCRE, YONLER, KAFA_SATIRI, hucreFiguru, bolgePikselleri, siluet } from '../tools/dunya/karakter/iskelet.js';
 import { SKIN_TONES, HAIR_STYLES } from '../shared/paperdoll.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -345,6 +348,119 @@ function komsuAnahat(fig, harfler) {
     if (new Set(ana).size !== 3) hatalar.push(`ana renkler ayni: ${ana.join(' ')}`);
   }
   ok('3.4 uc gomlegin alfa maskesi ayni, renkleri farkli', hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 4.x elde tutulanlar: balta, kazma, capa, kilic, mesale ---------------------------- */
+const tutulanlar = tur('tutulan');
+const TUTULAN_ADLARI = ['held_axe', 'held_pickaxe', 'held_hoe', 'held_sword', 'held_torch'];
+const YAN_YONLER = ['sol', 'sag'];
+/* El items.json'daki yuvadan: mainhand -> elAna, offhand -> elYan (ayni PNG'yi kullanan
+ * butun esyalar ayni yuvada olmali, yoksa null). */
+const ESYALAR = JSON.parse(fs.readFileSync(abs('data/items.json'), 'utf8')).items;
+function tutulanEli(dosya) {
+  const yuvalar = [...new Set(ESYALAR.filter((e) => e.paperdoll === dosya).map((e) => e.equip))];
+  return yuvalar.length === 1 ? ({ mainhand: 'elAna', offhand: 'elYan' })[yuvalar[0]] || null : null;
+}
+/** Kabza elde: tutma noktasi bos (alttaki el gorunur), hemen ustu ve alti tam opak (sap). */
+const kabzaElde = (p, satir, kare, [x, y]) => bos(hucrePiksel(p, satir, kare, x, y))
+  && tamOpak(hucrePiksel(p, satir, kare, x, y - 1)) && tamOpak(hucrePiksel(p, satir, kare, x, y + 1));
+const tutulan = (dosya) => tutulanlar.find((k) => k.dosya === dosya);
+
+{
+  const hatalar = [];
+  const adlar = tutulanlar.map((k) => k.dosya);
+  if (adlar.join() !== TUTULAN_ADLARI.join()) hatalar.push(`tablo ${adlar.join(',') || 'bos'} != ${TUTULAN_ADLARI.join(',')}`);
+  let sinanan = 0;
+  for (const k of tutulanlar) {
+    const p = katmanPng(k.dosya), el = tutulanEli(k.dosya);
+    if (!p || !el) { hatalar.push(`${k.dosya} ${p ? 'eli belirsiz (items.json)' : 'yok'}`); continue; }
+    herHucre((yon, satir, kare) => {
+      // Kontrolor karari 2: yan bakista uzak eldeki esya siluetle kirpilir (4.4, 4.5)
+      if (el === 'elYan' && YAN_YONLER.includes(yon)) return;
+      sinanan++;
+      if (!kabzaElde(p, satir, kare, hucreFiguru(yon, kare).capa[el])) hatalar.push(`${k.dosya}/${yon}/${kare} ${el}`);
+    });
+  }
+  ok('4.1 her alet hucresinde tutma noktasi bos, ustu ve alti opak (kabza elde)', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${sinanan} hucre (mesale yan bakista haric)`);
+}
+
+{
+  const k = tutulan('held_sword'), p = k && katmanPng(k.dosya), hatalar = [];
+  if (!p) hatalar.push(`held_sword ${k ? 'diskte yok' : 'tabloda yok'}`);
+  else {
+    hatalar.push(...bolgeDenetle(k, 'sdDygm', bos).map((h) => `kafada ${h}`));
+    herHucre((yon, satir, kare) => {
+      const o = opaklar(p, satir, kare), [hx] = hucreFiguru(yon, kare).capa.elAna;
+      const sutun = new Set(o.map((q) => q.x)).size;
+      const uc = o.reduce((a, q) => (q.y < a.y ? q : a), { y: HUCRE });   // en ust piksel: kilicin ucu
+      if (sutun < 3) hatalar.push(`${yon}/${kare} ${sutun} sutun`);
+      if (!(Math.abs(uc.x - hx) >= 2)) hatalar.push(`${yon}/${kare} uc x ${uc.x}, el x ${hx} (dik)`);
+    });
+  }
+  ok('4.2 kilic hicbir hucrede kafa bolgesine (s,d,D,y,g,m) girmiyor ve capraz (en az 3 farkli sutun, ucu elden en az 2 sutun yanda)',
+    hatalar.length === 0, hatalar.length ? hatalar.slice(0, 6).join('; ') : '16 hucre');
+}
+
+{
+  const hatalar = [];
+  const beklenen = { held_axe: 'elAna', held_pickaxe: 'elAna', held_hoe: 'elAna', held_sword: 'elAna', held_torch: 'elYan' };
+  for (const [dosya, el] of Object.entries(beklenen)) {
+    if (tutulanEli(dosya) !== el) hatalar.push(`${dosya}: items.json yuvasi ${tutulanEli(dosya)} (beklenen ${el})`);
+    const k = tutulan(dosya), p = k && katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
+    const obur = el === 'elAna' ? 'elYan' : 'elAna';
+    // asagi ve yukari bakista iki el 11 px ayri: kabza beklenen elde, esya o elin tarafinda
+    for (const yon of ['asagi', 'yukari']) {
+      const satir = YONLER.indexOf(yon);
+      for (let kare = 0; kare < KARE; kare++) {
+        const fig = hucreFiguru(yon, kare), [bx] = fig.capa[el], [ox] = fig.capa[obur];
+        const o = opaklar(p, satir, kare), ortaX = o.reduce((s, q) => s + q.x, 0) / (o.length || 1);
+        if (!kabzaElde(p, satir, kare, fig.capa[el])) hatalar.push(`${dosya}/${yon}/${kare} kabza ${el}'da degil`);
+        if (kabzaElde(p, satir, kare, fig.capa[obur])) hatalar.push(`${dosya}/${yon}/${kare} kabza ${obur}'da da`);
+        if (!o.length || Math.abs(ortaX - bx) >= Math.abs(ortaX - ox)) hatalar.push(`${dosya}/${yon}/${kare} esya ${obur} tarafinda (orta x ${ortaX.toFixed(1)})`);
+      }
+    }
+  }
+  ok('4.3 aletler elAna, mesale elYan noktasinda', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : 'items.json yuvalari ve asagi/yukari bakista kabza + taraf');
+}
+
+{
+  const k = tutulan('held_torch'), p = k && katmanPng(k.dosya), hatalar = [];
+  let kalan = 0;
+  if (!p) hatalar.push(`held_torch ${k ? 'diskte yok' : 'tabloda yok'}`);
+  else {
+    for (const yon of YAN_YONLER) {
+      const satir = YONLER.indexOf(yon);
+      for (let kare = 0; kare < KARE; kare++) {
+        const m = siluet(yon, pozu(kare)), o = opaklar(p, satir, kare);
+        const icerde = o.filter(({ x, y }) => m[y * HUCRE + x]);
+        kalan += o.length;
+        if (!o.length) hatalar.push(`${yon}/${kare} mesale hic gorunmuyor`);
+        if (icerde.length) hatalar.push(`${yon}/${kare} siluet icinde ${icerde.map((q) => `${q.x},${q.y}`).join(' ')}`);
+      }
+    }
+  }
+  ok('4.4 yan bakista mesalenin siluet icindeki pikselleri kirpilmis', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `8 yan hucrede siluet disinda ${kalan} piksel kaldi`);
+}
+
+{
+  /* Sicak renk: kirmizi baskin, mavi dusuk (alev sarisi/turuncusu; ahsap ve bakir disarida kalir). */
+  const sicak = (c) => c[3] === 255 && c[0] >= 0xe0 && c[0] - c[2] >= 0x90;
+  const k = tutulan('held_torch'), p = k && katmanPng(k.dosya), hatalar = [], sayilar = [];
+  if (!p) hatalar.push(`held_torch ${k ? 'diskte yok' : 'tabloda yok'}`);
+  else {
+    herHucre((yon, satir, kare) => {
+      const n = opaklar(p, satir, kare).filter(({ c }) => sicak(c)).length;
+      sayilar.push(n);
+      if (!n) hatalar.push(`${yon}/${kare} alev yok`);
+    });
+    YONLER.forEach((yon, satir) => { if (hucreEsit(p, satir, 1, 3)) hatalar.push(`${yon} kare 1 ve 3 ayni (alev oynamiyor)`); });
+  }
+  ok('4.5 mesale alevi (sicak renk) her 16 hucrede gorunur; kare 1 ve 3 farkli (alev oynar)', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `hucre basina ${Math.min(...sayilar)}..${Math.max(...sayilar)} sicak piksel`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

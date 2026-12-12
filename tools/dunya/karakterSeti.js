@@ -18,6 +18,7 @@ import { hex } from './firca.js';
 import { tenCiz } from './karakter/ten.js';
 import { sacCiz } from './karakter/sac.js';
 import { gomlekCiz, pantolonCiz, cizmeCiz } from './karakter/giysi.js';
+import { TUTULANLAR, tutulanCiz } from './karakter/tutulan.js';
 
 export const KATMAN_TURLERI = ['ten', 'sac', 'giysi', 'tutulan', 'zirh', 'sirt', 'boyun'];
 
@@ -66,8 +67,10 @@ const GIYSI_RENKLERI = {
   cizme:   { A: '#3e2c24', B: '#5c4232' },
 };
 
-/* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi; sonraki adimlarda
- * tutulan, zirh, sirt ve boyun satirlari eklenir. */
+/* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi, elde tutulan;
+ * sonraki adimlarda zirh, sirt ve boyun satirlari eklenir. Elde tutulanlarin eli
+ * items.json yuvasiyla ayni: aletler ana elde (mainhand), mesale yan elde (offhand; mum da
+ * ayni PNG'yi kullanir). Alet basi notr demir: ayni PNG bakir ve demir kademede. */
 export const KARAKTER_KATMANLARI = [
   ...SKIN_TONES.map(({ id }) => ({ dosya: id, tur: 'ten', ciz: () => tenCiz(TEN_PALETI[id]) })),
   { dosya: 'hair_short_brown', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.kumral) },
@@ -79,4 +82,9 @@ export const KARAKTER_KATMANLARI = [
   { dosya: 'pants_wool', tur: 'giysi', ciz: () => pantolonCiz(GIYSI_RENKLERI.yun) },
   { dosya: 'pants_leather', tur: 'giysi', ciz: () => pantolonCiz(GIYSI_RENKLERI.deri) },
   { dosya: 'boots_leather', tur: 'giysi', ciz: () => cizmeCiz(GIYSI_RENKLERI.cizme) },
+  { dosya: 'held_axe', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.balta) },
+  { dosya: 'held_pickaxe', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kazma) },
+  { dosya: 'held_hoe', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.capa) },
+  { dosya: 'held_sword', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kilic) },
+  { dosya: 'held_torch', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.mesale) },
 ];
