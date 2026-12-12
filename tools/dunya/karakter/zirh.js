@@ -6,14 +6,18 @@
  *
  * Giysilerle ayni makine (giysi.js kalipCiz): kalip iskeletin bolgelerinden cizilir, kenar
  * anahati INK, 1 px ayrinti yalniz ton degistirir, sol bakis sag bakisin aynasi (K2).
- * Zirhin kalibi `ek` ile bir bolgenin yalniz bir kismini bicime katar:
+ * Zirhin kalibi `ek` ile bir bolgenin bir kismina ayri ton verir (omuzluk, kolcak).
  *
- *   yelek          t govde, T govde golgesi (kollar gomlekte kalir)
- *   gogusluk       t/T + omuzluk: `o` bolgesinin ust 2 satiri
+ * Ruling 10: gogus ve bacak yuvasinda tek esya olur (gomlek ile yelek/gogusluk, pantolon
+ * ile dizlik ayni yuvada); altina bir sey giyilemedigi icin yuvanin parcasi bolgenin
+ * TAMAMINI orter, deri gorunmez:
+ *
+ *   yelek          t/T govde + o kol (deri ceket: kollar koyu deri, bilege kadar; el acik)
+ *   gogusluk       t/T + o (bilege kadar zirh kol) + omuzluk: `o`nun ust 2 satiri
  *   eldiven        e el
  *   zirhli eldiven e el + kolcak: elin hemen ustundeki `o` pikseli (el katmani gogusten
- *                  sonra cizilir, kolcak omuzlugun/kolun ustune biner)
- *   dizlik         p bacak (bel `w` pantolonda kalir)
+ *                  sonra cizilir, kolcak kolun ustune biner)
+ *   dizlik         w bel (tasset bandi) + p bacak
  *   metal cizme    a ayak (Ruling 7: bacaga girmez; 1 px burun parlakligi ayagin icinde)
  *
  * Tonlar: A ana, B golge, C koyu (dikis); metalde ayrica P parlak (K6 en acik ton, 1 px).
@@ -50,9 +54,10 @@ const kolcak = (fig, yon) => harfler(fig, 'e')
   .filter(([gx, gy]) => fig.satirlar[gy - 1]?.[gx] === 'o')
   .map(([gx, gy]) => [gx, gy - 1, isikta(yon, gx) ? 'P' : 'A']);
 
-/* YELEK - deri; on bakista koyu yaka ve ortada on kapanma dikisi, yan bakista onde yaka. */
+/* YELEK - deri ceket: govde ana ton, kollar koyu deri (yelek kollarin ustunde okunur);
+ * on bakista koyu yaka ve ortada on kapanma dikisi, yan bakista onde yaka. */
 const YELEK = {
-  bolge: { t: 'A', T: 'B' },
+  bolge: { t: 'A', T: 'B', o: 'C' },
   ayrinti: (yon, adim) => ({
     asagi: [[7, 12 + adim, 'C'], [8, 12 + adim, 'C'], [7, 13 + adim, 'B'], [7, 14 + adim, 'B'], [7, 15 + adim, 'B'], [7, 16 + adim, 'B']],
     yukari: [[6, 12 + adim, 'B'], [7, 12 + adim, 'B'], [8, 12 + adim, 'B'], [9, 12 + adim, 'B']],
@@ -61,10 +66,11 @@ const YELEK = {
 };
 
 /* GOGUSLUK - gogus plakasi: boyun oyugu koyu, ortada sirt (1 px parlak, yaninda golge),
- * alt kenar golge bandi; omuzluk. Arkada omurga cizgisi. */
+ * alt kenar golge bandi; omuzluk, altinda bilege kadar zirh kol (golge tonu). Arkada
+ * omurga cizgisi. */
 const ALT_BANT = [4, 5, 6, 7, 8, 9, 10, 11];
 const GOGUSLUK = {
-  bolge: { t: 'A', T: 'B' },
+  bolge: { t: 'A', T: 'B', o: 'B' },
   ek: omuzluk,
   ayrinti: (yon, adim) => ({
     asagi: [[7, 12 + adim, 'C'], [8, 12 + adim, 'C'], [7, 13 + adim, 'P'], [8, 14 + adim, 'B'], [8, 15 + adim, 'B'],
@@ -78,9 +84,10 @@ const GOGUSLUK = {
 const ELDIVEN = { bolge: { e: 'A' }, ayrinti: bos };
 const ZIRHLI_ELDIVEN = { bolge: { e: 'A' }, ek: kolcak, ayrinti: bos };
 
-/* DIZLIK - tek satir bacak: her bacagin solu parlak, sagdaki bacagin sagi golge. */
+/* DIZLIK - bel tasset bandi (koyu) ve tek satir bacak: her bacagin solu parlak, sagdaki
+ * bacagin sagi golge. */
 const DIZLIK = {
-  bolge: { p: 'A' },
+  bolge: { w: 'C', p: 'A' },
   ayrinti: (yon, adim) => {
     const on = adim ? [[5, 18, 'P'], [10, 18, 'B']] : [[4, 18, 'P'], [11, 18, 'B']];
     return { asagi: on, yukari: on, sag: adim ? [[4, 18, 'P'], [8, 18, 'P'], [10, 18, 'B']] : [[6, 18, 'P'], [9, 18, 'B']] }[yon];

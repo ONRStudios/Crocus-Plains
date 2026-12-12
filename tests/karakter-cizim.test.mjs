@@ -547,7 +547,7 @@ const tepeY = (fig) => fig.capa.tepe[1];
   const kademeli = (kalip) => Object.keys(K6).map((kademe) => `${kalip}_${kademe}`);
   const denetim = [
     ...['hands_gloves_leather', ...kademeli('hands_gauntlets')].map((dosya) => ({ dosya, ortu: 'e' })),
-    ...kademeli('legs_greaves').map((dosya) => ({ dosya, ortu: 'p', acik: 'w' })),       // bel pantolonda
+    ...kademeli('legs_greaves').map((dosya) => ({ dosya, ortu: 'p' })),                   // bel: 5.7
     ...kademeli('feet_boots').map((dosya) => ({ dosya, ortu: 'a', acik: 'p' })),          // Ruling 7: bilek yok
   ];
   for (const { dosya, ortu, acik } of denetim) {
@@ -557,7 +557,7 @@ const tepeY = (fig) => fig.capa.tepe[1];
     if (acik) hatalar.push(...bolgeDenetle(k, acik, bos).map((h) => `${acik} ortulmus ${h}`));
   }
   ok('5.3 eldiven e, dizlik p, cizme a bolgesini ortuyor', hatalar.length === 0,
-    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${denetim.length} katman x 16 hucre; dizlik beli, cizme bacagi acik birakir`);
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${denetim.length} katman x 16 hucre; cizme bacagi acik birakir`);
 }
 
 {
@@ -577,28 +577,49 @@ const tepeY = (fig) => fig.capa.tepe[1];
     hatalar.length ? hatalar.slice(0, 6).join('; ') : '19 esya, K7 adlari; sacUstu: hat_linen, cap_leather');
 }
 
+/* Ruling 10: gogus (gomlek, yelek, gogusluk) ve bacak (pantolon, dizlik) yuvasinda tek esya
+ * olur, altina bir sey giyilemez: yuvanin her parcasi bolgesinin tamamini orter. */
+const yuvaKatmanlari = (onekler) => KARAKTER_KATMANLARI.filter((k) => onekler.some((o) => k.dosya.startsWith(o)));
+const gogusYuvasi = yuvaKatmanlari(['shirt_', 'chest_']), bacakYuvasi = yuvaKatmanlari(['pants_', 'legs_']);
 {
-  /* Gogus parcalari: yelek t/T (kollar gomlekte kalir); gogusluk t/T + omuz (`o` ust 2 satiri). */
-  const hatalar = [];
-  const gogusler = ['chest_vest_leather', ...Object.keys(K6).map((kademe) => `chest_cuirass_${kademe}`)];
-  for (const dosya of gogusler) {
-    const k = zirh(dosya), p = k && katmanPng(dosya);
-    if (!p) { hatalar.push(`${dosya} ${k ? 'diskte yok' : 'tabloda yok'}`); continue; }
-    hatalar.push(...bolgeDenetle(k, 'tT', tamOpak).map((h) => `t/T ortulmuyor ${h}`));
+  const hatalar = gogusYuvasi.length === 7 && bacakYuvasi.length === 5 ? [] : [`tabloda ${gogusYuvasi.length}/7 gogus, ${bacakYuvasi.length}/5 bacak katmani`];
+  for (const k of gogusYuvasi) {
+    hatalar.push(...bolgeDenetle(k, 'tTo', tamOpak).map((h) => `t/T/o ortulmuyor ${h}`));
     hatalar.push(...bolgeDenetle(k, 'e' + KAFA_HARFLERI, bos).map((h) => `el/kafa ortulmus ${h}`));
-    herHucre((yon, satir, kare) => {
-      const kollar = bolgePikselleri(yon, pozu(kare), 'o');
-      const ustSatirlar = [...new Set(kollar.map(([, y]) => y))].sort((a, b) => a - b).slice(0, 2);
-      const omuz = kollar.filter(([, y]) => ustSatirlar.includes(y));
-      const yanlis = dosya === 'chest_vest_leather'
-        ? kollar.filter(([x, y]) => !bos(hucrePiksel(p, satir, kare, x, y)))
-        : [...omuz.filter(([x, y]) => !tamOpak(hucrePiksel(p, satir, kare, x, y))),
-          ...kollar.filter(([x, y]) => !ustSatirlar.includes(y) && !bos(hucrePiksel(p, satir, kare, x, y)))];
-      if (yanlis.length) hatalar.push(`${dosya}/${yon}/${kare} kol ${yanlis.map((q) => q.join(',')).join(' ')}`);
-    });
   }
-  ok('5.7 yelek yalniz t/T, gogusluk t/T + omuz (o ust 2 satiri) ortuyor; eller ve kafa acik', hatalar.length === 0,
-    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${gogusler.length} katman x 16 hucre`);
+  for (const k of bacakYuvasi) hatalar.push(...bolgeDenetle(k, 'wp', tamOpak).map((h) => `w/p ortulmuyor ${h}`));
+  ok('5.7 gogus yuvasi (shirt_, chest_) t/T/o, bacak yuvasi (pants_, legs_) w/p bolgesinin tamamini ortuyor; eller ve kafa acik',
+    hatalar.length === 0, hatalar.length ? hatalar.slice(0, 6).join('; ') : `${gogusYuvasi.length} gogus + ${bacakYuvasi.length} bacak katmani x 16 hucre`);
+}
+
+{
+  /* Tam metal takim CIPLAK tende (altinda gomlek/pantolon yok): govde, kol, el, bel, bacak,
+   * ayakta hic deri rengi kalmaz. Bileske oyunun sirasiyla: ten, bacak, ayak, gogus, el, bas. */
+  const hatalar = [];
+  let sinanan = 0;
+  for (const kademe of Object.keys(K6)) {
+    const takim = ['legs_greaves', 'feet_boots', 'chest_cuirass', 'hands_gauntlets', 'head_helm'].map((kalip) => katmanPng(`${kalip}_${kademe}`));
+    if (takim.some((p) => !p)) { hatalar.push(`${kademe} takiminda eksik katman`); continue; }
+    for (const t of tenler) {
+      const tp = katmanPng(t.dosya), ton = TEN_PALETI[t.dosya];
+      if (!tp || !ton) continue;
+      const deri = new Set([ton.d, ton.D, ton.y]);
+      herHucre((yon, satir, kare) => {
+        const kalan = bolgePikselleri(yon, pozu(kare), 'tToewpa').filter(([x, y]) => {
+          let c = hucrePiksel(tp, satir, kare, x, y).slice(0, 3);
+          for (const p of takim) {
+            const b = hucrePiksel(p, satir, kare, x, y), al = b[3] / 255;
+            c = c.map((v, i) => Math.round(v * (1 - al) + b[i] * al));
+          }
+          return deri.has(rgbHex(c));
+        });
+        sinanan++;
+        if (kalan.length) hatalar.push(`${kademe}+${t.dosya}/${yon}/${kare}: ${kalan.map((q) => q.join(',')).join(' ')}`);
+      });
+    }
+  }
+  ok('5.9 tam metal takim (migfer, gogusluk, zirhli eldiven, dizlik, cizme) ciplak tende: govde, kol, el, bel, bacak, ayakta deri yok',
+    tenler.length === 9 && hatalar.length === 0, hatalar.length ? hatalar.slice(0, 4).join('; ') : `3 kademe x 9 ten x 16 hucre = ${sinanan}`);
 }
 
 {
