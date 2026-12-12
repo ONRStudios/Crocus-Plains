@@ -31,9 +31,9 @@ const FORCE = process.argv.includes('--force');
 let written = 0, skipped = 0, sahipli = 0;
 
 /* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon cizimlerini (ayni dosya adlari) artik
- * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js uretir
- * (tools/dunya/sahiplik.js). Bu arac onlari --force ile de EZMEZ - yoksa yeni
- * cizimlerin yerine yer tutucu kutular gelirdi. */
+ * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js, Meadowbrook
+ * canavarlarini tools/gen-canavar.js uretir (tools/dunya/sahiplik.js). Bu arac onlari
+ * --force ile de EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
 function save(relPath, canvas) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -940,6 +940,8 @@ function genStations() {
 
 /* ==========================================================================
  * 5) MOBLAR -> assets/sprites/mobs/*.png  (karakterle ayni 4x4 izgara)
+ *    Yalniz kapali haritalarin canavarlari (boar, spitter, nightshade); izgara
+ *    belgesi mobs/_LAYOUT.txt tools/gen-canavar.js'in.
  * ========================================================================== */
 const DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;   // satir = yon, sutun = kare
 function genMob(name, cell, draw) {
@@ -981,13 +983,9 @@ function genMobDead(name, cell, draw) {
 }
 
 function genMobs() {
-  genMob('slime', 16, (cv, ox, oy, dir, f) => {
-    const squash = f === 1 || f === 3 ? 1 : 0;
-    cv.circle(ox + 8, oy + 11 + squash, 6 - squash, [96, 176, 120]);
-    cv.circle(ox + 8, oy + 10 + squash, 5 - squash, [126, 206, 148]);
-    cv.rect(ox + 2, oy + 13, 12, 2, [96, 176, 120]);
-    if (dir !== 'up') { cv.set(ox + 6, oy + 9 + squash, C.outline); cv.set(ox + 10, oy + 9 + squash, C.outline); }
-  });
+  /* Meadowbrook'un dort canavari (pig, sheep, slime, crow) ve mobs/_LAYOUT.txt artik
+   * tools/gen-canavar.js'in (tools/dunya/sahiplik.js); burada yalniz kapali haritalarin
+   * canavarlari kalir. */
   genMob('boar', 32, (cv, ox, oy, dir, f) => {
     const bob = f === 1 || f === 3 ? 1 : 0;
     cv.rect(ox + 8, oy + 14 - bob, 16, 9, [110, 82, 62]);
@@ -998,48 +996,6 @@ function genMobs() {
     cv.rect(ox + 10, oy + 22 - bob, 3, 5, [86, 64, 48]);
     cv.rect(ox + 18, oy + 22 - bob, 3, 5, [86, 64, 48]);
     if (dir !== 'up') cv.set(ox + 23, oy + 14 - bob, C.outline);
-  });
-  /* EVCIL DOMUZ - yaban domuzunun yarisi kadar. Silueti bilerek FARKLI:
-   * pembe, disi yok, burnu one dogru cikik. Oyuncu uzaktan bakinca "bu
-   * digeri degil" diyebilmeli, yoksa kasabanin kirinda hangisine
-   * saldirdigini bilemez. */
-  genMob('pig', 16, (cv, ox, oy, dir, f) => {
-    const bob = f === 1 || f === 3 ? 1 : 0;
-    cv.rect(ox + 3, oy + 7 - bob, 9, 5, C.pig);                 // govde
-    cv.rect(ox + 3, oy + 7 - bob, 9, 1, C.pigL);                // sirt isigi
-    cv.rect(ox + 10, oy + 6 - bob, 4, 4, C.pigL);               // kafa
-    cv.rect(ox + 13, oy + 8 - bob, 1, 2, C.pigD);               // burun
-    cv.rect(ox + 10, oy + 5 - bob, 1, 1, C.pigD);               // kulak
-    cv.rect(ox + 2, oy + 8 - bob, 1, 2, C.pigL);                // kuyruk
-    cv.rect(ox + 4, oy + 12 - bob, 2, 3, C.pigD);               // bacaklar
-    cv.rect(ox + 9, oy + 12 - bob, 2, 3, C.pigD);
-    if (dir !== 'up') cv.set(ox + 12, oy + 7 - bob, C.outline);  // goz
-  });
-  /* KOYUN - kabarik yun kutlesi, disari cikik kafa, gorunen bacaklar.
-   *
-   * Ilk deneme duz bir daireydi: kafa ve bacaklar yunun ALTINDA kaliyordu,
-   * uzaktan bakinca beyaz bir yumaktan ibaretti. Silueti okunakli yapan sey
-   * yunun yuvarlakligi degil, ondan TASAN parcalar. Kafa da bilerek acik
-   * ten renginde - koyu gri, gece ve golgede zeminle birlesiyordu. */
-  genMob('sheep', 16, (cv, ox, oy, dir, f) => {
-    const bob = f === 1 || f === 3 ? 1 : 0;
-    cv.rect(ox + 3, oy + 12 - bob, 2, 3, [126, 112, 104]);      // bacaklar (yunun altinda)
-    cv.rect(ox + 8, oy + 12 - bob, 2, 3, [126, 112, 104]);
-    cv.circle(ox + 6, oy + 8 - bob, 5, C.woolWhiteD);           // yun kutlesi
-    cv.circle(ox + 6, oy + 7 - bob, 4, C.woolWhite);
-    cv.circle(ox + 9, oy + 9 - bob, 3, C.woolWhiteD);           // sagrisi - daire olmasin
-    cv.rect(ox + 11, oy + 6 - bob, 4, 4, [158, 142, 132]);      // kafa
-    cv.rect(ox + 14, oy + 8 - bob, 1, 2, [120, 104, 96]);       // burun
-    cv.rect(ox + 11, oy + 5 - bob, 1, 1, [120, 104, 96]);       // kulak
-    if (dir !== 'up') cv.set(ox + 13, oy + 7 - bob, C.outline); // goz
-  });
-  genMob('crow', 16, (cv, ox, oy, dir, f) => {
-    const flap = f === 1 || f === 3 ? 2 : 0;
-    cv.circle(ox + 8, oy + 9, 4, C.hairBlack);
-    cv.rect(ox + 3, oy + 7 - flap, 4, 2, C.hairBlackD);
-    cv.rect(ox + 9, oy + 7 - flap, 4, 2, C.hairBlackD);
-    cv.rect(ox + 11, oy + 8, 2, 1, [212, 156, 62]);
-    cv.set(ox + 9, oy + 7, C.white);
   });
   /* BLOK F - menzilli canli: dikenli, kok salmis bir bitki. Az yuruyor,
    * uzaktan diken atiyor; silueti bu yuzden dik ve dar. */
@@ -1067,17 +1023,6 @@ function genMobs() {
       cv.set(ox + 10, oy + 8 - drift, [226, 138, 92]);
     }
   });
-
-  saveText('assets/sprites/mobs/_LAYOUT.txt',
-    `CROCUS PLAINS - MOB SPRITE DUZENI\n=================================\n` +
-    `Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).\n` +
-    `Satir: 0=asagi 1=sol 2=sag 3=yukari\n\n` +
-    `slime.png      : hucre 16x16\nboar.png       : hucre 32x32\ncrow.png       : hucre 16x16\n` +
-    `pig.png        : hucre 16x16  (Meadowbrook'un evcil domuzu)\n` +
-    `sheep.png      : hucre 16x16  (yunun tek kaynagi)\n` +
-    `spitter.png    : hucre 16x16  (menzilli - BLOK F)\n` +
-    `nightshade.png : hucre 16x16  (SADECE GECE - BLOK F)\n\n` +
-    `Hucre boyutu PNG'nin kendisinden okunur: genislik/4 x yukseklik/4.\n`);
 }
 
 /* ==========================================================================
@@ -1152,5 +1097,5 @@ genUI();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);
-if (sahipli) console.log(`${sahipli} dosya yeni ureteclerin (npm run gen:kaynak, gen:karakter) - --force ile de ezilmez.`);
+if (sahipli) console.log(`${sahipli} dosya yeni ureteclerin (npm run gen:kaynak, gen:karakter, gen:canavar) - --force ile de ezilmez.`);
 if (!FORCE && skipped) console.log('Ustune yazmak icin: npm run gen:assets:force');

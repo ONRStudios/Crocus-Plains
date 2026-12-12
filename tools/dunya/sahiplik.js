@@ -11,16 +11,22 @@
  *   - karakter katmanlari: tools/gen-karakter.js (tablo karakterSeti.js). Karakter
  *     klasorunun TAMAMI (her PNG ve _LAYOUT.txt) onek kuraliyla sahipli: tabloya
  *     henuz girmemis eski bir katman da yer tutucu cizimle ezilmez.
- * Kaynak listesi tablodan turetilir; karakter tarafi tabloya hic bakmaz.
+ *   - Meadowbrook canavarlari: tools/gen-canavar.js (tablo canavarSeti.js). Dort canavarin
+ *     sayfa, les ve golge PNG'si ile mobs/_LAYOUT.txt, ad listesinden (canavar/adlar.js):
+ *     tabloya henuz girmemis canavar da yer tutucu cizimle ezilmez. Kapali haritalarin
+ *     canavarlari (boar, spitter, nightshade) sahipsiz kalir.
+ * Kaynak listesi tablodan turetilir; karakter ve canavar tarafi cizim tablosuna hic bakmaz.
  *
- *   SAHIPLENILEN   'assets/sprites/...' yollari: kaynak cizimlerinin .png'si ve maskesi (.yuzey.png);
- *                  karakter klasoru bunda yok, klasor onekiyle sahiplenir
+ *   SAHIPLENILEN   'assets/sprites/...' yollari: kaynak cizimlerinin .png'si ve maskesi
+ *                  (.yuzey.png), canavar dosyalari; karakter klasoru bunda yok, klasor
+ *                  onekiyle sahiplenir
  *   sahipliMi(rel) proje kokune gore yol (Windows ters bolusu de olur)
- *   sahibi(rel)    dosyanin ureteci ('gen:kaynak' | 'gen:karakter') ya da null
+ *   sahibi(rel)    dosyanin ureteci ('gen:kaynak' | 'gen:karakter' | 'gen:canavar') ya da null
  *   atlanirMi(rel, varMi, force)  yer tutucu uretecin yazma karari (saf, testli)
  * ---------------------------------------------------------------------------
  */
 import { KAYNAKLAR } from './kaynakSeti.js';
+import { CANAVAR_ADLARI, canavarDosyalari } from './canavar/adlar.js';
 
 const yol = (dosya) => `assets/sprites/${dosya}`;
 const KARAKTER_KLASORU = yol('characters/');
@@ -30,15 +36,20 @@ const KAYNAK_DOSYALARI = KAYNAKLAR.flatMap((k) => [
 ]);
 // Karakter klasoru ONEK kuraliyla sahiplenir (sahibi); tabloyu burada okumak, yarim kalmis bir
 // cizim modulu dogrulama hatasi verdiginde gen:assets ve kaynak-seti'ni de dusururdu.
-export const SAHIPLENILEN = [...KAYNAK_DOSYALARI];
+// Canavar dosyalari ayni sebeple tablodan (canavarSeti.js) DEGIL, yalniz veri olan ad
+// listesinden (canavar/adlar.js) gelir.
+const CANAVAR_DOSYALARI = [...CANAVAR_ADLARI.flatMap((ad) => canavarDosyalari(ad).map(yol)), yol('mobs/_LAYOUT.txt')];
+export const SAHIPLENILEN = [...KAYNAK_DOSYALARI, ...CANAVAR_DOSYALARI];
 
 const KAYNAK_KUMESI = new Set(KAYNAK_DOSYALARI);
+const CANAVAR_KUMESI = new Set(CANAVAR_DOSYALARI);
 const duzelt = (rel) => String(rel).replace(/\\/g, '/').replace(/^\.\//, '');
 
 /** Dosyanin yeni ureteci (proje kokune gore yol); sahipsizse null. */
 export function sahibi(rel) {
   const r = duzelt(rel);
   if (r.startsWith(KARAKTER_KLASORU)) return 'gen:karakter';
+  if (CANAVAR_KUMESI.has(r)) return 'gen:canavar';
   return KAYNAK_KUMESI.has(r) ? 'gen:kaynak' : null;
 }
 

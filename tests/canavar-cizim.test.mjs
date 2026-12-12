@@ -1,0 +1,254 @@
+/**
+ * CANAVAR CIZIMLERI - tools/dunya/canavarSeti.js tablosundaki her canavar (diskteki PNG'ler).
+ * Sunucu gerekmez. Genel testler CANAVARLAR tablosunu dolasir: sonraki gorevler yalniz
+ * tabloya satir ekler. 1.10 uretec denetimini gecici bir kopya klasorde yapar.
+ *
+ *   - dort Meadowbrook canavari mobs.json'da ayni sayfa ve les adiyla; tablo o sirada
+ *   - sayfa 4 kare x 4 yon, hucre tanimdan (en domuz/koyun 24, balcik/karga 16)
+ *   - sol satiri sag satirin aynasi (K2); kare kurali (K3); siki hucre (K1)
+ *   - les siki ve ayakta durandan alcak (K4); golge yari saydam, K5 olcusu
+ *   - diskteki dosyalar uretecin ciktisiyla bayt bayt ayni; spawn karosu PNG olcusunden
+ *   - sahiplik: yer tutucu uretec canavar dosyalarini ezmez (K11); gen-canavar --force
+ *     olmadan yazmaz
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+import { decodePNG } from '../tools/png.js';
+import { CANAVAR_ADLARI, canavarDosyalari } from '../tools/dunya/canavar/adlar.js';
+import { CANAVARLAR, canavarIsleri } from '../tools/dunya/canavarSeti.js';
+import { sahibi, atlanirMi } from '../tools/dunya/sahiplik.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const abs = (rel) => path.join(ROOT, rel);
+const oku = (rel) => JSON.parse(fs.readFileSync(abs(rel), 'utf8'));
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, ayrinti = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${ayrinti ? `  (${ayrinti})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${ayrinti}`); }
+};
+
+/* Testin kendi beklentileri (tanimdan bagimsiz): hucre eni (K1) ve golge olcusu (K5). */
+const EN = { pig: 24, sheep: 24, slime: 16, crow: 16 };
+const GOLGE = { pig: [16, 4], sheep: [16, 4], slime: [12, 3], crow: [8, 3] };
+const ZIPLAYAN = 'slime';                                // K3: dort karesi birbirinden farkli
+
+const MOBS = 'assets/sprites/mobs';
+const png = (rel) => decodePNG(fs.readFileSync(abs(rel)));
+const alfa = (p, x, y) => p.rgba[(y * p.width + x) * 4 + 3];
+const piksel = (p, x, y) => p.rgba.subarray((y * p.width + x) * 4, (y * p.width + x) * 4 + 4);
+/** Sayfanin bir hucresi: { en, boy, dolu(x, y), px(x, y), anahtar } (satir = yon, kare = sutun). */
+function hucre(p, en, boy, satir, kare) {
+  const ox = kare * en, oy = satir * boy;
+  const parca = [];
+  for (let y = 0; y < boy; y++) parca.push(Buffer.from(p.rgba.subarray(((oy + y) * p.width + ox) * 4, ((oy + y) * p.width + ox + en) * 4)));
+  return {
+    dolu: (x, y) => alfa(p, ox + x, oy + y) > 0,
+    px: (x, y) => piksel(p, ox + x, oy + y),
+    anahtar: Buffer.concat(parca).toString('base64'),
+  };
+}
+/** Dolu piksellerin satir araligi: { ust, alt } (bossa null). */
+function satirAraligi(dolu, en, boy) {
+  let ust = -1, alt = -1;
+  for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) if (dolu(x, y)) { if (ust < 0) ust = y; alt = y; }
+  return ust < 0 ? null : { ust, alt };
+}
+const sayfaOf = (c) => png(`${MOBS}/${c.ad}.png`);
+const tabloAdlari = CANAVARLAR.map((c) => c.ad);
+
+/* --- 1.1 adlar ve veri ------------------------------------------------------- */
+{
+  const mobs = Object.fromEntries(oku('data/mobs.json').mobs.map((m) => [m.id, m]));
+  const hatalar = CANAVAR_ADLARI.filter((ad) => {
+    const m = mobs[`mob_${ad}`];
+    return !m || m.sheet !== `mobs/${ad}.png` || m.spriteDead !== `mobs/${ad}_dead.png`;
+  });
+  const sira = tabloAdlari.every((ad, i) => ad === CANAVAR_ADLARI[i]);
+  ok('1.1 CANAVAR_ADLARI dort ad, mobs.json sheet/spriteDead ayni ad; tablo o sirada', CANAVAR_ADLARI.join() === 'pig,sheep,slime,crow'
+    && hatalar.length === 0 && sira && tabloAdlari.length > 0,
+  `tablo: ${tabloAdlari.join(', ')}${hatalar.length ? `; uyusmayan: ${hatalar.join(', ')}` : ''}`);
+}
+
+/* --- 1.2 sayfa olcusu -------------------------------------------------------- */
+{
+  const hatalar = [];
+  for (const c of CANAVARLAR) {
+    const p = sayfaOf(c), { en, boy } = c.hucre;
+    if (en !== EN[c.ad]) hatalar.push(`${c.ad} hucre eni ${en}, ${EN[c.ad]} olmali`);
+    if (p.width !== 4 * en || p.height !== 4 * boy) hatalar.push(`${c.ad} sayfa ${p.width}x${p.height}, ${4 * en}x${4 * boy} olmali`);
+  }
+  ok('1.2 sayfa PNG diskte 4*en x 4*boy; en domuz/koyun 24, balcik/karga 16', hatalar.length === 0,
+    hatalar.join('; ') || CANAVARLAR.map((c) => `${c.ad} ${c.hucre.en}x${c.hucre.boy}`).join(', '));
+}
+
+/* --- 1.3 ayna ---------------------------------------------------------------- */
+{
+  const hatalar = [];
+  for (const c of CANAVARLAR) {
+    const p = sayfaOf(c), { en, boy } = c.hucre;
+    for (let kare = 0; kare < 4; kare++) {
+      const sol = hucre(p, en, boy, 1, kare), sag = hucre(p, en, boy, 2, kare);
+      let ayni = true;
+      for (let y = 0; y < boy && ayni; y++) for (let x = 0; x < en; x++) {
+        if (Buffer.compare(Buffer.from(sol.px(x, y)), Buffer.from(sag.px(en - 1 - x, y))) !== 0) { ayni = false; break; }
+      }
+      if (!ayni) hatalar.push(`${c.ad} kare ${kare}`);
+    }
+  }
+  ok('1.3 satir 1 (sol) her karede satir 2 (sag) hucresinin yatay aynasi', hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 1.4 sahiplik ------------------------------------------------------------ */
+{
+  const isler = canavarIsleri().map((i) => i.rel);
+  const tumDosyalar = [...CANAVAR_ADLARI.flatMap((ad) => canavarDosyalari(ad).map((f) => `assets/sprites/${f}`)), `${MOBS}/_LAYOUT.txt`];
+  const sahipsiz = [...isler, ...tumDosyalar].filter((rel) => sahibi(rel) !== 'gen:canavar');
+  const dosyaAdi = canavarDosyalari('pig').join() === 'mobs/pig.png,mobs/pig_dead.png,mobs/pig_golge.png';
+  ok('1.4a canavarIsleri ve dort canavarin dosyalari gen:canavar\'in; boar sahipsiz; yer tutucu uretec pig.png\'yi --force ile de ezmez',
+    sahipsiz.length === 0 && dosyaAdi && isler.includes(`${MOBS}/_LAYOUT.txt`)
+    && sahibi('assets/sprites/mobs/boar.png') === null && sahibi('assets\\sprites\\mobs\\_LAYOUT.txt') === 'gen:canavar'
+    && atlanirMi('assets/sprites/mobs/pig.png', true, true) === 'sahipli',
+  sahipsiz.join(', ') || `${isler.length} is`);
+
+  // sahiplik modulu canavar tarafinda yalniz veri modulunu (adlar.js) okur; adlar.js hicbir sey import etmez
+  const kaynak = fs.readFileSync(abs('tools/dunya/sahiplik.js'), 'utf8');
+  const canavarImportlari = [...kaynak.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).filter((y) => /canavar/i.test(y));
+  const adlarImportsuz = !/^\s*import\b/m.test(fs.readFileSync(abs('tools/dunya/canavar/adlar.js'), 'utf8'));
+  ok('1.4b sahiplik.js canavar tarafinda yalniz ./canavar/adlar.js import eder; adlar.js import icermez',
+    canavarImportlari.join() === './canavar/adlar.js' && adlarImportsuz, canavarImportlari.join(', '));
+
+  // K11: yer tutucu uretec dort canavari ve mobs/_LAYOUT.txt'yi artik cizmez; kapali harita canavarlari kalir
+  const yerTutucu = fs.readFileSync(abs('tools/gen-placeholder-assets.js'), 'utf8');
+  const kalan = ['pig', 'sheep', 'slime', 'crow'].filter((ad) => yerTutucu.includes(`genMob('${ad}'`));
+  const kapali = ['boar', 'spitter', 'nightshade'].filter((ad) => !yerTutucu.includes(`genMob('${ad}'`));
+  ok('1.4c yer tutucu uretecte domuz/koyun/balcik/karga cizimi ve mobs/_LAYOUT.txt yazimi yok; boar, spitter, nightshade var',
+    kalan.length === 0 && kapali.length === 0 && !/save(Text)?\(\s*'assets\/sprites\/mobs\/_LAYOUT\.txt'/.test(yerTutucu),
+    [...kalan.map((a) => `${a} hala var`), ...kapali.map((a) => `${a} silinmis`)].join(', '));
+}
+
+/* --- 1.5 kareler (K3) -------------------------------------------------------- */
+{
+  const hatalar = [];
+  for (const c of CANAVARLAR) {
+    const p = sayfaOf(c), { en, boy } = c.hucre;
+    for (let satir = 0; satir < 4; satir++) {
+      const k = [0, 1, 2, 3].map((kare) => hucre(p, en, boy, satir, kare).anahtar);
+      if (c.ad === ZIPLAYAN) {
+        if (new Set(k).size !== 4) hatalar.push(`${c.ad} satir ${satir}: dort kare birbirinden farkli degil`);
+      } else {
+        if (k[0] !== k[2]) hatalar.push(`${c.ad} satir ${satir}: kare 0 ve 2 farkli`);
+        if (k[1] === k[0] || k[3] === k[0]) hatalar.push(`${c.ad} satir ${satir}: adim karesi duranla ayni`);
+        if (k[1] === k[3]) hatalar.push(`${c.ad} satir ${satir}: kare 1 ve 3 ayni`);
+      }
+    }
+  }
+  ok('1.5 kareler: 0 ve 2 birebir ayni, 1 ve 3 duranla ve birbiriyle farkli (balcikta dort kare farkli)', hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 1.6 siki hucre (K1) ----------------------------------------------------- */
+{
+  const hatalar = [], ustler = [];
+  for (const c of CANAVARLAR) {
+    const p = sayfaOf(c), { en, boy } = c.hucre;
+    let enUst = boy;
+    for (let satir = 0; satir < 4; satir++) for (let kare = 0; kare < 4; kare++) {
+      const h = hucre(p, en, boy, satir, kare), yer = `${c.ad} satir ${satir} kare ${kare}`;
+      for (let x = 0; x < en; x++) if (h.dolu(x, 0)) { hatalar.push(`${yer}: satir 0 dolu`); break; }
+      for (let y = 0; y < boy; y++) if (h.dolu(0, y) || h.dolu(en - 1, y)) { hatalar.push(`${yer}: kenar sutunu dolu`); break; }
+      const a = satirAraligi(h.dolu, en, boy);
+      if (!a) { hatalar.push(`${yer}: bos`); continue; }
+      enUst = Math.min(enUst, a.ust);
+      if (kare === 0 && a.alt !== boy - 1) hatalar.push(`${yer}: duran karenin alti ${a.alt}, ${boy - 1} olmali`);
+    }
+    ustler.push(`${c.ad} ${enUst}`);
+    if (enUst !== 1 && enUst !== 2) hatalar.push(`${c.ad}: sayfanin en ust dolu satiri ${enUst}, 1 ya da 2 olmali`);
+  }
+  ok('1.6 her karede satir 0 ve kenar sutunlari bos; duran kare boy-1\'e basar; sayfanin en ust dolu satiri 1 ya da 2',
+    hatalar.length === 0, hatalar.slice(0, 4).join('; ') || `en ust satir: ${ustler.join(', ')}`);
+}
+
+/* --- 1.7 les ve golge (K4, K5) ----------------------------------------------- */
+{
+  const hatalar = [], ozet = [];
+  for (const c of CANAVARLAR) {
+    const p = sayfaOf(c), { en, boy } = c.hucre;
+    const duranBoy = Math.min(...[0, 1, 2, 3].map((satir) => {
+      const a = satirAraligi(hucre(p, en, boy, satir, 0).dolu, en, boy);
+      return a ? a.alt - a.ust + 1 : 0;
+    }));
+    const les = png(`${MOBS}/${c.ad}_dead.png`), w = les.width, h = les.height;
+    const doluL = (x, y) => alfa(les, x, y) > 0;
+    const satirDolu = (y) => [...Array(w).keys()].some((x) => doluL(x, y));
+    const sutunDolu = (x) => [...Array(h).keys()].some((y) => doluL(x, y));
+    if (!satirDolu(h - 1)) hatalar.push(`${c.ad} les alt satiri bos`);
+    if (!satirDolu(0) || !sutunDolu(0) || !sutunDolu(w - 1)) hatalar.push(`${c.ad} les siki degil`);
+    if (!(h < duranBoy)) hatalar.push(`${c.ad} les boyu ${h}, duran kare ${duranBoy} - alcak olmali`);
+
+    const g = png(`${MOBS}/${c.ad}_golge.png`), [gw, gh] = GOLGE[c.ad];
+    let dolu = 0, bos = 0, opak = 0;
+    for (let y = 0; y < g.height; y++) for (let x = 0; x < g.width; x++) {
+      const a = alfa(g, x, y);
+      if (a === 255) opak++;
+      if (a > 0) dolu++; else bos++;
+    }
+    if (g.width !== gw || g.height !== gh) hatalar.push(`${c.ad} golge ${g.width}x${g.height}, ${gw}x${gh} olmali`);
+    if (opak || !dolu || !bos) hatalar.push(`${c.ad} golge: ${opak} opak, ${dolu} dolu, ${bos} bos piksel`);
+    ozet.push(`${c.ad} les ${w}x${h} (duran ${duranBoy}), golge ${g.width}x${g.height}`);
+  }
+  ok('1.7 les dolu, siki, alt satiri dolu ve duran kareden alcak; golge K5 olcusu, yari saydam, dolu ve bos pikselli',
+    hatalar.length === 0, hatalar.join('; ') || ozet.join(', '));
+}
+
+/* --- 1.8 disk = uretec ------------------------------------------------------- */
+{
+  const farkli = canavarIsleri().filter(({ rel, uret }) => !fs.existsSync(abs(rel)) || !fs.readFileSync(abs(rel)).equals(uret()))
+    .map((i) => i.rel);
+  ok('1.8 diskteki her canavar dosyasi (PNG ve _LAYOUT.txt) uretecin ciktisiyla bayt bayt ayni', farkli.length === 0,
+    farkli.length ? `eskimis ya da yok: ${farkli.join(', ')} (npm run gen:canavar:force)` : `${canavarIsleri().length} dosya`);
+}
+
+/* --- 1.9 spawn karosu -------------------------------------------------------- */
+{
+  const tiles = oku('assets/tilesets/meadow_spawn.tsj').tiles || [];
+  const hatalar = [];
+  for (const ad of CANAVAR_ADLARI) {
+    const t = tiles.find((q) => q.type === `mob_${ad}`);
+    if (!t) { hatalar.push(`mob_${ad} karosu yok`); continue; }
+    const b = fs.readFileSync(abs(`${MOBS}/${ad}.png`)), W = b.readUInt32BE(16), H = b.readUInt32BE(20);
+    if (t.image !== `../sprites/mobs/${ad}.png` || t.imagewidth !== W || t.imageheight !== H || t.width !== W / 4 || t.height !== H / 4) {
+      hatalar.push(`mob_${ad}: karo ${t.imagewidth}x${t.imageheight} / ${t.width}x${t.height}, PNG ${W}x${H}`);
+    }
+  }
+  ok('1.9 meadow_spawn.tsj canavar karolari PNG olcusunde, dikdortgen PNG/4 (npm run gen:spawn:force)', hatalar.length === 0, hatalar.join('; '));
+}
+
+/* --- 1.10 uretec --force olmadan yazmaz (gecici kopya klasorde) --------------- */
+{
+  const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'canavar-cizim-'));
+  let gecti = false, ayrinti = '';
+  try {
+    const kopyala = (rel) => fs.cpSync(abs(rel), path.join(gecici, rel), { recursive: true });
+    ['package.json', 'tools/gen-canavar.js', 'tools/png.js', 'tools/dunya', 'shared', MOBS].forEach(kopyala);
+    // var olmayan hedef (or. henuz uretilmemis golge) yer tutucu bir dosyayla var sayilir
+    const hedefler = canavarIsleri().map((i) => i.rel);
+    for (const rel of hedefler) if (!fs.existsSync(path.join(gecici, rel))) fs.writeFileSync(path.join(gecici, rel), 'eski');
+    const icerik = () => hedefler.map((rel) => fs.readFileSync(path.join(gecici, rel)).toString('base64')).join('|');
+    const once = icerik();
+    const cikti = execFileSync(process.execPath, ['tools/gen-canavar.js'], { cwd: gecici, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    gecti = cikti.includes('atlandi') && !cikti.includes('+ yazildi') && icerik() === once;
+    ayrinti = cikti.trim().split('\n').filter((s) => s.trim()).slice(-2).join(' / ');
+  } catch (e) {
+    ayrinti = String(e.stderr || e.message).trim().split('\n')[0];
+  } finally {
+    fs.rmSync(gecici, { recursive: true, force: true });
+  }
+  ok('1.10 gen-canavar --force olmadan var olan dosyaya yazmaz ve "atlandi" der', gecti, ayrinti);
+}
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

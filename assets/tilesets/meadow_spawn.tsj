@@ -221,12 +221,12 @@
       "id": 10,
       "type": "mob_pig",
       "image": "../sprites/mobs/pig.png",
-      "imagewidth": 64,
-      "imageheight": 64,
+      "imagewidth": 96,
+      "imageheight": 56,
       "x": 0,
       "y": 0,
-      "width": 16,
-      "height": 16,
+      "width": 24,
+      "height": 14,
       "properties": [
         {
           "name": "kind",

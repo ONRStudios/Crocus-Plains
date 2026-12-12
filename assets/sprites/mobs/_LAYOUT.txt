@@ -1,14 +1,41 @@
-CROCUS PLAINS - MOB SPRITE DUZENI
-=================================
-Karakterlerle AYNI izgara: 4 sutun (frame) x 4 satir (yon).
-Satir: 0=asagi 1=sol 2=sag 3=yukari
+CROCUS PLAINS - CANAVAR SPRITE DUZENI
+=====================================
+Bu dosyayi tools/gen-canavar.js yazar (npm run gen:canavar:force). Cizimler
+tools/dunya/canavar/<ad>.js (palet + harf izgaralari), tablo tools/dunya/canavarSeti.js.
 
-slime.png      : hucre 16x16
-boar.png       : hucre 32x32
-crow.png       : hucre 16x16
-pig.png        : hucre 16x16  (Meadowbrook'un evcil domuzu)
-sheep.png      : hucre 16x16  (yunun tek kaynagi)
-spitter.png    : hucre 16x16  (menzilli - BLOK F)
-nightshade.png : hucre 16x16  (SADECE GECE - BLOK F)
+IZGARA (her canavar sayfasi):
+  4 sutun (kare) x 4 satir (yon). Hucre = PNG genisligi/4 x yuksekligi/4;
+  OLCU KODA YAZILI DEGIL, oyun hucreyi PNG'den okur.
+  SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari   (sol, sag bakisin piksel piksel aynasi)
+  SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir.
+  Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi; ust satir ve sol/sag
+  kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu satir 1 ya da 2 (can cubugu
+  ve hedef halkasi hucre boyuna gore konur). Anahat INK #2a1f24.
 
-Hucre boyutu PNG'nin kendisinden okunur: genislik/4 x yukseklik/4.
+YENI TARZ CANAVARLAR:
+  pig.png     hucre 24x14, sayfa 96x56
+              evcil domuz (Meadowbrook): pembe, disi yok, burun one cikik, kivrik kuyruk
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                yan bakista capraz bacak ciftleri one/arkaya (1 ve 3 birbirinin tersi),
+                asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
+              les: yan yatmis, bacaklar disarida, goz kapali
+              dosyalar: pig_dead.png 22x9 (les), pig_golge.png 16x4 (golge)
+
+LES (<ad>_dead.png): ayri, tek kareli, siki olculu PNG; sayfaya satir eklenmez.
+  Yatik poz, gozler kapali; ayakta duran kareden alcak, alt satiri yere basar.
+GOLGE (<ad>_golge.png): ayri PNG, sayfada DEGIL - canavar kipirdasa da yerde kalir.
+  Karakter golgesinin formulu (renk [22,32,24,90], ic dolu, kenar dama). Alt-orta
+  noktasi ayaga gelir; canli ve les icin ayni.
+
+HENUZ ESKI YER TUTUCU: sheep, slime, crow - yeni cizimleri sirada. Dosyalari
+  yine de gen:canavar'in; npm run gen:assets onlari ezmez.
+
+KAPALI HARITA CANAVARLARI: boar.png (hucre 32x32), spitter.png, nightshade.png (16x16)
+  eski yer tutucu cizimdir; tools/gen-placeholder-assets.js yazar (npm run gen:assets).
+  Golge PNG'leri yok.
+
+Yeni canavar: tools/dunya/canavar/<ad>.js tanimi ve tools/dunya/canavarSeti.js tablosuna
+satir (ad tools/dunya/canavar/adlar.js listesinde). Sonra npm run gen:canavar ve
+npm run canavar:katalog (onizleme/canavar/katalog.png). Hucre degistiyse
+npm run gen:spawn:force (Tiled spawn karosu). Gorseller yerinde degistiyse
+client/js/assets.js GORSEL_SURUMU'nu bir artir.
