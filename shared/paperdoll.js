@@ -13,11 +13,15 @@
  */
 
 /**
- * Alttan uste cizim sirasi.
- * "back" (sirt cantasi) tenin hemen ustunde: kayislari giysinin altinda kalmaz,
- * ama silah ve baslik onun da ustune biner.
+ * Alttan uste cizim sirasi (K1).
+ * "back" (sirt cantasi, kese, sadak) giysilerden ve elden SONRA, sac/basliktan ONCE:
+ * asagi ve yan bakista katman govdenin arkasinda kirpili cizilir (yalniz kayislar govdenin
+ * ustunde), yukari bakista sirti orter ve sac onun ustune duser. "neck" (muska) goguslugun
+ * ustunde. Adi back_ ile baslayan katman (sadak yan el yuvasindadir) sirt sirasina konur.
+ * Yuzuk (ring) hic cizilmez: bu olcekte gorunmez.
  */
-export const LAYER_ORDER = ['base', 'back', 'legs', 'feet', 'chest', 'hands', 'head', 'offhand', 'mainhand'];
+export const LAYER_ORDER = ['base', 'legs', 'feet', 'chest', 'neck', 'hands', 'back', 'head', 'offhand', 'mainhand'];
+const SIRT_ONEKI = 'back_';
 
 /* ==========================================================================
  * TEN RENGI - 9 secenek, aciktan koyuya  (BLOK C)
@@ -81,12 +85,17 @@ export function resolveLayers(appearance, equipped = {}) {
     const def = equipped[slot];
     if (def && def.paperdoll) layers.push(def.paperdoll);
   };
+  /** Yan eldeki esya sirtta mi cizilir (sadak: adi back_ ile baslar)? */
+  const off = equipped.offhand;
+  const sirttakiYanEl = !!(off && off.paperdoll && off.paperdoll.startsWith(SIRT_ONEKI));
 
-  push('back');          // sirt cantasi (PNG'si cizilene kadar katman bos gecer)
   push('legs');
   push('feet');
   push('chest');
+  push('neck');          // muska goguslugun ustunde
   push('hands');
+  push('back');          // sirt cantasi / kese
+  if (sirttakiYanEl) push('offhand');   // sadak: yan el yuvasinda ama sirtta
 
   /**
    * Bas esyasi: migfer saci ORTER (sac cizilmez); sapka/kep sacin USTUNE oturur
@@ -103,8 +112,9 @@ export function resolveLayers(appearance, equipped = {}) {
    * Mesalenin kendi PNG'si vardir (BLOK H) - elde tutulan isik gorunmeli,
    * yoksa gece kimin fener tuttugunu anlamazsin.
    */
-  push('offhand');
+  if (!sirttakiYanEl) push('offhand');
   push('mainhand');
+  // ring bilerek eklenmez (yuzuk cizilmez)
   return layers;
 }
 

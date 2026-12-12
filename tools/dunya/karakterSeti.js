@@ -21,6 +21,8 @@ import { gomlekCiz, pantolonCiz, cizmeCiz } from './karakter/giysi.js';
 import { TUTULANLAR, tutulanCiz } from './karakter/tutulan.js';
 import { yelekCiz, goguslukCiz, eldivenCiz, zirhliEldivenCiz, dizlikCiz, metalCizmeCiz } from './karakter/zirh.js';
 import { baslikCiz } from './karakter/baslik.js';
+import { SIRT_ESYALARI, sirtKatmani } from './karakter/sirt.js';
+import { muskaCiz } from './karakter/boyun.js';
 
 export const KATMAN_TURLERI = ['ten', 'sac', 'giysi', 'tutulan', 'zirh', 'sirt', 'boyun'];
 
@@ -80,11 +82,13 @@ const METAL = Object.fromEntries(Object.entries(K6).map(([kademe, [C, B, A, P]])
 const kademeli = (ad, ciz) => Object.entries(METAL).map(([kademe, renk]) => ({ dosya: `${ad}_${kademe}`, tur: 'zirh', ciz: () => ciz(renk) }));
 
 /* Tablo: ten (SKIN_TONES sirasiyla), sac (HAIR_STYLES adlariyla), giysi, elde tutulan,
- * zirh ve baslik (K7 adlari); sonraki adimlarda sirt ve boyun satirlari eklenir.
- * Elde tutulanlarin eli items.json yuvasiyla ayni: aletler ana elde (mainhand), mesale yan
- * elde (offhand; mum da ayni PNG'yi kullanir). Alet basi notr demir: ayni PNG bakir ve
- * demir kademede. Deri yelek, kep ve eldiven deri pantolonun paletinden, keten sapka keten
- * gomlegin; metal parcalar K6 kademeleri. */
+ * zirh ve baslik, sonra yeni tutulanlar (held_, yan elde off_), sirt (back_) ve boyun
+ * (neck_) - K7 adlari.
+ * Elde tutulanlarin eli items.json yuvasiyla ayni: aletler, silahlar ve asalar ana elde
+ * (mainhand), mesale, kalkan ve kova yan elde (offhand; mum da mesale PNG'sini kullanir).
+ * Alet basi notr demir: ayni PNG bakir ve demir kademede. Deri yelek, kep ve eldiven deri
+ * pantolonun paletinden, keten sapka keten gomlegin; metal parcalar K6 kademeleri. Sadak
+ * (ok) yan el yuvasindadir ama sirtta cizilir (shared/paperdoll.js back_ kurali). */
 export const KARAKTER_KATMANLARI = [
   ...SKIN_TONES.map(({ id }) => ({ dosya: id, tur: 'ten', ciz: () => tenCiz(TEN_PALETI[id]) })),
   { dosya: 'hair_short_brown', tur: 'sac', ciz: () => sacCiz('kisa', SAC_RENKLERI.kumral) },
@@ -110,4 +114,18 @@ export const KARAKTER_KATMANLARI = [
   ...kademeli('hands_gauntlets', zirhliEldivenCiz),
   ...kademeli('legs_greaves', dizlikCiz),
   ...kademeli('feet_boots', metalCizmeCiz),
+  { dosya: 'held_rod', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.olta) },
+  { dosya: 'held_knife', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.bicak) },
+  { dosya: 'held_hammer', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.cekic) },
+  { dosya: 'held_bow', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.yay) },
+  { dosya: 'held_staff_apprentice', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.cirakAsasi) },
+  { dosya: 'held_staff_birch', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.husAsa) },
+  { dosya: 'off_shield_wood', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kalkanAhsap) },
+  { dosya: 'off_shield_iron', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kalkanDemir) },
+  { dosya: 'off_bucket', tur: 'tutulan', ciz: () => tutulanCiz(TUTULANLAR.kova) },
+  { dosya: 'back_quiver_wood', tur: 'sirt', ciz: () => sirtKatmani(SIRT_ESYALARI.sadakAhsap) },
+  { dosya: 'back_quiver_iron', tur: 'sirt', ciz: () => sirtKatmani(SIRT_ESYALARI.sadakDemir) },
+  { dosya: 'back_pouch_small', tur: 'sirt', ciz: () => sirtKatmani(SIRT_ESYALARI.kese) },
+  { dosya: 'back_backpack_leather', tur: 'sirt', ciz: () => sirtKatmani(SIRT_ESYALARI.canta) },
+  { dosya: 'neck_amulet_herb', tur: 'boyun', ciz: muskaCiz },
 ];

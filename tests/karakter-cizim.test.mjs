@@ -16,6 +16,10 @@
  *     orter (en fazla 2 px yukari, yuz acik); eldiven e, dizlik p (bel acik), cizme a (bacak
  *     acik); yelek t/T, gogusluk t/T + omuz; sapka/kep sacin ustune oturur (en fazla 3 px
  *     yukari, sacin tepesini orter, altinda sac gorunur); items.json'da 19 esyanin K7 adi
+ *   - yeni tutulanlar, kalkan, kova, sirt, muska: items.json'da 33 esyanin dosyasi (yuzuk yok);
+ *     sirt cantasi asagi bakista yalniz kayis, yukari bakista sirti orter ve sacin altinda;
+ *     uzak eldeki kalkan/kova yan bakista siluetle kirpilir; asa/yay hucre icinde, kabza elde;
+ *     muska yukari bakista bos; tam takim bileskesinde deri gorunmez
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { decodePNG } from '../tools/png.js';
 import { KARAKTER_KATMANLARI, TEN_PALETI } from '../tools/dunya/karakterSeti.js';
 import { HUCRE, YONLER, KAFA_SATIRI, hucreFiguru, bolgePikselleri, siluet } from '../tools/dunya/karakter/iskelet.js';
-import { SKIN_TONES, HAIR_STYLES } from '../shared/paperdoll.js';
+import { SKIN_TONES, HAIR_STYLES, resolveLayers } from '../shared/paperdoll.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -356,7 +360,9 @@ function komsuAnahat(fig, harfler) {
 
 /* --- 4.x elde tutulanlar: balta, kazma, capa, kilic, mesale ---------------------------- */
 const tutulanlar = tur('tutulan');
-const TUTULAN_ADLARI = ['held_axe', 'held_pickaxe', 'held_hoe', 'held_sword', 'held_torch'];
+const TUTULAN_ADLARI = ['held_axe', 'held_pickaxe', 'held_hoe', 'held_sword', 'held_torch',
+  'held_rod', 'held_knife', 'held_hammer', 'held_bow', 'held_staff_apprentice', 'held_staff_birch',
+  'off_shield_wood', 'off_shield_iron', 'off_bucket'];
 const YAN_YONLER = ['sol', 'sag'];
 /* El items.json'daki yuvadan: mainhand -> elAna, offhand -> elYan (ayni PNG'yi kullanan
  * butun esyalar ayni yuvada olmali, yoksa null). */
@@ -408,7 +414,7 @@ const tutulan = (dosya) => tutulanlar.find((k) => k.dosya === dosya);
 
 {
   const hatalar = [];
-  const beklenen = { held_axe: 'elAna', held_pickaxe: 'elAna', held_hoe: 'elAna', held_sword: 'elAna', held_torch: 'elYan' };
+  const beklenen = Object.fromEntries(TUTULAN_ADLARI.map((d) => [d, d === 'held_torch' || d.startsWith('off_') ? 'elYan' : 'elAna']));
   for (const [dosya, el] of Object.entries(beklenen)) {
     if (tutulanEli(dosya) !== el) hatalar.push(`${dosya}: items.json yuvasi ${tutulanEli(dosya)} (beklenen ${el})`);
     const k = tutulan(dosya), p = k && katmanPng(dosya);
@@ -426,8 +432,8 @@ const tutulan = (dosya) => tutulanlar.find((k) => k.dosya === dosya);
       }
     }
   }
-  ok('4.3 aletler elAna, mesale elYan noktasinda', hatalar.length === 0,
-    hatalar.length ? hatalar.slice(0, 6).join('; ') : 'items.json yuvalari ve asagi/yukari bakista kabza + taraf');
+  ok('4.3 aletler elAna, mesale elYan noktasinda (yeniler: held_ elAna, off_ elYan)', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : `${Object.keys(beklenen).length} katman: items.json yuvalari ve asagi/yukari bakista kabza + taraf`);
 }
 
 {
@@ -650,6 +656,200 @@ const gogusYuvasi = yuvaKatmanlari(['shirt_', 'chest_']), bacakYuvasi = yuvaKatm
   ok('5.8 sapka ve kep: tepeden en fazla 3 px yukari, her sacin ustunu orter, altinda sac gorunur, yuz acik',
     saclar.length === 3 && hatalar.length === 0,
     hatalar.length ? hatalar.slice(0, 6).join('; ') : `${SAPKALAR.length} baslik x 3 sac x 16 hucre; en az ${gorunenEnAz} sac pikseli gorunur`);
+}
+
+/* --- 6.x yeni tutulanlar, kalkan, kova, sadak, sirt, muska ------------------------------- */
+/* K7: Task 6'nin 14 esyasi (yuzugun paperdoll'u yok: bu olcekte gorunmez). */
+const YENI_ESYALAR = {
+  rod_simple: 'held_rod', knife_copper: 'held_knife', hammer_stone: 'held_hammer', bow_simple: 'held_bow',
+  staff_apprentice: 'held_staff_apprentice', staff_birch: 'held_staff_birch',
+  arrow_wood: 'back_quiver_wood', arrow_iron: 'back_quiver_iron',
+  shield_wood: 'off_shield_wood', shield_iron: 'off_shield_iron', bucket: 'off_bucket',
+  pouch_small: 'back_pouch_small', backpack_leather: 'back_backpack_leather', amulet_herb: 'neck_amulet_herb',
+};
+const ESYA = Object.fromEntries(ESYALAR.map((e) => [e.id, e]));
+/** Katman adinin tablo turu (K7 onekleri). */
+const beklenenTur = (ad) => (ad.startsWith('back_') ? 'sirt' : ad.startsWith('neck_') ? 'boyun'
+  : ad.startsWith('held_') || ad.startsWith('off_') ? 'tutulan' : 'zirh');
+const katman = (dosya) => KARAKTER_KATMANLARI.find((k) => k.dosya === dosya);
+/** Katmanlari alttan uste bindirir; hucrenin (x, y) pikseli [r, g, b] (alfa ile karisim). */
+function bileske(katmanlar, satir, kare, x, y) {
+  let c = [0, 0, 0];
+  for (const p of katmanlar) {
+    const b = hucrePiksel(p, satir, kare, x, y), al = b[3] / 255;
+    c = c.map((v, i) => Math.round(v * (1 - al) + b[i] * al));
+  }
+  return c;
+}
+
+{
+  const hatalar = [];
+  const hepsi = { ...ZIRH_ESYALARI, ...YENI_ESYALAR };
+  for (const [id, ad] of Object.entries(hepsi)) {
+    const e = ESYA[id];
+    if (!e) { hatalar.push(`${id} items.json'da yok`); continue; }
+    if (e.paperdoll !== ad) { hatalar.push(`${id} paperdoll ${e.paperdoll} (beklenen ${ad})`); continue; }
+    if (!fs.existsSync(abs(`assets/sprites/characters/${ad}.png`))) hatalar.push(`${ad}.png diskte yok`);
+    if (katman(ad)?.tur !== beklenenTur(ad)) hatalar.push(`${ad} tabloda ${katman(ad)?.tur || 'yok'} (beklenen ${beklenenTur(ad)})`);
+  }
+  if (!ESYA.ring_copper || ESYA.ring_copper.paperdoll != null) hatalar.push(`ring_copper paperdoll ${ESYA.ring_copper?.paperdoll}`);
+  ok('6.1 items.json: 33 esyanin hepsinin paperdoll dosyasi diskte, yuzukte paperdoll yok',
+    Object.keys(hepsi).length === 33 && hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : '33 esya (19 zirh + 14 yeni), tablo turleri K7 onekleriyle; ring_copper cizilmez');
+}
+
+{
+  /* Sirt cantasi asagi bakista govdenin arkasinda: yalniz kayislar gorunur; yukari bakista sirti orter. */
+  const p = katmanPng('back_backpack_leather'), hatalar = [], asagi = [], yukari = [];
+  if (!p) hatalar.push('back_backpack_leather yok');
+  else for (let kare = 0; kare < KARE; kare++) {
+    const say = (yon) => bolgePikselleri(yon, pozu(kare), 'tT').filter(([x, y]) => hucrePiksel(p, YONLER.indexOf(yon), kare, x, y)[3]).length;
+    asagi.push(say('asagi')); yukari.push(say('yukari'));
+    if (asagi[kare] > 6) hatalar.push(`asagi/${kare} govdede ${asagi[kare]} piksel`);
+    if (yukari[kare] < 30) hatalar.push(`yukari/${kare} govdede ${yukari[kare]} piksel`);
+  }
+  ok('6.4 sirt cantasi asagi bakista govde (t/T) icine en fazla 6 piksel (kayis), yukari bakista en az 30 piksel',
+    hatalar.length === 0, hatalar.length ? hatalar.join('; ') : `asagi ${asagi.join('/')}, yukari ${yukari.join('/')} piksel`);
+}
+
+{
+  /* Kalkan ve kova yan elde: yan bakista uzak el (K2), esya siluetin arkasinda kalir. */
+  const hatalar = [], gorunen = [];
+  for (const dosya of ['off_shield_wood', 'off_shield_iron', 'off_bucket']) {
+    const p = katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} yok`); continue; }
+    for (const yon of YAN_YONLER) for (let kare = 0; kare < KARE; kare++) {
+      const m = siluet(yon, pozu(kare)), o = opaklar(p, YONLER.indexOf(yon), kare);
+      const icerde = o.filter(({ x, y }) => m[y * HUCRE + x]);
+      gorunen.push(o.length);
+      if (!o.length) hatalar.push(`${dosya}/${yon}/${kare} hic gorunmuyor`);
+      if (icerde.length) hatalar.push(`${dosya}/${yon}/${kare} siluet icinde ${icerde.map((q) => `${q.x},${q.y}`).join(' ')}`);
+    }
+  }
+  ok('6.5 kalkan yan bakista siluet icinde piksel birakmiyor', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `kalkanlar ve kova, 8 yan hucre; siluet disinda ${Math.min(...gorunen)}..${Math.max(...gorunen)} piksel`);
+}
+
+{
+  /* Oyunun sirasiyla (resolveLayers): sac cantadan sonra cizilir, canta sacin altinda gorunur. */
+  const a = { base: 'base_light', hair: 'hair_long_blonde' };
+  const sira = resolveLayers(a, { back: ESYA.backpack_leather });
+  const pngler = sira.map(katmanPng), cp = katmanPng('back_backpack_leather'), sp = katmanPng(a.hair);
+  const hatalar = [], gorunen = [], ortusen = [];
+  if (!cp || !sp || pngler.some((p) => !p)) hatalar.push(`diskte olmayan katman: ${[...sira, 'back_backpack_leather'].filter((d) => !katmanPng(d)).join(',')}`);
+  else if (!sira.includes('back_backpack_leather') || !(sira.indexOf(a.hair) > sira.indexOf('back_backpack_leather'))) hatalar.push(`sira ${sira.join(' -> ')}`);
+  else {
+    const satir = YONLER.indexOf('yukari');
+    for (let kare = 0; kare < KARE; kare++) {
+      let g = 0, o = 0;
+      for (let y = 0; y < HUCRE; y++) for (let x = 0; x < HUCRE; x++) {
+        const c = hucrePiksel(cp, satir, kare, x, y), s = hucrePiksel(sp, satir, kare, x, y);
+        if (!c[3]) continue;
+        const b = rgbHex(bileske(pngler, satir, kare, x, y));
+        if (!s[3] && b === rgbHex(c)) g++;   // canta gorunur
+        if (s[3] === 255) { o++; if (b !== rgbHex(s)) hatalar.push(`yukari/${kare} ${x},${y} sacin altinda canta gorunuyor`); }
+      }
+      gorunen.push(g); ortusen.push(o);
+      if (g < 12) hatalar.push(`yukari/${kare} cantanin ${g} pikseli gorunuyor`);
+      if (!o) hatalar.push(`yukari/${kare} sac cantanin hicbir yerini ortmuyor`);
+    }
+  }
+  ok('6.6 yukari bakis + uzun sac + canta bileskesinde canta gorunur ve sac cantanin ustunde', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `${sira.join(' -> ')}; gorunen ${gorunen.join('/')}, sacin altinda ${ortusen.join('/')} piksel`);
+}
+
+{
+  /* Asalar ve yay: kabza elde; butun pikseller kabzaya bagli tek parca (komsu hucreden tasan
+   * parca ayri kalirdi) ve hucre kenarina degmez. Yukari bakista esya govdenin onundedir ve
+   * siluetle kirpilir (Kontrolor karari 8): baglanti govdenin ortdugu piksellerden de gecebilir.
+   * Asa kafanin ustune cikar, iki asanin basi farkli; yay asagi/yukari bakista dikey. */
+  const hatalar = [];
+  const ust = {};
+  for (const dosya of ['held_staff_apprentice', 'held_staff_birch', 'held_bow']) {
+    const p = katmanPng(dosya);
+    if (!p) { hatalar.push(`${dosya} yok`); continue; }
+    herHucre((yon, satir, kare) => {
+      const fig = hucreFiguru(yon, kare), [hx, hy] = fig.capa.elAna, o = opaklar(p, satir, kare);
+      if (!kabzaElde(p, satir, kare, [hx, hy])) hatalar.push(`${dosya}/${yon}/${kare} kabza elde degil`);
+      const kenar = o.filter(({ x, y }) => x < 1 || x > HUCRE - 2 || y < 1);
+      if (kenar.length) hatalar.push(`${dosya}/${yon}/${kare} hucre kenarinda ${kenar.map((q) => `${q.x},${q.y}`).join(' ')}`);
+      // kabzanin ustu ve altindan 8-komsu yayilma (tutma pikseli bos, iki yarisi ondan baslar)
+      const dolu = new Set(o.map(({ x, y }) => y * HUCRE + x));
+      const govde = yon === 'yukari' ? siluet(yon, pozu(kare)) : null;   // yukari: govdenin arkasi
+      const gecilir = (i) => dolu.has(i) || (govde && govde[i]);
+      const yigin = [[hx, hy - 1], [hx, hy + 1]].filter(([x, y]) => dolu.has(y * HUCRE + x));
+      const bagli = new Set(yigin.map(([x, y]) => y * HUCRE + x));
+      while (yigin.length) {
+        const [x, y] = yigin.pop();
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, i = ny * HUCRE + nx;
+          if (nx >= 0 && nx < HUCRE && ny >= 0 && ny < HUCRE && gecilir(i) && !bagli.has(i)) { bagli.add(i); yigin.push([nx, ny]); }
+        }
+      }
+      const kopuk = [...dolu].filter((i) => !bagli.has(i)).length;
+      if (kopuk) hatalar.push(`${dosya}/${yon}/${kare} ${kopuk} piksel kabzaya bagli degil`);
+      const xs = o.map((q) => q.x), ys = o.map((q) => q.y);
+      const en = Math.max(...xs) - Math.min(...xs) + 1, boy = Math.max(...ys) - Math.min(...ys) + 1;
+      if (dosya === 'held_bow' && yon !== 'sol' && yon !== 'sag' && boy < 2 * en) hatalar.push(`yay ${yon}/${kare} dikey degil (${en}x${boy})`);
+      if (dosya.startsWith('held_staff_') && yon === 'asagi' && !(Math.min(...ys) < fig.capa.tepe[1])) hatalar.push(`${dosya}/${kare} kafanin ustune cikmiyor`);
+      if (dosya.startsWith('held_staff_') && yon === 'asagi' && kare === 0) {
+        const tepe = Math.min(...ys);
+        ust[dosya] = o.filter((q) => q.y < tepe + 5).map((q) => `${q.x},${q.y},${rgbHex(q.c)}`).sort().join(' ');
+      }
+    });
+  }
+  if (ust.held_staff_apprentice === ust.held_staff_birch) hatalar.push('iki asanin basi ayni');
+  ok('6.7 asalar ve yay hucre disina tasmiyor, tutma noktasi bos', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 6).join('; ') : '3 katman x 16 hucre: kabza elde, tek parca, kenara degmez; asalar kafanin ustunde, baslari farkli; yay dikey');
+}
+
+{
+  /* Muska boyun noktasinda 1-2 px, yalniz asagi ve yan bakista. */
+  const p = katmanPng('neck_amulet_herb'), hatalar = [], sayilar = [];
+  if (!p) hatalar.push('neck_amulet_herb yok');
+  else herHucre((yon, satir, kare) => {
+    const o = opaklar(p, satir, kare), [bx, by] = hucreFiguru(yon, kare).capa.boyun;
+    if (yon === 'yukari') { if (o.length) hatalar.push(`yukari/${kare} ${o.length} piksel`); return; }
+    sayilar.push(o.length);
+    if (o.length < 1 || o.length > 2) hatalar.push(`${yon}/${kare} ${o.length} piksel (1-2 olmali)`);
+    const uzak = o.filter(({ x, y }) => Math.max(Math.abs(x - bx), Math.abs(y - by)) > 1);
+    if (uzak.length) hatalar.push(`${yon}/${kare} boyundan uzak ${uzak.map((q) => `${q.x},${q.y}`).join(' ')}`);
+  });
+  ok('6.8 muska yukari bakista bos', hatalar.length === 0,
+    hatalar.length ? hatalar.slice(0, 4).join('; ') : `asagi ve yan bakista ${Math.min(...sayilar)}..${Math.max(...sayilar)} px boyun noktasinda`);
+}
+
+{
+  /* Ruling 10: yuvada tek esya. Tam takim CIPLAK tende (oyunun sirasiyla, resolveLayers):
+   * migfer, gogusluk, zirhli eldiven, dizlik, metal cizme, sirt cantasi, muska ve
+   *   1) kalkan + kilic   2) sadak + yay.
+   * Kalkan ve kilicin tutma pikseli bos: altindaki zirhli eldiven gorunur. */
+  const hatalar = [];
+  let sinanan = 0;
+  for (const kademe of Object.keys(K6)) {
+    const zirhTakimi = {
+      head: ESYA[`helm_${kademe}`], chest: ESYA[`cuirass_${kademe}`], hands: ESYA[`gauntlets_${kademe}`],
+      legs: ESYA[`greaves_${kademe}`], feet: ESYA[`boots_${kademe}`], back: ESYA.backpack_leather, neck: ESYA.amulet_herb,
+    };
+    const takimlar = [
+      { ...zirhTakimi, offhand: kademe === 'copper' ? ESYA.shield_wood : ESYA.shield_iron, mainhand: ESYA[`sword_${kademe}`] },
+      { ...zirhTakimi, offhand: kademe === 'copper' ? ESYA.arrow_wood : ESYA.arrow_iron, mainhand: ESYA.bow_simple },
+    ];
+    for (const takim of takimlar) for (const t of tenler) {
+      const sira = resolveLayers({ base: t.dosya, hair: 'hair_long_blonde' }, takim), pngler = sira.map(katmanPng);
+      // ten + 9 esya (migfer saci orter): her esyanin katmani cizilir
+      if (sira.length !== 10) { hatalar.push(`${sira.join(' -> ')}: ${sira.length - 1}/9 esya katmani`); continue; }
+      if (pngler.some((p) => !p)) { hatalar.push(`diskte olmayan katman: ${sira.filter((d, i) => !pngler[i]).join(',')}`); continue; }
+      const ton = TEN_PALETI[t.dosya], deri = new Set([ton.d, ton.D, ton.y]);
+      herHucre((yon, satir, kare) => {
+        const kalan = bolgePikselleri(yon, pozu(kare), 'tToewpa').filter(([x, y]) => deri.has(rgbHex(bileske(pngler, satir, kare, x, y))));
+        sinanan++;
+        if (kalan.length) hatalar.push(`${sira.slice(1).join('+')}/${yon}/${kare}: ${kalan.map((q) => q.join(',')).join(' ')}`);
+      });
+    }
+  }
+  ok('6.9 tam takim bileskesi (migfer+gogusluk+eldiven+dizlik+cizme+canta+muska; kalkan+kilic, sadak+yay): her yonde t/T/o/w/p/a/e bolgelerinde deri rengi yok',
+    tenler.length === 9 && hatalar.length === 0, hatalar.length ? hatalar.slice(0, 3).join('; ') : `3 kademe x 2 takim x 9 ten x 16 hucre = ${sinanan}`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

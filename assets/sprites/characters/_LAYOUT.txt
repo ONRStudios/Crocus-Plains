@@ -32,7 +32,7 @@ ISKELET: tools/dunya/karakter/iskelet.js - her yon ve poz icin bolge harfli izga
 Tutma noktalari: elAna (ana el), elYan (yan el), tepe, boyun, sirt.
 
 KATMAN SIRASI (alttan uste, kod: shared/paperdoll.js):
-  base -> back -> legs -> feet -> chest -> hands -> head -> offhand -> mainhand
+  base -> legs -> feet -> chest -> neck -> hands -> back -> head -> offhand -> mainhand
   Adi back_ ile baslayan katman (sadak yan el yuvasinda olsa da) sirt sirasina konur.
   Bas esyasi: migfer saci ortur (sac cizilmez); sapka/kep sacin USTUNE oturur
   (items.json "sacUstu": true).

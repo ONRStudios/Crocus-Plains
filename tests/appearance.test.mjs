@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  SKIN_TONES, HAIR_STYLES, APPEARANCE_OPTIONS, DEFAULT_APPEARANCE,
+  SKIN_TONES, HAIR_STYLES, APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, LAYER_ORDER,
   sanitizeAppearance, resolveLayers, appearanceLabel,
 } from '../shared/paperdoll.js';
 import { Input } from '../client/js/input.js';
@@ -87,11 +87,15 @@ ok('9. Varsayilan gorunum secenek listesinde',
   `${appearanceLabel(DEFAULT_APPEARANCE.base)} / ${appearanceLabel(DEFAULT_APPEARANCE.hair)}`);
 
 /* --- 6) Katman sirasi: ten en altta, baslik saci gizler ------------------- */
+/* K1: sirt esyasi gogus ve elden SONRA, sac/basliktan ONCE (asagi bakista govdenin arkasinda
+ * kirpilir, yukari bakista govdenin ustunde, sacin altinda gorunur). */
+const K1 = ['base', 'legs', 'feet', 'chest', 'neck', 'hands', 'back', 'head', 'offhand', 'mainhand'];
 const katmanlar = resolveLayers({ base: 'base_olive', hair: 'hair_short_black' }, {
-  chest: { paperdoll: 'shirt_red' }, legs: { paperdoll: 'pants_wool' },
+  chest: { paperdoll: 'shirt_red' }, legs: { paperdoll: 'pants_wool' }, back: { paperdoll: 'back_pouch_small' },
 });
-ok('10. Ten en alt katman, giysiler ustune biniyor',
-  katmanlar[0] === 'base_olive' && katmanlar.includes('shirt_red'), katmanlar.join(' -> '));
+ok('10. Ten en alt katman, giysiler ustune biniyor, sirt gogusten sonra sactan once (K1)',
+  katmanlar.join() === 'base_olive,pants_wool,shirt_red,back_pouch_small,hair_short_black' && LAYER_ORDER.join() === K1.join(),
+  `${katmanlar.join(' -> ')} | LAYER_ORDER ${LAYER_ORDER.join(',')}`);
 
 const baslikli = resolveLayers({ base: 'base_light', hair: 'hair_short_black' }, {
   head: { paperdoll: 'hat_linen' },
@@ -112,6 +116,27 @@ const sacAltta = (l, baslik) => l.indexOf(a.hair) >= 0 && l.indexOf(a.hair) < l.
 ok('5.6 sapkada once sac sonra sapka',
   sacAltta(sapkali, 'head_hat_linen') && sacAltta(kepli, 'head_cap_leather'),
   `${sapkali.join(' -> ')} | ${kepli.join(' -> ')}`);
+
+/* Tam kusam (items.json tanimlari, her yuva dolu): K1 sirasi; yuzuk hic cizilmez. */
+const tam = {
+  head: hatDef, chest: ESYALAR.shirt_red, legs: ESYALAR.pants_wool, feet: ESYALAR.boots_leather,
+  neck: ESYALAR.amulet_herb, hands: ESYALAR.gloves_leather, back: ESYALAR.backpack_leather,
+  offhand: ESYALAR.shield_wood, mainhand: ESYALAR.sword_iron, ring: { ...ESYALAR.ring_copper, paperdoll: 'ring_copper' },
+};
+const tamKatman = resolveLayers(a, tam);
+const beklenenSira = [a.base, 'pants_wool', 'boots_leather', 'shirt_red', 'neck_amulet_herb', 'hands_gloves_leather',
+  'back_backpack_leather', a.hair, 'head_hat_linen', 'off_shield_wood', 'held_sword'];
+ok('6.2 sira: base<legs<feet<chest<neck<hands<back<sac<offhand<mainhand',
+  tamKatman.join() === beklenenSira.join() && !tamKatman.includes('ring_copper'), tamKatman.join(' -> '));
+
+/* Sadak (ok) yan el yuvasindadir ama adi back_ ile basladigi icin sirt sirasina konur. */
+const sadakli = resolveLayers(a, { back: ESYALAR.backpack_leather, offhand: ESYALAR.arrow_wood, mainhand: ESYALAR.bow_simple });
+const demirSadak = resolveLayers(a, { offhand: ESYALAR.arrow_iron, mainhand: ESYALAR.bow_simple });
+ok('6.3 sadak offhand yuvasinda ama sirt sirasinda',
+  ESYALAR.arrow_wood.equip === 'offhand' && ESYALAR.arrow_iron.equip === 'offhand'
+  && sadakli.join() === [a.base, 'back_backpack_leather', 'back_quiver_wood', a.hair, 'held_bow'].join()
+  && demirSadak.join() === [a.base, 'back_quiver_iron', a.hair, 'held_bow'].join(),
+  `${sadakli.join(' -> ')} | ${demirSadak.join(' -> ')}`);
 
 /* --- 7) BLOK L #31: isim kutusuna harf yazilabiliyor ---------------------- */
 ok('12. Yazi alanina giden tuslari oyun YUTMUYOR (isim kutusu hatasi)',
