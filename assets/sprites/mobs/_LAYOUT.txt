@@ -35,15 +35,19 @@ YENI TARZ CANAVARLAR:
                 3 px yukarida); 3 basik (genisler, alcalir) - golge yerde kalir
               les: yayilmis yassi birikinti, daha saydam, gozler x
               dosyalar: slime_dead.png 16x7 (les), slime_golge.png 12x3 (golge)
+  crow.png    hucre 16x12, sayfa 64x48
+              karga (Meadowbrook): siyah-mavi govde, sirtta mavi parilti, kalin sari gaga, gozde
+                beyaz parlama; gaga asagi ve yan bakista, yukari bakista (sirt) yok
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 sekme, govde 2 px yukarida, bacaklar
+                altina toplanmis; 3'te kanatlar 1 px acik - golge yerde kalir
+              les: sirt ustu, ayaklar yukarida, goz kapali cizgi
+              dosyalar: crow_dead.png 14x8 (les), crow_golge.png 8x3 (golge)
 
 LES (<ad>_dead.png): ayri, tek kareli, siki olculu PNG; sayfaya satir eklenmez.
   Yatik poz, gozler kapali; ayakta duran kareden alcak, alt satiri yere basar.
 GOLGE (<ad>_golge.png): ayri PNG, sayfada DEGIL - canavar kipirdasa da yerde kalir.
   Karakter golgesinin formulu (renk [22,32,24,90], ic dolu, kenar dama). Alt-orta
   noktasi ayaga gelir; canli ve les icin ayni.
-
-HENUZ ESKI YER TUTUCU: crow - yeni cizimleri sirada. Dosyalari
-  yine de gen:canavar'in; npm run gen:assets onlari ezmez.
 
 KAPALI HARITA CANAVARLARI: boar.png (hucre 32x32), spitter.png, nightshade.png (16x16)
   eski yer tutucu cizimdir; tools/gen-placeholder-assets.js yazar (npm run gen:assets).

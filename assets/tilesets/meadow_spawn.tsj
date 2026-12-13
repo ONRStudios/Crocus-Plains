@@ -276,11 +276,11 @@
       "type": "mob_crow",
       "image": "../sprites/mobs/crow.png",
       "imagewidth": 64,
-      "imageheight": 64,
+      "imageheight": 48,
       "x": 0,
       "y": 0,
       "width": 16,
-      "height": 16,
+      "height": 12,
       "properties": [
         {
           "name": "kind",

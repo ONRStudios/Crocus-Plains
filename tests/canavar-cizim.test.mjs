@@ -13,6 +13,8 @@
  *   - koyun (2.x): tabloda, sayfa eni 96, golge 16x4; kafasi acik renk (K6)
  *   - balcik (3.x): tabloda, sayfa eni 64, golge 12x3; govde yari saydam, anahat ve parlama
  *     opak (K7); ziplama kareleri (K3)
+ *   - karga (4.x): tabloda, sayfa eni 64, golge 8x3; sekme kareleri 2 px yukarida (K3); sari
+ *     gaga asagi ve yan bakista var, yukari bakista yok (K6)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -358,6 +360,60 @@ function doluKutu(satir, kare) {
   }
   ok('3.3 balcik kareleri: 2 havada (en az 3 px), 3 basik (genis, alcak), 1 gerilmis (dar, 1-2 px uzun)', hatalar.length === 0,
     hatalar.slice(0, 4).join('; ') || ozet.join(', '));
+}
+
+/* --- 4.1 karga tabloda ------------------------------------------------------- */
+{
+  const c = CANAVARLAR.find((q) => q.ad === 'crow'), golgeRel = `${MOBS}/crow_golge.png`;
+  let gecti = false, ayrinti = 'karga CANAVARLAR tablosunda yok';
+  if (c) {
+    const p = sayfaOf(c), g = fs.existsSync(abs(golgeRel)) ? png(golgeRel) : null;
+    gecti = p.width === 64 && !!g && g.width === 8 && g.height === 3;
+    ayrinti = `sayfa ${p.width}x${p.height} (hucre ${c.hucre.en}x${c.hucre.boy}), golge ${g ? `${g.width}x${g.height}` : 'yok'}`;
+  }
+  ok('4.1 karga tabloda; sayfa eni 64, golge 8x3', gecti, ayrinti);
+}
+
+/* Karga testleri (4.2, 4.3) tanimdan bagimsiz: diskteki crow.png, hucre PNG/4. */
+const KARGA = png(`${MOBS}/crow.png`);
+const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
+
+/* --- 4.2 sekme kareleri (K3) ------------------------------------------------- */
+// Her yonde: kare 1 ve 3 (sekme) en alt dolu satiri kare 0'inkinden tam 2 yukarida.
+{
+  const hatalar = [], ozet = [];
+  for (let satir = 0; satir < 4; satir++) {
+    const alt = [0, 1, 3].map((kare) => satirAraligi(hucre(KARGA, K_EN, K_BOY, satir, kare).dolu, K_EN, K_BOY)?.alt ?? -1);
+    const yon = ['asagi', 'sol', 'sag', 'yukari'][satir];
+    if (alt.includes(-1)) { hatalar.push(`${yon}: bos kare`); continue; }
+    const [a0, a1, a3] = alt;
+    if (a0 - a1 !== 2 || a0 - a3 !== 2) hatalar.push(`${yon}: kare 1 ${a0 - a1} px, kare 3 ${a0 - a3} px yukarida, 2 olmali`);
+    ozet.push(`${yon} ${a0}/${a1}/${a3}`);
+  }
+  ok('4.2 karga sekme kareleri: kare 1 ve 3\'un en alt dolu satiri kare 0\'inkinden tam 2 yukarida', hatalar.length === 0,
+    hatalar.join('; ') || `en alt satir 0/1/3: ${ozet.join(', ')}`);
+}
+
+/* --- 4.3 sari gaga (K6) ------------------------------------------------------ */
+// Sari piksel: tam opak, R >= 180, G >= 130, B <= 110, R >= G. Asagi ve yan (sol, sag) bakisin
+// dort karesinin her birinde en az bir sari piksel; yukari bakista (sirt) hic yok.
+{
+  const sariMi = (c) => c[3] === 255 && c[0] >= 180 && c[1] >= 130 && c[2] <= 110 && c[0] >= c[1];
+  const hatalar = [], sayilar = [];
+  for (let satir = 0; satir < 4; satir++) {
+    const yon = ['asagi', 'sol', 'sag', 'yukari'][satir];
+    const say = [0, 1, 2, 3].map((kare) => {
+      const h = hucre(KARGA, K_EN, K_BOY, satir, kare);
+      let n = 0;
+      for (let y = 0; y < K_BOY; y++) for (let x = 0; x < K_EN; x++) if (sariMi(h.px(x, y))) n++;
+      return n;
+    });
+    if (satir < 3 && say.some((n) => n === 0)) hatalar.push(`${yon}: gaga olmayan kare var (${say.join('/')})`);
+    if (satir === 3 && say.some((n) => n > 0)) hatalar.push(`${yon}: sirtta sari piksel var (${say.join('/')})`);
+    sayilar.push(`${yon} ${say.join('/')}`);
+  }
+  ok('4.3 karga sari gagasi asagi ve yan bakista her karede var, yukari bakista (sirt) yok', hatalar.length === 0,
+    hatalar.join('; ') || `sari piksel: ${sayilar.join(', ')}`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
