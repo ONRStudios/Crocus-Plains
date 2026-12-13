@@ -553,6 +553,16 @@ export class Renderer {
       drawWorldSprite(ctx, KARAKTER_GOLGE, it.sx, it.sy);
       return;
     }
+    /* Canavar: golgesi de PNG (canli ve les icin ayni). DIKKAT: mobs.json'daki
+     * "spriteShadow" golge RESMI; "shadow" isik kesen sekildir. PNG'si olmayan
+     * (kapali harita) canavarlar asagidaki eski lekeye duser. */
+    if (e.t === ENTITY.MOB) {
+      const def = Data.mobs[e.k];
+      if (def?.spriteShadow) {
+        drawWorldSprite(ctx, def.spriteShadow, it.sx, it.sy);
+        return;
+      }
+    }
     let rx = 5;
     if (e.t === ENTITY.NODE) rx = (Data.nodes[e.k]?.collision?.w ?? 8) / 1.6;
     else if (e.t === ENTITY.MOB) rx = (mobFrameSize(Data.mobs[e.k])?.w ?? 16) / 4;

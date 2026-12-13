@@ -25,7 +25,7 @@ import { Input } from './input.js';
 import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
 import { Renderer } from './render/renderer.js';
-import { FRAMES_PER_DIR, KARAKTER_BOY } from './render/sprites.js';
+import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
@@ -730,16 +730,21 @@ function pickEntityAt(wx, wy) {
      * tek isi etkilesim hedefi secmek ve saldirinin tek tusu Bosluk.
      * Dokunmatikte de sorun degil - orada ayri bir saldiri dugmesi var. */
     if (e.t === ENTITY.MOB && e.s !== 'dead') continue;
-    let cell = 16;
+    let cell = 16, en = null;
     if (e.t === ENTITY.NODE) cell = Data.nodes[e.k]?.cell ?? 32;
     else if (e.t === ENTITY.STATION) cell = Data.stations[e.k]?.cell ?? 32;
-    else if (e.t === ENTITY.MOB) cell = Data.mobs[e.k]?.cell ?? 16;
+    else if (e.t === ENTITY.MOB) {
+      // yalniz olu canavar buraya gelir: kutu lesin kendi en x boyu (alt kenar ayakta)
+      const ol = mobDeadSize(Data.mobs[e.k]);
+      if (ol) { en = ol.w; cell = ol.h; } else cell = Data.mobs[e.k]?.cell ?? 16;
+    }
     else if (e.t === ENTITY.BUILD) cell = (Data.buildables[e.k]?.tiles?.w ?? 1) * 16;
     else if (e.t === ENTITY.STALL) cell = 32;
     else if (e.t === ENTITY.RENTAL) cell = 16;
     // oyuncu/NPC: 16 en x KARAKTER_BOY (20) boy, alt kenar ayakta
     const boy = e.t === ENTITY.PLAYER || e.t === ENTITY.NPC ? KARAKTER_BOY : cell;
-    const left = e.rx - cell / 2, right = e.rx + cell / 2;
+    const yari = (en ?? cell) / 2;
+    const left = e.rx - yari, right = e.rx + yari;
     const top = e.ry - boy, bottom = e.ry;
     if (wx < left || wx > right || wy < top || wy > bottom) continue;
     const d = Math.hypot(wx - e.rx, wy - e.ry);

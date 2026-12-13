@@ -142,7 +142,7 @@ export async function loadContentData() {
  * yeni veriyle dilimlenmesin diye istek adresine eklenir. Gorselleri yerinde
  * degistiren bir surum cikarken BIR artir.
  */
-const GORSEL_SURUMU = 'g3-4';
+const GORSEL_SURUMU = 'g3-5';
 
 /** Tek bir PNG yukler (onbellekli). */
 export function loadImage(url) {
@@ -312,6 +312,8 @@ export function buildImageManifest(appearanceOptions) {
     if (m.sheet) urls.push(PATHS.sprite(m.sheet));
     // Olu hali AYRI dosya (node ve yikik yapilardaki gibi)
     if (m.spriteDead) urls.push(PATHS.sprite(m.spriteDead));
+    // Golgesi de AYRI PNG (istemci sekil cizmez); kapali harita canavarlarinda yok
+    if (m.spriteShadow) urls.push(PATHS.sprite(m.spriteShadow));
   }
   for (const npc of Object.values(Data.npcs)) for (const l of npc.layers || []) urls.push(PATHS.character(l));
   // Canli dunya cizimleri (ordek, serce, yaprak, isiklar...) - shared/canliCizim.js tablosu

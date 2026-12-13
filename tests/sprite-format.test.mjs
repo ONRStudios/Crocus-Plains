@@ -60,6 +60,17 @@ for (const s of stations) varMi(s.sprite, `station ${s.id}.sprite`);
 for (const m of mobs) varMi(m.sheet, `mob ${m.id}.sheet`);
 ok('3. Referans edilen her sprite diskte var', eksik.length === 0, eksik.join(' | '));
 
+/* 3b) Mob'un les ve (varsa) golge resmi de diskte (canavar-cizim 5.5) */
+{
+  const yok = [];
+  for (const m of mobs) {
+    for (const alan of ['spriteDead', 'spriteShadow']) {
+      if (m[alan] && !fs.existsSync(path.join(SPR, m[alan]))) yok.push(`mob ${m.id}.${alan}: ${m[alan]} yok`);
+    }
+  }
+  ok('5.5 Her mob\'un spriteDead ve (varsa) spriteShadow dosyasi diskte var', yok.length === 0, yok.join(' | '));
+}
+
 /* 3) Node'lar tek parca ve SERBEST olculu -------------------------------- */
 const nodeOlculer = nodes.map((n) => ({ id: n.id, ...pngSize(path.join(SPR, n.sprite)) }));
 const kareOlmayan = nodeOlculer.filter((o) => o.w !== o.h);

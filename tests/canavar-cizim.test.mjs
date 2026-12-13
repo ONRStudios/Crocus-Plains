@@ -416,5 +416,50 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
     hatalar.join('; ') || `sari piksel: ${sayilar.join(', ')}`);
 }
 
+/* --- 5.x oyuna baglama (kaynak metni denetimleri; karakter-cizim 7.4 bicimi) ------------- */
+{
+  const mobs = Object.fromEntries(oku('data/mobs.json').mobs.map((m) => [m.id, m]));
+  const yeniler = CANAVAR_ADLARI.filter((ad) => mobs[`mob_${ad}`]?.spriteShadow !== `mobs/${ad}_golge.png`);
+  const kapali = ['boar', 'spitter', 'nightshade'].filter((ad) => !mobs[`mob_${ad}`]
+    || 'spriteShadow' in mobs[`mob_${ad}`] || 'shadow' in mobs[`mob_${ad}`]);
+  const isikKesen = CANAVAR_ADLARI.filter((ad) => 'shadow' in mobs[`mob_${ad}`]);
+  ok('5.1 mobs.json: dort canavarda spriteShadow; kapali haritanin uc canavarinda spriteShadow ve shadow yok',
+    yeniler.length === 0 && kapali.length === 0 && isikKesen.length === 0,
+    `eksik: ${yeniler.join(',') || '-'}; kapali bozuk: ${kapali.join(',') || '-'}; isik kesen shadow: ${isikKesen.join(',') || '-'}`);
+
+  /** Bir metodun/fonksiyonun govdesi (adi satir basinda). */
+  const govde = (metin, ad) => {
+    const m = new RegExp(`^[ \\t]*(?:export\\s+)?(?:function\\s+)?${ad}\\(`, 'm').exec(metin);
+    if (!m) return '';
+    let i = m.index + m[0].length, derin = 1;
+    while (i < metin.length && derin > 0) { if (metin[i] === '(') derin++; else if (metin[i] === ')') derin--; i++; }
+    let d = 0;
+    for (let j = metin.indexOf('{', i); j >= 0 && j < metin.length; j++) {
+      if (metin[j] === '{') d++;
+      else if (metin[j] === '}' && --d === 0) return metin.slice(m.index, j + 1);
+    }
+    return '';
+  };
+  const oku2 = (rel) => fs.readFileSync(abs(rel), 'utf8');
+
+  const R = govde(oku2('client/js/render/renderer.js'), '_drawShadow');
+  ok('5.2 _drawShadow: MOB icin spriteShadow varsa drawWorldSprite ile cizip doner; eski leke yolu duruyor',
+    /ENTITY\.MOB[\s\S]{0,200}spriteShadow[\s\S]{0,200}drawWorldSprite\(ctx,\s*[^)]*spriteShadow[^)]*\)\s*;?\s*return/.test(R)
+      && /_pikselElips\(/.test(R) && R.indexOf('spriteShadow') < R.indexOf('_pikselElips('));
+
+  const M = oku2('client/js/main.js');
+  const P = govde(M, 'pickEntityAt');
+  ok('5.3 pickEntityAt: olu MOB kutusu mobDeadSize en/boyundan; canli MOB atlanir; kenarlar icerde',
+    /mobDeadSize\(/.test(P) && /import\s*\{[^}]*\bmobDeadSize\b[^}]*\}\s*from '\.\/render\/sprites\.js'/.test(M)
+      && /e\.t === ENTITY\.MOB && e\.s !== 'dead'\) continue/.test(P)
+      && /wx < left \|\| wx > right \|\| wy < top \|\| wy > bottom/.test(P));
+
+  const A = oku2('client/js/assets.js');
+  ok('5.4 assets.js manifesti spriteShadow da yukler', /m\.spriteShadow\)\s*urls\.push\(PATHS\.sprite\(m\.spriteShadow\)\)/.test(A));
+
+  const surum = /const GORSEL_SURUMU = '([^']+)'/.exec(A)?.[1];
+  ok('5.6 GORSEL_SURUMU g3-5', surum === 'g3-5', `surum=${surum}`);
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

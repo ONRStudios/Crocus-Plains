@@ -2832,3 +2832,87 @@ altinda saklidir, oyun onlari yuklemez.
 Golge: `assets/sprites/dunya/karakter_golge.png` (16x4), oyuncu ve NPC'lerin altina
 cizilir. Isim etiketi `KARAKTER_TEPE` (23), tiklama kutusu `KARAKTER_BOY` (20)
 degerlerini kullanir (`client/js/render/sprites.js`).
+
+
+## 44. Canavar cizimleri (gorsel yenileme 3, 5. parca)
+
+Meadowbrook'un dort canavari (domuz, koyun, balcik, karga) elle PNG cizilmez; her biri
+bir harfli izgara tanimindan uretilir. Eski cizimler git gecmisinde durur. Kapali
+haritalarin canavarlari (yaban domuzu, diken puskurten, gece golgesi) yer tutucu
+cizimlerinde KALDI: onlari `tools/gen-placeholder-assets.js genMob` yazar, bu boluma girmezler.
+
+### Tanim bicimi - tek yer: `tools/dunya/canavar/sayfa.js` basligi
+
+- Her canavar `tools/dunya/canavar/<ad>.js` dosyasinda bir tanimdir: `ad`, `hucre {en, boy}`,
+  `palet {harf: renk}`, `belge`, `gorunus {asagi, yan, yukari}` (her biri 4 kare, kare = harf
+  satirlari, `.` bos), `olu` (les izgarasi), `golge {en, boy}`.
+- Izgaralar ANAHATSIZDIR: uretec her kareye ve lese `INK` (`#2a1f24`) anahatini kendisi ekler.
+- Sayfa 4 sutun (kare 0-3) x 4 satir (asagi, sol, sag, yukari); hucre = PNG eni/4 x boyu/4.
+  Yan gorunus saga bakar cizilir, sol satiri onun piksel piksel aynasidir.
+- `belge` satirlari `assets/sprites/mobs/_LAYOUT.txt` dosyasina yazilir (zorunlu alan).
+
+### Siki hucre kurali
+
+Can cubugu ve hedef halkasi hucre boyuna gore konur; hucrede bos ust alan kalirsa onlar
+havada asili durur. Bu yuzden hucre cizime sikidir: her karede satir 0 ile sol/sag kenar
+sutunlari bostur, duran karenin (sutun 0) alt satiri hucrenin son satirina basar, sayfanin
+butun karelerindeki en ust dolu satir 1 ya da 2'dir (sekme ve ziplama payi dahil).
+Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
+
+| Canavar | Hucre | Les | Golge |
+|---|---|---|---|
+| domuz (`pig`) | 24x14 | 22x9 | 16x4 |
+| koyun (`sheep`) | 24x16 | 24x10 | 16x4 |
+| balcik (`slime`) | 16x14 | 16x7 | 12x3 |
+| karga (`crow`) | 16x12 | 14x8 | 8x3 |
+
+### Kare anlamlari
+
+- Domuz ve koyun: kare 0 = kare 2 = duruyor (birebir ayni); 1 ve 3 adim (govde 1 px iner,
+  capraz bacak ciftleri one/arkaya; 1 ve 3 birbirinin tersi). Duran canavar yalniz kare 0'i gosterir.
+- Karga: 0 = 2 = duruyor; 1 ve 3 sekme (govde 2 px yukari, bacaklar toplanmis; 3'te kanatlar acik).
+- Balcik: 0 dinlenir, 1 gerilir, 2 havada (dinlenme bicimi, 3 px yukarida), 3 basik. Govdesi
+  yari saydam; anahat, goz ve parlama tam opak.
+- Domuz pembedir ve disi yoktur (yaban domuzundan uzaktan ayrilsin); koyunun kafasi acik renk.
+
+### Les ve golge
+
+- Les ayri tek kareli PNG'dir (`spriteDead`): yatik poz, siki olculu, ayakta durandan alcak,
+  alt satiri dolu. Sayfaya satir eklenmez.
+- Golge de ayri PNG'dir (`spriteShadow`, `mobs/<ad>_golge.png`): karakter golgesiyle ayni formul
+  (renk `[22, 32, 24, 90]`). Istemci hicbir sekil cizmez; golge canli ve les icin ayni
+  (`drawWorldSprite`, alt-orta ayakta). `spriteShadow` yoksa (kapali harita canavarlari) eski leke cizilir.
+- DIKKAT: `mobs.json`'daki `shadow` alani ISIK KESEN golgedir (`shared/collision.js shadowRectsFor`).
+  Golge RESMI icin `spriteShadow` kullanilir; ikisini karistirma. Test 5.1 canavarlarda `shadow`
+  olmadigini sabitler.
+- Olu canavarin tiklama kutusu lesin kendi eni x boyudur (`mobDeadSize`), alt kenar ayakta.
+  Canli canavara tiklamak secim yapmaz (saldiri tusu Bosluk).
+
+### Yeni canavar eklemek
+
+1. `tools/dunya/canavar/<ad>.js` dosyasina tanimi yaz (palet, gorunus, olu, golge, belge).
+2. `tools/dunya/canavarSeti.js` icindeki `CANAVARLAR` tablosuna satir ekle (sira `CANAVAR_ADLARI` ile ayni).
+3. `tools/dunya/canavar/adlar.js` `CANAVAR_ADLARI` listesine adi ekle (sahiplik buradan okunur).
+4. `data/mobs.json`: `sheet`, `spriteDead`, `spriteShadow` alanlarini `mobs/<ad>.png`,
+   `mobs/<ad>_dead.png`, `mobs/<ad>_golge.png` olarak yaz (`cell` alani KOYMA).
+5. `npm run gen:canavar` (eksik PNG'leri ve `_LAYOUT.txt`'yi yazar; var olani ezmez,
+   hepsini yenilemek icin `gen:canavar:force`).
+6. Hucre degistiyse `npm run gen:spawn:force` (`meadow_spawn.tsj` PNG olcusunden yenilenir).
+7. `npm run canavar:katalog` ile `onizleme/canavar/katalog.png` sayfasina bak.
+8. Resimler yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir.
+9. `tests/canavar-cizim.test.mjs` icindeki sabit listeleri guncelle: `EN` (hucre eni), `GOLGE`
+   (golge olcusu), `ZIPLAYAN` (dort karesi birbirinden farkli olan) ve 1.1'deki ad listesi.
+
+### Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run gen:canavar` | tablodaki eksik canavar PNG'lerini ve `_LAYOUT.txt`'yi yazar |
+| `npm run gen:canavar:force` | hepsini yeniden yazar |
+| `npm run canavar:katalog` | `onizleme/canavar/katalog.png` onizleme sayfasi |
+
+### Tiled notu
+
+`assets/maps/meadowbrook.tmj` degismedi: sunucu spawn ayagini nesnenin `x + width/2` noktasindan
+okur, hucre degisince yer kaymaz. Ama Tiled'da eski 16x16 spawn nesnesi yeni (orn. 24x14) karoyu
+sikistirip gosterebilir; o zaman nesneye sag tik > "Reset Tile Size".
