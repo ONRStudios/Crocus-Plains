@@ -890,8 +890,9 @@ function bileske(katmanlar, satir, kare, x, y) {
   const A = oku('client/js/assets.js');
   const surum = /const GORSEL_SURUMU = '([^']+)'/.exec(A)?.[1];
   const yukle = govde(A, 'loadImage');
+  const sv = /^g(\d+)-(\d+)$/.exec(surum || '');
   ok('7.3 GORSEL_SURUMU g3-4 ya da sonrasi ve karakter adresleri surum eki aliyor',
-    /^g3-[4-9]$/.test(surum) && /v=\$\{GORSEL_SURUMU\}/.test(yukle) && /img\.src\s*=/.test(yukle),
+    !!sv && (Number(sv[1]) > 3 || (Number(sv[1]) === 3 && Number(sv[2]) >= 4)) && /v=\$\{GORSEL_SURUMU\}/.test(yukle) && /img\.src\s*=/.test(yukle),
     `surum=${surum}`);
 
   const M = oku('client/js/main.js'), S = oku('client/js/render/sprites.js');

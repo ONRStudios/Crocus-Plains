@@ -34,6 +34,11 @@ function oku(rel, yedek) {
   const p = decodePNG(fs.readFileSync(dosya));
   const t = new Tuval(p.width, p.height);
   t.d.set(p.rgba);
+  // eskimis disk resmi uyarisi: tanimdan cizilenle ayni mi? (uyarir, durdurmaz)
+  const y = yedek();
+  if (y.w !== t.w || y.h !== t.h || !y.d.every((v, i) => v === t.d[i])) {
+    console.log(`  ! ${rel} diskte tanimdan çizilenden farklı (eskimiş olabilir; npm run gen:canavar:force)`);
+  }
   return t;
 }
 /** En yakin komsuyla buyutur. */
@@ -58,6 +63,9 @@ function blok(c) {
   const { en, boy } = c.hucre;
   const [sayfaRel, lesRel, golgeRel] = canavarDosyalari(c.ad);
   const sayfa = oku(sayfaRel, () => sayfaCiz(c));
+  if (sayfa.w !== 4 * en || sayfa.h !== 4 * boy) {
+    console.log(`  ! ${sayfaRel} ${sayfa.w}x${sayfa.h}, tanım ${4 * en}x${4 * boy} istiyor - katalog yanlış kesilebilir (npm run gen:canavar:force)`);
+  }
   const les = oku(lesRel, () => oluCiz(c));
   const golge = oku(golgeRel, () => golgeCiz(c.golge.en, c.golge.boy));
 

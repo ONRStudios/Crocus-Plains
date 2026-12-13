@@ -211,9 +211,16 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
 
 /* --- 1.8 disk = uretec ------------------------------------------------------- */
 {
-  const farkli = canavarIsleri().filter(({ rel, uret }) => !fs.existsSync(abs(rel)) || !fs.readFileSync(abs(rel)).equals(uret()))
+  // PNG'ler cozulmus piksel ve olcuyle karsilastirilir (sikistirilmis bayt zlib surumune baglidir);
+  // _LAYOUT.txt metin olarak.
+  const ayni = (rel, disk, uretilen) => {
+    if (!rel.endsWith('.png')) return disk.toString('utf8') === uretilen.toString('utf8');
+    const a = decodePNG(disk), b = decodePNG(uretilen);
+    return a.width === b.width && a.height === b.height && Buffer.from(a.rgba).equals(Buffer.from(b.rgba));
+  };
+  const farkli = canavarIsleri().filter(({ rel, uret }) => !fs.existsSync(abs(rel)) || !ayni(rel, fs.readFileSync(abs(rel)), uret()))
     .map((i) => i.rel);
-  ok('1.8 diskteki her canavar dosyasi (PNG ve _LAYOUT.txt) uretecin ciktisiyla bayt bayt ayni', farkli.length === 0,
+  ok('1.8 diskteki her canavar dosyasi uretecin ciktisiyla ayni (PNG: cozulmus piksel ve olcu; _LAYOUT.txt: metin)', farkli.length === 0,
     farkli.length ? `eskimis ya da yok: ${farkli.join(', ')} (npm run gen:canavar:force)` : `${canavarIsleri().length} dosya`);
 }
 
@@ -458,7 +465,8 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
   ok('5.4 assets.js manifesti spriteShadow da yukler', /m\.spriteShadow\)\s*urls\.push\(PATHS\.sprite\(m\.spriteShadow\)\)/.test(A));
 
   const surum = /const GORSEL_SURUMU = '([^']+)'/.exec(A)?.[1];
-  ok('5.6 GORSEL_SURUMU g3-5', surum === 'g3-5', `surum=${surum}`);
+  const sv = /^g(\d+)-(\d+)$/.exec(surum || '');
+  ok('5.6 GORSEL_SURUMU g3-5 ya da sonrasi', !!sv && (Number(sv[1]) > 3 || (Number(sv[1]) === 3 && Number(sv[2]) >= 5)), `surum=${surum}`);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

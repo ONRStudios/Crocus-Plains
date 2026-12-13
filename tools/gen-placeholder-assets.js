@@ -129,8 +129,6 @@ const C = {
   shirtBlue:   [ 74, 100, 168], shirtBlueD:[ 54,  76, 136],
   wool:        [ 92,  84,  96], woolD:  [ 68,  62,  74],
   leather:     [110,  74,  44], leatherD:[ 84,  54,  32],
-  pig:         [214, 148, 148], pigL:   [232, 176, 174], pigD: [166, 106, 108],
-  woolWhite:   [232, 230, 220], woolWhiteD: [200, 196, 184],
   steel:       [214, 226, 246], steelD: [142, 160, 198],
   iron:        [176, 180, 190], ironD:  [128, 132, 144],
   copper:      [196, 118,  66], copperD:[152,  86,  46],

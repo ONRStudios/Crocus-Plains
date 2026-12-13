@@ -86,6 +86,8 @@ Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
 
 ## 5. Yeni bir canli (mob)
 
+(`spriteDead`, `spriteShadow` - golge RESMI; `shadow` isik keser, ayri - ve cizimleri icin bolum 44.)
+
 `data/mobs.json`:
 
 ```json
@@ -2895,24 +2897,35 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
 3. `tools/dunya/canavar/adlar.js` `CANAVAR_ADLARI` listesine adi ekle (sahiplik buradan okunur).
 4. `data/mobs.json`: `sheet`, `spriteDead`, `spriteShadow` alanlarini `mobs/<ad>.png`,
    `mobs/<ad>_dead.png`, `mobs/<ad>_golge.png` olarak yaz (`cell` alani KOYMA).
-5. `npm run gen:canavar` (eksik PNG'leri ve `_LAYOUT.txt`'yi yazar; var olani ezmez,
-   hepsini yenilemek icin `gen:canavar:force`).
-6. Hucre degistiyse `npm run gen:spawn:force` (`meadow_spawn.tsj` PNG olcusunden yenilenir).
+5. Yeni canavar ya da degisen cizim icin `npm run gen:canavar:force`. Duz `gen:canavar` var olani
+   ezmez: `_LAYOUT.txt` hep vardir, onu yazmaz (test 1.8 kalir), degisen cizimi de yazmaz.
+   Ayni cizim ayni ciktiyi verir, force zararsizdir (`_LAYOUT.txt`'yi `gen:canavar:force` yeniler,
+   bkz. bolum 43).
+6. Yeni canavarsa once `tools/dunya/spawnSeti.js` `SPAWN_TURLERI`'ne `mob_<ad>` ekle (bolum 42;
+   yoksa test 1.9 "mob_<ad> karosu yok" der), sonra `npm run gen:spawn:force`. Hucre degistiyse de
+   `gen:spawn:force` (`meadow_spawn.tsj` PNG olcusunden yenilenir).
 7. `npm run canavar:katalog` ile `onizleme/canavar/katalog.png` sayfasina bak.
 8. Resimler yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir.
-9. `tests/canavar-cizim.test.mjs` icindeki sabit listeleri guncelle: `EN` (hucre eni), `GOLGE`
-   (golge olcusu), `ZIPLAYAN` (dort karesi birbirinden farkli olan) ve 1.1'deki ad listesi.
+9. `tests/canavar-cizim.test.mjs` icindeki sabitleri guncelle: `EN` (hucre eni) ve `GOLGE`
+   (golge olcusu) tablolari, `ZIPLAYAN` (dort karesi birbirinden farkli olan tek canavarin adi;
+   liste degil, tek yazi) ve 1.1'deki ad listesi. 5.6 `GORSEL_SURUMU`'nu ayristirip `g3-5` ya da
+   sonrasi mi diye bakar (sayi olarak, (ana, alt) karsilastirmasi); surumu artirmak testi kirmaz.
+   Yeni canavar kapali haritadakilerden (boar, spitter, nightshade) biriyse su listeler de
+   degisir: 1.4a (`sahibi(boar) === null`), 1.4c'deki kapali harita listesi, 5.1'deki liste ve
+   `canavarSeti.js` `duzenMetni`'ndeki sabit "KAPALI HARITA CANAVARLARI" satiri.
 
 ### Komutlar
 
 | Komut | Ne yapar |
 |---|---|
-| `npm run gen:canavar` | tablodaki eksik canavar PNG'lerini ve `_LAYOUT.txt`'yi yazar |
-| `npm run gen:canavar:force` | hepsini yeniden yazar |
+| `npm run gen:canavar` | tablodaki eksik canavar PNG'lerini yazar (var olani ve `_LAYOUT.txt`'yi ezmez) |
+| `npm run gen:canavar:force` | hepsini (PNG'ler ve `_LAYOUT.txt`) yeniden yazar |
 | `npm run canavar:katalog` | `onizleme/canavar/katalog.png` onizleme sayfasi |
 
 ### Tiled notu
 
 `assets/maps/meadowbrook.tmj` degismedi: sunucu spawn ayagini nesnenin `x + width/2` noktasindan
-okur, hucre degisince yer kaymaz. Ama Tiled'da eski 16x16 spawn nesnesi yeni (orn. 24x14) karoyu
+okur, hucre degisince yer kaymaz (Reset Tile Size'a kadar: nesne 24 genislige donerse `x` sabit
+kalir, domuz ve koyunda spawn ayagi (24-16)/2 = 4 px saga kayar; balcik ve karganin eni 16 kaldigi
+icin 0; zararsiz, tam yer onemliyse nesneyi geri tasi). Ama Tiled'da eski 16x16 spawn nesnesi yeni (orn. 24x14) karoyu
 sikistirip gosterebilir; o zaman nesneye sag tik > "Reset Tile Size".

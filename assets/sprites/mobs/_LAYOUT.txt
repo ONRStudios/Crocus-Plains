@@ -54,7 +54,9 @@ KAPALI HARITA CANAVARLARI: boar.png (hucre 32x32), spitter.png, nightshade.png (
   Golge PNG'leri yok.
 
 Yeni canavar: tools/dunya/canavar/<ad>.js tanimi ve tools/dunya/canavarSeti.js tablosuna
-satir (ad tools/dunya/canavar/adlar.js listesinde). Sonra npm run gen:canavar ve
-npm run canavar:katalog (onizleme/canavar/katalog.png). Hucre degistiyse
+satir (ad tools/dunya/canavar/adlar.js listesinde). Sonra npm run gen:canavar:force
+(yeni canavar ya da degisen cizim; _LAYOUT.txt hep vardir, duz gen:canavar onu yazmaz) ve
+npm run canavar:katalog (onizleme/canavar/katalog.png). Yeni canavarda once mob_<ad>'i
+tools/dunya/spawnSeti.js SPAWN_TURLERI'ne ekle; hucre degistiyse ya da yeni canavarda
 npm run gen:spawn:force (Tiled spawn karosu). Gorseller yerinde degistiyse
 client/js/assets.js GORSEL_SURUMU'nu bir artir.
