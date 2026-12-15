@@ -270,6 +270,8 @@ export const PATHS = {
   items: '/assets/sprites/items/items.png',
   ui: '/assets/sprites/ui/ui.png',
   weather: '/assets/sprites/ui/weather.png',
+  /** Yakindaki hedefin ustundeki "E" tusu (sprites.js drawRozet). */
+  rozet: '/assets/sprites/ui/e_rozeti.png',
   /** Dunya haritasi cizimi - HENUZ OLMAYABILIR, yukleyici bosluga tahammullu. */
   worldMap: (rel) => `/assets/sprites/${rel}`,
   /** Harita simgeleri sayfasi (M paneli). */
@@ -286,7 +288,7 @@ export const YANGIN = ['resources/wildfire_a.png', 'resources/wildfire_b.png'];
  * Yeni bir kiyafet/mob/istasyon eklendiginde bu liste kendiliginden buyur.
  */
 export function buildImageManifest(appearanceOptions) {
-  const urls = [PATHS.items, PATHS.ui, PATHS.weather];
+  const urls = [PATHS.items, PATHS.ui, PATHS.weather, PATHS.rozet];
   if (Data.mapIcons?.sheet) urls.push(PATHS.mapIcons(Data.mapIcons.sheet));
 
   for (const list of Object.values(appearanceOptions)) {

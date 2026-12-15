@@ -3,6 +3,7 @@
  *   HAVA   4 x 16x16  -> assets/sprites/ui/weather.png   (data/weather.json "icon" sirasi)
  *   HARITA 16 x 16x16 -> assets/sprites/ui/map_icons.png (data/mapicons.json "icons" sirasi)
  *   CIZGI  2 x 64x40  -> assets/sprites/ui/line_cart.png, line_caravan.png (yolculuk penceresi)
+ *   ROZET  2 x 3 x 16x16 -> assets/sprites/ui/e_rozeti.png (yakindaki hedefin ustunde "E" tusu)
  * Harita simgeleri koyu haritanin ustunde cizilir: kalin dis cizgi sart.
  */
 import { bos, bas, nokta, kutu, cizgi, top, konturla, bitir } from './firca.js';
@@ -123,6 +124,26 @@ export const HARITA = {
     kutu(g, 4, 4, 3, 4, '2'); kutu(g, 9, 3, 3, 3, '2'); kutu(g, 8, 7, 4, 3, '2');
     nokta(g, 5, 4, '6'); nokta(g, 10, 3, '6');
   }),
+};
+
+/* --- E ROZETI --------------------------------------------------------------- */
+const E_HARFI = ['44444', '4....', '4444.', '4....', '44444'];
+/** Tepeden hafif bakilan tus, 13 en, alt satira oturur. ust: dis cizginin ilk satiri (kalkik tusta yan yuz uzar). */
+const tus = (ust, [isik, yuz, yan, dip]) => bitir(konturla(sonra(bos(), (g) => {
+  kutu(g, 2, ust + 1, 11, 13 - ust, yan); kutu(g, 2, 14, 11, 1, dip);
+  kutu(g, 2, ust + 1, 11, 8, yuz); kutu(g, 3, ust + 9, 9, 1, yuz);   // ust yuz, alt koseleri yuvarlak
+  kutu(g, 2, ust + 1, 11, 1, isik); kutu(g, 2, ust + 1, 1, 8, isik);
+  bas(g, 5, ust + 3, E_HARFI);
+})));
+/** Belirme: 0 yassi ve harfsiz, 1 yukari sicrar, 2 yerine oturur (duran kare). */
+const rozet = (renk) => [
+  bitir(konturla(sonra(bos(), (g) => renk.slice(0, 3).forEach((c, i) => kutu(g, 4, 12 + i, 7, 1, c))))),
+  tus(1, renk),
+  tus(3, renk),
+];
+export const ROZET = {
+  acik: rozet(['1', '2', 'E', 'f']),
+  soluk: rozet(['3', 'm', 'n', 'N']),   // E'ye basmak ise yaramayacaksa
 };
 
 /* --- YOLCULUK CIZGILERI (64x40) -------------------------------------------- */

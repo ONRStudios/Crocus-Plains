@@ -283,6 +283,23 @@ export function drawItemIcon(ctx, iconIndex, x, y, scale = 1) {
 }
 
 /* ==========================================================================
+ * E ROZETI  (yakindaki hedefin ustunde beliren tus)
+ * ========================================================================== */
+const ROZET_HUCRE = 16;
+
+/**
+ * @param kare   belirme karesi (0..2; 2 = duran hal)
+ * @param soluk  true: E'ye basmak ise yaramayacak
+ * @param x,y    ALT-ORTA nokta, TAM SAYI cihaz pikseli (burada yuvarlanmaz)
+ */
+export function drawRozet(ctx, kare, soluk, x, y, olcek) {
+  const image = img(PATHS.rozet);
+  if (!image) return;
+  const h = ROZET_HUCRE, boy = h * olcek;
+  ctx.drawImage(image, kare * h, soluk ? h : 0, h, h, x - boy / 2, y - boy, boy, boy);
+}
+
+/* ==========================================================================
  * UI ATLASI  (ui.png icindeki parcalarin koordinatlari)
  * assets/sprites/ui/_LAYOUT.txt ile birebir ayni olmali.
  * ========================================================================== */

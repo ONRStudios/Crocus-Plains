@@ -24,7 +24,7 @@ import { PALET } from './ikonlar/palet.js';
 import { IKONLAR as GRUP1 } from './ikonlar/esya-1.js';
 import { IKONLAR as GRUP2 } from './ikonlar/esya-2.js';
 import { IKONLAR as GRUP3 } from './ikonlar/esya-3.js';
-import { HAVA, HARITA, CIZGI } from './ikonlar/hud.js';
+import { HAVA, HARITA, CIZGI, ROZET } from './ikonlar/hud.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
@@ -66,15 +66,16 @@ export function esyaAtlasi(eskiRgba = null, izgaralar = IZGARALAR) {
 }
 
 /**
- * Arayuz simge sayfalari (tools/ikonlar/hud.js): tek sira hucreler ya da
+ * Arayuz simge sayfalari (tools/ikonlar/hud.js): hucre siralari ya da
  * tek resim. @returns { 'assets/...png': { w, h, rgba } }
  */
 export function arayuzSayfalari() {
-  const sira = (izgaralar, hucre) => {
-    const w = izgaralar.length * hucre, rgba = new Uint8ClampedArray(w * hucre * 4);
-    izgaralar.forEach((g, i) => basIzgara(rgba, w, i * hucre, 0, g, `hucre ${i}`));
-    return { w, h: hucre, rgba };
+  const siralar = (satirlar, hucre) => {
+    const w = satirlar[0].length * hucre, h = satirlar.length * hucre, rgba = new Uint8ClampedArray(w * h * 4);
+    satirlar.forEach((izgaralar, j) => izgaralar.forEach((g, i) => basIzgara(rgba, w, i * hucre, j * hucre, g, `satir ${j} hucre ${i}`)));
+    return { w, h, rgba };
   };
+  const sira = (izgaralar, hucre) => siralar([izgaralar], hucre);
   const tek = (g, ad) => {
     const w = g[0].length, h = g.length, rgba = new Uint8ClampedArray(w * h * 4);
     basIzgara(rgba, w, 0, 0, g, ad);
@@ -83,6 +84,7 @@ export function arayuzSayfalari() {
   return {
     'assets/sprites/ui/weather.png': sira(HAVA, HUCRE),
     'assets/sprites/ui/map_icons.png': sira(Object.values(HARITA), HUCRE),
+    'assets/sprites/ui/e_rozeti.png': siralar([ROZET.acik, ROZET.soluk], HUCRE),
     'assets/sprites/ui/line_cart.png': tek(CIZGI.line_cart, 'line_cart'),
     'assets/sprites/ui/line_caravan.png': tek(CIZGI.line_caravan, 'line_caravan'),
   };
