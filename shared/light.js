@@ -84,6 +84,17 @@ export function effectiveRadius(base, lightDef, weatherDef) {
 }
 
 /**
+ * Istasyonun ya da kurulu yapinin isik tanimi. YIKIK yapi isik vermez: cizimi
+ * sonuktur (spriteRuined), tamir edilince yeniden yanar.
+ * @param {object|null} def  data/buildables.json ya da data/stations.json tanimi
+ * @param {boolean} yikik    aidati odenmemis arazide mi (sunucu damaged, istemci d)
+ * @returns {object|null}
+ */
+export function yapiIsigi(def, yikik = false) {
+  return yikik ? null : def?.light || null;
+}
+
+/**
  * Tiled'daki 'lights' obje katmanini oyunun kullandigi hale getirir.
  *
  * Haritadaki nokta SADECE yer bildirir; yaricap/renk turden gelir

@@ -790,5 +790,12 @@ const disarida = (p, c) => {
     && sis === 'parsel, farmland, karakter_golge, base_light, crop_wheat, isik, sis_tul', `${yagmur} | ${sis}`);
 }
 
+{
+  const yaricap = (ek) => sahteR({ _havaKarisim: () => null })._lightRadiusOf({ e: { id: 7, t: ENTITY.BUILD, k: 'build_torch', rx: 40, ry: 48, ...ek } });
+  const r = [yaricap({}), yaricap({ d: 0 }), yaricap({ d: 1 })];
+  ok('5.1 yikik mesale diregi istemcide de isik vermez (sunucu: daylight 93)',
+    r[0] === YAPI.build_torch.light.radius && r[1] === r[0] && r[2] === 0, r.join(' / '));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

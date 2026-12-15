@@ -780,6 +780,21 @@ console.log('\n--- yildirim atesi ---');
   ok('92. Menzil disinda hala karanlik', uzak.inDark === true);
 }
 
+/* --- Yikik mesale diregi isik vermez; tamir edilince yeniden verir (sunucu) --- */
+{
+  const s = sahteSahne();
+  s.currentLight = () => 0.05;
+  s.phaseId = () => 'night';
+  const direk = { id: 77, type: ENTITY.BUILD, x: 500, y: 500, def: content.buildable('build_torch'), damaged: false };
+  s.entities.set(direk.id, direk);
+  const p = sahtePlayer(520, 500);
+  let an = Date.now();      // karanlik yarim saniyede bir hesaplanir: her bakista saat ilerler
+  const karanlik = (yikik) => { direk.damaged = yikik; s._refreshDarkness(p, an += 1000); return p.inDark; };
+  const sonuc = [karanlik(false), karanlik(true), karanlik(false)];
+  ok('93. Saglam mesalenin dibi aydinlik, yikiginki karanlik, tamir edilince yine aydinlik',
+    sonuc.join() === 'false,true,false', `karanlik mi: ${sonuc.join(' -> ')}`);
+}
+
 /* ========================================================================== */
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

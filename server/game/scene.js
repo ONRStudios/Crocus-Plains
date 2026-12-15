@@ -20,7 +20,7 @@ import {
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor } from '../../shared/collision.js';
 import { hasLineOfSight } from '../../shared/shadow.js';
-import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather } from '../../shared/light.js';
+import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop, PlotObject } from './entities.js';
@@ -631,7 +631,7 @@ export class Scene {
 
   /**
    * Bir entity ne kadar genis isik yayiyor? (yoksa 0)
-   * Tek kural: istasyon/yapi kendi tanimindan, oyuncu kusandigi esyadan.
+   * Tek kural: istasyon/yapi kendi tanimindan (yikiksa 0), oyuncu kusandigi esyadan.
    * Istemci de cizerken ayni iki kaynaga bakar - ikisi sapmasin.
    */
   lightRadiusOf(e) {
@@ -640,7 +640,8 @@ export class Scene {
       const src = e.lightSource?.() ?? null;
       return effectiveRadius(src?.radius ?? 0, src, hava);
     }
-    return effectiveRadius(e.def?.light?.radius ?? 0, e.def?.light, hava);
+    const l = yapiIsigi(e.def, e.damaged);
+    return effectiveRadius(l?.radius ?? 0, l, hava);
   }
 
   /**

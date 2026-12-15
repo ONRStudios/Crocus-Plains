@@ -24,7 +24,7 @@ import {
 } from '/shared/constants.js';
 import { Data, surfaceLayers, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
-import { lightsFromMap, effectiveRadius } from '/shared/light.js';
+import { lightsFromMap, effectiveRadius, yapiIsigi } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
 import {
   NESNE, nesneleriCoz, nesneKaresi, siraAnahtari, kutuGorunur, solukMu,
@@ -742,11 +742,11 @@ export class Renderer {
     const e = it.e;
     const hava = this._havaKarisim();
     if (e.t === ENTITY.STATION) {
-      const l = Data.stations[e.k]?.light;
+      const l = yapiIsigi(Data.stations[e.k]);
       return effectiveRadius(l?.radius ?? 0, l, hava);
     }
     if (e.t === ENTITY.BUILD) {
-      const l = Data.buildables[e.k]?.light;
+      const l = yapiIsigi(Data.buildables[e.k], e.d === 1);
       return effectiveRadius(l?.radius ?? 0, l, hava);
     }
     // OYUNCU ISIKLARI PAYLASILIR (BLOK H): kimin tuttugu onemli degil, ekranda

@@ -1524,9 +1524,12 @@ Placeholder'lari `npm run gen:assets` uretir; orijinalle **ayni olcude**
 olmalari sart, yoksa yapinin ayak izi kayar (test kontrol eder).
 
 **Gecilebilirlik degismez** — yikik cit hala engeldir, arazi cevrili kalir.
-Degisen tek sey: **yikik kapi kilit tutmaz**. Bu yeni bir mekanik degil, E2'nin
-"kilit acikssa yagmalanabilir" kuralinin dogal sonucu; guvenlik duser, giris
-kapidan olur.
+Degisen iki sey var:
+
+- **Yikik kapi kilit tutmaz.** Bu yeni bir mekanik degil, E2'nin "kilit acikssa
+  yagmalanabilir" kuralinin dogal sonucu; guvenlik duser, giris kapidan olur.
+- **Yikik mesale isik vermez.** Dibi gece karanlik sayilir, tamir edilince yeniden
+  yanar. Sunucu da istemci de ayni kurali okur (`shared/light.js` → `yapiIsigi`).
 
 ### Tamir
 
@@ -3011,7 +3014,7 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
   gorunur; acikta kanat sol direge yaslanir, x 7-11 sutunlari bos kalir (gecilebildigi bir bakista
   belli olsun).
 - **Mesale:** `MESALE_ISIK` renkleri (alev ve sepetteki kor) kendi isigidir (EMIT). Sonmus, yani
-  yikik mesalede o renklerden hic piksel yoktur.
+  yikik mesalede o renklerden hic piksel yoktur ve isik da vermez (bolum 30).
 - **Yikik hal:** saglamla ayni olcude resim, cizim en cok 0.6 boy, alt satira oturur ve neyin
   yikildigini gosterir (devrik direk, dusmus kanat, kopuk kapak, sonuk sepet).
 - **Taban carpisma kutusuyla ortusur:** `collision` satirlarindaki cizim kutudan en cok 2 px
