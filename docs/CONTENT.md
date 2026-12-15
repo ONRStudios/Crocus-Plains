@@ -2136,20 +2136,32 @@ golgede, yuz de. Yapilan tek sey o bir pikselli seridi sprite'in ustune
 dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
 (`renderer._drawLitFaces`):
 
-1. **Yuz katmani** <- her sprite icin taban seridi sprite boyuna gerdirilir,
-   ustune hafif tepe kararmasi (yuksek yer isiktan uzak; 48 px'lik agacta
-   %30, 16 px'lik duvarda %10).
-2. **Siluet katmani** <- her sprite oldugu gibi cizilir.
-3. Yuz &= siluet, maske -= siluet, maske += yuz. Saydam piksellerden
-   gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel isigi
-   **pencere** olarak geciriyor, golge kaynagi olarak degil.
+1. **Siluet** <- her sprite oldugu gibi cizilir.
+2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir,
+   ustune hafif tepe kararmasi (48 px'lik agacta %30, 16 px'lik duvarda %10).
+3. Arkadan one, her sprite icin: maske -= siluet, maske += yuz. Saydam
+   piksellerden gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel
+   isigi **pencere** olarak geciriyor, golge kaynagi olarak degil.
 
-Entity basina uc kucuk `drawImage`; 100 entity'de ~3 ms (tek tek tuval ve
-gradyanla 22 ms idi).
+**HIZ KURALI (`client/js/render/yuzSayfasi.js`):** karenin butun sprite'lari
+once yan yana ORTAK SAYFALARA cizilir, sonra sayfadan topluca maskeye
+kopyalanir. Once butun cizimler, sonra butun kopyalar - araya karistirma.
+Az once degismis bir tuvali `drawImage` kaynagi yapmak tarayiciya o ana
+kadarki cizimi bitirtir (300-400 us; degismemis kaynakta ~4 us). Eskiden tek
+kucuk tuval her parcada cizilip hemen okunuyordu: karede ~480 kere, gece ve
+kotu havada (perde o zaman acilir) FPS 144'ten 3-8'e dusuyordu. Ayni ders her
+yeni tuval isi icin gecerli. Uc kucuk kural daha: sayfa gerektigi kadar uzun
+tutulur (sayfa isleri butun tuvali boyar), birbirine degmeyen parcalar ayni
+KATTA toplanir (`katlar`; parca basina cizim kipi degistirmek ekran kartini
+yavaslatir), maskeli sprite'in degismeyen hali bir kere hazirlanir
+(`hazirResim`). Test sure degil SAYI olcer: `tests/yuz-hizi.test.mjs`.
 
-**Kimler:** harita yuzleri ve BUTUN entity'ler - agac, tezgah, yapi, canli,
-oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
-ekranda arkadaki duvarin golgesine denk geldi diye kararmasin.
+**Kimler:** harita yuzleri ve dik duran butun entity'ler - agac, tezgah, yapi,
+canli, oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
+ekranda arkadaki duvarin golgesine denk geldi diye kararmasin. **Yerdeki cicek,
+ot ve saz girmez:** `taban` ozelligi olmayan (ustunden yurunen) ve 18 px'i
+gecmeyen sus zemin sayilir, altindaki yerin isigini alir (`YER_SUSU_BOY`).
+Yeni bir sus dik duruyorsa Tiled'da ona `taban` ver.
 
 **Harita yuzleri** `shared/tiles.js` -> `tileIsFace`: `wall_stone`,
 `wall_wood`, `cliff_face`, `fence_h`, `fence_v`. Ayni sutunda alt alta
@@ -2208,9 +2220,17 @@ tahmin eder (ust %30 kirmizi, yan %25 yesil/mavi, 10 px'ten alcak sey
 tamamen kirmizi, alev renkleri beyaz) ve var olan maskeyi EZMEZ. Gercek
 sanatci maskeyi kendisi boyar; format ayni, kod degismez.
 
-Cizim (`renderer._drawLitFaces`): sinif basina bir yuz ve bir siluet
-katmani; entity basina sinif kadar drawImage; olcum 0.5 ms/kare. Test:
-`tests/surface.test.mjs`.
+Cizim (`renderer._drawLitFaces`): sprite'in butun siniflari TEK hucrede; yon
+payi ve tepe/cati karanligi `ek` sayfasinda toplanir. Onde duran sprite
+arkadakinin butun siniflarini ezer (eskiden arkadaki agacin tepesi ondekinin
+on yuzunun ustune biniyordu). Test: `tests/surface.test.mjs`,
+`tests/yuz-hizi.test.mjs`.
+
+**ACIK KONU:** `ek` karanligi ekranda GORUNMUYOR. ddee3bf'ten beri yuze
+`source-atop` ile surulur; bu kip alfaya dokunmaz, rengi de perdenin rengiyle
+ayni oldugu icin sonuc degismez. Yani cati solmasi, tepe kararmasi ve yon
+paylari hesaplaniyor ama etkisiz. Geri getirmek gece gorunumunu degistirir:
+karar kullanicinin.
 
 ### GOLGE IZI (W4): isigi TAM OLARAK nerede keser?
 

@@ -342,7 +342,7 @@ function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita =
   const oyuncu = { id: 1, t: ENTITY.PLAYER, n: 'Deneme', rx: bx, ry: by, ly: ['base_light'], animOffset: 0 };
   const R = Object.assign(Object.create(Renderer.prototype), {
     world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
-    zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: en, clientHeight: boy }, ustPay, ctx: {}, lightCanvas: {}, _yuzKatman: [], _silKatman: [],
+    zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: en, clientHeight: boy }, ustPay, ctx: {}, lightCanvas: {},
     _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
     _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
   });

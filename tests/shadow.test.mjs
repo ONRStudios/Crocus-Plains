@@ -273,14 +273,14 @@ console.log('\n--- istemci cizimi ---');
    * gorunurlugu icinde. Sprite'in ustune dikey surulur, alfa kanaliyla
    * maskelenir - saydam piksellerden gorunen arkadaki zemin golgede kalir. */
   const t = fs.readFileSync(`${ROOT}/client/js/render/tilemap.js`, 'utf8');
-  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  _parcaTuvali('));
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  /**\n   * Bir sprite\'in yuz paylari'));
   ok('33b. On yuz gecisi var ve isik delmesinden SONRA cagriliyor',
     r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0
     && r.indexOf('this._drawLitFaces(lc, list, isiklar, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
   ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
-    govde.includes('g.drawImage(this.lightCanvas, kx, satir, kw, 1, 0, 0, w, h)'));
+    govde.includes('yuz.drawImage(this.lightCanvas, kx, satir, kw, 1, p.x, p.y, p.w, p.h)'));
   ok('33d. Serit sprite\'in KENDI alfasina hapsediliyor, sonra maskeden siliniyor',
-    govde.includes("'source-in'") && govde.includes("'destination-out'") && govde.includes('this._parcaTuvali('));
+    govde.includes("'destination-in'") && govde.includes("'destination-out'") && govde.includes('sayfa.yerlestir(P)'));
   ok('33e. HARITA YUZLERI de aydinlaniyor (duvar, ucurum, cit dizileri)',
     govde.includes('this.tilemap.faceRuns(this.cam)') && t.includes('faceRuns(cam) {') && t.includes('tileIsFace('));
   ok('33f. BUTUN entity\'ler yuz gecisine giriyor - canli ve oyuncu dahil',
@@ -436,7 +436,7 @@ ok('54. Yaricap disindaki seritler sorguya girmiyor',
     hasLineOfSight(100, 140, 100, 101, occ3) === true);
   const r = fs.readFileSync(`${ROOT}/client/js/render/renderer.js`, 'utf8');
   ok('54d. Renderer serit satirini tabanin ONUNDEN aliyor (yuvarlama degil)',
-    r.includes('const YUZ_ONU = 1;') && r.includes('Math.floor(sy) + YUZ_ONU')
+    r.includes('const YUZ_ONU = 1;') && r.includes('Math.floor(p.sy) + YUZ_ONU')
     && !r.includes('const satir = Math.round(sy);'));
 }
 
