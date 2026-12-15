@@ -7,10 +7,15 @@
  *        - cit yan yana dizilince dikissiz (K2); cit/kapi maskesi bina turu (K3)
  *        - kapi acikta ortasi bos, direkler yerinde (K4); mesalenin alevi EMIT, yikigi sonuk
  *        - taban carpisma kutusuyla ortusur (kaynak-seti 6.8 kurali); yikiklar alcak ve ayri
+ *   2.x  tarla ve ekinler
+ *        - toprak opak ve dikissiz (K5), islak koyu; ekin dort asama, olgun rengi yalniz sonda (K6)
+ *        - istemci: toprak zeminde, ekin ayak sirasinda (K7); islak toprak on yuklenir (K8).
+ *          GERCEK istemci modulleri; resim ve tuval sahte (canli-gece 7.10 yontemi)
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { decodePNG } from '../tools/png.js';
 import { KAYNAKLAR } from '../tools/dunya/kaynakSeti.js';
@@ -18,10 +23,19 @@ import { renkKumesi } from '../tools/dunya/maske.js';
 import { sahibi } from '../tools/dunya/sahiplik.js';
 import { INK } from '../tools/dunya/nesne.js';
 import { MESALE_ISIK } from '../tools/dunya/yapi.js';
+import { OLGUN } from '../tools/dunya/ekin.js';
 import { SURFACE, SURFACE_COUNT, classifyMask } from '../shared/surface.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
+
+// Tarayicidaki "/shared/..." mutlak yollarini diske bagla (istemci modulleri icin)
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return specifier.startsWith('/shared/')
+      ? { url: pathToFileURL(ROOT + specifier).href, shortCircuit: true } : nextResolve(specifier, context);
+  },
+});
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, ayrinti = '') => {
@@ -182,6 +196,192 @@ for (const ad of ['fence_wood', 'gate_wood', 'gate_wood_open']) {
   const sv = /^g(\d+)-(\d+)$/.exec(surum || '');
   ok('1.8 GORSEL_SURUMU g3-6 ya da sonrasi', !!sv && (Number(sv[1]) > 3 || (Number(sv[1]) === 3 && Number(sv[2]) >= 6)), `surum=${surum}`);
 }
+
+/* ==========================================================================
+ * 2) TARLA VE EKINLER
+ * ========================================================================== */
+console.log('\n--- tarla ve ekinler ---');
+
+const EKINLER = ['wheat', 'potato', 'carrot'], ASAMA = 4;
+/** Tek pikselin ve cizimin ortalama parlakligi, 0-1. */
+const L = (p, x, y) => { const i = (y * p.w + x) * 4; return (0.299 * p.rgba[i] + 0.587 * p.rgba[i + 1] + 0.114 * p.rgba[i + 2]) / 255; };
+const ortL = (p, filtre) => parlaklik(p, filtre) / 255;
+/** Cizim tabloda, maskesiz (K7: yuzu yok) ve diskteki PNG onunla ayni mi? Hata metni ya da null. */
+const tabloHatasi = (ad, w, h) => {
+  const k = tablo(ad), p = png(res(ad));
+  if (p.w !== w || p.h !== h) return `${ad}: ${p.w}x${p.h}, beklenen ${w}x${h}`;
+  if (!k) return `${ad}: tabloda yok`;
+  if (k.maske !== null || fs.existsSync(abs(`assets/sprites/resources/${ad}.yuzey.png`))) return `${ad}: maskesi olmamali`;
+  const t = k.ciz();
+  return ayni(p, { w: t.w, h: t.h, rgba: t.d }) ? null : `${ad}: diskteki PNG cizimle ayni degil (npm run gen:kaynak:force)`;
+};
+
+{
+  const ADLAR = ['farmland', 'farmland_wet', 'farmland_ruined'], hata = [];
+  for (const ad of ADLAR) {
+    const p = png(res(ad)), e = tabloHatasi(ad, 16, 16);
+    if (e) hata.push(e);
+    const seffaf = dizi(p.w * p.h).filter((i) => p.rgba[i * 4 + 3] !== 255).length;
+    if (seffaf) hata.push(`${ad}: ${seffaf} piksel tam opak degil`);
+  }
+  ok('2.1 uc toprak tabloda, maskesiz, 16x16 ve tam opak', hata.length === 0, hata.join(' | '));
+  const [kuru, islak, yikik] = ADLAR.map((ad) => png(res(ad)));
+  ok('2.1b islak toprak kurudan belirgin koyu (en az 0.08)', ortL(kuru) - ortL(islak) >= 0.08, `kuru ${ortL(kuru).toFixed(3)}, islak ${ortL(islak).toFixed(3)}`);
+  const dikis = [];
+  for (const [ad, p] of [['kuru', kuru], ['islak', islak]]) for (const i of dizi(16)) {
+    const yan = Math.abs(L(p, 0, i) - L(p, 15, i)), dik = Math.abs(L(p, i, 0) - L(p, i, 15));
+    if (yan > 0.12) dikis.push(`${ad} satir ${i}: ${yan.toFixed(2)}`);
+    if (dik > 0.2) dikis.push(`${ad} sutun ${i}: ${dik.toFixed(2)}`);
+  }
+  ok('2.1c kuru ve islak toprak yan yana ve alt alta dikissiz (K5)', dikis.length === 0, dikis.join(' | '));
+  const yesil = dizi(256).filter((i) => { const [r, g, b] = yikik.rgba.subarray(i * 4); return g > r && g > b; }).length;
+  ok('2.1d yikik tarlayi ot basmis (en az 12 yesil piksel)', yesil >= 12, `${yesil} piksel`);
+}
+
+/** Ekin seridinin i. asamasi: { w: 16, h, rgba }. */
+const hucre = (p, i) => {
+  const w = p.w / ASAMA, rgba = new Uint8Array(w * p.h * 4);
+  for (let y = 0; y < p.h; y++) rgba.set(p.rgba.subarray((y * p.w + i * w) * 4, (y * p.w + (i + 1) * w) * 4), y * w * 4);
+  return { w, h: p.h, rgba };
+};
+const ASAMALAR = Object.fromEntries(EKINLER.map((id) => [id, dizi(ASAMA).map((i) => hucre(png(res(`crop_${id}`)), i))]));
+const metin = (h) => Buffer.from(h.rgba).toString('base64');
+{
+  const hata = [], boylar = [];
+  for (const id of EKINLER) {
+    const e = tabloHatasi(`crop_${id}`, 64, 20), H = ASAMALAR[id], boy = H.map((h) => kutu(h)?.h ?? 0);
+    if (e) hata.push(e);
+    boylar.push(`${id} ${boy.join('-')}`);
+    if (boy.includes(0)) hata.push(`${id}: bos hucre`);
+    if (new Set(H.map(metin)).size !== ASAMA) hata.push(`${id}: ayni iki asama`);
+    if (boy.some((b, i) => i && b < boy[i - 1]) || boy[0] > 6 || boy[2] < 8) hata.push(`${id}: boylar ${boy.join('-')}`);
+  }
+  ok('2.2 ekin seritleri tabloda, 64x20, dort dolu ve farkli asama, boy hic kisalmaz', hata.length === 0, hata.join(' | ') || boylar.join(', '));
+  // Buyurken de ayirt edilmeli: iki ekinin siluetleri en cok %70 ortusur
+  const ortak = [], ciftler = EKINLER.flatMap((a, i) => EKINLER.slice(i + 1).map((b) => [a, b]));
+  for (const i of [1, 2]) for (const [a, b] of ciftler) {
+    const A = ASAMALAR[a][i], B = ASAMALAR[b][i];
+    let kes = 0, bir = 0;
+    for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) { const m = opak(A, x, y), n = opak(B, x, y); kes += m && n; bir += m || n; }
+    ortak.push([`${a}-${b} asama ${i}`, kes / bir]);
+  }
+  ok('2.2b buyuyen ekinlerin silueti birbirinden farkli', ortak.every(([, o]) => o <= 0.7), ortak.map(([ad, o]) => `${ad} %${Math.round(o * 100)}`).join(', '));
+}
+
+{
+  const hata = [], ozet = [], topraklar = [ortL(png(res('farmland'))), ortL(png(res('farmland_wet')))];
+  for (const id of EKINLER) {
+    const olgun = renkKumesi(OLGUN[id]), H = ASAMALAR[id];
+    const say = H.map((h) => dizi(h.w * h.h).filter((i) => opak(h, i % h.w, Math.floor(i / h.w)) && olgun.has(renk(h, i % h.w, Math.floor(i / h.w)))).length);
+    const par = ortL(H[ASAMA - 1], (x, y, r) => olgun.has(r));
+    ozet.push(`${id} ${say.at(-1)} piksel, parlaklik ${par.toFixed(2)}`);
+    if (say.at(-1) < 12) hata.push(`${id}: son asamada ${say.at(-1)} olgun piksel`);
+    if (say.slice(0, -1).some(Boolean)) hata.push(`${id}: olgun renk erken gorunuyor (${say.join('-')})`);
+    if (!topraklar.every((t) => Math.abs(par - t) >= 0.15)) hata.push(`${id}: olgun renk toprakta secilmiyor (${par.toFixed(2)}; toprak ${topraklar.map((t) => t.toFixed(2)).join(', ')})`);
+  }
+  ok('2.3 olgun renk yalniz son asamada ve iki toprakta da secilir', hata.length === 0, hata.join(' | ') || ozet.join(', '));
+  ok('2.3b ekinlerin olgun hali birbirinden farkli', new Set(EKINLER.map((id) => metin(ASAMALAR[id][ASAMA - 1]))).size === EKINLER.length);
+}
+
+/* --- istemci: gercek renderer, sahte resim ve tuval ------------------------ */
+// Sahte Image: diskteki gercek PNG'yi okur (adres "/assets/...?v=..."); sahte fetch data/*.json'i
+globalThis.Image = class {
+  set src(v) {
+    this._src = v;
+    const dosya = abs(v.split('?')[0]);
+    setTimeout(() => {
+      if (!fs.existsSync(dosya)) { this.onerror(); return; }
+      const d = decodePNG(fs.readFileSync(dosya));
+      this.width = d.width; this.height = d.height;
+      this.onload();
+    }, 0);
+  }
+};
+globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(abs(url), 'utf8')) });
+const istemci = (rel) => import(pathToFileURL(abs(rel)).href);
+const { Data, PATHS, KARAKTER_GOLGE, loadContentData, buildImageManifest, loadImages } = await istemci('client/js/assets.js');
+const { Renderer } = await istemci('client/js/render/renderer.js');
+const { ENTITY } = await istemci('shared/constants.js');
+
+await loadContentData();
+const onYukleme = buildImageManifest({});
+// Cizim testleri yalniz ON YUKLEME LISTESINDEKI resimleri gorur: listede olmayan, oyundaki gibi cizilmez
+await loadImages(onYukleme.filter((u) => /farmland|crop_/.test(u)));
+await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
+
+/** drawImage'in iki bicimini de (3 ve 9 degerli) kaydeden sahte cizim baglami. */
+function kayitci() {
+  return {
+    log: [],
+    drawImage(im, ...a) {
+      const [sx, sy, w, h, dx, dy] = a.length === 2 ? [0, 0, im.width, im.height, ...a] : a;
+      this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], sx, sy, w, h, dx, dy });
+    },
+    save() {}, restore() {}, setTransform() {}, fillRect() {}, strokeRect() {},
+  };
+}
+const adlar = (c) => c.log.map((k) => k.ad).join(', ');
+const tarlaE = (ek) => ({ id: 7, t: ENTITY.BUILD, k: 'farm_plot', rx: 40, ry: 48, animOffset: 0, ...ek });
+/** Gercek Renderer yontemleri, yapicisiz (tarayici yok). */
+const sahteR = (ek = {}) => Object.assign(Object.create(Renderer.prototype), { cam: { x: 0, y: 0, w: 200, h: 150 }, ...ek });
+const entityCiz = (ek) => { const c = kayitci(); sahteR()._drawEntity(c, { e: tarlaE(ek), sx: 40, sy: 48 }, 0); return c; };
+const zeminCiz = (ek) => { const c = kayitci(); sahteR()._drawTarlaZemini(c, [{ e: tarlaE(ek), sx: 40, sy: 48 }]); return c; };
+
+{
+  // Oyuncu ekili tarlanin ustunde (ayagi karonun alt kenarindan 4 px yukarida); gercek render()
+  const c = kayitci(), bos = () => {};
+  const oyuncu = { id: 1, t: ENTITY.PLAYER, rx: 40, ry: 44, ly: ['base_light'], animOffset: 0 };
+  const world = { map: null, indoor: false, selfId: 1, ambiyansIsigi: () => 1, entities: new Map([[1, oyuncu], [7, tarlaE({ c: 'wheat', g: 2 })]]) };
+  const s = sahteR({
+    ctx: c, canvas: { width: 600, height: 450 }, world, pixelScale: 3, dpr: 1, zamanOfs: 0, canli: null, tilemap: null,
+    ghost: null, shots: [], fires: [], _canliOrtam: {}, _drawPlots: (g) => g.log.push({ ad: 'parsel' }),
+    _drawLight: bos, _drawParilti: bos, _drawWeather: bos, _drawLabels: bos,
+  });
+  s.render({ renderX: () => 40, renderY: () => 44, state: { facing: 'down', moving: false } }, null, 0);
+  ok('2.4 cizim sirasi (K7): parsel siniri, toprak, golge, oyuncu, ekin',
+    adlar(c) === 'parsel, farmland, karakter_golge, base_light, crop_wheat', adlar(c));
+  const ekinli = entityCiz({ c: 'wheat', g: 2 }), ekinsiz = entityCiz({});
+  ok('2.4b _drawEntity tarlada yalniz ekini cizer, topragi degil', adlar(ekinli) === 'crop_wheat' && adlar(ekinsiz) === '', `ekili: ${adlar(ekinli)} | ekinsiz: ${adlar(ekinsiz)}`);
+  // Gece yuz isigi ekini _spriteBoxOf boyundaki tuvale cizer: kutu ekin hucresinin kendisi olmali
+  const kutulu = sahteR()._spriteBoxOf(tarlaE({ c: 'wheat', g: 2 })), k = ekinli.log.at(-1);
+  ok('2.4c _spriteBoxOf: ekili tarlada ekin hucresi (16x20) ve ekin tam o kutuya cizilir; asama hucresi dogru',
+    kutulu?.w === 16 && kutulu?.h === 20 && k.sx === 32 && k.dx === 40 - 8 && k.dy === 48 - 20 && k.w === 16 && k.h === 20,
+    `kutu ${JSON.stringify(kutulu)}, cizim ${JSON.stringify(k)}`);
+  ok('2.4d _spriteBoxOf: ekinsiz tarlada null (toprak dik yuz sayilmaz)', sahteR()._spriteBoxOf(tarlaE({})) === null, JSON.stringify(sahteR()._spriteBoxOf(tarlaE({}))));
+  // Kutusuz entity ekran kirpmasinda ayak + 64 px kuralina duser: kenardaki tarla kaybolmaz
+  const gorunen = (x) => { const e = tarlaE({ rx: x }); return sahteR({ world: { entities: new Map([[7, e]]) } })._collectVisible({}, 0).length; };
+  ok('2.4e ekinsiz tarla ekran kenarinda listede kalir, uzakta elenir', gorunen(-6) === 1 && gorunen(206) === 1 && gorunen(400) === 0);
+  const g = kayitci();
+  sahteR({ ghost: { def: Data.buildables.farm_plot, tx: 2, ty: 2, ok: true } })._drawGhost(g);
+  ok('2.4f capa onizlemesi kuru topragi gosterir', adlar(g) === 'farmland' && g.log[0].dx === 32 && g.log[0].dy === 32, JSON.stringify(g.log));
+}
+
+{
+  const beklenen = [[{}, 'farmland'], [{ w: 1 }, 'farmland_wet'], [{ d: 1 }, 'farmland_ruined'], [{ d: 1, w: 1 }, 'farmland_ruined'], [{ d: 1, w: 1, c: 'carrot', g: 3 }, 'farmland_ruined']];
+  const cikan = beklenen.map(([ek]) => zeminCiz(ek));
+  ok('2.5 _drawTarlaZemini: kuru, islak, yikik; yikik islagi yener', cikan.every((c, i) => adlar(c) === beklenen[i][1] && c.log[0].dx === 32 && c.log[0].dy === 32),
+    beklenen.map(([ek], i) => `${JSON.stringify(ek)} -> ${adlar(cikan[i]) || 'hicbir sey'}`).join(' | '));
+  const e = entityCiz({ d: 1, w: 1, c: 'carrot', g: 3 });
+  ok('2.5b yikik + ekili tarlada ekin yine cizilir', adlar(e) === 'crop_carrot' && e.log[0].sx === 48, JSON.stringify(e.log));
+}
+
+{
+  Data.crops.deneme = { id: 'deneme', sprite: 'resources/crop_deneme.png', stages: 4 };   // resmi yuklenmemis ekin
+  const hata = [];
+  for (const c of ['deneme', 'olmayan_ekin']) {
+    try {
+      const e = entityCiz({ c, g: 1 }), k = sahteR()._spriteBoxOf(tarlaE({ c, g: 1 })), z = zeminCiz({ c, g: 1 });
+      if (e.log.length || k !== null) hata.push(`${c}: ${adlar(e)}, kutu ${JSON.stringify(k)}`);
+      if (adlar(z) !== 'farmland') hata.push(`${c}: topragi yok`);
+    } catch (err) { hata.push(`${c}: ${err.message}`); }
+  }
+  delete Data.crops.deneme;
+  ok('2.6 resmi yuklenmemis ya da bilinmeyen ekin: hata yok, ekin cizilmez, toprak durur', hata.length === 0, hata.join(' | '));
+}
+
+ok('2.7 on yukleme listesinde tarlanin uc hali de var (K8)',
+  ['farmland', 'farmland_wet', 'farmland_ruined'].every((ad) => onYukleme.includes(PATHS.sprite(res(ad)))),
+  onYukleme.filter((u) => u.includes('farmland')).map((u) => u.split('/').pop()).join(', '));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

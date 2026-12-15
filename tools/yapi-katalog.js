@@ -59,6 +59,13 @@ const YAPILAR = [
   ['fence_wood', 0], ['gate_wood', 7], ['gate_wood_open', 7], ['chest_wood', 6], ['torch_post', 3],
   ['fence_wood_ruined', 0], ['gate_wood_ruined', 7], ['chest_wood_ruined', 6], ['torch_post_ruined', 3],
 ];
+/** Tarla karolari: sol ust kose (x, y), en x boy karo; toprak(i, j) dosya adini verir. */
+const tarla = (t, oku, x, y, en, boy, toprak) => {
+  for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) t.bas(oku(`resources/${toprak(i, j)}.png`), x + i * 16, y + j * 16);
+};
+/** Ekinin bir asamasi, sol ust kosesi (x, y) olan karonun ustunde (hucre 4 px yukari tasar). */
+const ekin = (t, oku, id, asama, x, y) => t.bas(oku(`resources/crop_${id}.png`), x, y - 4, { kaynak: [asama * 16, 0, 16, 20] });
+
 /** cit-cit-kapi-cit-cit sirasi. */
 const citSirasi = (kapi) => (t, oku) => {
   leke(t, 52, 30, 7);
@@ -80,6 +87,21 @@ const SAHNELER = [
     ciz(t, oku) {                                          // ayak sirasi: yukaridaki once
       for (let i = 0; i < 4; i++) ayakta(t, oku('resources/fence_wood.png'), 12, 24 + i * 16);
       cubuk(t, 28, 72);
+    },
+  },
+  {
+    ad: 'tarla: kuru, ıslak, yıkık', w: 176, h: 64,
+    ciz(t, oku) { ['farmland', 'farmland_wet', 'farmland_ruined'].forEach((ad, k) => tarla(t, oku, 8 + k * 56, 8, 3, 3, () => ad)); },
+  },
+  {
+    ad: 'ekinler: dört aşama, kuru ve ıslak toprakta', w: 236, h: 48,
+    ciz(t, oku) {
+      ['wheat', 'potato', 'carrot'].forEach((id, k) => {
+        const x = 8 + k * 72;
+        tarla(t, oku, x, 8, 4, 2, (i, j) => (j ? 'farmland_wet' : 'farmland'));
+        for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) ekin(t, oku, id, i, x + i * 16, 8 + j * 16);
+      });
+      cubuk(t, 228, 40);
     },
   },
 ];

@@ -239,7 +239,7 @@ export function buildMaskManifest() {
   }
   for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
   for (const b of Data.buildableList) {
-    if (b.kind === 'farm') continue;     // tarla: toprak + ekin katmanli cizim, yuzu yok
+    if (b.kind === 'farm') continue;     // tarla: topragi zemin, ekini maskesiz
     for (const f of [b.sprite, b.spriteOpen, b.spriteRuined]) if (f) urls.push(PATHS.sprite(f));
   }
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
@@ -298,10 +298,12 @@ export function buildImageManifest(appearanceOptions) {
     if (n.spriteEmpty) urls.push(PATHS.sprite(n.spriteEmpty));
   }
   for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
-  // Yapilar: kapinin acik ve kapali hali AYRI dosya (node'lardaki gibi)
+  // Yapilar: kapinin acik, tarlanin sulanmis hali AYRI dosya (node'lardaki gibi).
+  // Burada olmayan resim hic yuklenmez ve oyunda sessizce cizilmez.
   for (const b of Data.buildableList) {
     if (b.sprite) urls.push(PATHS.sprite(b.sprite));
     if (b.spriteOpen) urls.push(PATHS.sprite(b.spriteOpen));
+    if (b.spriteWet) urls.push(PATHS.sprite(b.spriteWet));
     if (b.spriteRuined) urls.push(PATHS.sprite(b.spriteRuined));
   }
   // Pazar standi: DORT YON ayri PNG

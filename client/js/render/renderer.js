@@ -4,6 +4,7 @@
  * CIZIM HATTI (render pipeline)
  *
  *   1. zemin tile katmanlari (chunk onbellekli)
+ *   1c. tarla topragi - zemin sayilir, siralamaya girmez (ekini 2'de siralanir)
  *   2. golge + entity sprite'lari (ayak y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
@@ -38,8 +39,8 @@ const AGAC_TAC_PAY = 256;
 import { HAVUZ_DY, emitKumeleri, parlamaAlfa, titreme } from '../canli/gece.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
-  drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, drawFarm, buildSpriteFile,
-  drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
+  drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
+  drawFarmSoil, drawCrop, cropFrameSize, drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
   drawTargetRing, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile, KARAKTER_TEPE,
 } from './sprites.js';
@@ -346,6 +347,9 @@ export class Renderer {
     const list = this._collectVisible(local, timeMs);
     list.sort((a, b) => a.sira - b.sira || a.sx - b.sx);
 
+    // 1c) Tarla topragi: zemindir, ustunde durulur - golgelerden ve butun entity'lerden once
+    this._drawTarlaZemini(ctx, list);
+
     for (const it of list) this._drawShadow(ctx, it);
     for (const it of list) this._drawEntity(ctx, it, timeMs);
 
@@ -537,6 +541,20 @@ export class Renderer {
     }
   }
 
+  /**
+   * Gorunen tarlalarin topragi. Ayak sirasina girseydi (karonun alt kenari)
+   * tarlanin ustunde duran oyuncunun bacaklarini orterdi. Ekini _drawEntity
+   * cizer: o dik durur, onunden ve arkasindan gecilir.
+   */
+  _drawTarlaZemini(ctx, list) {
+    for (const it of list) {
+      const e = it.e;
+      if (e.t !== ENTITY.BUILD) continue;
+      const def = Data.buildables[e.k];
+      if (def?.kind === 'farm') drawFarmSoil(ctx, def, it.sx, it.sy, { wet: e.w === 1, damaged: e.d === 1 });
+    }
+  }
+
   /** Golge: bir SPRITE degil, isik efektidir - bu yuzden burada cizilir. */
   _drawShadow(ctx, it) {
     const e = it.e;
@@ -650,13 +668,8 @@ export class Renderer {
         // Arazi yapisi (BLOK E2). Kapinin acik hali AYRI PNG - durumu e.s tasir.
         const def = Data.buildables[e.k];
         if (!def) break;
-        // Tarla: toprak sulanmisliga, ekin asamaya gore cizilir
-        if (def.kind === 'farm') {
-          drawFarm(ctx, def, x, y, {
-            crop: e.c ? Data.crops?.[e.c] : null, stage: e.g ?? 0, wet: e.w === 1, damaged: e.d === 1,
-          });
-          break;
-        }
+        // Tarla: topragi zemin gecisinde cizildi (_drawTarlaZemini), burada yalniz ekin
+        if (def.kind === 'farm') { drawCrop(ctx, Data.crops?.[e.c], e.g ?? 0, x, y); break; }
         drawBuild(ctx, def, e.s, x, y, e.d === 1);
         break;
       }
@@ -1027,7 +1040,7 @@ export class Renderer {
    *   TOP               serit, ama ayaktan topFade px yukseldiginde tamamen
    *                     karanlik: kaya ustu yari aydinlik, cati karanlik
    *   EMIT              maskede alti temizlenir - kendi isigi
-   * Maskesiz sprite (canli, oyuncu, tarla, boyanmamis sanat) tamamen FRONT,
+   * Maskesiz sprite (canli, oyuncu, ekin, boyanmamis sanat) tamamen FRONT,
    * pay 1: W2 ile ayni. surfaces.enabled=false her seyi bu yola sokar.
    *
    * Katmanlar: sinif basina bir yuz tuvali (serit + karartma) ve bir siluet
@@ -1270,7 +1283,7 @@ export class Renderer {
 
   /**
    * Maske uygun entity'nin tek parca PNG dosyasi (assets/sprites'a gore);
-   * degilse null. Tarla katmanli cizildigi (toprak + ekin) icin disarida.
+   * degilse null. Tarla disarida: topragi zemin, ekini maskesiz (tamami on yuz).
    */
   _spriteFileOf(e) {
     switch (e.t) {
@@ -1307,7 +1320,11 @@ export class Renderer {
     return cv;
   }
 
-  /** Sprite kutusu {w, h} - alt-orta anchor. Yere dusen esya sayilmaz. */
+  /**
+   * DIK duran cizimin kutusu {w, h} - alt-orta anchor; yoksa (ya da resmi henuz
+   * yuklenmediyse) null: ekran kirpmasi ayak noktasina bakar, yuz isigi atlar.
+   * Yere dusen esya ve tarlanin topragi sayilmaz; ekili tarlanin kutusu ekin hucresidir.
+   */
   _spriteBoxOf(e) {
     // Sus: kutu serit genisligi degil KARE olcusu (dosyadan once bakilir)
     if (e.t === NESNE) return { w: e.n.w, h: e.n.h };
@@ -1320,7 +1337,7 @@ export class Renderer {
     }
     if (dosya) return worldSpriteSize(dosya);
     switch (e.t) {
-      case ENTITY.BUILD: return worldSpriteSize(buildSpriteFile(Data.buildables[e.k] || {}, e.s, e.d === 1));   // tarla
+      case ENTITY.BUILD: return cropFrameSize(Data.crops?.[e.c]);   // tarla (diger yapilarin dosyasi var)
       case ENTITY.MOB: return e.s === 'dead' ? mobDeadSize(Data.mobs[e.k]) : mobFrameSize(Data.mobs[e.k]);
       case ENTITY.PLAYER:
       case ENTITY.NPC: return characterFrameSize(e.ly?.[0] || 'base_light');

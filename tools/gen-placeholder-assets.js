@@ -276,7 +276,7 @@ function genTileset() {
  * yeter. Boylece yapinin ayak izi degismez: yikik da ayni yere oturur.
  * Yukseklik bilerek kisa: "cokmus" hissi silueti kisaltmaktan gelir.
  *
- * DIKKAT: istasyon, cit, kapi, sandik ve mesale yikiklarini artik
+ * DIKKAT: istasyon, cit, kapi, sandik, mesale ve tarla yikiklarini artik
  * tools/gen-meadow-kaynak.js uretir; save() onlari atlar. Bu kod yeni eklenen,
  * henuz cizimi olmayan yapilar icin durur.
  */
@@ -290,6 +290,10 @@ function genTileset() {
  * Asamalar birbirinden UZAKTAN ayirt edilebilmeli: oyuncu tarlasina
  * bakinca hangi ekinin olgunlastigini yaklasmadan gormeli. O yuzden hem
  * boy hem renk degisiyor, sadece boy degil.
+ *
+ * DIKKAT: bugday, patates ve havuc seritlerini artik tools/gen-meadow-kaynak.js
+ * (tools/dunya/ekin.js) uretir; save() onlari atlar. Bu kod yeni eklenen, henuz
+ * cizimi olmayan ekin icin durur.
  * ========================================================================== */
 function genCrops() {
   const defs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/crops.json'), 'utf8')).crops;
@@ -393,9 +397,9 @@ function genRuins() {
  *
  * "file" degeri data/resource_nodes.json icindeki sprite/spriteEmpty ile eslesir.
  *
- * DIKKAT: agac, kutuk, cali, lif, ot ve kovan dosyalarini artik
+ * DIKKAT: agac, kutuk, cali, lif, ot, kovan ve tarla dosyalarini artik
  * tools/gen-meadow-kaynak.js (yeni tarz) uretir; save() onlari atlar. Burada
- * yazilanlar yalniz sahipsiz olanlar (maden, olta yeri, ay mantari, tarla).
+ * yazilanlar yalniz sahipsiz olanlar (maden, olta yeri, ay mantari).
  */
 const NODE_ART = [
   { file: 'tree_oak',           w: 32, h: 48 },

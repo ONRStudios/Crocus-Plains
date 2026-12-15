@@ -1654,9 +1654,18 @@ oynatarak ekini olgun gosterebilirdi.
 - Toprak ve ekin **AYRI** cizilir: toprak sulanmisligina gore, ekin
   asamasina gore. Tek sprite olsaydi her ekin icin (asama x sulu/kuru)
   kadar PNG gerekirdi.
+- **Toprak ZEMINDIR.** `_drawTarlaZemini` onu golgelerden ve butun
+  entity'lerden once cizer; ayak sirasina yalniz ekin girer. Boylece tarlada
+  duran oyuncunun ayaklari topragin ustunde, bacaklari ekinin arkasindadir.
+  Gece de toprak zemin gibi aydinlanir, ekin dik duran bir yuz gibi.
+- Uc toprak resmi var (`data/buildables.json` `farm_plot`): `sprite` kuru,
+  `spriteWet` sulanmis, `spriteRuined` yikik. Yikik islagi yener; ustundeki
+  ekin yine cizilir.
 - Ekin cizimi tek **SERITTIR** (`crop_<id>.png`), asamalar yan yana.
   Hucre genisligi = PNG genisligi / `stages`, yani asama sayisi veriden
-  gelir ve kodda tekrar yazilmaz.
+  gelir ve kodda tekrar yazilmaz. Hucre karodan uzun olabilir: ekin
+  yukari tasar.
+- Cizim kurallari ve yeni ekin cizimi eklemek: bolum 45.
 
 ### Kova
 
@@ -2945,10 +2954,10 @@ sikistirip gosterebilir; o zaman nesneye sag tik > "Reset Tile Size".
 
 ## 45. Kurulabilir, ekin, yangin ve hava cizimleri (gorsel yenileme 3, 6. parca)
 
-Oyuncunun kurdugu yapilarin (cit, kapi, sandik, mesale diregi) ve yikik hallerinin cizimi
-elle PNG cizilmez; `tools/dunya/yapi.js` fonksiyonlarindan uretilir. Tablo
-`tools/dunya/kaynakSeti.js` (istasyon ve agaclarla ayni tablo): dosya adi, cizim, kare sayisi,
-yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
+Oyuncunun kurdugu yapilar (cit, kapi, sandik, mesale diregi), yikik halleri, tarla topragi ve
+ekinler elle PNG cizilmez; `tools/dunya/yapi.js` ve `tools/dunya/ekin.js` fonksiyonlarindan
+uretilir. Tablo `tools/dunya/kaynakSeti.js` (istasyon ve agaclarla ayni tablo): dosya adi,
+cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 
 | Dosya (`resources/`) | Olcu | Maske | Yer golgesi |
 |---|---|---|---|
@@ -2957,6 +2966,8 @@ yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 | `chest_wood` | 16x18 | `agac` | oyun koyar |
 | `torch_post` | 16x40 | `fener` | oyun koyar |
 | `*_ruined` | saglamla ayni | `agac` | saglamla ayni kural |
+| `farmland`, `farmland_wet`, `farmland_ruined` | 16x16 | yok | yok: kendisi zemin |
+| `crop_wheat`, `crop_potato`, `crop_carrot` | 64x20 (4 x 16x20) | yok (tamami on yuz) | yok |
 
 ### Kurallar
 
@@ -2977,6 +2988,29 @@ yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 - **Taban carpisma kutusuyla ortusur:** `collision` satirlarindaki cizim kutudan en cok 2 px
   tasar ya da iceride kalir.
 
+### Tarla ve ekin kurallari (`tools/dunya/ekin.js`)
+
+- **Toprak tam opak ve kenarsizdir**: yan yana tarlalar tek buyuk tarla gorunur. Yatay karikler
+  8 px'te bir tekrar eder, sol kenar sag kenara, alt kenar ust kenara baglanir.
+- Islak toprak kurunun AYNI cizimidir, yalniz palet koyulasir ve karikte su parlar: sulayinca
+  toprak yerinden oynamaz. Yikik tarlada karikler silinmis, toprak catlamis, ot basmistir.
+- **Ekin seridi 4 asama, hucre 16x20**: alt 16 satir karonun kendisi, ustteki 4 px tasma payi.
+  Bitkiler (2-3 tane) on karigin sirtinda durur, her birinin kendi INK anahati vardir.
+- **Olgun renk yalniz son hucrededir** (`OLGUN`): altin basak, acik kahve yumru, turuncu havuc.
+  Iki toprakta da parlakligi en az 0.15 farkli olmali; ilk uc asama yesil kalir.
+- Buyurken de **siluet** ayirt ettirir: bugday dik ve ince, patates alcak ve yuvarlak, havuc dar
+  dipten acilan yelpaze. Test 2.2b iki ekinin ortusmesini %70 ile sinirlar.
+
+### Yeni ekin cizimi eklemek
+
+1. `tools/dunya/ekin.js`: `TARIF`'e bitki yerleri ve dort asamanin izgarasi, `YESIL`'e buyuyen
+   ekinin, `OLGUN`'a olgun ekinin renkleri.
+2. `tools/dunya/kaynakSeti.js` `TABLO`: `['crop_onion', () => E.ekin('onion'), 4, null]`.
+3. `npm run gen:kaynak` (dosyada yer tutucu varsa `:force`), sonra `tools/yapi-katalog.js` 'ekinler' sahnesine ekleyip bak.
+4. `tests/yapi-cizim.test.mjs`: `EKINLER` listesine adini yaz (2.2, 2.3).
+
+Tabloya yazilmamis ekine `npm run gen:assets` gecici bir yer tutucu serit cizer (bolum 34).
+
 ### Yeni yapi cizimi eklemek
 
 1. `tools/dunya/yapi.js`: `Tuval` donen bir fonksiyon (ve yikigi). Palet `nesne.js` ve
@@ -2985,7 +3019,9 @@ yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 3. `npm run gen:kaynak` yeni dosyalari yazar; var olan cizimi degistirdiysen
    `npm run gen:kaynak:force` (degismeyen cizimler bayt bayt ayni cikar).
 4. `tools/yapi-katalog.js` `YAPILAR` ya da `SAHNELER`'e ekle, `npm run yapi:katalog` ile bak.
-5. Resim yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir.
+5. Resim yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir. Veriye yeni bir
+   resim ALANI ekledinse (`spriteWet` gibi) ayni dosyadaki `buildImageManifest`'e de ekle: listede
+   olmayan resim yuklenmez ve oyunda sessizce cizilmez.
 6. `tests/yapi-cizim.test.mjs`: `OLCU` tablosuna olcusunu yaz (1.1, 1.7); `gate` ya da `barrier`
    ise 1.3 ve 1.6 listelerine adini ekle.
 
@@ -2995,4 +3031,4 @@ yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 |---|---|
 | `npm run gen:kaynak` | tablodaki eksik PNG'leri ve maskelerini yazar, var olani ezmez |
 | `npm run gen:kaynak:force` | hepsini yeniden yazar |
-| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, karakter boyu |
+| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, karakter boyu |

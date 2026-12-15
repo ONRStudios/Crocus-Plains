@@ -1,18 +1,20 @@
 /**
  * tools/dunya/kaynakSeti.js
  * ---------------------------------------------------------------------------
- * Kaynak dugumleri, istasyonlar, oyuncunun kurdugu yapilar (ve yikiklari), pazar tezgahi
- * ve kiralik tabelasi cizimlerinin TABLOSU: hangi dosya, hangi cizim, kac kare, hangi
- * yuzey maskesi.
+ * Kaynak dugumleri, istasyonlar, oyuncunun kurdugu yapilar (ve yikiklari), tarla topragi ve
+ * ekinler, pazar tezgahi ve kiralik tabelasi cizimlerinin TABLOSU: hangi dosya, hangi
+ * cizim, kac kare, hangi yuzey maskesi.
  *
  *   dosya   assets/sprites/ altina gore yol. Adlar data/ dosyalarindakiyle AYNI
  *           (resource_nodes.json sprite/spriteEmpty, stations.json, buildables.json
- *           sprite/spriteOpen/spriteRuined, market.json stall.sprite, buildings.json
- *           sign.sprite).
- *   kare    serit kare sayisi (agaclar 3: suslerle ayni ruzgar; geri kalan 1)
+ *           sprite/spriteOpen/spriteWet/spriteRuined, crops.json sprite, market.json
+ *           stall.sprite, buildings.json sign.sprite).
+ *   kare    serit kare sayisi (agaclar 3: suslerle ayni ruzgar; ekinler 4: buyume asamasi;
+ *           geri kalan 1)
  *   maske   'agac' (siluetten: ust TOP, yanlar LEFT/RIGHT; 10 px'ten alcak olan tamamen
  *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT),
- *           'fener' (isik renkleri EMIT, kalan FRONT)
+ *           'fener' (isik renkleri EMIT, kalan FRONT), null (maske dosyasi yok: tarla
+ *           topragi zemindir, ekin tamamen on yuz sayilir)
  *   golgeZemin  (maske ayari) yari saydam yer golgesi de TOP: kutuklerin golgesi zemin
  *           gibi aydinlanir, kutuk 'tamamen TOP' kalir (tests/surface.test.mjs 38).
  *
@@ -30,6 +32,7 @@
 import * as N from './nesne.js';
 import * as K from './kaynak.js';
 import * as Y from './yapi.js';
+import * as E from './ekin.js';
 import { renkKumesi, otoMaske } from './maske.js';
 import { SURFACE, SURFACE_COLORS } from '../../shared/surface.js';
 
@@ -66,6 +69,10 @@ const TABLO = [
   ['gate_wood_ruined', Y.kapiYikik, 1, 'agac'],
   ['chest_wood', Y.sandik, 1, 'agac'], ['chest_wood_ruined', Y.sandikYikik, 1, 'agac'],
   ['torch_post', Y.mesale, 1, 'fener', MESALE], ['torch_post_ruined', Y.mesaleYikik, 1, 'agac'],
+  ['farmland', () => E.tarla('kuru'), 1, null], ['farmland_wet', () => E.tarla('islak'), 1, null],
+  ['farmland_ruined', () => E.tarla('yikik'), 1, null],
+  ['crop_wheat', () => E.ekin('wheat'), 4, null], ['crop_potato', () => E.ekin('potato'), 4, null],
+  ['crop_carrot', () => E.ekin('carrot'), 4, null],
 ];
 
 /** KAYNAKLAR: [{ dosya, ciz, kare, maske, maskeAyar }] - ciz() ilk cagrida cizer ve onbellege alir. */

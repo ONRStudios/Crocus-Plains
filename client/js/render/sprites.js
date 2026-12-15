@@ -171,30 +171,38 @@ export function drawBuild(ctx, def, state, x, y, damaged = false) {
   drawWorldSprite(ctx, buildSpriteFile(def, state, damaged), x, y);
 }
 
-/**
- * TARLA + UZERINDEKI EKIN.
+/* ==========================================================================
+ * TARLA + UZERINDEKI EKIN
  *
- * Toprak ve ekin AYRI cizilir: toprak sulanmisligina gore degisir, ekin
- * asamasina gore. Ikisini tek sprite'a gomseydik her ekin icin (asama x
- * sulu/kuru) kadar PNG gerekirdi.
+ * Toprak ve ekin AYRI cizilir, iki ayri gecistedir: toprak ZEMINDIR (renderer
+ * _drawTarlaZemini, golgelerden once), ekin dik durur ve ayak sirasina girer.
+ * Toprak sulanmisligina gore degisir, ekin asamasina gore; ikisini tek sprite'a
+ * gomseydik her ekin icin (asama x sulu/kuru) kadar PNG gerekirdi.
  *
  * Ekin cizimi tek SERITTIR - asamalar yan yana. Hucre genisligi PNG
  * genisligi / asama sayisi; yani asama sayisi veriden gelir, burada
  * tekrar yazilmaz.
- */
-export function drawFarm(ctx, def, x, y, { crop, stage, wet, damaged } = {}) {
-  const toprak = damaged ? def.spriteRuined
-    : (wet && def.spriteWet ? def.spriteWet : def.sprite);
-  drawWorldSprite(ctx, toprak, x, y);
-  if (!crop) return;
+ * ========================================================================== */
+/** Tarlanin topragi. Yikik once bakilir (kapidaki gibi): sulanmis yikik tarla YIKIK gorunur. */
+export function drawFarmSoil(ctx, def, x, y, { wet = false, damaged = false } = {}) {
+  drawWorldSprite(ctx, wet && !damaged && def.spriteWet ? def.spriteWet : buildSpriteFile(def, null, damaged), x, y);
+}
 
-  const image = img(PATHS.sprite(crop.sprite));
-  if (!image) return;
-  const n = Math.max(1, crop.stages ?? 4);
-  const hucre = Math.floor(image.width / n);
-  const i = Math.max(0, Math.min(n - 1, stage | 0));
-  ctx.drawImage(image, i * hucre, 0, hucre, image.height,
-    Math.round(x - hucre / 2), Math.round(y - image.height), hucre, image.height);
+const asamaSayisi = (crop) => Math.max(1, crop.stages ?? 4);
+
+/** Ekin seridinin tek hucresi. Ekin bilinmiyorsa ya da resmi yuklenmediyse null. */
+export function cropFrameSize(crop) {
+  const image = crop?.sprite ? img(PATHS.sprite(crop.sprite)) : null;
+  return image ? { w: Math.floor(image.width / asamaSayisi(crop)), h: image.height } : null;
+}
+
+/** Ekinin o asamasi. @param x,y AYAK noktasi (karonun alt-ortasi) */
+export function drawCrop(ctx, crop, stage, x, y) {
+  const k = cropFrameSize(crop);
+  if (!k) return;
+  const i = Math.max(0, Math.min(asamaSayisi(crop) - 1, stage | 0));
+  ctx.drawImage(img(PATHS.sprite(crop.sprite)), i * k.w, 0, k.w, k.h,
+    Math.round(x - k.w / 2), Math.round(y - k.h), k.w, k.h);
 }
 
 /**
