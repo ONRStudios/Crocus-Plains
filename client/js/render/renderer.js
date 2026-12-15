@@ -21,7 +21,7 @@ import {
   ENTITY, DIRECTIONS, TILE_SIZE,
   LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
 } from '/shared/constants.js';
-import { Data, surfaceLayers, PATHS, KARAKTER_GOLGE } from '../assets.js';
+import { Data, surfaceLayers, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
@@ -1472,8 +1472,7 @@ export class Renderer {
       const kalan = f.until - timeMs;
       ctx.save();
       if (kalan < 900) ctx.globalAlpha = kalan / 900;
-      const kare = ((timeMs / 110) | 0) % 2 ? 'wildfire_b' : 'wildfire_a';
-      drawWorldSprite(ctx, kare, f.x - this.cam.x, f.y - this.cam.y);
+      drawWorldSprite(ctx, YANGIN[((timeMs / 110) | 0) % 2], f.x - this.cam.x, f.y - this.cam.y);
       ctx.restore();
     }
   }

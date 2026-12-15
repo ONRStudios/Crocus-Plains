@@ -1282,6 +1282,12 @@ Hedef, **bir oyuncunun gordugu** agaclar arasindan secilir. Kimsenin olmadigi
 yerde agaclarin sessizce kaybolmasi, dunyayi oyuncunun arkasindan degistirmek
 olurdu.
 
+**Geride kalan ates** (`lightning.fire`): agacin kutugunde `durationSec` saniye yanar, `radius`
+icinde duran oyuncu saniyede `dps` hasar alir, `lightRadius` kadar isik verir. Sureyi ve hasari
+sunucu bilir; istemci (`renderer.js` `_drawFires`) `wildfire_a` ve `wildfire_b` karelerini 110
+ms'de bir degistirir, son 900 ms'de soldurur. Cizim isiktan ONCE gelir: atesin kendi isigi
+karanligi onun ustunde de deler. Cizimin kurallari bolum 45'te.
+
 ---
 
 ## 27. Harita paneli: dunya haritasi cizimi ve kesif sisi
@@ -2954,10 +2960,10 @@ sikistirip gosterebilir; o zaman nesneye sag tik > "Reset Tile Size".
 
 ## 45. Kurulabilir, ekin, yangin ve hava cizimleri (gorsel yenileme 3, 6. parca)
 
-Oyuncunun kurdugu yapilar (cit, kapi, sandik, mesale diregi), yikik halleri, tarla topragi ve
-ekinler elle PNG cizilmez; `tools/dunya/yapi.js` ve `tools/dunya/ekin.js` fonksiyonlarindan
-uretilir. Tablo `tools/dunya/kaynakSeti.js` (istasyon ve agaclarla ayni tablo): dosya adi,
-cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
+Oyuncunun kurdugu yapilar (cit, kapi, sandik, mesale diregi), yikik halleri, tarla topragi,
+ekinler ve yildirim atesi elle PNG cizilmez; `tools/dunya/yapi.js`, `tools/dunya/ekin.js` ve
+`tools/dunya/yangin.js` fonksiyonlarindan uretilir. Tablo `tools/dunya/kaynakSeti.js` (istasyon ve
+agaclarla ayni tablo): dosya adi, cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
 
 | Dosya (`resources/`) | Olcu | Maske | Yer golgesi |
 |---|---|---|---|
@@ -2968,6 +2974,7 @@ cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur
 | `*_ruined` | saglamla ayni | `agac` | saglamla ayni kural |
 | `farmland`, `farmland_wet`, `farmland_ruined` | 16x16 | yok | yok: kendisi zemin |
 | `crop_wheat`, `crop_potato`, `crop_carrot` | 64x20 (4 x 16x20) | yok (tamami on yuz) | yok |
+| `wildfire_a`, `wildfire_b` | 32x32 (iki kare, iki dosya) | yok | kavrulmus toprak cizimin icinde |
 
 ### Kurallar
 
@@ -3001,6 +3008,18 @@ cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur
 - Buyurken de **siluet** ayirt ettirir: bugday dik ve ince, patates alcak ve yuvarlak, havuc dar
   dipten acilan yelpaze. Test 2.2b iki ekinin ortusmesini %70 ile sinirlar.
 
+### Yildirim atesi kurallari (`tools/dunya/yangin.js`)
+
+- **Yerdeki kisim iki karede birebir ayni**: yanmis kutuk, kul, dagilmis kor; en alttaki 5 satir
+  hic degismez (test 3.1b). Yalniz alevin ucu ve kivilcimlar degisir, dillerin dibi yerinde durur.
+  `KARE` tablosunda bir dilin `dipteki x`'ini tek karede oynatirsan ates titremez, ziplar.
+- Ayagi agacin ayagidir; yanmis kutuk sunucunun biraktigi kesik kutugun (`tree_*_stump`) ustunu
+  orter, ates solarken altindan o cikar.
+- **Tas cemberi yoktur** ve kamp atesinden buyuktur: oyuncu ocak sanip yanina sokulmasin.
+- Dosya adlari koddadir (`client/js/assets.js` `YANGIN`): on yukleme listesi ve `_drawFires` AYNI
+  diziyi okur. Ates eskiden hic gorunmuyordu: kareler listede yoktu, cizime de `resources/...png`
+  yerine yalin ad veriliyordu; hasar ve isik calistigi icin fark edilmemisti (test 3.2, 3.3).
+
 ### Yeni ekin cizimi eklemek
 
 1. `tools/dunya/ekin.js`: `TARIF`'e bitki yerleri ve dort asamanin izgarasi, `YESIL`'e buyuyen
@@ -3031,4 +3050,4 @@ Tabloya yazilmamis ekine `npm run gen:assets` gecici bir yer tutucu serit cizer 
 |---|---|
 | `npm run gen:kaynak` | tablodaki eksik PNG'leri ve maskelerini yazar, var olani ezmez |
 | `npm run gen:kaynak:force` | hepsini yeniden yazar |
-| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, karakter boyu |
+| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, yildirim atesi, karakter boyu |

@@ -104,6 +104,18 @@ const SAHNELER = [
       cubuk(t, 228, 40);
     },
   },
+  {
+    ad: 'yıldırım ateşi: iki kare (kesik kütüğün üstünde), yanında kamp ateşi', w: 116, h: 46,
+    ciz(t, oku) {
+      ['wildfire_a', 'wildfire_b'].forEach((ad, i) => {
+        const x = 20 + i * 36;
+        ayakta(t, oku('resources/tree_oak_stump.png'), x, 44);   // mese ayakPay 6: atesin ayagi 6 px yukarida
+        ayakta(t, oku(`resources/${ad}.png`), x, 38);
+      });
+      ayakta(t, oku('resources/campfire.png'), 88, 38);
+      cubuk(t, 108, 38);
+    },
+  },
 ];
 
 /** En yakin komsuyla buyutur. */

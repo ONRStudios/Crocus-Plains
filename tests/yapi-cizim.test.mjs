@@ -11,6 +11,10 @@
  *        - toprak opak ve dikissiz (K5), islak koyu; ekin dort asama, olgun rengi yalniz sonda (K6)
  *        - istemci: toprak zeminde, ekin ayak sirasinda (K7); islak toprak on yuklenir (K8).
  *          GERCEK istemci modulleri; resim ve tuval sahte (canli-gece 7.10 yontemi)
+ *   3.x  yildirim atesi
+ *        - iki kare, yerdeki yanmis kutuk ikisinde ayni, yalniz alev degisir (3.1)
+ *        - istemci atesi gercekten cizer (K9): kare secimi, dogum, sonme, listeden dusme (3.2);
+ *          iki kare de on yuklenir (3.3)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +26,7 @@ import { KAYNAKLAR } from '../tools/dunya/kaynakSeti.js';
 import { renkKumesi } from '../tools/dunya/maske.js';
 import { sahibi } from '../tools/dunya/sahiplik.js';
 import { INK } from '../tools/dunya/nesne.js';
+import { ALEV } from '../tools/dunya/kaynak.js';
 import { MESALE_ISIK } from '../tools/dunya/yapi.js';
 import { OLGUN } from '../tools/dunya/ekin.js';
 import { SURFACE, SURFACE_COUNT, classifyMask } from '../shared/surface.js';
@@ -306,18 +311,20 @@ const { ENTITY } = await istemci('shared/constants.js');
 await loadContentData();
 const onYukleme = buildImageManifest({});
 // Cizim testleri yalniz ON YUKLEME LISTESINDEKI resimleri gorur: listede olmayan, oyundaki gibi cizilmez
-await loadImages(onYukleme.filter((u) => /farmland|crop_/.test(u)));
+await loadImages(onYukleme.filter((u) => /farmland|crop_|wildfire_/.test(u)));
 await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
 
-/** drawImage'in iki bicimini de (3 ve 9 degerli) kaydeden sahte cizim baglami. */
+/** drawImage'in iki bicimini de (3 ve 9 degerli) o anki saydamlikla kaydeden sahte cizim baglami. */
 function kayitci() {
+  const yigin = [];
   return {
-    log: [],
+    log: [], globalAlpha: 1,
     drawImage(im, ...a) {
       const [sx, sy, w, h, dx, dy] = a.length === 2 ? [0, 0, im.width, im.height, ...a] : a;
-      this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], sx, sy, w, h, dx, dy });
+      this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], sx, sy, w, h, dx, dy, alfa: this.globalAlpha });
     },
-    save() {}, restore() {}, setTransform() {}, fillRect() {}, strokeRect() {},
+    save() { yigin.push(this.globalAlpha); }, restore() { this.globalAlpha = yigin.pop(); },
+    setTransform() {}, fillRect() {}, strokeRect() {},
   };
 }
 const adlar = (c) => c.log.map((k) => k.ad).join(', ');
@@ -382,6 +389,53 @@ const zeminCiz = (ek) => { const c = kayitci(); sahteR()._drawTarlaZemini(c, [{ 
 ok('2.7 on yukleme listesinde tarlanin uc hali de var (K8)',
   ['farmland', 'farmland_wet', 'farmland_ruined'].every((ad) => onYukleme.includes(PATHS.sprite(res(ad)))),
   onYukleme.filter((u) => u.includes('farmland')).map((u) => u.split('/').pop()).join(', '));
+
+/* ==========================================================================
+ * 3) YILDIRIM ATESI
+ * ========================================================================== */
+console.log('\n--- yildirim atesi ---');
+
+{
+  const ADLAR = ['wildfire_a', 'wildfire_b'], kareler = ADLAR.map((ad) => png(res(ad)));
+  const hata = ADLAR.map((ad) => tabloHatasi(ad, 32, 32)).filter(Boolean);
+  ok('3.1 iki ates karesi tabloda, maskesiz, 32x32', hata.length === 0, hata.join(' | '));
+  const yer = kareler.map((p) => p.rgba.subarray((p.h - 5) * p.w * 4));       // alttaki 5 satir: yanmis kutuk ve kul
+  ok('3.1b iki karenin alevi farkli, alttaki 5 satiri birebir ayni', !ayni(...kareler) && Buffer.compare(...yer) === 0);
+  const olcum = kareler.map((p) => {
+    const dolu = dizi(p.w * p.h).filter((i) => opak(p, i % p.w, Math.floor(i / p.w)));
+    const renkler = new Set(dolu.map((i) => renk(p, i % p.w, Math.floor(i / p.w))));
+    return { ton: ALEV.filter((c) => renkler.has(c)).length, alt: kutu(p).y1, merkez: dolu.reduce((n, i) => n + (i % p.w) + 0.5, 0) / dolu.length };
+  });
+  ok('3.1c iki karede de en az dort alev tonu; alt satir dolu; agirlik merkezi x 16 +- 2',
+    olcum.every((o) => o.ton >= 4 && o.alt === 31 && Math.abs(o.merkez - 16) <= 2), olcum.map((o) => `${o.ton} ton, alt satir ${o.alt}, merkez ${o.merkez.toFixed(1)}`).join(' | '));
+}
+
+{
+  // addBolt'un biraktigi kayit: ates t0'da gorunur, until'de biter. Kamera kaymis: hedef ekran pikseli
+  const ates = (ek = {}) => ({ x: 100, y: 90, t0: 10000, until: 23000, r: 88, ...ek });
+  const ciz = (t, fires = [ates()]) => {
+    const c = kayitci();
+    sahteR({ ctx: c, cam: { x: 30, y: 20, w: 200, h: 150 }, fires })._drawFires(t);
+    return { c, log: c.log, fires };
+  };
+  const ozet = (log) => log.map((k) => `${k.ad} ${k.dx},${k.dy} alfa ${k.alfa}`).join(' + ') || 'hicbir sey';
+  const ardisik = dizi(4).map((i) => ciz(12000 + i * 110).log), [ilk, ikinci] = ardisik.map((l) => l[0]?.ad);
+  ok('3.2 yanan ates cizilir (K9) ve 110 ms\'de bir oteki kareye gecer',
+    [ilk, ikinci].sort().join() === 'wildfire_a,wildfire_b' && ardisik.every((l, i) => l.length === 1 && l[0].ad === (i % 2 ? ikinci : ilk)), ardisik.map(ozet).join(' | '));
+  ok('3.2b ates ayagindan oturur: hedef x - 16, y - 32, tam 32x32 resim',
+    ardisik.every(([k]) => k?.dx === 100 - 30 - 16 && k.dy === 90 - 20 - 32 && k.w === 32 && k.h === 32), ozet(ardisik[0]));
+  const erken = ciz(9999), dogum = ciz(10000);
+  ok('3.2c t0\'dan once cizilmez ama listede bekler, t0\'da gorunur', !erken.log.length && erken.fires.length === 1 && dogum.log.length === 1, `once: ${ozet(erken.log)} | t0: ${ozet(dogum.log)}`);
+  const tam = ciz(23000 - 900), yari = ciz(23000 - 450), son = ciz(23000 - 45);
+  ok('3.2d son 900 ms\'de solar, saydamlik cizimden sonra geri gelir',
+    tam.log[0]?.alfa === 1 && Math.abs(yari.log[0]?.alfa - 0.5) < 1e-9 && son.log[0]?.alfa < 0.1 && yari.c.globalAlpha === 1, [tam, yari, son].map((s) => ozet(s.log)).join(' | '));
+  const biten = ciz(23000, [ates({ x: 60 }), ates({ until: 30000 }), ates({ x: 140 })]);
+  ok('3.2e suresi dolan listeden duser, yanan kalir', biten.fires.length === 1 && biten.fires[0].until === 30000 && biten.log.length === 1 && biten.log[0].dx === 54,
+    `${biten.fires.length} ates, cizilen: ${ozet(biten.log)}`);
+}
+
+ok('3.3 on yukleme listesinde atesin iki karesi de var (K9)',
+  ['wildfire_a', 'wildfire_b'].every((ad) => onYukleme.includes(PATHS.sprite(res(ad)))), onYukleme.filter((u) => u.includes('wildfire')).join(', '));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

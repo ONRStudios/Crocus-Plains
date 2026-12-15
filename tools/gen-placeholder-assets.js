@@ -694,8 +694,8 @@ function genNodes() {
  * olcu PNG'den okunur, dosya adi data/stations.json icindeki "sprite" ile eslesir.
  *
  * DIKKAT: istasyonlari, pazar tezgahini, kiralik tabelasini, cit, kapi, sandik ve
- * mesale diregini (ve yikiklarini) artik tools/gen-meadow-kaynak.js uretir; save()
- * onlari atlar. Burada yazilan yalniz araba duragi (coach_station).
+ * mesale diregini (ve yikiklarini) ve yildirim atesini artik tools/gen-meadow-kaynak.js
+ * uretir; save() onlari atlar. Burada yazilan yalniz araba duragi (coach_station).
  */
 const STATION_ART = [
   { file: 'workbench', w: 32, h: 32 },

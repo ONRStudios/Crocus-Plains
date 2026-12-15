@@ -2,19 +2,19 @@
  * tools/dunya/kaynakSeti.js
  * ---------------------------------------------------------------------------
  * Kaynak dugumleri, istasyonlar, oyuncunun kurdugu yapilar (ve yikiklari), tarla topragi ve
- * ekinler, pazar tezgahi ve kiralik tabelasi cizimlerinin TABLOSU: hangi dosya, hangi
- * cizim, kac kare, hangi yuzey maskesi.
+ * ekinler, yildirim atesi, pazar tezgahi ve kiralik tabelasi cizimlerinin TABLOSU: hangi dosya,
+ * hangi cizim, kac kare, hangi yuzey maskesi.
  *
  *   dosya   assets/sprites/ altina gore yol. Adlar data/ dosyalarindakiyle AYNI
  *           (resource_nodes.json sprite/spriteEmpty, stations.json, buildables.json
  *           sprite/spriteOpen/spriteWet/spriteRuined, crops.json sprite, market.json
- *           stall.sprite, buildings.json sign.sprite).
+ *           stall.sprite, buildings.json sign.sprite); atesin adlari client/js/assets.js YANGIN.
  *   kare    serit kare sayisi (agaclar 3: suslerle ayni ruzgar; ekinler 4: buyume asamasi;
- *           geri kalan 1)
+ *           geri kalan 1 - atesin iki karesi iki AYRI dosya)
  *   maske   'agac' (siluetten: ust TOP, yanlar LEFT/RIGHT; 10 px'ten alcak olan tamamen
  *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT),
  *           'fener' (isik renkleri EMIT, kalan FRONT), null (maske dosyasi yok: tarla
- *           topragi zemindir, ekin tamamen on yuz sayilir)
+ *           topragi zemindir, ekin tamamen on yuz sayilir, ates kendi isigini yakar)
  *   golgeZemin  (maske ayari) yari saydam yer golgesi de TOP: kutuklerin golgesi zemin
  *           gibi aydinlanir, kutuk 'tamamen TOP' kalir (tests/surface.test.mjs 38).
  *
@@ -33,6 +33,7 @@ import * as N from './nesne.js';
 import * as K from './kaynak.js';
 import * as Y from './yapi.js';
 import * as E from './ekin.js';
+import { yangin } from './yangin.js';
 import { renkKumesi, otoMaske } from './maske.js';
 import { SURFACE, SURFACE_COLORS } from '../../shared/surface.js';
 
@@ -73,6 +74,7 @@ const TABLO = [
   ['farmland_ruined', () => E.tarla('yikik'), 1, null],
   ['crop_wheat', () => E.ekin('wheat'), 4, null], ['crop_potato', () => E.ekin('potato'), 4, null],
   ['crop_carrot', () => E.ekin('carrot'), 4, null],
+  ['wildfire_a', () => yangin(0), 1, null], ['wildfire_b', () => yangin(1), 1, null],
 ];
 
 /** KAYNAKLAR: [{ dosya, ciz, kare, maske, maskeAyar }] - ciz() ilk cagrida cizer ve onbellege alir. */
