@@ -273,10 +273,10 @@ console.log('\n--- istemci cizimi ---');
    * gorunurlugu icinde. Sprite'in ustune dikey surulur, alfa kanaliyla
    * maskelenir - saydam piksellerden gorunen arkadaki zemin golgede kalir. */
   const t = fs.readFileSync(`${ROOT}/client/js/render/tilemap.js`, 'utf8');
-  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, isiklar, timeMs) {'), r.indexOf('  /**\n   * Bir sprite\'in yuz paylari'));
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, timeMs) {'), r.indexOf('  /**\n   * Maske uygun entity\'nin tek parca PNG'));
   ok('33b. On yuz gecisi var ve isik delmesinden SONRA cagriliyor',
-    r.includes('this._drawLitFaces(lc, list, isiklar, timeMs);') && govde.length > 0
-    && r.indexOf('this._drawLitFaces(lc, list, isiklar, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
+    r.includes('this._drawLitFaces(lc, list, timeMs);') && govde.length > 0
+    && r.indexOf('this._drawLitFaces(lc, list, timeMs);') > r.indexOf('this._punchLight(lc, L.wx'));
   ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
     govde.includes('yuz.drawImage(this.lightCanvas, kx, satir, kw, 1, p.x, p.y, p.w, p.h)'));
   ok('33d. Serit sprite\'in KENDI alfasina hapsediliyor, sonra maskeden siliniyor',
@@ -288,8 +288,8 @@ console.log('\n--- istemci cizimi ---');
     && r.includes('case ENTITY.PLAYER:\n      case ENTITY.NPC: return characterFrameSize'));
   ok('33g. Ornekleme genisligi AYAK IZI (carpisma kutusu), sprite genisligi degil',
     govde.includes('this.world._collisionBoxOf(it.e)?.w'));
-  ok('33h. Tepe kararmasi var ama gradyan her karede kurulmuyor',
-    r.includes('_tepeKararmaSeridi()') && r.includes('this._kararmaAnahtar === anahtar'));
+  ok('33h. Yuzun karanligi yalniz zemin seridinden gelir: ustune gradyan ya da dolgu surulmez',
+    !govde.includes('createLinearGradient') && !govde.includes('.fillRect(') && !govde.includes("'source-atop'"));
   ok('33i. Isin artik on yuz icin uzak kenara GITMIYOR (shared/shadow.js)',
     !fs.readFileSync(`${ROOT}/shared/shadow.js`, 'utf8').includes('alttan ?'));
 }

@@ -2139,8 +2139,7 @@ dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
 (`renderer._drawLitFaces`):
 
 1. **Siluet** <- her sprite oldugu gibi cizilir.
-2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir,
-   ustune hafif tepe kararmasi (48 px'lik agacta %30, 16 px'lik duvarda %10).
+2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir.
 3. Arkadan one, her sprite icin: maske -= siluet, maske += yuz. Saydam
    piksellerden gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel
    isigi **pencere** olarak geciriyor, golge kaynagi olarak degil.
@@ -2152,11 +2151,10 @@ Az once degismis bir tuvali `drawImage` kaynagi yapmak tarayiciya o ana
 kadarki cizimi bitirtir (300-400 us; degismemis kaynakta ~4 us). Eskiden tek
 kucuk tuval her parcada cizilip hemen okunuyordu: karede ~480 kere, gece ve
 kotu havada (perde o zaman acilir) FPS 144'ten 3-8'e dusuyordu. Ayni ders her
-yeni tuval isi icin gecerli. Uc kucuk kural daha: sayfa gerektigi kadar uzun
-tutulur (sayfa isleri butun tuvali boyar), birbirine degmeyen parcalar ayni
+yeni tuval isi icin gecerli. Iki kucuk kural daha: sayfa gerektigi kadar uzun
+tutulur (sayfa isleri butun tuvali boyar) ve birbirine degmeyen parcalar ayni
 KATTA toplanir (`katlar`; parca basina cizim kipi degistirmek ekran kartini
-yavaslatir), maskeli sprite'in degismeyen hali bir kere hazirlanir
-(`hazirResim`). Test sure degil SAYI olcer: `tests/yuz-hizi.test.mjs`.
+yavaslatir). Test sure degil SAYI olcer: `tests/yuz-hizi.test.mjs`.
 
 **Kimler:** harita yuzleri ve dik duran butun entity'ler - agac, tezgah, yapi,
 canli, oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
@@ -2181,29 +2179,28 @@ ucundaki lekelere bakilsaydi arkadan aydinlanan agacin kenarlari parlardi.
 
 ### YUZEY MASKESI (W3): sanatci hangi pikselin hangi yuz oldugunu soyler
 
-W2 her sprite'i tek tabela sayiyordu: mesale kayanin solundayken sag yuzu
-de ayni parlaklikta, agacin tepesi govdesiyle bir. Kod tahmin etmesin diye
-maske: `X.png` yaninda ayni boyutta `X.yuzey.png`, dort-bes duz renk
-(`shared/surface.js`, tolerans YOK - tam deger, alfa 255):
+Yuzu serit aydinlatir; serit pencereyi ve alevi de karartirdi. Hangi
+pikselin kendi isigi oldugunu kod tahmin etmesin diye maske: `X.png` yaninda
+ayni boyutta `X.yuzey.png`, dort-bes duz renk (`shared/surface.js`, tolerans
+YOK - tam deger, alfa 255):
 
-| renk | sinif | ne olur |
+| renk | sinif | gece ne olur |
 |---|---|---|
-| bos / baska | on yuz | ayaginin dibindeki zeminin isigi x (wrap + (1-wrap) x on pay) |
-| 255,0,0 | ust / yatay | zemin isigi, ayaktan `topFade` px yukarida sifir: kaya ustu yarim, cati karanlik |
-| 0,255,0 | sol yuz | isik soldaysa yanar |
-| 0,0,255 | sag yuz | isik sagdaysa yanar |
-| 255,255,255 | kendi isigi | gece hep aydinlik (pencere, alev) |
+| bos / baska | on yuz | ayaginin dibindeki zeminin isigi |
+| 255,0,0 | ust / yatay | sprite'ta on yuzle ayni; tileset'te tamami kirmizi tile ZEMINDIR (asagida) |
+| 0,255,0 / 0,0,255 | sol / sag yuz | on yuzle ayni |
+| 255,255,255 | kendi isigi | hep aydinlik (pencere, alev) |
 
-Pay hesabi `directionShares`: ayaga ulasan (gorus cokgeninin icindeki,
-`pointInStar`) her isik icin agirlik `1 - d/r`, sonra yon. **On yuz duz
-Lambert DEGIL:** isik onde ya da YANDAYKEN tam, sadece arkaya gectikce
-soner (tam kuzeyde 0). Dik tabela gibi hesaplanirsa yandan gelen isik on
-yuzu arkadan gelmis gibi karartiyordu - soldan aydinlanan kaya karanlik bir
-leke oluyordu (kullanici bildirdi). Yonun okunmasi kenar yuzlerinde
-(sol/sag) kalir, zaten onlar bunun icin boyaniyor. Sprite'in KENDI
-isigi (kamp atesi, mesale diregi) gorunurluge bakmaz, her yuzu aydinlatir.
-Ayarlar `data/lights.json` -> `surfaces`: `enabled` (false = W2 gorunumu),
-`wrap` (yon disi kalan pay, 0.35), `topFade` (24 px).
+Yeni sprite icin boyaman gereken tek renk BEYAZ. Kapatma:
+`data/lights.json` -> `surfaces.enabled: false` (pencere ve alev de kararir).
+
+**Yone ve yukseklige gore karartma KALKTI (2026-12-15, kullanici karari).**
+Eskiden isik hangi yandaysa o kenar yanar, agac tepesi ve cati yukari ciktikca
+kararirdi (`wrap`, `topFade`, `directionShares`). ddee3bf'ten (2026-09-23)
+beri ekranda etkisizdi: karanlik `source-atop` ile suruluyordu, o kip alfaya
+dokunmaz, rengi de perdeyle ayniydi - ama her karede hesaplaniyordu. Calisir
+hale getirilince catilar ve agac tepeleri simsiyah oluyordu; kullanici bugunku
+goruntuyu secti. Geri istenirse once bunu dusun, sonra git gecmisine bak.
 
 **Maske sadece** node, istasyon, yapi (tarla haric), pazar standi, tabela
 ve tileset icin aranir (`assets.js buildMaskManifest`). Canli ve oyuncu
@@ -2222,17 +2219,7 @@ tahmin eder (ust %30 kirmizi, yan %25 yesil/mavi, 10 px'ten alcak sey
 tamamen kirmizi, alev renkleri beyaz) ve var olan maskeyi EZMEZ. Gercek
 sanatci maskeyi kendisi boyar; format ayni, kod degismez.
 
-Cizim (`renderer._drawLitFaces`): sprite'in butun siniflari TEK hucrede; yon
-payi ve tepe/cati karanligi `ek` sayfasinda toplanir. Onde duran sprite
-arkadakinin butun siniflarini ezer (eskiden arkadaki agacin tepesi ondekinin
-on yuzunun ustune biniyordu). Test: `tests/surface.test.mjs`,
-`tests/yuz-hizi.test.mjs`.
-
-**ACIK KONU:** `ek` karanligi ekranda GORUNMUYOR. ddee3bf'ten beri yuze
-`source-atop` ile surulur; bu kip alfaya dokunmaz, rengi de perdenin rengiyle
-ayni oldugu icin sonuc degismez. Yani cati solmasi, tepe kararmasi ve yon
-paylari hesaplaniyor ama etkisiz. Geri getirmek gece gorunumunu degistirir:
-karar kullanicinin.
+Test: `tests/surface.test.mjs`, goruntu ve hiz `tests/yuz-hizi.test.mjs`.
 
 ### GOLGE IZI (W4): isigi TAM OLARAK nerede keser?
 
@@ -2323,7 +2310,7 @@ edilebilir.
 isik duz bir daire, sunucu sadece menzile bakar. Istemci ve sunucu ayni
 bayragi okur; kod degismez. Kullanici: "begenmezsem eskiye doneriz."
 `"surfaces": { "enabled": false }` ise sadece W3'u kapatir: golge kalir,
-her sprite tek parca on yuz (W2).
+pencere ve alevlerin kendi isigi soner (W2).
 
 ### GECEYI BEKLEMEDEN SINAMAK
 

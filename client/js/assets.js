@@ -11,7 +11,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { SURFACE_COUNT, classifyMask, splitByClass } from '/shared/surface.js';
+import { SURFACE, classifyMask, splitByClass } from '/shared/surface.js';
 import { tileShadowTable } from '/shared/tiles.js';
 import { canliUrlleri } from '/shared/canliCizim.js';
 
@@ -200,38 +200,36 @@ export function ustBosluk(url) {
 /* ==========================================================================
  * YUZEY MASKELERI (BLOK W3)
  *
- * X.png'nin yaninda X.yuzey.png varsa sprite sinif katmanlarina bolunur
- * (kurallar shared/surface.js). Maske yoksa sprite tek parca FRONT'tur -
- * bugunku davranis. Bu yuzden 404 bir hata degil: sanatci maskeyi
+ * X.png'nin yaninda X.yuzey.png varsa pikselleri siniflanir (kurallar
+ * shared/surface.js); gece ise yarayani EMIT, yani kendi isigi (pencere,
+ * alev). Maske yoksa sprite tek parca FRONT'tur. Bu yuzden 404 bir hata degil: sanatci maskeyi
  * boyadikca gorunum iyilesir, boyamadikca hicbir sey bozulmaz.
  * ========================================================================== */
 const maskReady = new Map();    // sprite url -> maske Image
-const layerCache = new Map();   // sprite url -> { layers, masked, classes, w }
+const layerCache = new Map();   // sprite url -> { image, isik, masked, classes, w }
 const maskUrlOf = (url) => url.replace(/\.png$/, '.yuzey.png');
 
-/** Sprite + maske -> sinif basina tuval (o sinifta piksel yoksa null). */
+/** Sprite + maske -> piksel siniflari ve kendi isigi olan piksellerin tuvali (`isik`; yoksa null). */
 export function surfaceSplit(image, mask) {
   const w = image.width, h = image.height;
   const rgba = okuPiksel(image);
   const classes = classifyMask(okuPiksel(mask, w, h), w * h);
-  const layers = [];
-  for (let c = 0; c < SURFACE_COUNT; c++) {
-    const part = splitByClass(rgba, classes, c);
-    if (!part) { layers.push(null); continue; }
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    cv.getContext('2d').putImageData(new ImageData(part, w, h), 0, 0);
-    layers.push(cv);
+  const part = splitByClass(rgba, classes, SURFACE.EMIT);
+  let isik = null;
+  if (part) {
+    isik = document.createElement('canvas');
+    isik.width = w; isik.height = h;
+    isik.getContext('2d').putImageData(new ImageData(part, w, h), 0, 0);
   }
-  return { layers, rgba, classes, w, h };
+  return { isik, rgba, classes, w, h };
 }
 
 /**
- * Yuklenmis sprite'in sinif katmanlari (tembel). Maskesizse FRONT = sprite'in
- * kendisi. `classes` piksel basina SURFACE sinifi (resim genisligi `w`;
- * maskesizde null) - pencere/fener EMIT kumeleri bundan okunur.
+ * Yuklenmis sprite'in yuzey bilgisi (tembel): `isik` kendi isigi olan
+ * pikseller, `classes` piksel basina SURFACE sinifi (resim genisligi `w`) -
+ * pencere/fener EMIT kumeleri bundan okunur. Maskesizde ikisi de null.
  */
-export function surfaceLayers(url) {
+export function surfaceOf(url) {
   let s = layerCache.get(url);
   if (s) return s;
   const image = ready.get(url);
@@ -242,9 +240,9 @@ export function surfaceLayers(url) {
     console.warn(`Yuzey maskesi olcusu uymuyor, yok sayildi: ${url} ${image.width}x${image.height} vs ${mask.width}x${mask.height}`);
   }
   if (uyumlu) {
-    const p = surfaceSplit(image, mask);
-    s = { layers: p.layers, masked: true, classes: p.classes, w: p.w };
-  } else s = { layers: [image, null, null, null, null], masked: false, classes: null, w: image.width };
+    const { isik, classes, w } = surfaceSplit(image, mask);
+    s = { image, isik, masked: true, classes, w };
+  } else s = { image, isik: null, masked: false, classes: null, w: image.width };
   layerCache.set(url, s);
   return s;
 }

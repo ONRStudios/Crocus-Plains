@@ -1,11 +1,10 @@
 /**
  * YUZEY MASKESI (BLOK W3) - sunucu gerekmez.
  *
- * 1. shared/surface.js saf fonksiyonlar: palet, sinif katmanlari, yon
- *    paylari, gorus cokgeni icinde-misin testi.
+ * 1. shared/surface.js saf fonksiyonlar: palet, siniflandirma, sinif suzme.
  * 2. Uretici aracin ciktisi: maske uygun her sprite'in maskesi var mi,
  *    olcusu ayni mi, sadece palet renkleri mi?
- * 3. Istemci kaynak metni: maske yukleme, sinif katmanlari, kapatma dugmesi.
+ * 3. Istemci kaynak metni: maske yukleme, kendi isigi, kapatma dugmesi.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,9 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   SURFACE, SURFACE_COUNT, SURFACE_COLORS, classifyMask, splitByClass, hasFacePixels,
-  directionShares, starAngles, pointInStar,
 } from '../shared/surface.js';
-import { visibilityPolygon } from '../shared/shadow.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oku = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -25,7 +22,6 @@ const ok = (ad, kosul, detay = '') => {
   if (kosul) { pass++; console.log(`GECTI  ${ad}${detay ? `  (${detay})` : ''}`); }
   else { fail++; console.log(`KALDI  ${ad}  ${detay}`); }
 };
-const yakin = (a, b, e = 1e-3) => Math.abs(a - b) <= e;
 
 console.log('=== YUZEY MASKESI (BLOK W3) ===\n');
 
@@ -73,61 +69,7 @@ serit[3 * 4 + 3] = 0;   // o FRONT piksel saydam olsun
 ok('14. FRONT ama saydam piksel sayilmaz', hasFacePixels(serit, seritSinif, 4, 2, 0, 2, 2) === false);
 
 /* ==========================================================================
- * 2) YON PAYLARI
- * ========================================================================== */
-console.log('\n--- yon paylari ---');
-const L = (wx, wy, r = 100, key = 'm1') => ({ wx, wy, r, key });
-let p = directionShares(0, 0, [L(0, 50)]);
-ok('15. Isik ONDE (guneyde): on 1, sol 0, sag 0', yakin(p.front, 1) && p.left === 0 && p.right === 0, JSON.stringify(p));
-/* YANDAN gelen isik on yuzu KARARTMAZ (kullanici: "yanlar ve onde sprite
- * onde kalmali"). Yon bilgisi kenar yuzlerinde okunur: soldan gelen isikta
- * sol kenar tam, sag kenar karanlik. */
-p = directionShares(0, 0, [L(-50, 0)]);
-ok('16. Isik SOLDA: sol 1, SAG 0, on yuz TAM (yandan gelen isik on yuzu karartmaz)',
-  yakin(p.left, 1) && p.right === 0 && yakin(p.front, 1));
-p = directionShares(0, 0, [L(50, 0)]);
-ok('17. Isik SAGDA: sag 1, sol 0, on yuz tam', yakin(p.right, 1) && p.left === 0 && yakin(p.front, 1));
-p = directionShares(0, 0, [L(-35, -35)]);
-ok('17b. Isik ARKA-SOLDA: on yuz sonuyor ama bitmiyor, sol kenar hala parlak',
-  p.front > 0.2 && p.front < 0.4 && p.left > 0.6, `on ${p.front.toFixed(2)} sol ${p.left.toFixed(2)}`);
-p = directionShares(0, 0, [L(0, -50)]);
-ok('18. Isik TAM ARKADA (kuzeyde): on yuz de sifir - burada kararmasi dogru',
-  p.front === 0 && p.left === 0 && p.right === 0 && p.total > 0);
-p = directionShares(0, 0, [L(-50, 50)]);
-ok('19. Capraz on-sol: on tam, sol ~0.707', yakin(p.front, 1) && yakin(p.left, Math.SQRT1_2) && p.right === 0);
-p = directionShares(0, 0, [L(0, 50, 100, 'a'), L(0, -50, 100, 'b')]);
-ok('20. Iki esit isik, biri onde biri arkada: on 0.5', yakin(p.front, 0.5));
-p = directionShares(0, 0, [L(0, 20, 100, 'a'), L(0, -80, 100, 'b')]);
-ok('21. Yakin isik agir basar (1 - d/r): on > 0.5', p.front > 0.5, p.front.toFixed(3));
-p = directionShares(0, 0, [L(0, 150, 100)]);
-ok('22. Menzil disindaki isik sayilmaz', p.total === 0 && p.front === 0);
-p = directionShares(0, 0, [L(0, 50)], () => false);
-ok('23. Gorunmeyen isik (cokgen disi) sayilmaz', p.total === 0);
-p = directionShares(0, 0, [L(0, -8, 100, 'e7')], () => false, 'e7');
-ok('24. KENDI isigi (kamp atesi) gorunurluge bakmaz, her yuzu aydinlatir',
-  yakin(p.front, 1) && yakin(p.left, 1) && yakin(p.right, 1));
-p = directionShares(0, 0, []);
-ok('25. Isik yoksa hepsi 0', p.front === 0 && p.total === 0);
-
-/* ==========================================================================
- * 3) COKGEN ICINDE MI - gercek visibilityPolygon ile
- * ========================================================================== */
-console.log('\n--- cokgen ---');
-// Isik (100,100), sagda x=140..150 arasi 10 px'lik bir kutu (y 90..110)
-const occ = { tile: () => false, rects: [{ id: 1, l: 140, t: 90, r: 150, b: 110 }] };
-const poly = visibilityPolygon(100, 100, 80, occ);
-const acilar = starAngles(poly, 100, 100);
-ok('26. Aci dizisi cokgen kose sayisinda ve sirali',
-  acilar.length === poly.length / 2 && [...acilar].every((a, i, arr) => i === 0 || a >= arr[i - 1]));
-ok('27. Kutunun ONU (x=130) cokgen icinde', pointInStar(poly, acilar, 100, 100, 130, 100) === true);
-ok('28. Kutunun ARKASI (x=170) cokgen disinda', pointInStar(poly, acilar, 100, 100, 170, 100) === false);
-ok('29. Engelsiz yon (x=40) icinde, menzil disi (x=10) disinda',
-  pointInStar(poly, acilar, 100, 100, 40, 100) === true && pointInStar(poly, acilar, 100, 100, 10, 100) === false);
-ok('30. Kutunun disindan gecen capraz nokta icinde', pointInStar(poly, acilar, 100, 100, 160, 140) === true);
-ok('31. Bos cokgen: hicbir nokta icinde degil', pointInStar(new Float32Array(0), new Float32Array(0), 0, 0, 1, 1) === false);
-
-/* ==========================================================================
- * 4) URETILEN MASKELER - maske uygun her sprite icin var, olcusu ayni,
+ * 2) URETILEN MASKELER - maske uygun her sprite icin var, olcusu ayni,
  *    sadece palet renkleri. Tileset: zemin TOP, duvar onu FRONT.
  * ========================================================================== */
 console.log('\n--- uretilen maskeler ---');
@@ -213,7 +155,7 @@ if (fs.existsSync(tsMaskAbs)) {
 }
 
 /* ==========================================================================
- * 5) ISTEMCI - kaynak metin (tarayici yok)
+ * 3) ISTEMCI - kaynak metin (tarayici yok)
  * ========================================================================== */
 console.log('\n--- istemci ---');
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -225,45 +167,43 @@ ok('44. assets: maske sadece uygun sprite\'lar icin araniyor (node, istasyon, ya
 ok('45. assets: maske URL\'si X.png -> X.yuzey.png', a.includes(".replace(/\\.png$/, '.yuzey.png')"));
 ok('46. assets: maskesi olmayan sprite hata degil, tek satir bilgi',
   a.includes('console.info(') && a.includes('export async function loadSurfaceMasks('));
-ok('47. assets: sinif katmanlari shared/surface.js ile kesiliyor',
-  a.includes("from '/shared/surface.js'") && a.includes('classifyMask(') && a.includes('splitByClass('));
+ok('47. assets: kendi isigi (EMIT) pikselleri shared/surface.js ile suzuluyor',
+  a.includes("from '/shared/surface.js'") && a.includes('classifyMask(') && a.includes('splitByClass(rgba, classes, SURFACE.EMIT)'));
 ok('48. assets: olcusu uymayan maske yok sayiliyor (uyari)',
   a.includes('mask.width === image.width && mask.height === image.height') && a.includes('mask && !uyumlu') && a.includes('console.warn('));
 ok('49. main: maskeler gorsellerden sonra yukleniyor',
   mn.includes('await loadImages(buildImageManifest(APPEARANCE_OPTIONS));') && mn.includes('await loadSurfaceMasks(buildMaskManifest());'));
 const lightsJson = oku('data/lights.json');
-ok('50. lights.json: surfaces ayari (enabled, wrap, topFade)',
-  !!lightsJson.surfaces && typeof lightsJson.surfaces.enabled === 'boolean'
-  && lightsJson.surfaces.wrap >= 0 && lightsJson.surfaces.wrap <= 1 && lightsJson.surfaces.topFade > 0);
+ok('50. lights.json: surfaces.enabled (kendi isigi acma/kapama); wrap ve topFade kalkti',
+  typeof lightsJson.surfaces?.enabled === 'boolean' && !('wrap' in lightsJson.surfaces) && !('topFade' in lightsJson.surfaces));
 
 const t = src('client/js/render/tilemap.js');
 ok('51. tilemap: tileset maskesi deneniyor, yoksa isim listesi (tileIsFace) devrede',
   t.includes("'.yuzey.png'") && t.includes('ts.surface') && t.includes('tileIsFace(') && t.includes('needsFace'));
 ok('52. tilemap: dizi tabani _tileNeedsFace ile',
   t.includes('_tileNeedsFace(tx, ty) {') && t.includes('const yuz = (tx, ty) => this._tileNeedsFace(tx, ty);'));
-ok('53. tilemap: drawTileTo sinif alip o katmandan ciziyor, yuz istemeyen tile hic cizilmiyor',
-  t.includes('drawTileTo(ctx, tx, ty, dx, dy, cls = null)') && t.includes('ts.surface.layers[cls]') && t.includes('needsFace[local]'));
+ok('53. tilemap: drawTileTo yalniz yuz isteyen tile\'i cizer; cls verilirse o sinifin piksellerini',
+  t.includes('drawTileTo(ctx, tx, ty, dx, dy, cls = null)') && t.includes('needsFace[local]') && t.includes('cls === SURFACE.EMIT')
+  && t.includes('isik: s.isik') && !t.includes('.layers)') && !t.includes('s.layers'));
 
 const r = src('client/js/render/renderer.js');
-const govde = r.slice(r.indexOf('  _drawLitFaces('), r.indexOf('  /**\n   * Bir sprite\'in yuz paylari'));
+const govde = r.slice(r.indexOf('  _drawLitFaces('), r.indexOf('  /**\n   * Maske uygun entity\'nin tek parca PNG'));
 /* SILUET ve YUZ AYRI KATMAN OLMAK ZORUNDA: aydinlik bir yuz saydamdir ve
  * saydamlik maskede delik acamaz. Tek katmana indirildiginde isigin tam
  * onundeki sprite zifiri kaliyordu (kullanici bildirdi). */
 ok('54. renderer: siluet ve yuz ayri sayfada, EMIT sadece maskeyi deliyor',
-  govde.includes('sayfa.sil.g') && govde.includes('sayfa.yuz.g') && govde.includes('p.c === SURFACE.EMIT) continue;')
-  && govde.includes('kopya(yuz, p, HAZIR.ISIK)'));
+  govde.includes('sayfa.sil.g') && govde.includes('sayfa.yuz.g') && govde.includes('kopya(yuz, p, p.isik)'));
 ok('54b. Maskedeki delik SILUETTEN aciliyor, yuzden degil',
   govde.indexOf("lc.globalCompositeOperation = 'destination-out'") > 0
   && govde.indexOf("lc.globalCompositeOperation = 'destination-out'") < govde.indexOf('lc.drawImage(sayfa.sil.cv')
   && govde.indexOf('lc.drawImage(sayfa.sil.cv') < govde.indexOf('lc.drawImage(sayfa.yuz.cv'));
-ok('55. renderer: pay = wrap + (1-wrap) * yon payi; surfaces.enabled=false -> her sey FRONT pay 1',
-  r.includes('sarma + (1 - sarma) * s.front') && govde.includes('ayar.enabled !== false') && govde.includes('yonlu ? this._spriteFileOf(it.e) : null'));
-ok('56. renderer: TOP yukseldikce soner (topFade), digerlerinde W2 tepe kararmasi kalir',
-  govde.includes('ustSolma') && govde.includes('YUZ_TEPE_KARARMA'));
-ok('57. renderer: gorunurluk isigin cokgeninden (pointInStar), aci dizisi isik basina bir kere',
-  r.includes('pointInStar(') && r.includes('golge.acilar ||') && r.includes('L.golge = this._punchLight('));
-ok('58. renderer: maskesiz sprite W2 gibi - _drawEntity ile FRONT, pay 1',
-  govde.includes('this._drawEntity(sil, it, timeMs)') && govde.includes('c: SURFACE.FRONT, pay: 1'));
+/* Yon payi (isik hangi yandaysa o kenar), tepe kararmasi ve cati solmasi KALKTI (kullanici karari,
+ * 2026-12-15): ddee3bf'ten beri ekranda etkisizdi ama her karede hesaplaniyordu. Geri gelirse cati ve
+ * agac tepesi gece simsiyah olur. Goruntu denetimi: tests/yuz-hizi.test.mjs 3.5 - 3.7. */
+ok('55. Ek karanlik adimindan iz kalmadi (renderer, yuz sayfasi, shared/surface.js)',
+  [r, src('client/js/render/yuzSayfasi.js'), src('shared/surface.js')].every((k) => !/directionShares|pointInStar|starAngles|[kK]ararmaSeridi|YUZ_TEPE|topFade|hazirResim/.test(k)));
+ok('58. renderer: maskesiz sprite ve surfaces.enabled=false -> _drawEntity ile tek parca',
+  govde.includes('this._drawEntity(sil, it, timeMs)') && govde.includes('surfaces?.enabled !== false'));
 /* Kullanici bildirdi: karakterin arkasindaki DUVARDA sprite karesi boyunda
  * soluk bir kutu kaliyordu. Sebep: serit ortak katmanda kirpiliyordu, yani
  * bir sprite'in dikdortgeni komsusunun piksellerine tasiyordu. Her sprite
@@ -274,8 +214,6 @@ ok('58b. Her sprite kendi alfasina hapsediliyor - komsu duvarin uzerine tasmiyor
   && govde.includes('sayfa.yerlestir(P)'));
 ok('58c. Onde duran sprite arkasindakinin yuzunu eziyor (destination-out)',
   govde.includes('for (const kat of katlar('));
-ok('59. renderer: kendi isigi olan sprite (kamp atesi) kendi yuzunu karartmiyor',
-  govde.includes('`e${it.e.id}`'));
 
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

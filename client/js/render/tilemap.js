@@ -64,7 +64,7 @@ export async function loadTiledMap(mapUrl) {
     const imageUrl = resolveRel(baseUrl, def.image);
     const image = await loadImage(imageUrl);
     /* YUZEY MASKESI (BLOK W3): crocus_terrain.yuzey.png varsa tile'lar
-     * piksel piksel sinif katmanlarina bolunur; needsFace tile'in bir yuz
+     * piksel piksel siniflanir; needsFace tile'in bir yuz
      * (TOP olmayan opak) pikseli var mi der. Yoksa shared/tiles.js
      * tileIsFace isim listesi (W2) calisir. */
     let surface = null;
@@ -82,7 +82,7 @@ export async function loadTiledMap(mapUrl) {
           const y0 = margin + Math.floor(i / def.columns) * (def.tileheight + spacing);
           needsFace[i] = hasFacePixels(s.rgba, s.classes, s.w, x0, y0, def.tilewidth, def.tileheight) ? 1 : 0;
         }
-        surface = { layers: s.layers, needsFace };
+        surface = { isik: s.isik, needsFace };
       } else console.warn(`Tileset maskesi olcusu uymuyor, yok sayildi: ${imageUrl}`);
     } catch { /* maske yok: isim listesi */ }
     tilesets.push({
@@ -205,17 +205,14 @@ export class TilemapRenderer {
   }
 
   /**
-   * Tek bir kareyi (butun alt katmanlariyla) verilen ctx'e cizer.
-   * cls verilirse (BLOK W3) sadece o yuzey sinifinin pikselleri: maske varsa
-   * sinif katmanindan; yoksa cls===FRONT ve tileIsFace ise tile'in kendisi.
-   * Yuz istemeyen tile (zemin) hic cizilmez - cit araligindan gorunen cimen
-   * zeminin isigini korur.
-   * @returns {boolean} bir sey cizildi mi
+   * Tek bir karenin YUZ isteyen karolarini (duvar, ucurum, cit) verilen ctx'e
+   * cizer: maske varsa needsFace, yoksa tileIsFace. Yuz istemeyen tile (zemin)
+   * cizilmez - cit araligindan gorunen cimen zeminin isigini korur.
+   * cls === SURFACE.EMIT ise yalniz kendi isigi olan pikseller (maskede varsa).
    */
   drawTileTo(ctx, tx, ty, dx, dy, cls = null) {
-    if (!this.map.inBounds(tx, ty)) return false;
+    if (!this.map.inBounds(tx, ty)) return;
     const i = ty * this.map.width + tx;
-    let cizildi = false;
     for (const layer of this.below) {
       const gid = layer.data[i];
       if (!gid) continue;
@@ -223,20 +220,13 @@ export class TilemapRenderer {
       if (!ts) continue;
       if (ts.koleksiyon) { this._koleksiyonUyar(); continue; }
       const local = gid - ts.firstgid;
-      let image = ts.image;
-      if (cls !== null) {
-        if (ts.surface) {
-          if (!ts.surface.needsFace[local]) continue;
-          image = ts.surface.layers[cls];
-          if (!image) continue;
-        } else if (cls !== SURFACE.FRONT || !tileIsFace(this.map.tileName(gid))) continue;
-      }
+      if (!(ts.surface ? ts.surface.needsFace[local] : tileIsFace(this.map.tileName(gid)))) continue;
+      const image = cls === SURFACE.EMIT ? ts.surface?.isik : ts.image;
+      if (!image) continue;
       const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
       const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
       ctx.drawImage(image, sx, sy, ts.tileWidth, ts.tileHeight, dx, dy, ts.tileWidth, ts.tileHeight);
-      cizildi = true;
     }
-    return cizildi;
   }
 
   _renderLayerSet(layers, cx, cy) {
