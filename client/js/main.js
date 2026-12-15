@@ -858,6 +858,7 @@ function loop(now) {
   updateTarget();
   updateGhost();
 
+  renderer.ustPay = hud.ustPay;
   renderer.render(local, hedef, now);
 
   // Gunun saati her karede ilerler; sunucu 5 sn'de bir hizalar (BLOK H)

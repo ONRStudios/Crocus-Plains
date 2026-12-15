@@ -11,7 +11,8 @@
  *   2.x  rozet oyunda
  *        - hedef bilgisi (gercek data/*.json): soluk mu, ust bantta ne yazar (2.1 - 2.4)
  *        - gercek render(): sira (2.5), kapi (2.6), gorunen tepe (2.7, 2.12), ad ve etiketler
- *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari (2.11)
+ *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari ve HUD (2.11)
+ *        - gercek Hud, sahte sayfa: ust ortayi orten kutulari ne zaman olcer (2.11d)
  *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
  *   3.x  NPC yakindaki oyuncuya doner (yalniz cizim)
  *        - yon hesabi: ana yonler (3.1), caprazda titremez (3.2)
@@ -324,6 +325,8 @@ function tuval() {
       const [sx, sy, , , dx, dy, dw, dh] = a.length === 2 ? [0, 0, 0, 0, ...a, im.width, im.height] : a;
       this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], im, sx, sy, x: dx * k, y: dy * k, w: dw * k, h: dh * k });
     },
+    // Harf basina 6 px; yazi tipi etiketinki degilse 0: once font, sonra olcum
+    measureText(yazi) { return { width: /\b11px\b/.test(this.font) ? yazi.length * 6 : 0 }; },
     strokeText() {}, fillText(yazi, x, y) { this.log.push({ yazi, x: x * k, y: y * k, renk: this.fillStyle, font: this.font }); },
     fillRect() {},
   };
@@ -331,14 +334,15 @@ function tuval() {
 /**
  * Gercek Renderer, yapicisiz (tarayici yok); piksel olcegi gercek resize()'dan. Isik ve hava yalniz
  * iz birakir. harita: { pixelWidth, pixelHeight } verilirse kamera kenarina dayanir.
+ * ekran: tuvalin css boyu. ustPay: HUD'un ust ortada orttugu yer (css px).
  * Donen kare(hedef, t, yer) o karede cizilenleri verir; sahne ayni kaldigi icin belirme surer.
  * yer: yerel oyuncunun o karedeki konumu (verilmezse ben).
  */
-function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita = null } = {}) {
+function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita = null, ekran: [en, boy] = [800, 600], ustPay = 0 } = {}) {
   const oyuncu = { id: 1, t: ENTITY.PLAYER, n: 'Deneme', rx: bx, ry: by, ly: ['base_light'], animOffset: 0 };
   const R = Object.assign(Object.create(Renderer.prototype), {
     world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
-    zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: 800, clientHeight: 600 }, ctx: {}, lightCanvas: {}, _yuzKatman: [], _silKatman: [],
+    zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: en, clientHeight: boy }, ustPay, ctx: {}, lightCanvas: {}, _yuzKatman: [], _silKatman: [],
     _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
     _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
   });
@@ -445,6 +449,44 @@ dene('2.8c etiketsiz hedefte ad rozetin altinda, etiketlerle ayni yazi; soluksa 
   });
   return [o.every((m) => !m), o.filter(Boolean).join(' | ')];
 });
+dene('2.8d hedefin kendi yazisi en son yazilir: listede sonra gelen etiket ustune binmez', () => {
+  const o = [npc(), stant(), tabela()].map((e) => {
+    const s = sahneKur([e, npc({ id: 41, n: 'Komşu', rx: 108, ry: 94 })]), oku = (log) => yazilar(log).map((k) => k.yazi);
+    const hedefsiz = oku(s.kare(null)), log = s.kare(bilgi(e)), hedefli = oku(log);
+    return hedefsiz[0] !== 'Komşu' && hedefsiz[1] === 'Komşu' && hedefli.length === 3 && hedefli.at(-1) === hedefsiz[0] && log.at(-1).ad === 'e_rozeti' ? '' : `${e.t}: ${hedefsiz} -> ${hedefli}`;
+  });
+  return [o.every((m) => !m), o.filter(Boolean).join(' | ')];
+});
+
+/**
+ * Yikik tabela (gorunen boyu 9 px) ve yerel oyuncu: oyuncunun adi hedefin adindan `fark` dunya px
+ * yukarida, hedef `dx` px sagda. Iki ad da 6 harf = 36 css px, rozet 48 css px.
+ */
+const yanYana = (fark, dx = 0, { yan = [], ...ayar } = {}) => {
+  const ry = 96 - KARAKTER_TEPE + 9 + fark, e = yapi('build_signpost', { d: 1, rx: 100 + dx, x: 100 + dx, ry, y: ry });
+  const s = sahneKur([e, ...yan], ayar), log = s.kare(bilgi(e)), var_ = (ad, l = log) => yazilar(l).some((k) => k.yazi === ad);
+  return { log, kendi: var_('Deneme'), hedef: var_('Tabela'), komsu: var_('Komşu'), hedefsiz: var_('Deneme', s.kare(null)) };
+};
+/** [fark, dx, oyuncunun adi yazilir mi] satirlarini dener; hedefin adi hep yazilir, rozet yerinde durur. */
+const adlar = (satirlar) => {
+  const hata = satirlar.filter(([fark, dx, gorunur]) => {
+    const q = yanYana(fark, dx);
+    return q.kendi !== gorunur || !q.hedef || !yakin(alti(rozetler(q.log)[0]), gorunenTepe(q.log) - 21);
+  });
+  return [hata.length === 0, hata.map(([fark, dx, gorunur]) => `fark ${fark}, dx ${dx}: beklenen ${gorunur}`).join(' | ') || `${satirlar.length} yer`];
+};
+dene('2.8e yerel oyuncunun adi hedefin adina binerse yazilmaz, binmezse yazilir', () => {
+  const [iyi, ayrinti] = adlar([[0, 0, false], [3, 0, false], [-3, 0, false], [-4, 0, true], [0, 11, false], [0, -11, false], [0, 13, true], [0, -13, true]]);
+  const dprler = DPRLER.filter((dpr) => yanYana(0, 0, { dpr }).kendi);
+  return [iyi && dprler.length === 0, dprler.length ? `dpr ${dprler}: ad duruyor` : ayrinti];
+});
+dene('2.8f yerel oyuncunun adi rozete binerse yazilmaz, binmezse yazilir', () =>
+  adlar([[4, 0, false], [10, 0, false], [20, 0, false], [22, 0, true], [10, 13, false], [10, -13, false], [10, 15, true], [10, -15, true]]));
+dene('2.8g baska oyuncunun adi hedefe binse de yazilir; yuksek hedefte ve hedef yokken kendi adi durur', () => {
+  const komsu = { id: 2, t: ENTITY.PLAYER, n: 'Komşu', rx: 100, ry: 96, ly: ['base_light'], animOffset: 0 };
+  const a = yanYana(0, 0, { yan: [komsu] }), b = yanYana(10, 0, { yan: [komsu] }), agac = yazilar(tekCiz(bilgi(kaynak('tree_oak'))).log).map((k) => k.yazi);
+  return [a.komsu && b.komsu && a.hedefsiz && agac.join() === 'Deneme,Meşe Ağacı', `komsu ${a.komsu}/${b.komsu}, hedefsiz ${a.hedefsiz}, agacta ${agac}`];
+});
 
 dene('2.9 belirme: 60 ms\'de bir kare, sonra durur; hedef degisince ya da gidip gelince bastan', () => {
   const agac = kaynak('tree_oak'), tas = kaynak('ore_stone', { id: 41, rx: 120 }), s = sahneKur([agac, tas]), kapi = kapiBilgi({ ...KAPI, id: 41 });
@@ -484,6 +526,73 @@ dene('2.11 ekranin ust kenarinda rozet tasmaz, yazi ile birlikte kayar', () => {
     }
   }
   return [hata.length === 0, hata.join(' | ')];
+});
+dene('2.11b ustte HUD varken rozet onun altinda, yazi birlikte kayar; ekranin ortasindaki hedef oynamaz', () => {
+  // Telefon: esya cubugunun alti cercevesiyle 162 css px
+  const telefon = { ekran: [375, 812], ustPay: 162 }, harita = { pixelWidth: 2000, pixelHeight: 2000 }, ust = (y) => ({ ry: y, y }), hata = [];
+  for (const dpr of [1, 1.5]) {
+    for (const y of [4, 20, 45]) for (const h of [bilgi(kaynak('tree_oak', ust(y))), bilgi(npc(ust(y))), bilgi(stant(ust(y))), kapiBilgi({ ...KAPI, cy: y })]) {
+      const { log, rozet: r } = tekCiz(h, { ...telefon, dpr, harita, ben: [100, 30] }), ad = yazilar(log).at(-1);
+      if (!(r.y >= 162 * dpr) || !yakin(r.y, 164 * dpr) || !yakin(ad.y - alti(r), 15 * dpr)) hata.push(`dpr ${dpr} ${h.ad} y ${y}: rozet ${r.y}, yazi ${ad.y}`);
+    }
+    for (const h of [bilgi(kaynak('ore_stone')), bilgi(npc()), bilgi(stant()), kapiBilgi(KAPI)]) {
+      const [a, b] = [telefon, { ...telefon, ustPay: 0 }].map((ayar) => tekCiz(h, { ...ayar, dpr })).map((q) => `${q.rozet.y} ${yazilar(q.log).at(-1).y}`);
+      if (a !== b) hata.push(`dpr ${dpr}: ortadaki ${h.ad} oynadi, ${b} -> ${a}`);
+    }
+  }
+  return [hata.length === 0, hata.join(' | ')];
+});
+
+const kutu = (left, right, top, bottom) => ({ left, right, top, bottom }), GIZLI = kutu(0, 0, 0, 0);
+dene('2.11c ustPay: ekranin ust yarisinda, yatay ortayi orten kutularin en alti; yoksa 0', () => {
+  const cubuk = kutu(52, 323, 112, 160), bant = kutu(60, 315, 164, 196), kose = kutu(14, 184, 14, 200), altCubuk = kutu(200, 600, 526, 590);
+  const o = [
+    ['telefonda esya cubugu', [cubuk], 375, 812, 160], ['telefonda ust bant da acik', [bant, cubuk], 375, 812, 196], ['telefonda ust bant gizli', [cubuk, GIZLI], 375, 812, 160],
+    ['masaustunde cubuk altta', [altCubuk], 800, 600, 0], ['masaustunde ust bant acik', [altCubuk, kutu(300, 500, 14, 46)], 800, 600, 46], ['masaustunde ust bant gizli', [altCubuk, GIZLI], 800, 600, 0],
+    ['ortaya varmayan kose kutulari', [kose, kutu(237, 361, 14, 200)], 375, 812, 0], ['kose kutusu ve cubuk', [kose, cubuk], 375, 812, 160],
+    ['yatik telefonda bant ekranin ortasina sarkar', [cubuk, bant].map((k) => ({ ...k, left: k.left + 146, right: k.right + 146 })), 667, 375, 196], ['kutu yok', [], 375, 812, 0],
+  ];
+  const hata = o.filter(([, kutular, en, boy, beklenen]) => E.ustPay(kutular, en, boy) !== beklenen);
+  return [hata.length === 0, hata.map(([ad, kutular, en, boy, beklenen]) => `${ad}: ${E.ustPay(kutular, en, boy)}, beklenen ${beklenen}`).join(' | ') || `${o.length} hal`];
+});
+
+const { Hud } = await istemci('client/js/ui/hud.js');
+/**
+ * Gercek Hud, sahte sayfada. yerler: secici -> gorunurkenki kutu. Gizli ogenin (ya da gizli #hud'un
+ * icindekinin) kutusu sifirdir, tarayicidaki gibi. sayac: #target-info'ya dokunma ve yer olcme sayisi.
+ */
+function hudKur(yerler) {
+  const sayac = { dom: 0, olcum: 0 }, ogeler = new Map(), dinleyen = {};
+  const oge = (secici) => {
+    const sinif = new Set(/^#(hud|target-info|progress|weather|chat-input)$/.test(secici) ? ['hidden'] : []), dokun = () => { if (secici === '#target-info') sayac.dom++; };
+    return {
+      children: [], dataset: {}, style: {}, append() {}, appendChild() {}, addEventListener() {}, querySelector: (s) => oge(`${secici} ${s}`),
+      classList: { add: (c) => { dokun(); sinif.add(c); }, remove: (c) => { dokun(); sinif.delete(c); }, toggle: (c, f) => { dokun(); sinif[f ? 'add' : 'delete'](c); }, contains: (c) => sinif.has(c) },
+      get innerHTML() { return this._html; }, set innerHTML(v) { dokun(); this._html = v; },
+      getBoundingClientRect() { sayac.olcum++; return sinif.has('hidden') || al('#hud').classList.contains('hidden') ? GIZLI : yerler[secici]; },
+    };
+  };
+  const al = (s) => { if (!ogeler.has(s)) ogeler.set(s, oge(s)); return ogeler.get(s); };
+  globalThis.document = { querySelector: al, createElement: () => oge('') };
+  globalThis.addEventListener = (tur, fn) => { dinleyen[tur] = fn; };
+  return { hud: new Hud({}, {}), sayac, bant: al('#target-info'), boyutla(en, boy) { [globalThis.innerWidth, globalThis.innerHeight] = [en, boy]; dinleyen.resize?.(); } };
+}
+dene('2.11d Hud: gosterilince, pencere ve ust bant degisince olcer (4 px cerceve dahil); ayni yazida ne DOM ne olcum', () => {
+  const belge = globalThis.document, yerler = { '#hotbar': kutu(52, 323, 112, 156), '#target-info': kutu(60, 315, 164, 192) };
+  try {
+    [globalThis.innerWidth, globalThis.innerHeight] = [375, 812];
+    const { hud, sayac, bant, boyutla } = hudKur(yerler), o = [hud.ustPay];
+    /** Cagriyi yap; { pay, dokunma, olcum } */
+    const yap = (fn) => { Object.assign(sayac, { dom: 0, olcum: 0 }); fn(); return `${hud.ustPay}:${+(sayac.dom > 0)}${+(sayac.olcum > 0)}`; };
+    const yaz = (...a) => yap(() => hud.setTarget(...a));
+    o.push(yap(() => hud.show()), yaz(null), yaz('<b>Tabela</b>'), yaz('<b>Tabela</b>'), yaz('<b>Tabela</b>', true));
+    const uyari = bant.innerHTML;
+    yerler['#target-info'] = kutu(60, 315, 164, 220);                   // uzun ad iki satira kirilir
+    o.push(yaz('<b>Uzun</b>'), yaz('<b>Uzun</b>', false), yaz(null), yaz(null));
+    Object.assign(yerler, { '#hotbar': kutu(200, 600, 530, 586), '#target-info': kutu(300, 500, 14, 42) });
+    o.push(yap(() => boyutla(800, 600)), yaz('<b>A-1</b>'));
+    return [o.join(' ') === '0 160:01 160:00 196:11 196:00 196:11 224:11 224:00 160:11 160:00 0:01 46:11' && uyari === '<span class="req"><b>Tabela</b></span>', o.join(' ')];
+  } finally { globalThis.document = belge; delete globalThis.addEventListener; }
 });
 
 console.log('\n--- baglanti ---');
@@ -539,6 +648,10 @@ dene('2.14d hedef yokken arazi yazisi bugunku gibi', () => {
 dene('2.14e cizime hedef bilgisi gider; sahne degisirken harita beklenmeden sifirlanir', () => {
   const gir = kaynagi('enterScene'), yer = gir.search(/\bhedef = null;/);
   return [kaynagi('loop').includes('renderer.render(local, hedef, now)') && yer > 0 && yer < gir.indexOf('await load'), `yer ${yer}`];
+});
+dene('2.14f cizimden once HUD\'un ust payi renderer\'a verilir', () => {
+  const dongu = kaynagi('loop'), yer = dongu.indexOf('renderer.ustPay = hud.ustPay;');
+  return [yer > 0 && yer < dongu.indexOf('renderer.render('), `yer ${yer}`];
 });
 
 /* ==========================================================================

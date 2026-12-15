@@ -33,6 +33,17 @@ export function rozetKaresi(gecenMs) {
 }
 
 /**
+ * HUD'un ekranin ust ortasinda orttugu yer (css px): yatay ortayi orten ve ekranin ust yarisinda
+ * baslayan kutularin en alti, yoksa 0. Rozet ve ad bunun altindan baslar (renderer _hedefYeri).
+ * Gizli ogenin kutusu sifirdir, ortaya varmaz. Alttaki esya cubugu sayilmaz.
+ * @param kutular [{ left, right, top, bottom }]; en, boy = ekran
+ */
+export function ustPay(kutular, en, boy) {
+  const orten = kutular.filter((k) => k.left <= en / 2 && k.right >= en / 2 && k.top < boy / 2);
+  return Math.max(0, ...orten.map((k) => k.bottom));
+}
+
+/**
  * NPC'nin oyuncuya bakan yonu, DIRECTIONS sirasiyla (0 asagi, 1 sol, 2 sag, 3 yukari).
  * @param onceki su anki yonu; dx, dy = oyuncu - NPC (px)
  */

@@ -3144,10 +3144,17 @@ Bant yalniz rozetin soylemedigini yazar; gerisinde gizlidir.
   tepe, resmin ustundeki bos satirlar dusulunce kalan boydur: cevherin 7, yikik tabelanin 19 bos
   satiri rozeti havada birakmaz. Cok kareli seritte (agac, ekin) en uzun kare gecerlidir.
 - Ustunde zaten yazisi olan hedefte (NPC, stant, kiralik tabela) ad ikinci kez yazilmaz, rozet o
-  yazinin ustune cikar. Stant ve tabela yazisi da ayni tepeye oturur.
+  yazinin ustune cikar. Stant ve tabela yazisi da ayni tepeye oturur. Hedefin yazisi hangisi olursa
+  olsun butun oteki etiketlerden sonra yazilir.
+- Alcak bir hedefin (tarla, yikik tabela, yerdeki esya) onunde durunca yerel oyuncunun KENDI adi
+  hedefin adina ya da rozete biner: bindigi surece yazilmaz. Baska oyuncularin adi hep yazilir.
 - **Kapi:** haritada kapinin boyu yazmaz; rozet kapi noktasindan 40 dunya px yukaridadir
   (`KAPI_TEPE`). En uzun kapi (Kale) 38 px'tir; daha uzun bir kapi cizersen bu sayiyi buyut.
-- Ekranin ust kenarinda yazi ve rozet birlikte asagi kayar.
+- Ekranin ust kenarinda yazi ve rozet birlikte asagi kayar. Ust ortada HUD varsa onun altindan
+  baslar: telefonda esya cubugu (`#hotbar`), her ekranda acik ust bant (`#target-info`). Yeri koda
+  yazili degil, sayfadan olculur (`hud.js _ustOlc`): oyuna girince, pencere boyu ya da ust bandin
+  yazisi degisince. Ust ortaya yeni bir HUD kutusu koyarsan o islevdeki listeye ekle; cubugun yerini
+  yalniz CSS'te degistirmek icin bir sey yapma.
 - Rozet dunyayla ayni piksel olceginde, tam sayi cihaz pikselinde basilir (%125 ve %150 ekranda
   da bulanmaz).
 
@@ -3172,8 +3179,9 @@ Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
 |---|---|
 | `tools/ikonlar/hud.js` `ROZET` | tusun harf izgaralari (3 kare x acik/soluk) |
 | `assets/sprites/ui/e_rozeti.png` | 48x32: 3 sutun (belirme) x 2 satir (0 = acik, 1 = soluk) |
-| `client/js/etkilesim.js` | hedefin adi, soluk mu, ust bant yazisi, NPC'nin yonu, sureler ve menzil (DOM yok) |
+| `client/js/etkilesim.js` | hedefin adi, soluk mu, ust bant yazisi, HUD payi, NPC'nin yonu, sureler ve menzil (DOM yok) |
 | `client/js/main.js` `updateTarget` | hedefi secer, ust bandi yazar |
+| `client/js/ui/hud.js` `setTarget`, `_ustOlc` | ust bant; HUD'un ust ortada orttugu yer (hesabi `etkilesim.js ustPay`) |
 | `client/js/render/renderer.js` `_cizimTepesi`, `_drawLabels` | yukseklik, yazi ve rozetin yeri |
 | `client/js/render/renderer.js` `_npcYonu` | oyuncuya donen NPC'ler |
 | `client/js/render/sprites.js` `drawRozet` | PNG'den dogru hucreyi basar |

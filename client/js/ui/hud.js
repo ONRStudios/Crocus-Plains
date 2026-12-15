@@ -20,6 +20,7 @@ function ipucuBagla(node, veri, ek = '') {
 }
 
 import { Data } from '../assets.js';
+import { ustPay } from '../etkilesim.js';
 import { nadirDrop } from './sfx.js';
 
 /**
@@ -28,6 +29,8 @@ import { nadirDrop } from './sfx.js';
  * oldugunu bir bakista soyler: gunduz sicak sari, gece soguk mavi.
  */
 const PHASE_COLOR = { dawn: '#e8a860', day: '#e9a93f', dusk: '#e08a58', night: '#9db4ff' };
+/** Kutularin disina box-shadow ile cizilen cerceve (px, style.css): olculen kutuya girmez. */
+const CERCEVE = 4;
 const iki = (n) => String(n).padStart(2, '0');
 
 export class Hud {
@@ -57,12 +60,32 @@ export class Hud {
     this.activeProgress = null;
     this.selectedHotbar = 0;
     this.inventory = { slots: [], equip: {}, weight: 0, maxWeight: 100 };
+    /** Ust bantta duran HTML; null = gizli (index.html'de oyle baslar). */
+    this._hedefHtml = null;
+    /** HUD'un ekranin ust ortasinda orttugu yer (css px): E rozeti bunun altinda durur. */
+    this.ustPay = 0;
 
     this._buildHotbar();
     this._bindChat();
+    addEventListener('resize', () => this._ustOlc());
   }
 
-  show() { this.root.classList.remove('hidden'); }
+  show() {
+    this.root.classList.remove('hidden');
+    this._ustOlc();                  // giris ekraninda gizliydi, olculecek yeri yoktu
+  }
+
+  /**
+   * Ust ortayi orten kutulari olc: telefonda esya cubugu da ustte durur. Tarayiciya yerlesim
+   * hesaplatir, HER KAREDE CAGRILMAZ: yalniz gosterilince, pencere ya da ust bant degisince.
+   */
+  _ustOlc() {
+    const kutular = [this.hotbar, this.targetInfo].map((n) => {
+      const { left, right, top, bottom } = n.getBoundingClientRect();
+      return { left, right, top, bottom: bottom + CERCEVE };
+    });
+    this.ustPay = ustPay(kutular, innerWidth, innerHeight);
+  }
 
   /* --- Cubuklar ---------------------------------------------------------- */
   setVitals(s) {
@@ -129,10 +152,14 @@ export class Hud {
   }
 
   /* --- Hedef bilgisi ----------------------------------------------------- */
+  /** Her karede cagrilir; sadece YAZI degisince DOM'a dokunur. */
   setTarget(text, warn = false) {
-    if (!text) { this.targetInfo.classList.add('hidden'); return; }
-    this.targetInfo.classList.remove('hidden');
-    this.targetInfo.innerHTML = warn ? `<span class="req">${text}</span>` : text;
+    const html = text ? (warn ? `<span class="req">${text}</span>` : text) : null;
+    if (html === this._hedefHtml) return;
+    this._hedefHtml = html;
+    this.targetInfo.classList.toggle('hidden', !html);
+    if (html) this.targetInfo.innerHTML = html;
+    this._ustOlc();
   }
 
   /* --- Ilerleme cubugu --------------------------------------------------- */

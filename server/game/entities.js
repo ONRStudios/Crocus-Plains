@@ -271,9 +271,10 @@ export class PlotObject extends Entity {
 
     /**
      * YIKIK MI? (arazi aidati odenmedi)
-     * Iki sonucu var: yikik cizimle gorunur ve KAPI KILIT TUTMAZ. Ikincisi
-     * yeni bir kural degil - E2 zaten "kilit acikssa yagmalanabilir" diyor;
-     * yikinti sadece kilidin calismayi birakmasi demek.
+     * Uc sonucu var: yikik cizimle gorunur, ISIK VERMEZ (shared/light.js
+     * yapiIsigi) ve KAPI KILIT TUTMAZ. Sonuncusu yeni bir kural degil - E2
+     * zaten "kilit acikssa yagmalanabilir" diyor; yikinti sadece kilidin
+     * calismayi birakmasi demek.
      */
     this.damaged = !!damaged;
   }

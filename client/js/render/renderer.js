@@ -87,11 +87,15 @@ const YUZ_ONU = 1;
 /**
  * ETIKET VE E ROZETI YERLESIMI (css px): yazinin taban cizgisi gorunen tepenin ETIKET_PAY
  * ustunde, rozetin alti o cizginin ROZET_PAY ustunde (yazinin boyu), rozet ekranin ust
- * kenarindan en az ROZET_KENAR iceride.
+ * kenarindan ve HUD'dan en az ROZET_KENAR asagida. ETIKET_BOY: yazinin boyu.
  */
+const ETIKET_BOY = 11;
 const ETIKET_PAY = 6;
 const ROZET_PAY = 15;
 const ROZET_KENAR = 2;
+const ETIKET_YAZI = `bold ${ETIKET_BOY}px "Trebuchet MS", sans-serif`;
+/** Iki kutu { sol, sag, ust, alt } ust uste biniyor mu? */
+const kesisir = (a, b) => a.sol < b.sag && b.sol < a.sag && a.ust < b.alt && b.ust < a.alt;
 
 /** Siralanan canli Parca'larin ortak sahte entity'si (CANLI turu). */
 const CANLI_E = { t: CANLI };
@@ -183,6 +187,8 @@ export class Renderer {
     /** E rozetinin belirmesi: rozeti gorunen hedefin kimligi ve ilk gorundugu an (ms). */
     this._rozetKimlik = null;
     this._rozetT0 = 0;
+    /** HUD'un ekranin ust ortasinda orttugu yer (css px): main.js her kareden once yazar. */
+    this.ustPay = 0;
     /** Yerel oyuncuya donmus NPC'ler: entity id -> cizilen yon. Uzaklasilan silinir (_npcYonu). */
     this._npcYon = new Map();
 
@@ -1746,7 +1752,10 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** Isim ve can cubugu (ekran uzayinda net metin), en ustte hedefin adi ve E rozeti. */
+  /**
+   * Isim ve can cubugu (ekran uzayinda net metin), en ustte hedefin adi ve E rozeti.
+   * Hedefin kendi yazisi (NPC, stant, kiralik tabela) da sona kalir: baska etiket ustune binmesin.
+   */
   _drawLabels(ctx, list, hedef, timeMs) {
     const z = this.cssScale;
     ctx.textAlign = 'center';
@@ -1756,7 +1765,8 @@ export class Renderer {
 
     const hedefOge = hedef?.e ? list.find((it) => it.e === hedef.e) : null;
     const yer = this._hedefYeri(hedef, hedefOge);
-    let etiketli = false;            // hedefin ustunde zaten yazi var mi?
+    let ad = hedef?.ad, renk = hedef?.soluk ? '#b8aca0' : '#f0e6d2';   // kendi yazisi varsa dongude o gecer
+    let ben = null;                  // hedef varken yerel oyuncunun adi: yazilacagina sonda karar verilir
 
     for (const it of list) {
       const e = it.e;
@@ -1788,13 +1798,22 @@ export class Renderer {
         else { label = `${e.n || 'Sahipsiz'} · sahipsiz`; color = '#e89a8c'; }
       }
       if (!label) continue;
-      if (it === hedefOge) etiketli = true;
-      this._etiketYaz(ctx, label, color, sx, it === hedefOge ? yer.y : sy - this._cizimTepesi(e) * z - ETIKET_PAY);
+      const y = sy - this._cizimTepesi(e) * z - ETIKET_PAY;
+      if (it === hedefOge) { ad = label; renk = color; }
+      else if (it.isSelf && yer) ben = { label, color, sx, y };
+      else this._etiketYaz(ctx, label, color, sx, y);
     }
 
     if (!yer) { this._rozetKimlik = null; return; }
     if (hedef.kimlik !== this._rozetKimlik) { this._rozetKimlik = hedef.kimlik; this._rozetT0 = timeMs; }
-    if (!etiketli) this._etiketYaz(ctx, hedef.ad, hedef.soluk ? '#b8aca0' : '#f0e6d2', yer.x, yer.y);
+    /* Alcak bir hedefin (tarla, yikik tabela, yerdeki esya) onunde durunca yerel oyuncunun adi
+     * hedefin adina ya da rozete biner: o zaman yazilmaz. Baskalarinin adi hep yazilir. */
+    if (ben) {
+      const kutu = this._yaziKutusu(ctx, ben.label, ben.sx, ben.y), yari = ROZET_HUCRE * z / 2, alt = yer.y - ROZET_PAY;
+      const rozet = { sol: yer.x - yari, sag: yer.x + yari, ust: alt - ROZET_HUCRE * z, alt };
+      if (![this._yaziKutusu(ctx, ad, yer.x, yer.y), rozet].some((k) => kesisir(k, kutu))) this._etiketYaz(ctx, ben.label, ben.color, ben.sx, ben.y);
+    }
+    this._etiketYaz(ctx, ad, renk, yer.x, yer.y);
     // Rozet yuvarlanmis CIHAZ pikseline oturur: dpr 1.25 ve 1.5'te de bulanmaz
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawRozet(ctx, rozetKaresi(timeMs - this._rozetT0), hedef.soluk,
@@ -1803,7 +1822,8 @@ export class Renderer {
 
   /**
    * Hedefin yazisinin yeri (css px, taban cizgisinin ortasi); hedef yoksa ya da gorus
-   * disindaysa null. Rozet ekranin ustunden tasacaksa yazi ve rozet birlikte asagi kayar.
+   * disindaysa null. Rozet ekranin ustunden tasacaksa ya da HUD'un altinda kalacaksa yazi ve
+   * rozet birlikte asagi kayar.
    */
   _hedefYeri(hedef, oge) {
     const z = this.cssScale;
@@ -1811,13 +1831,20 @@ export class Renderer {
     if (hedef?.kapi) { x = hedef.kapi.cx - this.cam.x; ust = hedef.kapi.cy - this.cam.y - KAPI_TEPE; }
     else if (oge) { x = oge.sx; ust = oge.sy - this._cizimTepesi(oge.e); }
     else return null;
-    const enAz = ROZET_KENAR + ROZET_HUCRE * z + ROZET_PAY;
+    const enAz = this.ustPay + ROZET_KENAR + ROZET_HUCRE * z + ROZET_PAY;
     return { x: x * z, y: Math.max(enAz, ust * z - ETIKET_PAY) };
+  }
+
+  /** _etiketYaz'in ayni (x, y)'ye yazdigi yazinin kutusu (css px). */
+  _yaziKutusu(ctx, yazi, x, y) {
+    ctx.font = ETIKET_YAZI;          // olcum o anki yazi tipiyle yapilir
+    const yari = ctx.measureText(yazi).width / 2;
+    return { sol: x - yari, sag: x + yari, ust: y - ETIKET_BOY, alt: y };
   }
 
   /** Dunya ustundeki tek satir yazi (css px); x orta, y taban cizgisi. */
   _etiketYaz(ctx, yazi, renk, x, y) {
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.font = ETIKET_YAZI;
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,.85)';
     ctx.strokeText(yazi, x, y);
