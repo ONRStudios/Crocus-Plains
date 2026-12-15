@@ -37,7 +37,7 @@ YENI TARZ CANAVARLAR:
               dosyalar: slime_dead.png 16x7 (les), slime_golge.png 12x3 (golge)
   crow.png    hucre 16x12, sayfa 64x48
               karga (Meadowbrook): siyah-mavi govde, sirtta mavi parilti, kalin sari gaga, gozde
-                beyaz parlama; gaga asagi ve yan bakista, yukari bakista (sirt) yok
+                beyaz parlama; on ve arka gorunusu yok, dort satir da yandan (asagi = yukari = sag)
               kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 sekme, govde 2 px yukarida, bacaklar
                 altina toplanmis; 3'te kanatlar 1 px acik - golge yerde kalir
               les: sirt ustu, ayaklar yukarida, goz kapali cizgi

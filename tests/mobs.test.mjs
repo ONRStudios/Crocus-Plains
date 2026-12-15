@@ -306,6 +306,18 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
     `en yuksek ${Math.round(Math.max(...s.olculenHizlar))} px/sn`);
 }
 
+/* --- YALNIZ YAN BAKAN CANLI (sideOnly: karga) --------------------------- */
+{
+  // Sahte sahnenin duz hareketi yon vermez: gercek adim, bos alanda
+  const s = { collider: { blocked: () => false }, refreshBlocker() {}, _moveEntityToward: Scene.prototype._moveEntityToward };
+  const k = yeni('mob_crow', 200, 200), d = yeni('mob_pig', 200, 200);
+  const git = (m, dx, dy) => { s._moveEntityToward(m, m.x + dx, m.y + dy, 0.05, 40); return m.facing; };
+  ok('26b. Karga dogdugunda yana bakar (on gorunus yok)', ['left', 'right'].includes(yeni('mob_crow').facing), yeni('mob_crow').facing);
+  ok('26c. Karga dikine giderken son baktigi yani korur', [git(k, -50, 0), git(k, 0, 50), git(k, 0, -50), git(k, 50, 0), git(k, 0, 50)].join() === 'left,left,left,right,right');
+  ok('26d. Karga caprazda gittigi yana bakar (dikey baskin olsa da)', [git(k, -30, 60), git(k, 30, -60)].join() === 'left,right');
+  ok('26e. Oteki canlilar dort yone bakmayi surdurur', [git(d, 0, 50), git(d, 0, -50), git(d, -50, 0)].join() === 'down,up,left');
+}
+
 /* --- TASMA: kovalayan mob alaninin disina cikmaz ----------------------- */
 {
   const s = sahteSahne();

@@ -1054,7 +1054,10 @@ export class Scene {
       down: dy / len > 0.25, up: dy / len < -0.25,
     };
     const box = e.def.collision || { w: 8, h: 6 };
+    const yan = e.facing;
     applyInput(e, input, dtSec, speed, box, this.collider, e.id);
+    // Yalniz yan bakan canli dikine giderken son baktigi yani korur
+    if (e.def.sideOnly) e.facing = input.right ? 'right' : input.left ? 'left' : yan;
     this.refreshBlocker(e);
   }
 
@@ -1111,7 +1114,7 @@ export class Scene {
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
 
     const dx = target.x - mob.x, dy = target.y - mob.y;
-    mob.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    mob.facing = mob.def.sideOnly || Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
 
     /**
      * Menzilli vurusun GORUNEN bir atisi olur. Hasar atis aninda islenir,

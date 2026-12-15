@@ -14,6 +14,8 @@
  *   - kare hucreye ALT-ORTA hizali basilir: izgaranin alt satiri boy-2'de (anahat boy-1'de,
  *     ayak cizgisi), yatayda ortali. Kare icindeki bos satirlar yerinde kalir (sekme, ziplama).
  *   - yan gorunus saga bakar; sol satiri sag satirin piksel piksel aynasidir (K2).
+ *   - yalniz yan bakan canavar (karga): gorunus yalniz { yan }; asagi ve yukari satirlari da sag
+ *     satirin aynisi olur. mobs.json'da "sideOnly": true ister (sunucu o yonleri secmez).
  *   - les: siki olculu tek kare (izgara + anahat).
  *   - belge: mobs/_LAYOUT.txt icin canavarin ne oldugu ve kare anlamlari (ASCII).
  *
@@ -47,7 +49,7 @@ export function sayfaCiz(tanim) {
   const t = new Tuval(en * KARE_SAYISI, boy * YONLER.length);
   YONLER.forEach((yon, satir) => {
     for (let kare = 0; kare < KARE_SAYISI; kare++) {
-      t.bas(kareCiz(tanim, tanim.gorunus[YON_GORUNUSU[yon]][kare]), kare * en, satir * boy, { aynala: yon === 'sol' });
+      t.bas(kareCiz(tanim, (tanim.gorunus[YON_GORUNUSU[yon]] || tanim.gorunus.yan)[kare]), kare * en, satir * boy, { aynala: yon === 'sol' });
     }
   });
   return t;
@@ -116,7 +118,8 @@ export function tanimDenetle(tanim) {
   }
 
   let enUst = boy;
-  for (const gorunus of GORUNUSLER) {
+  const yalnizYan = !tanim.gorunus?.asagi && !tanim.gorunus?.yukari;
+  for (const gorunus of yalnizYan ? ['yan'] : GORUNUSLER) {
     const kareler = tanim.gorunus?.[gorunus];
     if (!Array.isArray(kareler) || kareler.length !== KARE_SAYISI) dur(`${gorunus} görünüş`, `${KARE_SAYISI} kare olmalı`);
     const ilk = kareler[0];

@@ -103,6 +103,8 @@ Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
   "loot": [{ "item": "meat_raw", "min": 1, "max": 2, "chance": 1.0 }] }
 ```
 
+`"sideOnly": true` (istege bagli, karga): on/arka cizimi olmayan canli yalniz sola/saga bakar (bolum 44).
+
 ### Mizac — `temperament` (BLOK F)
 
 | Deger | Davranis |
@@ -2925,6 +2927,10 @@ cizimlerinde KALDI: onlari `tools/gen-placeholder-assets.js genMob` yazar, bu bo
 - Izgaralar ANAHATSIZDIR: uretec her kareye ve lese `INK` (`#2a1f24`) anahatini kendisi ekler.
 - Sayfa 4 sutun (kare 0-3) x 4 satir (asagi, sol, sag, yukari); hucre = PNG eni/4 x boyu/4.
   Yan gorunus saga bakar cizilir, sol satiri onun piksel piksel aynasidir.
+- **Yalniz yan bakan canavar (karga):** `gorunus` yalniz `{ yan }`; asagi ve yukari satirlari
+  sag satirin aynisi olur. `data/mobs.json`'da `"sideOnly": true` ister: sunucu o canliya yalniz
+  sol/sag secer, dikine giderken son baktigi yan kalir (`server/game/scene.js _moveEntityToward`).
+  Ikisi birlikte konur; test 4.5 listelerin ayni oldugunu denetler.
 - `belge` satirlari `assets/sprites/mobs/_LAYOUT.txt` dosyasina yazilir (zorunlu alan).
 
 ### Siki hucre kurali
@@ -2946,6 +2952,7 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
 - Domuz ve koyun: kare 0 = kare 2 = duruyor (birebir ayni); 1 ve 3 adim (govde 1 px iner,
   capraz bacak ciftleri one/arkaya; 1 ve 3 birbirinin tersi). Duran canavar yalniz kare 0'i gosterir.
 - Karga: 0 = 2 = duruyor; 1 ve 3 sekme (govde 2 px yukari, bacaklar toplanmis; 3'te kanatlar acik).
+  On ve arka gorunusu yok, hep yandan durur.
 - Balcik: 0 dinlenir, 1 gerilir, 2 havada (dinlenme bicimi, 3 px yukarida), 3 basik. Govdesi
   yari saydam; anahat, goz ve parlama tam opak.
 - Domuz pembedir ve disi yoktur (yaban domuzundan uzaktan ayrilsin); koyunun kafasi acik renk.

@@ -102,7 +102,8 @@ export class Mob extends Entity {
     this.homeY = y;
     this.maxHp = def.hp;
     this.hp = def.hp;
-    this.facing = 'down';
+    // sideOnly (karga): on ve arka gorunusu yok, hep yana bakar (bkz. scene._moveEntityToward)
+    this.facing = def.sideOnly ? 'right' : 'down';
     this.moving = false;
     this.speed = def.speed ?? 30;
     this.ai = 'idle';                    // idle | wander | chase | flee | return | dead

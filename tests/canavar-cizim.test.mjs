@@ -14,7 +14,7 @@
  *   - balcik (3.x): tabloda, sayfa eni 64, golge 12x3; govde yari saydam, anahat ve parlama
  *     opak (K7); ziplama kareleri (K3)
  *   - karga (4.x): tabloda, sayfa eni 64, golge 8x3; sekme kareleri 2 px yukarida (K3); sari
- *     gaga asagi ve yan bakista var, yukari bakista yok (K6)
+ *     gaga her satirda var; on ve arka gorunusu yok, o satirlar da yandan (kullanici karari)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -402,8 +402,8 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
 }
 
 /* --- 4.3 sari gaga (K6) ------------------------------------------------------ */
-// Sari piksel: tam opak, R >= 180, G >= 130, B <= 110, R >= G. Asagi ve yan (sol, sag) bakisin
-// dort karesinin her birinde en az bir sari piksel; yukari bakista (sirt) hic yok.
+// Sari piksel: tam opak, R >= 180, G >= 130, B <= 110, R >= G. Karganin on ve arka gorunusu
+// YOK (mobs.json sideOnly): sayfanin dort satirinin dort karesinde de gaga gorunur.
 {
   const sariMi = (c) => c[3] === 255 && c[0] >= 180 && c[1] >= 130 && c[2] <= 110 && c[0] >= c[1];
   const hatalar = [], sayilar = [];
@@ -415,12 +415,21 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
       for (let y = 0; y < K_BOY; y++) for (let x = 0; x < K_EN; x++) if (sariMi(h.px(x, y))) n++;
       return n;
     });
-    if (satir < 3 && say.some((n) => n === 0)) hatalar.push(`${yon}: gaga olmayan kare var (${say.join('/')})`);
-    if (satir === 3 && say.some((n) => n > 0)) hatalar.push(`${yon}: sirtta sari piksel var (${say.join('/')})`);
+    if (say.some((n) => n === 0)) hatalar.push(`${yon}: gaga olmayan kare var (${say.join('/')})`);
     sayilar.push(`${yon} ${say.join('/')}`);
   }
-  ok('4.3 karga sari gagasi asagi ve yan bakista her karede var, yukari bakista (sirt) yok', hatalar.length === 0,
+  ok('4.3 karga sari gagasi her satirin her karesinde var', hatalar.length === 0,
     hatalar.join('; ') || `sari piksel: ${sayilar.join(', ')}`);
+
+  const farkli = [0, 3].filter((satir) => [0, 1, 2, 3].some((kare) => {
+    const a = hucre(KARGA, K_EN, K_BOY, satir, kare), y = hucre(KARGA, K_EN, K_BOY, 2, kare);
+    for (let j = 0; j < K_BOY; j++) for (let i = 0; i < K_EN; i++) if (String(a.px(i, j)) !== String(y.px(i, j))) return true;
+    return false;
+  }));
+  ok('4.4 karganin on ve arka satiri yandan gorunusun aynisi', farkli.length === 0, `farkli satir: ${farkli.join(', ') || '-'}`);
+  const yalnizYan = oku('data/mobs.json').mobs.filter((m) => m.sideOnly).map((m) => m.id);
+  const cizimi = CANAVARLAR.filter((c) => !c.gorunus.asagi && !c.gorunus.yukari).map((c) => `mob_${c.ad}`);
+  ok('4.5 yalniz yan bakan canli: mobs.json sideOnly ile cizim tanimi ayni listeyi verir', yalnizYan.join() === 'mob_crow' && cizimi.join() === 'mob_crow', `veri ${yalnizYan}, cizim ${cizimi}`);
 }
 
 /* --- 5.x oyuna baglama (kaynak metni denetimleri; karakter-cizim 7.4 bicimi) ------------- */
