@@ -182,11 +182,19 @@ globalThis.Image = class {
     }, 0);
   }
 };
-// Sahte tuval: okunan pikseller cizilen resmin kendi pikselleridir
+// Harf basina 6 px; yazi tipi etiketinki degilse 0: once font, sonra olcum
+const olcum = (font, yazi) => ({ width: /\b11px\b/.test(font) ? yazi.length * 6 : 0 });
+// Sahte tuval: okunan pikseller cizilen resmin kendi pikselleridir. Ustune cizilen resim ve yazilari
+// saklar (isim etiketi, birlesik karakter sayfasi): asagidaki tuval() onlari kopyalandigi yerde acar.
 globalThis.document = {
   createElement: () => {
-    const g = { drawImage(im) { this.im = im; }, getImageData() { return { data: this.im.rgba }; } };
-    return { getContext: () => g };
+    const cv = { resimler: [], yazilar: [], getContext: () => g };
+    const g = {
+      font: '', drawImage(im) { this.im = im; cv.resimler.push(im); }, getImageData() { return { data: this.im.rgba }; },
+      setTransform(a, b, c, d, e, f) { this.o = [a, e, f]; }, measureText(yazi) { return olcum(this.font, yazi); }, strokeText() {},
+      fillText(yazi, x, y) { const [k, ox, oy] = this.o; cv.yazilar.push({ yazi, x: ox + x * k, y: oy + y * k, renk: this.fillStyle, font: this.font }); },
+    };
+    return cv;
   },
 };
 globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(abs(url), 'utf8')) });
@@ -322,11 +330,12 @@ function tuval() {
     setTransform(a) { k = a; },
     save() { yigin.push([this.globalAlpha, this.fillStyle, k]); }, restore() { [this.globalAlpha, this.fillStyle, k] = yigin.pop(); },
     drawImage(im, ...a) {
+      if (im.yazilar?.length) { for (const y of im.yazilar) this.log.push({ ...y, x: a[0] * k + y.x, y: a[1] * k + y.y }); return; }
+      if (im.resimler) { for (const r of im.resimler) this.drawImage(r, ...a); return; }      // birlesik karakter: katmanlari
       const [sx, sy, , , dx, dy, dw, dh] = a.length === 2 ? [0, 0, 0, 0, ...a, im.width, im.height] : a;
       this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], im, sx, sy, x: dx * k, y: dy * k, w: dw * k, h: dh * k });
     },
-    // Harf basina 6 px; yazi tipi etiketinki degilse 0: once font, sonra olcum
-    measureText(yazi) { return { width: /\b11px\b/.test(this.font) ? yazi.length * 6 : 0 }; },
+    measureText(yazi) { return olcum(this.font, yazi); },
     strokeText() {}, fillText(yazi, x, y) { this.log.push({ yazi, x: x * k, y: y * k, renk: this.fillStyle, font: this.font }); },
     fillRect() {},
   };

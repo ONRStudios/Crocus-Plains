@@ -28,87 +28,7 @@ const ok = (ad, kosul, ayrinti = '') => {
 };
 console.log('=== ON YUZ ISIGININ HIZI ===\n');
 
-/* --- Piksel hesaplayan sahte tuval ------------------------------------------
- * Yalniz _drawLitFaces'in kullandigi islemler: en yakin komsu drawImage, fillRect, clearRect,
- * kaydirma, dikdortgen kirpma ve bes bilesim kipi. Renkler onceden carpilmis (premultiplied) 0..1. */
-let kirli = 0, cagri = 0;
-const KIP = {
-  'source-over': (sa, da) => [1, 1 - sa], 'destination-out': (sa) => [0, 1 - sa], 'source-in': (sa, da) => [da, 0],
-  'source-atop': (sa, da) => [da, 1 - sa], 'destination-in': (sa) => [0, sa],
-};
-const SINIRSIZ = new Set(['source-in', 'destination-in']);     // kaynagin disini da temizler (kirpma icinde)
-class Tuval {
-  constructor() { this._w = 0; this._h = 0; this.px = new Float32Array(0); this.okundu = true; }
-  get width() { return this._w; } set width(v) { this._w = v; this._yeni(); }
-  get height() { return this._h; } set height(v) { this._h = v; this._yeni(); }
-  _yeni() { this.px = new Float32Array(this._w * this._h * 4); this.okundu = true; if (this.g) this.g._sifirla(); }
-  getContext() { return this.g ||= new Baglam(this); }
-}
-class Baglam {
-  constructor(cv) { this.canvas = cv; this._sifirla(); }
-  _sifirla() { Object.assign(this, { globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '#000', imageSmoothingEnabled: true, ox: 0, oy: 0, kirp: null, ters: false, yigin: [] }); }
-  setTransform(a, b, c, d, e, f) { this.ox = e; this.oy = f; }
-  translate(x, y) { this.ox += x; this.oy += y; }
-  save() { this.yigin.push([this.globalAlpha, this.globalCompositeOperation, this.fillStyle, this.ox, this.oy, this.kirp, this.ters]); }
-  restore() { const y = this.yigin.pop(); if (y) [this.globalAlpha, this.globalCompositeOperation, this.fillStyle, this.ox, this.oy, this.kirp, this.ters] = y; }
-  beginPath() { this._yol = null; } rect(x, y, w, h) { this._yol = [x + this.ox, y + this.oy, x + this.ox + w, y + this.oy + h]; }
-  clip() { const [a, b, c, d] = this._yol, k = this.kirp ?? [-1e9, -1e9, 1e9, 1e9]; this.kirp = [Math.max(a, k[0]), Math.max(b, k[1]), Math.min(c, k[2]), Math.min(d, k[3])]; }
-  /** renk(x, y) -> [r, g, b, a] (premultiplied) ya da kaynagin disindaysa null. */
-  _bas(x0, y0, x1, y1, renk) {
-    const cv = this.canvas, f = KIP[this.globalCompositeOperation]; if (!f) throw new Error(`kip yok: ${this.globalCompositeOperation}`);
-    const k = this.kirp ?? [0, 0, cv.width, cv.height], genis = SINIRSIZ.has(this.globalCompositeOperation);
-    const a = Math.max(0, k[0], genis ? 0 : x0), b = Math.max(0, k[1], genis ? 0 : y0), c = Math.min(cv.width, k[2], genis ? 1e9 : x1), d = Math.min(cv.height, k[3], genis ? 1e9 : y1);
-    for (let y = b; y < d; y++) for (let x = a; x < c; x++) {
-      const i = (y * cv.width + x) * 4, ic = x >= x0 && x < x1 && y >= y0 && y < y1, s = (ic && renk(x, y)) || [0, 0, 0, 0], al = this.globalAlpha;
-      const [fs_, fd] = f(s[3] * al, cv.px[i + 3]);
-      for (let n = 0; n < 4; n++) cv.px[i + n] = s[n] * al * fs_ + cv.px[i + n] * fd;
-    }
-    cv.okundu = false;
-  }
-  clearRect(x, y, w, h) {
-    const cv = this.canvas; x += this.ox; y += this.oy;
-    for (let j = Math.max(0, y); j < Math.min(cv.height, y + h); j++) cv.px.fill(0, (j * cv.width + Math.max(0, x)) * 4, (j * cv.width + Math.min(cv.width, x + w)) * 4);
-    cv.okundu = false;
-  }
-  fillRect(x, y, w, h) {
-    const m = /rgba?\(([^)]+)\)/.exec(this.fillStyle), v = m ? m[1].split(',').map(Number) : [0, 0, 0], a = v[3] ?? 1, r = [v[0] / 255 * a, v[1] / 255 * a, v[2] / 255 * a, a];
-    this._bas(x + this.ox, y + this.oy, x + this.ox + w, y + this.oy + h, () => r);
-  }
-  getImageData(x, y, w, h) {
-    const d = new Uint8ClampedArray(w * h * 4), p = this.canvas.px;
-    for (let i = 0; i < w * h; i++) { const o = ((y + Math.floor(i / w)) * this.canvas.width + x + i % w) * 4, a = p[o + 3]; d[i * 4 + 3] = a * 255; if (a) for (let n = 0; n < 3; n++) d[i * 4 + n] = p[o + n] / a * 255; }
-    return { data: d, width: w, height: h };
-  }
-  putImageData(im, x, y) {
-    const p = this.canvas.px;
-    for (let i = 0; i < im.width * im.height; i++) { const o = ((y + Math.floor(i / im.width)) * this.canvas.width + x + i % im.width) * 4, a = im.data[i * 4 + 3] / 255; p[o + 3] = a; for (let n = 0; n < 3; n++) p[o + n] = im.data[i * 4 + n] / 255 * a; }
-    this.canvas.okundu = false;
-  }
-  scale(x) { this.ters = x < 0; }
-  createLinearGradient() { return { addColorStop() {}, toString: () => 'rgba(0,0,0,0)' }; }
-  drawImage(im, ...a) {
-    cagri++;
-    const [sx, sy, sw, sh, dx, dy, dw, dh] = a.length === 2 ? [0, 0, im.width, im.height, a[0], a[1], im.width, im.height] : a;
-    if (im instanceof Tuval && !im.okundu) { kirli++; im.okundu = true; }
-    const ters = this.ters, X = ters ? this.ox - dx - dw : dx + this.ox, Y = dy + this.oy, kaynak = im.px, W = im.width, H = im.height;
-    this._bas(X, Y, X + dw, Y + dh, (x, y) => {
-      const u = Math.floor(sx + (ters ? dw - (x - X + 0.5) : x - X + 0.5) * sw / dw), v = Math.floor(sy + (y - Y + 0.5) * sh / dh);
-      if (u < 0 || v < 0 || u >= W || v >= H) return null;
-      const i = (v * W + u) * 4; return [kaynak[i], kaynak[i + 1], kaynak[i + 2], kaynak[i + 3]];
-    });
-  }
-}
-globalThis.document = { createElement: () => new Tuval() };
-globalThis.devicePixelRatio = 1;
-globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h ?? d.length / 4 / w; } };
-/** Sahte resimler: adres -> tuval. Olmayan adres yuklenemez (onerror), gercekte oldugu gibi. */
-const RESIM = new Map();
-globalThis.Image = class extends Tuval {
-  set src(v) {
-    const r = [...RESIM].find(([ad]) => String(v).split('?')[0].endsWith(ad))?.[1];
-    queueMicrotask(() => { if (!r) return this.onerror?.(new Error(`yok: ${v}`)); this.width = r.width; this.height = r.height; this.px.set(r.px); this.onload?.(); });
-  }
-};
+const { Tuval, RESIM, SAYAC } = await import('./_sahte-tuval.mjs');
 const { Renderer } = await import('../client/js/render/renderer.js');
 const { Data, PATHS, loadImages, loadSurfaceMasks } = await import('../client/js/assets.js');
 const { ENTITY } = await import('../shared/constants.js');
@@ -118,7 +38,7 @@ Data.lights = { shadows: true, surfaces: { enabled: true } };
 const RENK = [10, 16, 40], KARANLIK = 0.8;
 /** Sprite'lar: w x h dolu dikdortgen, icinde `delik` sutunu saydam. sx, sy = ayak (alt orta). */
 const sprite = (id, sx, sy, w = 8, h = 12, delik = -1) => ({ sx, sy, wx: sx, wy: sy, e: { id, t: ENTITY.PLAYER, w, h, delik } });
-function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null } = {}) {
+function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc } = {}) {
   const isik = new Tuval(); isik.width = W; isik.height = H; const lc = isik.getContext('2d');
   lc.fillStyle = `rgba(${RENK}, ${KARANLIK})`; lc.fillRect(0, 0, W, H); lc.clearRect(acik, 0, W - acik, H);
   const R = Object.assign(Object.create(Renderer.prototype), {
@@ -131,10 +51,10 @@ function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null } = {
       g.fillRect(x0 - 3, y0 + 2, 3, 2);              // kutusundan TASAN cizim (elindeki alet gibi): komsu hucreye sizmamali
     },
   });
-  kirli = 0; cagri = 0;
-  R._drawLitFaces(lc, list, 0);
+  SAYAC.kirli = SAYAC.cagri = 0;
+  R._drawLitFaces(lc, list, 0, guc);
   const alfa = (x, y) => +isik.px[(y * W + x) * 4 + 3].toFixed(3);
-  return { R, isik, alfa, kirli, cagri };
+  return { R, isik, alfa, kirli: SAYAC.kirli, cagri: SAYAC.cagri };
 }
 const dizi = (n) => Array.from({ length: n }, (_, i) => sprite(i + 1, 6 + (i * 7) % 108, 20 + (i * 11) % 58));
 
@@ -188,6 +108,13 @@ console.log('\n--- 2) goruntu ---');
   // Duvar karosu: tamami zemin seridini alir; maskesinde kendi isigi varsa (karo 2) o pikseller deler
   const { alfa } = ciz([], { acik: 120, yuzler: [{ tx: 1, ty: 2, w: 2, n: 1 }] });
   ok('2.10 Duvar karosu zeminin karanligini tasir, karodaki kendi isigi (pencere) aydinlik kalir', Math.abs(alfa(20, 40) - KARANLIK) < 1e-6 && Math.abs(alfa(33, 34) - KARANLIK) < 1e-6 && alfa(40, 40) < 0.01, `${alfa(20, 40)} / ${alfa(40, 40)}`);
+}
+
+{
+  // Alacakaranlik: yuz isigi birden degil yavas yavas gelir (guc 0..1), yoksa esikte butun sprite'lar ziplar
+  // x = 59 karanlik zeminin ustunde, ama ayak seridinin aydinlik payina duser: yuz isigi oradaki perdeyi acar
+  const on = [sprite(1, 62, 40, 12, 12)], d = (guc) => ciz(on, { guc }).alfa(59, 35), v = [0, 0.25, 0.5, 0.75, 1].map(d);
+  ok('2.11 guc 0 iken maske aynen kalir, 1 iken tam, arada orantili', v[0] === KARANLIK && v[4] < 0.01 && d(undefined) === v[4] && v.every((x, i) => Math.abs(x - KARANLIK * (1 - i / 4)) < 0.02), v.join(' '));
 }
 
 console.log('\n--- 3) yuzey maskeli sprite ---');

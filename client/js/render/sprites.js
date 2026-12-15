@@ -14,7 +14,8 @@
  * ---------------------------------------------------------------------------
  */
 import { DIRECTIONS } from '/shared/constants.js';
-import { img, PATHS } from '../assets.js';
+import { img, PATHS, yuklemeNo } from '../assets.js';
+import { Onbellek } from './onbellek.js';
 
 /* ==========================================================================
  * OLCU SOZLESMESI
@@ -118,14 +119,40 @@ export const KARAKTER_TEPE = 23;
 /** Karakter figurunun boyu (iskelet FIGUR_BOY ile ayni): tiklama kutusu bu kadar uzun. */
 export const KARAKTER_BOY = 20;
 
+/** Birlesik karakter sayfalari: giyim basina bir tuval (128x128, ~64 KB). */
+const karakterler = new Onbellek(512);
+let karakterYuklemesi = 0;
+
 /**
- * Paperdoll: katmanlar ust uste ayni izgarada cizilir.
+ * Katmanlarin ust uste binmis TEK sayfasi (ayni 4x4 izgara). Giyim basina bir kez kurulur:
+ * kalabalikta her karakter karede 5-8 resim yerine bir resim cizer.
+ * null: hic katman resmi yok ya da olculeri farkli - cagiran katman katman cizer.
+ */
+export function karakterSayfasi(layerNames) {
+  if (karakterYuklemesi !== yuklemeNo) { karakterler.bosalt(); karakterYuklemesi = yuklemeNo; }
+  return karakterler.al(layerNames.join(), () => {
+    const resimler = layerNames.map((ad) => img(PATHS.character(ad))).filter(Boolean);
+    const [ilk] = resimler;
+    if (!ilk || resimler.some((r) => r.width !== ilk.width || r.height !== ilk.height)) return null;
+    if (resimler.length === 1) return ilk;
+    const cv = document.createElement('canvas');
+    cv.width = ilk.width; cv.height = ilk.height;
+    const g = cv.getContext('2d');
+    for (const r of resimler) g.drawImage(r, 0, 0);
+    return cv;
+  });
+}
+
+/**
+ * Paperdoll: katmanlar ust uste ayni izgarada cizilir (birlesik sayfadan tek kare).
  *
  * Tum katmanlar AYNI kare olcusunu paylasmalidir (hepsi ayni sheet duzeni).
  * Kare 32x32 oldugu icin cizimin ustunde ve yaninda bos alan vardir -
  * sapka, mizrak, sirt cantasi tasmadan sigar.
  */
 export function drawCharacter(ctx, layerNames, dirIndex, frame, x, y) {
+  const sayfa = karakterSayfasi(layerNames);
+  if (sayfa) { blitFrame(ctx, sayfa, frame, dirIndex, x, y); return; }
   for (const name of layerNames) {
     blitFrame(ctx, img(PATHS.character(name)), frame, dirIndex, x, y);
   }

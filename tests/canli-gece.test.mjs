@@ -240,9 +240,9 @@ ok('7.8 parlama: gunduz 0, aksam ~0.49, gece 1; titreme 0.82-0.98', parlamaAlfa(
   && Math.max(...titremeler) - Math.min(...titremeler) > 0.1);
 
 /* --- 7.9: CIZIM SIRASI (kaynak denetimi) ----------------------------------- */
-const dl = govde(R, '_drawLight'), r = govde(R, 'render');      // yardimcilar Task 4'teki gibi
+const dl = govde(R, '_isiklariIsle'), perde = govde(R, '_drawLight'), r = govde(R, 'render');      // yardimcilar Task 4'teki gibi
 ok('7.9 renderer: delik isik tuvaline destination-out, parilti perdeden sonra', sira(dl, '_drawLitFaces(') < sira(dl, 'delik')
-  && sira(dl, 'delik') < sira(dl, 'drawImage(this.lightCanvas') && sira(r, '_drawLight(list') < sira(r, '_drawParilti(') && sira(r, '_drawParilti(') < sira(r, '_drawWeather('));
+  && sira(dl, 'delik') < Infinity && sira(perde, '_isiklariIsle(') < sira(perde, 'drawImage(this.lightCanvas') && sira(r, '_drawLight(list') < sira(r, '_drawParilti(') && sira(r, '_drawParilti(') < sira(r, '_drawWeather('));
 
 /* --- 7.10 - 7.12: RENDERER (sahte resim, sahte tuval) ---------------------- */
 // Sahte Image: diskteki gercek PNG'yi okur (adres "/assets/...?v=...")
@@ -320,7 +320,7 @@ const cam = { x: 0, y: 0, w: 1024, h: 768 };
 const sahteR = (isik) => ({
   world: { currentLight: () => isik }, cam, canli: { listeler: { gece: [bocek], delik: [bocekIsik] } },
   _emitler: new Map(), _emitNesne: new WeakMap(), _isikParca: { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 },
-  _emitNoktalari: Renderer.prototype._emitNoktalari,
+  _emitNoktalari: Renderer.prototype._emitNoktalari, _geceGucu: Renderer.prototype._geceGucu,
 });
 const hedef = (ad, x, y) => ({ dx: Math.round(x - CANLI_CIZIM[ad].ox - cam.x), dy: Math.round(y - CANLI_CIZIM[ad].oy - cam.y) });
 const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;

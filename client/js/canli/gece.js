@@ -36,6 +36,14 @@ export const atesVakti = (ortam) => !!ortam && ortam.disari === true && ortam.am
 /** Fener halesinin canli titremesi: iki periyot ust uste, 0.82-0.98 arasi. */
 export const titreme = (tSn, faz) => 0.9 + Math.sin(tSn * 7 + faz) * 0.05 + Math.sin(tSn * 13 + faz) * 0.03;
 
+/**
+ * Gece isinin (isik delikleri, on yuz isigi, parlama) gucu: 0 iken renderer o isi HIC yapmaz.
+ * Gunduz yagmuru (0.92) ve sisi (0.86) havayi azicik karartir; o karanlikta fener isigi secilmez
+ * ama butun gece isinin bedeli odenirdi (karede 386 yerine 1550 cizim). 0.85 -> 0.75 arasinda
+ * yavasca gelir ki aksam isiklar birden yanmasin. Ic mekanda sorulmaz: orada hep 1.
+ */
+export const geceGucu = (isik) => Math.min(1, Math.max(0, (0.85 - isik) / 0.10));
+
 /** Hale ve zemin havuzunun gucu: gunduz (>= 0.98) 0, gece (<= 0.10) 1. */
 export const parlamaAlfa = (isik) => Math.min(1, Math.max(0, (0.98 - isik) / 0.88));
 

@@ -160,6 +160,8 @@ export function loadImage(url) {
 /** Yuklenmis gorseli senkron al (yuklenmediyse null). */
 const ready = new Map();
 export function img(url) { return ready.get(url) || null; }
+/** Biten toplu yukleme sayisi: resimlerden turetilen onbellekler (sprites.karakterSayfasi) degisince bosalir. */
+export let yuklemeNo = 0;
 
 export async function loadImages(urls) {
   const uniq = [...new Set(urls)];
@@ -168,6 +170,7 @@ export async function loadImages(urls) {
     catch (e) { console.warn(e.message); return [u, null]; }
   }));
   for (const [u, i] of loaded) if (i) ready.set(u, i);
+  yuklemeNo++;
   return ready;
 }
 

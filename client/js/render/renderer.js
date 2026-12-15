@@ -38,14 +38,15 @@ import { PAY as CANLI_PAY } from '../canli/zaman.js';
 /** _agaclariTopla kaba elemesi: ayakPay'in ustu (px) ve alt kenarda uzun tac payi (px). */
 const AGAC_AYAK_PAY = 64;
 const AGAC_TAC_PAY = 256;
-import { HAVUZ_DY, emitKumeleri, parlamaAlfa, titreme } from '../canli/gece.js';
+import { HAVUZ_DY, emitKumeleri, geceGucu, parlamaAlfa, titreme } from '../canli/gece.js';
 import { Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
+import { Onbellek } from './onbellek.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
   drawFarmSoil, drawCrop, cropFrameSize, drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
-  drawRozet, ROZET_HUCRE, walkFrame,
+  drawRozet, ROZET_HUCRE, walkFrame, karakterSayfasi,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile, KARAKTER_TEPE,
 } from './sprites.js';
 
@@ -89,6 +90,8 @@ const ETIKET_PAY = 6;
 const ROZET_PAY = 15;
 const ROZET_KENAR = 2;
 const ETIKET_YAZI = `bold ${ETIKET_BOY}px "Trebuchet MS", sans-serif`;
+/** Bir kez yazilmis isimler ('dpr|renk|yazi' -> tuval): yazi cizmek resim basmaktan cok pahali. */
+const etiketler = new Onbellek(512);
 /** Iki kutu { sol, sag, ust, alt } ust uste biniyor mu? */
 const kesisir = (a, b) => a.sol < b.sag && b.sol < a.sag && a.ust < b.alt && b.ust < a.alt;
 
@@ -694,6 +697,18 @@ export class Renderer {
     return yon;
   }
 
+  /** Oyuncu ya da NPC'nin o anki cizimi: { ly katmanlar, yon, kare }; baska turde null. */
+  _karakterHali(it, timeMs) {
+    const e = it.e, ly = e.ly || ['base_light'];
+    if (e.t === ENTITY.NPC) return { ly, yon: this._npcYonu(e), kare: 0 };
+    if (e.t !== ENTITY.PLAYER) return null;
+    // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
+    // digerlerinde sunucudan gelen snapshot alanlarindan.
+    const yon = it.isSelf ? Math.max(0, DIRECTIONS.indexOf(this._local.state.facing)) : (e.f ?? 0);
+    const yuruyor = it.isSelf ? this._local.state.moving : e.m === 1;
+    return { ly, yon, kare: walkFrame(yuruyor, timeMs, e.animOffset) };
+  }
+
   _drawEntity(ctx, it, timeMs) {
     const e = it.e;
     const x = it.sx, y = it.sy;
@@ -708,18 +723,10 @@ export class Renderer {
       case ATES:
         this._drawAtes(ctx, it, timeMs);
         break;
-      case ENTITY.PLAYER: {
-        // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
-        // digerlerinde sunucudan gelen snapshot alanlarindan.
-        const dir = it.isSelf
-          ? Math.max(0, DIRECTIONS.indexOf(this._local.state.facing))
-          : (e.f ?? 0);
-        const moving = it.isSelf ? this._local.state.moving : e.m === 1;
-        drawCharacter(ctx, e.ly || ['base_light'], dir, walkFrame(moving, timeMs, e.animOffset), x, y);
-        break;
-      }
+      case ENTITY.PLAYER:
       case ENTITY.NPC: {
-        drawCharacter(ctx, e.ly || ['base_light'], this._npcYonu(e), 0, x, y);
+        const { ly, yon, kare } = this._karakterHali(it, timeMs);
+        drawCharacter(ctx, ly, yon, kare, x, y);
         break;
       }
       case ENTITY.MOB: {
@@ -950,8 +957,24 @@ export class Renderer {
       lc.fillRect(0, 0, W, H);
     }
 
+    const guc = this._geceGucu();
+    if (guc > 0) this._isiklariIsle(lc, list, timeMs, light, guc);
+
+    // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
+    // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
+    this.ctx.drawImage(this.lightCanvas, 0, 0);
+  }
+
+  /** Gece isinin gucu, 0..1 (canli/gece.js). Ic mekanin isigi sabittir: ocak ve lamba hep tam. */
+  _geceGucu() {
+    return this.world.indoor ? 1 : geceGucu(this.world.currentLight() ?? 1);
+  }
+
+  /** Perdeye isik: delikler, on yuzler, kapi onu havuzlari. guc: alacakaranlikta 0 -> 1. */
+  _isiklariIsle(lc, list, timeMs, light, guc) {
+    const W = this.lightCanvas.width, H = this.lightCanvas.height;
     lc.globalCompositeOperation = 'destination-out';
-    lc.globalAlpha = LIGHT_BAND_ALPHA;
+    lc.globalAlpha = LIGHT_BAND_ALPHA * guc;
     lc.fillStyle = '#000';
 
     /* ISIK LISTESI - uc kaynak, tek liste. Once hepsi karanligi deler,
@@ -994,17 +1017,13 @@ export class Renderer {
     for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key);
 
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
-    this._drawLitFaces(lc, list, timeMs);
+    this._drawLitFaces(lc, list, timeMs, guc);
 
     // d) CANLI DUNYA: ates bocegi isiklari ve kapi onundeki sicak havuz perdeyi deler
-    this._delikleriAc(lc, list, light);
+    this._delikleriAc(lc, list, light, guc);
 
     lc.globalAlpha = 1;
     lc.globalCompositeOperation = 'source-over';
-
-    // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
-    // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
-    this.ctx.drawImage(this.lightCanvas, 0, 0);
   }
 
   /**
@@ -1016,12 +1035,12 @@ export class Renderer {
    * yere isik dusurmez. EMIT piksellerinin kendi isigi (W3) _drawLitFaces'te,
    * burada degismez. Sonda kip source-over, alfa 1.
    */
-  _delikleriAc(lc, list, light) {
+  _delikleriAc(lc, list, light, guc = 1) {
     lc.globalCompositeOperation = 'destination-out';
     lc.globalAlpha = 1;
     const D = this.canli?.listeler.delik;
     if (D) canliListeCiz(lc, D, this.cam);
-    const alfa = 0.7 * parlamaAlfa(light);
+    const alfa = 0.7 * parlamaAlfa(light) * guc;
     if (alfa > 0) {
       const P = this._isikParca, camX = this.cam.x, camY = this.cam.y;
       P.ad = 'zemin_isik'; P.alfa = alfa;
@@ -1048,7 +1067,7 @@ export class Renderer {
    * source-over (perdenin ustunde parlak). Gunduz (parlama 0) hic cizilmez.
    */
   _drawParilti(list, timeMs) {
-    const a = parlamaAlfa(this.world.currentLight() ?? 1);
+    const a = parlamaAlfa(this.world.currentLight() ?? 1) * this._geceGucu();
     if (a <= 0) return;
     const ctx = this.ctx, P = this._isikParca, camX = this.cam.x, camY = this.cam.y, t = timeMs / 1000;
     ctx.globalCompositeOperation = 'lighter';
@@ -1120,7 +1139,7 @@ export class Renderer {
    * sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
    * arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik.
    */
-  _drawLitFaces(lc, list, timeMs) {
+  _drawLitFaces(lc, list, timeMs, guc = 1) {
     if (Data.lights?.shadows === false) return;
     const W = this.lightCanvas.width, H = this.lightCanvas.height, T = TILE_SIZE;
     const maskeli = Data.lights?.surfaces?.enabled !== false;
@@ -1159,6 +1178,10 @@ export class Renderer {
         // Serit: kaynak agacinin / susun bu karesinin dilimi (susta flipX ise aynali)
         p.kx = it.e.t === NESNE ? (it.e.n.rx ?? 0) + (it.kare ?? 0) * w : it.e.t === ENTITY.NODE ? (it.kare ?? 0) * w : 0;
         p.ayna = it.e.t === NESNE && !!it.e.n.flipX;
+      } else {
+        // Oyuncu ve NPC: birlesik sayfadan tek kare; kirpma ve katman katman cizim gerekmez
+        const hal = this._karakterHali(it, timeMs), sayfa = hal && karakterSayfasi(hal.ly);
+        if (sayfa) { p.resim = sayfa; p.kx = hal.kare * w; p.ky = hal.yon * h; }
       }
       P.push(p);
     }
@@ -1170,12 +1193,12 @@ export class Renderer {
     sayfa.yerlestir(P);
     const sil = sayfa.sil.g, yuz = sayfa.yuz.g, en = sayfa.en, boy = sayfa.dolu;
     /** Resmin parcaya dusen karesini parcanin hucresine kopyalar. */
-    const kopya = (g, { kx, x, y, w, h, ayna }, resim) => {
-      if (!ayna) { g.drawImage(resim, kx, 0, w, h, x, y, w, h); return; }
+    const kopya = (g, { kx, ky = 0, x, y, w, h, ayna }, resim) => {
+      if (!ayna) { g.drawImage(resim, kx, ky, w, h, x, y, w, h); return; }
       g.save();
       g.translate(x + w, y);
       g.scale(-1, 1);
-      g.drawImage(resim, kx, 0, w, h, 0, 0, w, h);
+      g.drawImage(resim, kx, ky, w, h, 0, 0, w, h);
       g.restore();
     };
     /** Harita dizisinin karolari; cls verilirse yalniz o sinifin pikselleri. */
@@ -1196,7 +1219,7 @@ export class Renderer {
         if (it.soluk) sil.globalAlpha = 1;
         continue;
       }
-      // MASKESIZ (canli, oyuncu, boyanmamis sanat)
+      // MASKESIZ (canli, boyanmamis sanat)
       sil.save();
       if (it.e.t !== NESNE) { sil.beginPath(); sil.rect(x, y, w, h); sil.clip(); }   // kutusundan tasan cizim komsuya girmesin
       sil.translate(x - p.dx, y - p.dy);
@@ -1227,8 +1250,8 @@ export class Renderer {
      * karanligi yoktur, SAYDAMDIR - saydamlik delik acamaz. (Bir ara tek katmana
      * indirilmisti, isigin onunde duran sprite ZIFIRI kalmisti - kullanici bildirdi.)
      * Arkadan one: onde duran sprite arkasindakinin yuzunu EZER, aydinlik oyuncunun
-     * ustunde arkasindaki duvarin karanligi kalmaz. */
-    lc.globalAlpha = 1;
+     * ustunde arkasindaki duvarin karanligi kalmaz. guc < 1: eski maske ile yenisinin karisimi. */
+    lc.globalAlpha = guc;
     for (const kat of katlar(P)) {
       lc.globalCompositeOperation = 'destination-out';
       for (const { x, y, w, h, dx, dy } of kat) lc.drawImage(sayfa.sil.cv, x, y, w, h, dx, dy, w, h);
@@ -1685,13 +1708,30 @@ export class Renderer {
     return { sol: x - yari, sag: x + yari, ust: y - ETIKET_BOY, alt: y };
   }
 
-  /** Dunya ustundeki tek satir yazi (css px); x orta, y taban cizgisi. */
+  /**
+   * Dunya ustundeki tek satir yazi (css px); x orta, y taban cizgisi. ctx'in olcegi dpr'dir.
+   * Yazi bir kez kendi tuvaline yazilir, sonra tam cihaz pikseline kopyalanir.
+   */
   _etiketYaz(ctx, yazi, renk, x, y) {
-    ctx.font = ETIKET_YAZI;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,.85)';
-    ctx.strokeText(yazi, x, y);
-    ctx.fillStyle = renk;
-    ctx.fillText(yazi, x, y);
+    const d = this.dpr, pay = 3 * d;                          // taban cizgisinin altinda kontura yer
+    const cv = etiketler.al(`${d}|${renk}|${yazi}`, () => {
+      const t = document.createElement('canvas'), g = t.getContext('2d');
+      g.font = ETIKET_YAZI;
+      t.width = 2 * Math.ceil((g.measureText(yazi).width / 2 + 4) * d);      // cift: orta tam piksel
+      t.height = Math.ceil((ETIKET_BOY + 9) * d);
+      g.setTransform(d, 0, 0, d, t.width / 2, t.height - Math.round(pay));   // olcu degisince ayarlar sifirlanir
+      g.font = ETIKET_YAZI;
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      g.lineWidth = 3;
+      g.strokeStyle = 'rgba(0,0,0,.85)';
+      g.strokeText(yazi, 0, 0);
+      g.fillStyle = renk;
+      g.fillText(yazi, 0, 0);
+      return t;
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(cv, Math.round(x * d) - cv.width / 2, Math.round(y * d) - cv.height + Math.round(pay));
+    ctx.setTransform(d, 0, 0, d, 0, 0);
   }
 }

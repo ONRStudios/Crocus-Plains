@@ -2156,6 +2156,15 @@ tutulur (sayfa isleri butun tuvali boyar) ve birbirine degmeyen parcalar ayni
 KATTA toplanir (`katlar`; parca basina cizim kipi degistirmek ekran kartini
 yavaslatir). Test sure degil SAYI olcer: `tests/yuz-hizi.test.mjs`.
 
+**HAFIF KARANLIKTA GECE ISI YOK (`client/js/canli/gece.js` `geceGucu`).** Perde isik
+0.98'in altina inince acilir, ama isik delikleri, on yuz isigi, pencere ve fener
+parlamasi disarida ancak **0.85'in altinda** baslar, 0.75'te tam guce varir. Gunduz
+yagmuru (0.92) ve sisi (0.86) yalniz perdeyi alir: fener isigi o kadar aydinlikta
+secilmiyor, ama butun gecenin bedeli odeniyordu (karede 386 yerine 1550 cizim).
+Gunduz firtinasi (0.70) tam calisir. Ic mekanda bu kural yoktur: oranin sabit
+isigi 0.82, kural uygulansa ocak ve lambalar sonerdi. Yeni bir hava turune
+`lightMult` verirken 0.85'i unutma: altina inen hava gece kadar pahalidir.
+
 **Kimler:** harita yuzleri ve dik duran butun entity'ler - agac, tezgah, yapi,
 canli, oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
 ekranda arkadaki duvarin golgesine denk geldi diye kararmasin. **Yerdeki cicek,
@@ -2841,6 +2850,22 @@ altinda saklidir, oyun onlari yuklemez.
   bitisik, adim pozu aciklik; asagi/arka bakista duran poz bacaklar ayrik.
 - Yukari bakista elde tutulan govdenin arkasinda kirpilir (tutus pikseli kalir).
 - **Karakter ciplak baslar**: ten katmani + sac; giysi ve zirh sonradan giyilir.
+
+### Kalabalikta hiz: karakter ve isim tek resim
+
+Katmanlar her karede tek tek cizilmez. `sprites.js karakterSayfasi` ayni giyimin
+katmanlarini bir kez TEK sayfada birlestirir, sonra kare basina bir resim cizilir;
+kiyafet degisince anahtar (katman adlari) degisir, yeni sayfa kurulur. Isimler de
+oyle: `renderer._etiketYaz` yaziyi bir kez kendi tuvaline yazar, sonra kopyalar.
+Ikisi de `client/js/render/onbellek.js`'te durur; 512'yi asinca en uzun suredir
+kullanilmayan duser. 100 oyunculu meydanda FPS yaklasik iki (gunduz, gece) ile bes
+(yagmur, sis) kat artti. Iki kural:
+
+- Butun katmanlar ayni olcude olmali (128x128). Olcusu farkli katman bozulmaz ama o
+  karakter eski, yavas yolla cizilir.
+- Her karede degisen yaziyi (sayac, can) `_etiketYaz`'a verme: her deger yeni tuvaldir.
+
+Test: `tests/kalabalik.test.mjs` (cizim sayisi ve goruntunun ayni kaldigi).
 
 ### Katman sirasi ve yuva kurallari
 
