@@ -1,12 +1,18 @@
 /**
  * ETKILESIM CIZIMI - yakindaki hedefin ustunde beliren "E" tusu rozeti
- * (tools/ikonlar/hud.js ROZET, assets/sprites/ui/e_rozeti.png, drawRozet). Sunucu gerekmez.
+ * (tools/ikonlar/hud.js ROZET, assets/sprites/ui/e_rozeti.png, drawRozet) ve onu oyuna baglayan
+ * kurallar (client/js/etkilesim.js, renderer _drawLabels, main.js updateTarget). Sunucu gerekmez.
  *
  *   1.x  rozet sayfasi: 3 sutun (belirme karesi) x 2 satir (0 = acik, 1 = soluk), hucre 16x16
  *        - diskteki PNG uretecle ayni (1.1), hucreye oturur (1.2), belirme (1.3)
  *        - harf "E" ve okunur, iki satir ilk bakista ayrilir (1.4)
  *        - istemci: on yuklenir (1.5), drawRozet dogru hucreyi dogru yere basar (1.6).
  *          GERCEK istemci modulleri; resim ve tuval sahte (yapi-cizim yontemi)
+ *   2.x  rozet oyunda
+ *        - hedef bilgisi (gercek data/*.json): soluk mu, ust bantta ne yazar (2.1 - 2.4)
+ *        - gercek render(): sira (2.5), kapi (2.6), gorunen tepe (2.7, 2.12), ad ve etiketler
+ *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari (2.11)
+ *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -160,22 +166,33 @@ ok('1.2 her hucre dolu, yatayda ortali ve alt satira degiyor',
 
 /* --- istemci: gercek moduller, sahte resim ve tuval ------------------------ */
 // Sahte Image: diskteki gercek PNG'yi okur (adres "/assets/...?v=..."); sahte fetch data/*.json'i
+const UYDURMA = new Map();                               // adres -> { width, height, rgba }: diskte olmayan deneme resmi
 globalThis.Image = class {
   set src(v) {
     this._src = v;
-    const dosya = abs(v.split('?')[0]);
+    const adres = v.split('?')[0];
     setTimeout(() => {
-      if (!fs.existsSync(dosya)) { this.onerror(); return; }
-      const d = decodePNG(fs.readFileSync(dosya));
-      this.width = d.width; this.height = d.height;
+      if (!UYDURMA.has(adres) && !fs.existsSync(abs(adres))) { this.onerror(); return; }
+      Object.assign(this, UYDURMA.get(adres) ?? decodePNG(fs.readFileSync(abs(adres))));
       this.onload();
     }, 0);
   }
 };
+// Sahte tuval: okunan pikseller cizilen resmin kendi pikselleridir
+globalThis.document = {
+  createElement: () => {
+    const g = { drawImage(im) { this.im = im; }, getImageData() { return { data: this.im.rgba }; } };
+    return { getContext: () => g };
+  },
+};
 globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(abs(url), 'utf8')) });
 const istemci = (rel) => import(pathToFileURL(abs(rel)).href);
-const { PATHS, loadContentData, buildImageManifest, loadImages } = await istemci('client/js/assets.js');
-const { drawRozet } = await istemci('client/js/render/sprites.js');
+const { Data, PATHS, KARAKTER_GOLGE, loadContentData, buildImageManifest, loadImages } = await istemci('client/js/assets.js');
+const { drawRozet, KARAKTER_TEPE } = await istemci('client/js/render/sprites.js');
+const { Renderer } = await istemci('client/js/render/renderer.js');
+const { ClientWorld } = await istemci('client/js/world.js');
+const { ENTITY, INTERACT_RANGE, PORTAL_USE_RANGE } = await istemci('shared/constants.js');
+const E = await istemci('client/js/etkilesim.js');
 
 /** drawImage cagrilarini kaydeder; baska cizim yontemi BILEREK yok: cagiran kod hata verir. */
 const kayitci = () => ({ log: [], drawImage(im, ...a) { this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], a: a.join(',') }); } });
@@ -194,6 +211,331 @@ ok('1.5 rozet on yukleme listesinde', PATHS.rozet === `/${ROZET_YOLU}` && buildI
   const acik = [0, 1, 2].map((k) => ciz(k, false, 24, 32, 2)?.[0]?.a);
   ok('1.6b acik satir ust satirdan, sutun belirme karesinden', acik.join(' ') === '0,0,16,16,8,0,32,32 16,0,16,16,8,0,32,32 32,0,16,16,8,0,32,32', acik.join(' | '));
 }
+
+/* ==========================================================================
+ * 2) ROZET OYUNDA
+ * ========================================================================== */
+console.log('\n--- hedef bilgisi ---');
+
+/** ok() gibi, ama fn [kosul, ayrinti] dondurur: fn coker ise dosya durmaz, o test kalir. */
+const dene = (ad, fn) => {
+  let s;
+  try { s = fn(); } catch (err) { s = [false, `hata: ${err.message}`]; }
+  ok(ad, ...s);
+};
+const adi = (e) => ClientWorld.prototype.displayName.call({}, e);
+const BEN = 5, KOMSU = 9;                                // karakter kimlikleri
+/** hedefBilgisi'nin ikinci degeri: gercek icerik; yuksek seviye, butun aletler, ayni parsel. */
+const ortam = (ek = {}) => ({ Data, ad: adi, benimId: BEN, seviye: () => 50, aletVar: () => true, ayniParsel: true, ...ek });
+const bilgi = (e, ek) => E.hedefBilgisi({ e, kapi: null }, ortam(ek));
+const kapiBilgi = (kapi) => E.hedefBilgisi({ e: null, kapi }, ortam());
+const varlik = (t, k, ek = {}) => ({ id: 40, t, k, rx: 100, ry: 90, x: 100, y: 90, f: 0, animOffset: 0, ...ek });
+const kaynak = (k, ek) => varlik(ENTITY.NODE, k, { s: 'full', ...ek });
+const yapi = (k, ek) => varlik(ENTITY.BUILD, k, { s: 'set', d: 0, o: BEN, n: 'Ayşe', ...ek });
+const npc = (ek) => varlik(ENTITY.NPC, 'npc', { n: 'Demirci Rıza', ly: ['base_light'], ...ek });
+const stant = (ek) => varlik(ENTITY.STALL, 'market_stall', { s: 'free', ...ek });
+const tabela = (ek) => varlik(ENTITY.RENTAL, 'rent_sign', { s: 'free', n: 'Batı Dükkânı', o: null, ...ek });
+const les = (k) => varlik(ENTITY.MOB, k, { s: 'dead', l: 1 });
+const KAPI = { id: 12, label: 'Demirci', to: 'smithy', mode: 'use', cx: 100, cy: 90 };
+
+dene('2.1 rozetKaresi: 0-59 ms -> 0, 60-119 -> 1, sonra hep 2', () => {
+  const k = [0, 59, 60, 119, 120, 99999].map((ms) => E.rozetKaresi(ms));
+  return [k.join() === '0,0,1,1,2,2', k.join()];
+});
+
+/** Plandaki ust bant tablosu: [satir, bilgi, soluk, ust, uyari]. */
+const tablo = () => {
+  const acemi = { seviye: () => 1 }, aletsiz = { aletVar: () => false }, baska = { o: KOMSU, n: 'Mehmet' };
+  return [
+    ['kapi', kapiBilgi(KAPI), false, null, false],
+    ['kaynak tamam', bilgi(kaynak('tree_birch')), false, null, false],
+    ['alet istemeyen kaynak', bilgi(kaynak('plant_fiber'), aletsiz), false, null, false],
+    ['seviye yetmiyor', bilgi(kaynak('tree_birch'), acemi), true, '<b>Huş Ağacı</b> — Odunculuk sv.8 gerekli', true],
+    ['ne seviye ne alet', bilgi(kaynak('ore_coal'), { ...acemi, ...aletsiz }), true, '<b>Kömür Damarı</b> — Madencilik sv.3 gerekli', true],
+    ['balta yok', bilgi(kaynak('tree_oak'), aletsiz), true, '<b>Meşe Ağacı</b> — balta gerekli', true],
+    ['kazma yok', bilgi(kaynak('ore_stone'), aletsiz), true, '<b>Taş Yatağı</b> — kazma gerekli', true],
+    ['olta yok', bilgi(kaynak('fish_spot_river'), aletsiz), true, '<b>Nehir Olta Yeri</b> — olta gerekli', true],
+    ['les', bilgi(les('pig')), false, null, false],
+    ['NPC', bilgi(npc()), false, null, false],
+    ['istasyon', bilgi(varlik(ENTITY.STATION, 'station_forge')), false, null, false],
+    ['yerdeki esya', bilgi(varlik(ENTITY.DROP, undefined, { it: 'log_oak', q: 2 })), false, null, false],
+    ['kendi kapisi acik', bilgi(yapi('gate_wood', { s: 'open' })), false, '<b>Ahşap Kapı</b> — açık', false],
+    ['kendi kapisi kilitli', bilgi(yapi('gate_wood', { s: 'locked' })), false, '<b>Ahşap Kapı</b> — kilitli', false],
+    ['baskasinin kapisi acik', bilgi(yapi('gate_wood', { s: 'open', ...baska })), true, '<b>Ahşap Kapı</b> — açık · Mehmet', false],
+    ['baskasinin kapisi kilitli', bilgi(yapi('gate_wood', { s: 'locked', ...baska })), true, '<b>Ahşap Kapı</b> — kilitli · Mehmet', false],
+    ['baskasinin kapisi, adi bos', bilgi(yapi('gate_wood', { s: 'locked', ...baska, n: '' })), true, '<b>Ahşap Kapı</b> — kilitli', false],
+    ['baskasinin tarlasi', bilgi(yapi('farm_plot', baska)), true, '<b>Tarla</b> · Mehmet', false],
+    ['baskasinin sandigi, parselin icinden', bilgi(yapi('chest_wood', baska)), false, '<b>Sandık</b> · Mehmet', false],
+    ['baskasinin sandigi, disaridan', bilgi(yapi('chest_wood', baska), { ayniParsel: false }), true, '<b>Sandık</b> · Mehmet', false],
+    ['baskasinin orsu, disaridan', bilgi(yapi('build_anvil', baska), { ayniParsel: false }), false, '<b>Örs</b> · Mehmet', false],
+    ['baskasinin tabelasi, adi bos', bilgi(yapi('build_signpost', { ...baska, n: '' })), false, '<b>Tabela</b>', false],
+    ['kendi tarlasi', bilgi(yapi('farm_plot')), false, null, false],
+    ['kendi sandigi', bilgi(yapi('chest_wood'), { ayniParsel: false }), false, null, false],
+    ['kendi orsu', bilgi(yapi('build_anvil')), false, null, false],
+    ['kiralik tabela, bos', bilgi(tabela()), false, '<b>Batı Dükkânı</b> — kiralık', false],
+    ['kiralik tabela, dolu', bilgi(tabela({ s: 'rented', ...baska })), false, null, false],
+    ['bos stant', bilgi(stant()), false, null, false],
+    ['baskasinin standi', bilgi(stant({ s: 'open', ...baska })), false, null, false],
+  ];
+};
+dene('2.2 ust bant tablosunun her satiri: soluk, ust, uyari', () => {
+  const satirlar = tablo(), hata = satirlar.filter(([, b, soluk, ust, uyari]) => b.soluk !== soluk || b.ust !== ust || b.uyari !== uyari);
+  return [hata.length === 0, hata.map(([ad, b]) => `${ad}: soluk ${b.soluk}, ust ${b.ust}, uyari ${b.uyari}`).join(' | ') || `${satirlar.length} satir`];
+});
+dene('2.2b hedef yokken null; hicbir satirda "E ile" yok', () => {
+  const eIle = tablo().filter(([, b]) => /\bE\b(<\/b>)? ile/.test(b.ust ?? '')).map(([ad]) => ad);
+  return [E.hedefBilgisi({ e: null, kapi: null }, ortam()) === null && eIle.length === 0, eIle.join(', ')];
+});
+dene('2.2c ad ve kimlik: ayni numarali entity ile kapi karismaz; adsiz kapi "Geçit"', () => {
+  const agac = kaynak('tree_oak', { id: 12 }), a = bilgi(agac), k = kapiBilgi(KAPI), adsiz = kapiBilgi({ ...KAPI, label: '' });
+  return [a.kimlik === 'e:12' && a.e === agac && a.kapi === null && a.ad === 'Meşe Ağacı'
+    && k.kimlik === 'k:12' && k.kapi === KAPI && k.e === null && k.ad === 'Demirci' && adsiz.ad === 'Geçit', [a, k, adsiz].map((b) => `${b.kimlik} ${b.ad}`).join(', ')];
+});
+dene('2.3 resource_nodes.json icindeki her alet turunun Turkce adi var', () => {
+  const turler = [...new Set(Object.values(Data.nodes).map((n) => n.tool).filter(Boolean))];
+  return [turler.length >= 3 && turler.every((t) => E.ALET_ADI[t]), turler.map((t) => `${t} = ${E.ALET_ADI[t]}`).join(', ')];
+});
+dene('2.4 tanimi bilinmeyen hedef: hata yok, soluk degil', () => {
+  const b = [ENTITY.NODE, ENTITY.STATION, ENTITY.MOB, ENTITY.BUILD].map((t) => bilgi(varlik(t, 'olmayan_tur', { o: BEN }), { aletVar: () => false }));
+  return [b.every((x) => x.soluk === false && x.uyari === false && x.ad === 'olmayan_tur'), b.map((x) => `${x.ad} ${x.soluk}`).join(', ')];
+});
+{
+  const [durak, adsiz] = [{ n: 'Batı Kapısı' }, {}].map((ek) => adi(varlik(ENTITY.STATION, 'station_coach', ek)));
+  ok('2.4b istasyonun kendi adi varsa o, yoksa tanimdaki ad', durak === 'Batı Kapısı' && adsiz === 'At Arabası İstasyonu', `${durak}, ${adsiz}`);
+}
+
+console.log('\n--- rozet ekranda ---');
+
+/**
+ * Sahte cizim baglami: resimleri ve yazilari CIHAZ pikselinde kaydeder (setTransform'un olcegi
+ * carpilmis). Vektor cizim yontemleri bilerek yok: cagiran kod hata verir.
+ */
+function tuval() {
+  const yigin = [];
+  let k = 1;
+  return {
+    log: [], globalAlpha: 1, fillStyle: '', font: '',
+    setTransform(a) { k = a; },
+    save() { yigin.push([this.globalAlpha, this.fillStyle, k]); }, restore() { [this.globalAlpha, this.fillStyle, k] = yigin.pop(); },
+    drawImage(im, ...a) {
+      const [sx, sy, , , dx, dy, dw, dh] = a.length === 2 ? [0, 0, 0, 0, ...a, im.width, im.height] : a;
+      this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], im, sx, sy, x: dx * k, y: dy * k, w: dw * k, h: dh * k });
+    },
+    strokeText() {}, fillText(yazi, x, y) { this.log.push({ yazi, x: x * k, y: y * k, renk: this.fillStyle, font: this.font }); },
+    fillRect() {},
+  };
+}
+/**
+ * Gercek Renderer, yapicisiz (tarayici yok); piksel olcegi gercek resize()'dan. Isik ve hava yalniz
+ * iz birakir. harita: { pixelWidth, pixelHeight } verilirse kamera kenarina dayanir.
+ * Donen kare(hedef, t) o karede cizilenleri verir; sahne ayni kaldigi icin belirme surer.
+ */
+function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita = null } = {}) {
+  const oyuncu = { id: 1, t: ENTITY.PLAYER, n: 'Deneme', rx: bx, ry: by, ly: ['base_light'], animOffset: 0 };
+  const R = Object.assign(Object.create(Renderer.prototype), {
+    world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
+    zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: 800, clientHeight: 600 }, ctx: {}, lightCanvas: {}, _yuzKatman: [], _silKatman: [],
+    _emitler: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
+    _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
+  });
+  globalThis.devicePixelRatio = dpr;
+  R.resize();
+  return {
+    R,
+    kare(hedef, t = 5000) {
+      R.ctx = tuval();
+      R.render({ renderX: () => bx, renderY: () => by, state: { facing: 'down', moving: false } }, hedef, t);
+      return R.ctx.log;
+    },
+  };
+}
+const DPRLER = [1, 1.25, 1.5, 2];
+const rozetler = (log) => log.filter((k) => k.ad === 'e_rozeti');
+const yazilar = (log) => log.filter((k) => k.yazi);
+const yakin = (a, b) => Math.abs(a - b) <= 1;
+const alti = (k) => k.y + k.h;
+/** Hedefi tek basina ciz: { R, log, rozet }. */
+const tekCiz = (h, ayar) => { const s = sahneKur(h.e ? [h.e] : [], ayar), log = s.kare(h); return { R: s.R, log, rozet: rozetler(log)[0] }; };
+/** Resmin (butun karelerinde) ustteki bos satir sayisi, PNG'nin kendisinden. */
+const bosSatir = (im) => Math.floor(im.rgba.findIndex((v, i) => i % 4 === 3 && v > 0) / 4 / im.width);
+/** Varligin kendi cizimi: isiktan onceki son resim (oyuncu ve golgeler haric). */
+const cizimi = (log) => log.slice(0, log.findIndex((k) => k.ad === 'isik')).filter((k) => !/^base_light$|_golge$/.test(k.ad)).at(-1);
+/** Varligin ekranda GORUNEN tepesi (cihaz px, piksel olcegi 3): gercekten cizilen resimden olculur. */
+const gorunenTepe = (log) => { const k = cizimi(log); return k.y + bosSatir(k.im) * 3; };
+
+/** Uydurma kaynak: w x h kareler yan yana, her karenin ustunde bosluklar[i] bos satir, gerisi opak. */
+const uydur = (id, w, h, bosluklar) => {
+  const en = w * bosluklar.length, rgba = new Uint8ClampedArray(en * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < en; x++) if (y >= bosluklar[Math.floor(x / w)]) rgba[(y * en + x) * 4 + 3] = 255;
+  UYDURMA.set(PATHS.sprite(`resources/${id}.png`), { width: en, height: h, rgba });
+  Data.nodes[id] = { id, name: id, sprite: `resources/${id}.png`, kare: bosluklar.length, shadowBlob: false };
+};
+{
+  const durak = varlik(ENTITY.STATION, 'station_coach'), tepe = () => sahneKur().R._cizimTepesi?.(durak), once = tepe();
+  uydur('deneme_dolu', 32, 24, [0]);
+  uydur('deneme_serit', 32, 24, [10, 3]);
+  await loadImages(buildImageManifest({}).filter((u) => /resources\/|mobs\/|e_rozeti/.test(u)));
+  await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
+  ok('2.12 resim yuklenmeden yedek yukseklik; yanlis deger saklanmaz, resim gelince dogrusu', once === 32 && tepe() === 40 - 6, `once ${once}, sonra ${tepe()}`);
+}
+
+dene('2.5 rozet bir kez, isik ve havadan sonra; hedef yokken hic', () => {
+  const agac = kaynak('tree_oak'), s = sahneKur([agac]), log = s.kare(bilgi(agac)), yer = log.findIndex((k) => k.ad === 'e_rozeti');
+  return [rozetler(log).length === 1 && yer > log.findIndex((k) => k.ad === 'isik') && yer > log.findIndex((k) => k.ad === 'hava') && rozetler(s.kare(null)).length === 0,
+    log.map((k) => k.ad ?? 'yazi').join(', ')];
+});
+dene('2.6 kapida rozetin alti ayaktan 40 dunya + 21 css px yukarida, ortasi kapinin ortasinda', () => {
+  const o = DPRLER.map((dpr) => {
+    const { R, log, rozet: r } = tekCiz(kapiBilgi(KAPI), { dpr }), ps = R.pixelScale, ad = yazilar(log).filter((k) => k.yazi === 'Demirci');
+    const fark = (KAPI.cy - R.cam.y) * ps - alti(r);
+    return { iyi: yakin(fark, 40 * ps + 21 * dpr) && yakin(r.x + r.w / 2, (KAPI.cx - R.cam.x) * ps) && ad.length === 1, metin: `dpr ${dpr}: ${fark} px` };
+  });
+  return [o.every((q) => q.iyi), o.map((q) => q.metin).join(', ')];
+});
+
+dene('2.7 her etkilesilir cizimde rozetin alti GORUNEN tepenin 21 css px ustunde', () => {
+  const hepsi = [
+    ...Object.keys(Data.nodes).map((k) => kaynak(k)), ...Object.keys(Data.stations).map((k) => varlik(ENTITY.STATION, k)),
+    ...Data.buildableList.filter((b) => b.interact && b.kind !== 'farm').flatMap((b) => [yapi(b.id), yapi(b.id, { d: 1 })]), yapi('gate_wood', { s: 'open' }),
+    yapi('farm_plot'), yapi('farm_plot', { d: 1 }), ...Object.keys(Data.crops).flatMap((c) => [0, 3].map((g) => yapi('farm_plot', { c, g }))),
+    ...[0, 1, 2, 3].map((f) => stant({ f })), tabela(), ...Object.values(Data.mobs).filter((m) => m.spriteDead).map((m) => les(m.id)),
+  ];
+  const hata = [];
+  for (const e of hepsi) {
+    const { log, rozet } = tekCiz(bilgi(e)), beklenen = gorunenTepe(log) - 21;
+    if (!rozet || !yakin(alti(rozet), beklenen)) hata.push(`${e.k}${e.d ? ' yikik' : ''}${e.c ? ` ${e.c} ${e.g}` : ''}: alti ${rozet && alti(rozet)}, beklenen ${beklenen}`);
+  }
+  return [hepsi.length > 40 && hata.length === 0, hata.join(' | ') || `${hepsi.length} cizim`];
+});
+dene('2.7b bos satiri olan ve olmayan ayni boyda iki resim ayni gorunen tepede ayni yukseklikte rozet alir', () => {
+  // ore_stone 32x24, ustte 7 bos satir: 7 px asagidaki dolu resimle ayni tepede gorunur
+  const [a, b] = [kaynak('ore_stone'), kaynak('deneme_dolu', { ry: 97, y: 97 })].map((e) => tekCiz(bilgi(e)));
+  return [bosSatir(cizimi(a.log).im) === 7 && cizimi(a.log).h === cizimi(b.log).h && gorunenTepe(a.log) === gorunenTepe(b.log) && a.rozet.y === b.rozet.y, `rozet y ${a.rozet.y} / ${b.rozet.y}`];
+});
+dene('2.7c yikik tabelada rozet havada kalmaz; cok kareli seritte en ust dolu satir gecerli', () => {
+  const R = sahneKur().R, t = [yapi('build_signpost'), yapi('build_signpost', { d: 1 }), kaynak('deneme_serit')].map((e) => R._cizimTepesi(e));
+  return [t.join() === '26,9,21', `saglam ${t[0]}, yikik ${t[1]}, serit ${t[2]}`];
+});
+
+dene('2.8 NPC: ad bir kez, kendi yerinde; rozet o yazinin 15 css px ustunde', () => {
+  const o = DPRLER.map((dpr) => {
+    const e = npc(), { R, log, rozet } = tekCiz(bilgi(e), { dpr }), ad = yazilar(log).filter((k) => k.yazi === e.n), ayak = (e.ry - R.cam.y) * R.pixelScale;
+    return { iyi: ad.length === 1 && yakin(ad[0].y, ayak - KARAKTER_TEPE * R.pixelScale - 6 * dpr) && yakin(alti(rozet), ad[0].y - 15 * dpr), metin: `dpr ${dpr}: ${ad.length} yazi` };
+  });
+  return [o.every((q) => q.iyi), o.map((q) => q.metin).join(', ')];
+});
+dene('2.8b stant ve kiralik tabela: yazi cizimin ustunde (hedef olsa da olmasa da), ad ikinci kez yazilmaz', () => {
+  const o = [stant(), stant({ s: 'open', o: KOMSU, n: 'Mehmet' }), tabela(), tabela({ s: 'rented', o: KOMSU, n: 'Mehmet' })].map((e) => {
+    const s = sahneKur([e]), oku = (log) => ({ tepe: gorunenTepe(log), y: yazilar(log).filter((k) => k.yazi !== 'Deneme') });
+    const hedefsiz = oku(s.kare(null)), log = s.kare(bilgi(e)), hedefli = oku(log);
+    return [hedefsiz, hedefli].every((q) => q.y.length === 1 && yakin(q.y[0].y, q.tepe - 6)) && yakin(alti(rozetler(log)[0]), hedefli.y[0].y - 15) ? '' : `${e.t} ${e.s}: ${hedefli.y.map((k) => k.yazi).join(' + ')}`;
+  });
+  return [o.every((m) => !m), o.filter(Boolean).join(' | ')];
+});
+dene('2.8c etiketsiz hedefte ad rozetin altinda, etiketlerle ayni yazi; soluksa soluk renk; ad ve rozet en son cizilir', () => {
+  const agac = kaynak('tree_oak'), s = sahneKur([agac, npc({ id: 41, rx: 112 })]);
+  const o = [['#f0e6d2', 0, {}], ['#b8aca0', 16, { aletVar: () => false }]].map(([renk, satir, ek]) => {
+    const log = s.kare(bilgi(agac, ek)), y = yazilar(log), ad = y.at(-1), r = log.at(-1);
+    return y.filter((k) => k.yazi === 'Meşe Ağacı').length === 1 && ad.yazi === 'Meşe Ağacı' && ad.renk === renk && ad.font === y[0].font && y.length === 3
+      && r.ad === 'e_rozeti' && r.sy === satir && yakin(alti(r), ad.y - 15) && yakin(ad.x, r.x + r.w / 2) ? '' : `${renk}: ${JSON.stringify(ad)}, son cizilen ${r.ad}`;
+  });
+  return [o.every((m) => !m), o.filter(Boolean).join(' | ')];
+});
+
+dene('2.9 belirme: 60 ms\'de bir kare, sonra durur; hedef degisince ya da gidip gelince bastan', () => {
+  const agac = kaynak('tree_oak'), tas = kaynak('ore_stone', { id: 41, rx: 120 }), s = sahneKur([agac, tas]), kapi = kapiBilgi({ ...KAPI, id: 41 });
+  const kare = (h, t) => rozetler(s.kare(h, t))[0].sx / 16;
+  const ilk = [1000, 1059, 1060, 1119, 1120, 9999].map((t) => kare(bilgi(agac), t));
+  const degisen = [10000, 10070].map((t) => kare(bilgi(tas), t)), kapida = [10080, 10200].map((t) => kare(kapi, t));
+  s.kare(null, 10300);
+  const donen = kare(kapi, 10310);
+  return [ilk.join() === '0,0,1,1,2,2' && degisen.join() === '0,1' && kapida.join() === '0,2' && donen === 0, `${ilk} | ${degisen} | ${kapida} | ${donen}`];
+});
+dene('2.9b ayni hedef soluklasinca belirme basa donmez, satir degisir', () => {
+  const agac = kaynak('tree_oak'), s = sahneKur([agac]), oku = (ek, t) => rozetler(s.kare(bilgi(agac, ek), t))[0];
+  const o = [oku({}, 1000), oku({}, 1070), oku({ aletVar: () => false }, 1080), oku({}, 1130)].map((k) => `${k.sx / 16}/${k.sy / 16}`);
+  return [o.join() === '0/0,1/0,1/1,2/0', o.join(' ')];
+});
+dene('2.9c yeni sahnede ayni numarali kapi bastan belirir (kapi numarasi haritaya ozel)', () => {
+  const s = sahneKur(), kare = (t) => rozetler(s.kare(kapiBilgi(KAPI), t))[0].sx / 16, once = [1000, 2000].map(kare);
+  s.R.setTilemap(null);
+  const sonra = kare(3000);
+  return [once.join() === '0,2' && sonra === 0, `${once}, yeni sahne ${sonra}`];
+});
+
+dene('2.10 her ekran olceginde rozet tam sayi cihaz pikselinde, dunyanin piksel olceginde', () => {
+  const kesirli = { rx: 100.37, ry: 90.61, x: 100.37, y: 90.61 }, hata = [];
+  for (const dpr of DPRLER) for (const h of [bilgi(kaynak('tree_oak', kesirli)), bilgi(npc(kesirli)), bilgi(stant(kesirli)), kapiBilgi({ ...KAPI, cx: 100.37, cy: 90.61 })]) {
+    const { R, rozet: r } = tekCiz(h, { dpr }), q = [r.x, r.y, r.w, r.h];
+    if (!q.every(Number.isInteger) || r.w !== 16 * R.pixelScale || r.h !== r.w || !yakin(r.x + r.w / 2, (100.37 - R.cam.x) * R.pixelScale)) hata.push(`dpr ${dpr} ${h.ad}: ${q}`);
+  }
+  return [hata.length === 0, hata.join(' | ')];
+});
+dene('2.11 ekranin ust kenarinda rozet tasmaz, yazi ile birlikte kayar', () => {
+  const harita = { pixelWidth: 2000, pixelHeight: 2000 }, ust = (y) => ({ ry: y, y }), hata = [];
+  for (const dpr of DPRLER) for (const y of [4, 20, 45]) {
+    for (const h of [bilgi(kaynak('tree_oak', ust(y))), bilgi(npc(ust(y))), bilgi(stant(ust(y))), kapiBilgi({ ...KAPI, cy: y })]) {
+      const { R, log, rozet: r } = tekCiz(h, { dpr, harita, ben: [100, 30] }), ad = yazilar(log).filter((k) => k.yazi !== 'Deneme');
+      if (R.cam.y !== 0 || !(r.y >= 0) || ad.length !== 1 || !yakin(ad[0].y - alti(r), 15 * dpr)) hata.push(`dpr ${dpr} ${h.ad} y ${y}: rozet ${r.y}, yazi ${ad[0]?.y}`);
+    }
+  }
+  return [hata.length === 0, hata.join(' | ')];
+});
+
+console.log('\n--- baglanti ---');
+
+{
+  const dosyalar = (kok) => fs.readdirSync(abs(kok), { recursive: true }).map((f) => `${kok}/${f}`.replaceAll('\\', '/')).filter((f) => /\.(js|css|html)$/.test(f));
+  const kalan = [...dosyalar('client'), ...dosyalar('tools')].filter((f) => /drawTargetRing|targetRing|drawUI\b|genUI\b|PATHS\.ui\b|\/ui\.png/.test(fs.readFileSync(abs(f), 'utf8')));
+  const diskteKalan = ['ui.png', '_LAYOUT.txt'].filter((f) => fs.existsSync(abs(`assets/sprites/ui/${f}`)));
+  ok('2.13 sari kutudan kalan kod ve dosya yok', kalan.length === 0 && diskteKalan.length === 0 && PATHS.ui === undefined, [...kalan, ...diskteKalan].join(', '));
+}
+
+/* main.js tarayici ister; hedefi secen iki islev kaynagindan alinip sahte dunyayla calistirilir. */
+const ANA = fs.readFileSync(abs('client/js/main.js'), 'utf8').replaceAll('\r', '');
+const kaynagi = (ad) => new RegExp(`(?:async )?function ${ad}\\([\\s\\S]*?\\n}`).exec(ANA)[0];
+/** updateTarget'i calistir: { target, portalTarget, hedef, yazi, uyari }. Oyuncu (100, 100)'de, karakteri BEN. */
+function hedefSec({ e = null, kapilar = [], plots = [], slots = [], equip = {}, seviye = 50 } = {}) {
+  let bant = null, istasyonBakildi = 0;
+  const ad = {
+    Data, ENTITY, INTERACT_RANGE, PORTAL_USE_RANGE, ...E,
+    local: { renderX: () => 100, renderY: () => 100 },
+    world: {
+      plots, plotAt: ClientWorld.prototype.plotAt, displayName: adi, selfCharacterId: BEN, map: { portals: kapilar }, entities: new Map(),
+      nearestInteractable: (x, y, menzil) => (menzil === 36 ? e : null),
+    },
+    hud: { setTarget: (...a) => { bant = a; } },
+    panels: { skills: { woodcutting: { level: seviye } }, inventory: { slots, equip }, setNearStation: () => { istasyonBakildi++; } },
+  };
+  const govde = `let target = null, portalTarget = null, hedef = null;\n${kaynagi('nearestUsePortal')}\n${kaynagi('updateTarget')}\nupdateTarget();\nreturn { target, portalTarget, hedef };`;
+  return { ...new Function(...Object.keys(ad), govde)(...Object.values(ad)), yazi: bant[0], uyari: !!bant[1], istasyonBakildi };
+}
+dene('2.14 alet elde ya da cantadaysa yeter, baska alet yetmez; seviye o ugrasin seviyesi', () => {
+  const agac = kaynak('tree_birch'), balta = { item: 'axe_copper' };
+  const o = [{}, { equip: { mainhand: balta } }, { slots: [null, balta] }, { slots: [{ item: 'pick_iron' }, { item: 'log_oak' }] }, { slots: [balta], seviye: 2 }].map((ek) => hedefSec({ e: agac, ...ek }));
+  return [o.map((q) => q.yazi ?? '').join('|') === '<b>Huş Ağacı</b> — balta gerekli|||<b>Huş Ağacı</b> — balta gerekli|<b>Huş Ağacı</b> — Odunculuk sv.8 gerekli'
+    && o.map((q) => +q.uyari).join('') === '10011' && o.every((q) => q.hedef.e === agac && q.istasyonBakildi === 1), o.map((q) => q.yazi).join(' | ')];
+});
+dene('2.14b baskasinin sandigi: parselin icinden acik, disindan soluk; parselin en alt sirasindaki sandikta da', () => {
+  const parsel = (x) => [{ k: 'A-1', x, y: 60, w: 60, h: 48, oid: KOMSU, o: 'Mehmet' }];          // alt kenari y 108
+  const sandik = (y) => yapi('chest_wood', { o: KOMSU, n: 'Mehmet', rx: 112, ry: y, x: 112, y });  // ayak = karonun alt kenari
+  const o = [90, 104].flatMap((x) => [92, 108].map((y) => hedefSec({ e: sandik(y), plots: parsel(x) }).hedef.soluk));
+  return [o.join() === 'false,false,true,true', `icinden soluk: ${o.slice(0, 2)}; disindan: ${o.slice(2)}`];
+});
+dene('2.14c kapi yakinsa kapi, entity yakinsa entity hedeftir; kapida bant bos', () => {
+  const kapi = { ...KAPI, cx: 100, cy: 90 }, uzak = kaynak('tree_oak', { rx: 100, ry: 80 }), dibinde = kaynak('tree_oak', { rx: 100, ry: 98 });
+  const [a, b] = [uzak, dibinde].map((e) => hedefSec({ e, kapilar: [kapi], slots: [{ item: 'axe_copper' }] }));
+  return [a.portalTarget === kapi && a.target === null && a.hedef.kimlik === 'k:12' && !a.yazi && b.portalTarget === null && b.target === dibinde && b.hedef.kimlik === 'e:40', `${a.hedef.kimlik}, ${b.hedef.kimlik}`];
+});
+dene('2.14d hedef yokken arazi yazisi bugunku gibi', () => {
+  const o = [null, { oid: BEN, o: 'Ayşe' }, { oid: KOMSU, o: 'Mehmet' }, { oid: null, o: '' }].map((p) => hedefSec({ plots: p ? [{ k: 'A-1', x: 0, y: 0, w: 200, h: 200, ...p }] : [] }));
+  return [o.every((q) => q.hedef === null && !q.uyari) && o[0].yazi === null && o.slice(1).map((q) => q.yazi).join('|')
+    === "<b>A-1</b> — senin arazin|<b>A-1</b> — Mehmet adına kayıtlı|<b>A-1</b> — boş arazi, Kale'deki tapu masasından alınır", o.map((q) => q.yazi).join(' | ')];
+});
+dene('2.14e cizime hedef bilgisi gider; sahne degisirken harita beklenmeden sifirlanir', () => {
+  const gir = kaynagi('enterScene'), yer = gir.search(/\bhedef = null;/);
+  return [kaynagi('loop').includes('renderer.render(local, hedef, now)') && yer > 0 && yer < gir.indexOf('await load'), `yer ${yer}`];
+});
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

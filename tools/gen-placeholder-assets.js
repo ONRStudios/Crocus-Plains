@@ -139,9 +139,8 @@ const C = {
   flowerP:     [222, 138, 176],
   herb:        [ 96, 168, 110],
   outline:     [ 34,  30,  38],
-  uiBg:        [ 44,  38,  50], uiBgL: [ 62, 54, 70], uiBorder: [148, 128, 96],
   red:         [200,  60,  60], green: [ 86, 176, 86], blue: [ 76, 122, 200],
-  white:       [245, 245, 240], black: [ 20, 18, 24],
+  black:       [ 20,  18,  24],
 };
 
 /* deterministik gurultu - her calistirmada ayni sonuc */
@@ -1032,67 +1031,6 @@ function genMobs() {
   });
 }
 
-/* ==========================================================================
- * 6) UI -> assets/sprites/ui/ui.png
- *    Tek atlas: 9-slice panel, slot, secili slot, bar parcalari, ikonlar.
- * ========================================================================== */
-function genUI() {
-  const cv = new Canvas(128, 96);
-  // (0,0) 48x48 -> 9-slice panel, kose 8px
-  cv.rect(0, 0, 48, 48, C.uiBg);
-  cv.outline(0, 0, 48, 48, C.uiBorder);
-  cv.outline(1, 1, 46, 46, [92, 78, 60]);
-  cv.rect(2, 2, 44, 3, C.uiBgL);
-  // (48,0) 16x16 -> envanter slotu
-  cv.rect(48, 0, 16, 16, [58, 50, 64]); cv.outline(48, 0, 16, 16, [96, 84, 72]); cv.rect(49, 1, 14, 1, [78, 68, 86]);
-  // (64,0) 16x16 -> secili slot
-  cv.rect(64, 0, 16, 16, [76, 66, 86]); cv.outline(64, 0, 16, 16, C.gold); cv.rect(65, 1, 14, 1, [110, 96, 120]);
-  // (80,0) 16x16 -> kilitli slot
-  cv.rect(80, 0, 16, 16, [40, 34, 44]); cv.outline(80, 0, 16, 16, [64, 56, 68]);
-  // (96,0) 16x16 -> hedef/vurgu cercevesi
-  for (let i = 0; i < 5; i++) {
-    cv.set(96 + i, 0, C.gold); cv.set(96, i, C.gold);
-    cv.set(111 - i, 0, C.gold); cv.set(111, i, C.gold);
-    cv.set(96 + i, 15, C.gold); cv.set(96, 15 - i, C.gold);
-    cv.set(111 - i, 15, C.gold); cv.set(111, 15 - i, C.gold);
-  }
-  // (0,48) bar cerceve 64x8 ve dolgular 64x6
-  cv.rect(0, 48, 64, 8, C.black); cv.outline(0, 48, 64, 8, [86, 76, 62]);
-  cv.rect(0, 56, 64, 6, [186, 62, 62]);   // can
-  cv.rect(0, 62, 64, 6, [86, 176, 86]);   // stamina
-  cv.rect(0, 68, 64, 6, [76, 122, 200]);  // xp
-  cv.rect(0, 74, 64, 6, [214, 178, 86]);  // gather progress
-  // (64,48) 16x16 kucuk ikonlar
-  const icons = [[64, 48, C.red], [80, 48, C.green], [96, 48, C.blue], [112, 48, C.gold]];
-  icons.forEach(([x, y, c]) => { cv.circle(x + 8, y + 8, 5, c); cv.circle(x + 6, y + 6, 2, C.white); });
-  // (64,64) buton 64x16
-  cv.rect(64, 64, 64, 16, [78, 66, 52]); cv.outline(64, 64, 64, 16, C.uiBorder); cv.rect(65, 65, 62, 2, [104, 90, 70]);
-  // (0,80) 16x16 imlec
-  cv.stamp(0, 80, [
-    'X...............', 'XX..............', 'XWX.............', 'XWWX............',
-    'XWWWX...........', 'XWWWWX..........', 'XWWWWWX.........', 'XWWWWWWX........',
-    'XWWWWWWWX.......', 'XWWWWXXXX.......', 'XWWXWX..........', 'XWX.XWX.........',
-    'XX..XWX.........', 'X....XWX........', '.....XWX........', '......XX........',
-  ], { X: C.black, W: C.white });
-  save('assets/sprites/ui/ui.png', cv);
-  saveText('assets/sprites/ui/_LAYOUT.txt',
-    `CROCUS PLAINS - UI ATLAS DUZENI\n===============================\nDosya: ui.png (128x96)\n\n` +
-    `  (  0,  0) 48x48 : 9-slice panel (kose 8px)\n` +
-    `  ( 48,  0) 16x16 : envanter slotu\n` +
-    `  ( 64,  0) 16x16 : secili slot\n` +
-    `  ( 80,  0) 16x16 : kilitli slot\n` +
-    `  ( 96,  0) 16x16 : hedef vurgu cercevesi\n` +
-    `  (  0, 48) 64x8  : bar cercevesi\n` +
-    `  (  0, 56) 64x6  : can dolgusu\n` +
-    `  (  0, 62) 64x6  : stamina dolgusu\n` +
-    `  (  0, 68) 64x6  : xp dolgusu\n` +
-    `  (  0, 74) 64x6  : toplama ilerleme dolgusu\n` +
-    `  ( 64, 48) 16x16 : ikon A / B / C / D (x=64,80,96,112)\n` +
-    `  ( 64, 64) 64x16 : buton\n` +
-    `  (  0, 80) 16x16 : imlec\n\n` +
-    `Koordinatlar client/js/ui/uiAtlas.js icinde tanimlidir.\n`);
-}
-
 /* ========================================================================== */
 console.log('\nCROCUS PLAINS - placeholder varlik uretimi');
 console.log(FORCE ? '(--force: var olan dosyalarin uzerine YAZILACAK)\n' : '(var olan dosyalar korunur; ustune yazmak icin --force)\n');
@@ -1100,7 +1038,6 @@ genTileset();
 genNodes();
 genStations();
 genMobs();
-genUI();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);

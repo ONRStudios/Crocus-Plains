@@ -269,7 +269,7 @@ const tCit = OBJECTS.find((o) => o.id === 'fence_wood');
 const tTabela = OBJECTS.find((o) => o.id === 'build_signpost');
 const tSandik = OBJECTS.find((o) => o.id === 'chest_wood');
 
-ok('34. Cit ETKILESMEZ (sari halka ve E ipucu cikmasin)', tCit.interact === false);
+ok('34. Cit ETKILESMEZ (E rozeti cikmasin)', tCit.interact === false);
 /* DIKKAT iki ayri alan: "shadowBlob" sprite'in altindaki dekoratif leke,
  * "shadow" ise isigin kesildigi yer (BLOK W4). Once ikisi de "shadow"
  * adiniydi; cit icin biri "leke cizme", digeri "iki direk" demek istiyor. */

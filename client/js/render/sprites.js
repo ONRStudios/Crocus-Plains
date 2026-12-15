@@ -258,9 +258,9 @@ export function mobFrameSize(def) {
 /**
  * LESIN olcusu. Ayri bir PNG oldugu icin ayri olculur.
  *
- * Onemi: hedef halkasi ve etiket sprite'in YUKSEKLIGINE gore konuyor.
- * Canli olcusu kullanilirsa halka yatan lesin epey USTUNDE kalir ve
- * oyuncu neyi hedefledigini goremez.
+ * Onemi: E rozeti ve adi sprite'in YUKSEKLIGINE gore konuyor. Canli
+ * olcusu kullanilirsa rozet yatan lesin epey USTUNDE kalir ve oyuncu
+ * neyi hedefledigini goremez.
  */
 export function mobDeadSize(def) {
   const im = def?.spriteDead ? img(PATHS.sprite(def.spriteDead)) : null;
@@ -285,7 +285,8 @@ export function drawItemIcon(ctx, iconIndex, x, y, scale = 1) {
 /* ==========================================================================
  * E ROZETI  (yakindaki hedefin ustunde beliren tus)
  * ========================================================================== */
-const ROZET_HUCRE = 16;
+/** Rozetin bir karesinin eni ve boyu (sprite px). */
+export const ROZET_HUCRE = 16;
 
 /**
  * @param kare   belirme karesi (0..2; 2 = duran hal)
@@ -297,37 +298,4 @@ export function drawRozet(ctx, kare, soluk, x, y, olcek) {
   if (!image) return;
   const h = ROZET_HUCRE, boy = h * olcek;
   ctx.drawImage(image, kare * h, soluk ? h : 0, h, h, x - boy / 2, y - boy, boy, boy);
-}
-
-/* ==========================================================================
- * UI ATLASI  (ui.png icindeki parcalarin koordinatlari)
- * assets/sprites/ui/_LAYOUT.txt ile birebir ayni olmali.
- * ========================================================================== */
-export const UI = {
-  panel:      { x: 0,  y: 0,  w: 48, h: 48, corner: 8 },
-  slot:       { x: 48, y: 0,  w: 16, h: 16 },
-  slotSel:    { x: 64, y: 0,  w: 16, h: 16 },
-  slotLocked: { x: 80, y: 0,  w: 16, h: 16 },
-  targetRing: { x: 96, y: 0,  w: 16, h: 16 },
-  barFrame:   { x: 0,  y: 48, w: 64, h: 8 },
-  barHp:      { x: 0,  y: 56, w: 64, h: 6 },
-  barSt:      { x: 0,  y: 62, w: 64, h: 6 },
-  barXp:      { x: 0,  y: 68, w: 64, h: 6 },
-  barGather:  { x: 0,  y: 74, w: 64, h: 6 },
-  button:     { x: 64, y: 64, w: 64, h: 16 },
-  cursor:     { x: 0,  y: 80, w: 16, h: 16 },
-};
-
-export function drawUI(ctx, part, dx, dy, dw = part.w, dh = part.h) {
-  const image = img(PATHS.ui);
-  if (!image) return;
-  ctx.drawImage(image, part.x, part.y, part.w, part.h, Math.round(dx), Math.round(dy), dw, dh);
-}
-
-/** Hedef vurgu cercevesi - node/mob uzerine. */
-export function drawTargetRing(ctx, x, y, size = 16) {
-  const image = img(PATHS.ui);
-  if (!image) return;
-  const p = UI.targetRing;
-  ctx.drawImage(image, p.x, p.y, p.w, p.h, Math.round(x - size / 2), Math.round(y - size), size, size);
 }

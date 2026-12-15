@@ -288,8 +288,8 @@ export class ClientWorld {
        */
       if (e.t === ENTITY.MOB && (e.s !== 'dead' || !e.l)) continue;
       /* ETKILESMEYEN YAPI HEDEF DEGILDIR. Cit ve mesale direginde yapacak
-       * bir sey yok; sari halka ve "E" ipucu cikmasi oyuncuya olmayan bir
-       * sey vaat ediyordu. Karar VERIDE (data/buildables.json -> interact),
+       * bir sey yok; ustlerinde "E" rozeti cikmasi oyuncuya olmayan bir
+       * sey vaat ederdi. Karar VERIDE (data/buildables.json -> interact),
        * kodda "kind barrier ise" diye varsayilmiyor. */
       if (e.t === ENTITY.BUILD && !Data.buildables[e.k]?.interact) continue;
       const d = Math.hypot(x - e.rx, y - e.ry);
@@ -316,7 +316,8 @@ export class ClientWorld {
       case ENTITY.NPC: return e.n;
       case ENTITY.NODE: return Data.nodes[e.k]?.name ?? e.k;
       case ENTITY.MOB: return Data.mobs[e.k]?.name ?? e.k;
-      case ENTITY.STATION: return Data.stations[e.k]?.name ?? e.k;
+      // Duraklarin kendi adi var ("Bati Kapisi"); sunucu yalniz tanimdakinden farkliysa yollar
+      case ENTITY.STATION: return e.n || (Data.stations[e.k]?.name ?? e.k);
       case ENTITY.BUILD: return Data.buildables[e.k]?.name ?? e.k;
       case ENTITY.STALL: return Data.stallDef?.name ?? 'Pazar Standı';
       case ENTITY.RENTAL: return e.n || (Data.rentSign?.name ?? 'Kiralık');

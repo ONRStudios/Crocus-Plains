@@ -271,12 +271,11 @@ function govde(metin, ad) {
   }
   if (!/export const KARAKTER_GOLGE = 'dunya\/karakter_golge\.png'/.test(A)) hatalar.push('assets.js KARAKTER_GOLGE tanimi yok');
   if (!govde(A, 'buildImageManifest').includes('KARAKTER_GOLGE')) hatalar.push('buildImageManifest golge PNG\'sini yuklemiyor');
-  // etiket: oyuncu/NPC icin KARAKTER_TEPE, mob degismez
+  // etiket: yuksekligi _cizimTepesi verir, oyuncu/NPC icin KARAKTER_TEPE
   if (!/export const KARAKTER_TEPE = 23\b/.test(S)) hatalar.push('sprites.js KARAKTER_TEPE = 23 yok');
   if (!/import\s*\{[^}]*\bKARAKTER_TEPE\b[^}]*\}\s*from '\.\/sprites\.js'/.test(R)) hatalar.push('renderer KARAKTER_TEPE almiyor');
-  const e = govde(R, '_drawLabels');
-  if (!/ENTITY\.(PLAYER|NPC)[^\n;]*KARAKTER_TEPE/.test(e)) hatalar.push('_drawLabels oyuncu/NPC icin KARAKTER_TEPE kullanmiyor');
-  if (/const cell = 16;/.test(e)) hatalar.push('_drawLabels hala sabit cell = 16');
+  if (!/ENTITY\.(PLAYER|NPC)[^\n;]*KARAKTER_TEPE/.test(govde(R, '_cizimTepesi'))) hatalar.push('_cizimTepesi oyuncu/NPC icin KARAKTER_TEPE vermiyor');
+  if (!govde(R, '_drawLabels').includes('this._cizimTepesi(e)')) hatalar.push('_drawLabels yuksekligi _cizimTepesi ile bulmuyor');
   ok('2.10 renderer oyuncu/NPC golgesinde fillRect yok, karakter_golge cizimi var; etiket KARAKTER_TEPE ile',
     hatalar.length === 0, hatalar.join('; '));
 }

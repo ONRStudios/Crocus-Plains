@@ -171,6 +171,32 @@ export async function loadImages(urls) {
   return ready;
 }
 
+/** Resmin pikselleri (RGBA dizisi, w x h). */
+function okuPiksel(im, w = im.width, h = im.height) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0);
+  return g.getImageData(0, 0, w, h).data;
+}
+
+const ustBosluklar = new Map();   // adres -> ustteki bos satir sayisi
+/**
+ * Resmin ustunde kac satir bos (tam saydam)? Cok kareli seritte butun karelerin en ust
+ * dolu satiri gecerlidir. Resimden BIR KEZ okunur; resim henuz yoksa 0, o deger saklanmaz.
+ */
+export function ustBosluk(url) {
+  if (ustBosluklar.has(url)) return ustBosluklar.get(url);
+  const image = ready.get(url);
+  if (!image) return 0;
+  const rgba = okuPiksel(image);
+  let i = 3;                                  // ilk saydam olmayan pikselin alfasi
+  while (i < rgba.length && !rgba[i]) i += 4;
+  const n = Math.floor(i / 4 / image.width);
+  ustBosluklar.set(url, n);
+  return n;
+}
+
 /* ==========================================================================
  * YUZEY MASKELERI (BLOK W3)
  *
@@ -186,15 +212,8 @@ const maskUrlOf = (url) => url.replace(/\.png$/, '.yuzey.png');
 /** Sprite + maske -> sinif basina tuval (o sinifta piksel yoksa null). */
 export function surfaceSplit(image, mask) {
   const w = image.width, h = image.height;
-  const okuPiksel = (im) => {
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    g.drawImage(im, 0, 0);
-    return g.getImageData(0, 0, w, h).data;
-  };
   const rgba = okuPiksel(image);
-  const classes = classifyMask(okuPiksel(mask), w * h);
+  const classes = classifyMask(okuPiksel(mask, w, h), w * h);
   const layers = [];
   for (let c = 0; c < SURFACE_COUNT; c++) {
     const part = splitByClass(rgba, classes, c);
@@ -268,7 +287,6 @@ export const PATHS = {
   sprite: (rel) => `/assets/sprites/${rel}`,
   character: (name) => `/assets/sprites/characters/${name}.png`,
   items: '/assets/sprites/items/items.png',
-  ui: '/assets/sprites/ui/ui.png',
   weather: '/assets/sprites/ui/weather.png',
   /** Yakindaki hedefin ustundeki "E" tusu (sprites.js drawRozet). */
   rozet: '/assets/sprites/ui/e_rozeti.png',
@@ -288,7 +306,7 @@ export const YANGIN = ['resources/wildfire_a.png', 'resources/wildfire_b.png'];
  * Yeni bir kiyafet/mob/istasyon eklendiginde bu liste kendiliginden buyur.
  */
 export function buildImageManifest(appearanceOptions) {
-  const urls = [PATHS.items, PATHS.ui, PATHS.weather, PATHS.rozet];
+  const urls = [PATHS.items, PATHS.weather, PATHS.rozet];
   if (Data.mapIcons?.sheet) urls.push(PATHS.mapIcons(Data.mapIcons.sheet));
 
   for (const list of Object.values(appearanceOptions)) {

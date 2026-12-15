@@ -214,10 +214,9 @@ const saydamVar = (p) => { const d = pikselleri(p); for (let i = 3; i < d.length
     .filter((v) => v !== '0' && v !== '50%');
   ok('17. Yuvarlak kose yok (sadece 0 ya da daire)', koseler.length === 0, koseler.slice(0, 6).join(', '));
 
-  /* ui.png (eski 9-dilim cerceve) arayuzden emekli. Dosya DURUR: oyun dunyasi
-   * hedef cercevesini (renderer drawTargetRing) hala ondan ciziyor - o 5.
-   * parcada (etkilesimler) yeniden cizilecek. */
-  ok('18. ui.png arayuzden emekli (CSS kullanmiyor)', !/var\(--ui\)|ui\.png/.test(yorumsuz));
+  /* ui.png (eski 9-dilim cerceve) silindi: son kullanan dunyadaki sari hedef
+   * kutusuydu, yerini E rozeti aldi (tests/etkilesim.test.mjs 2.13). */
+  ok('18. ui.png yok (CSS kullanmiyor)', !/var\(--ui\)|ui\.png/.test(yorumsuz));
 
   /* Kalite renkleri TEK kaynakta: data/quality.json (arayuz adi oradan boyar).
    * Koyu pencerede okunmali (WCAG kontrast >= 4.5) ve komsu kademeden ayrilmali. */

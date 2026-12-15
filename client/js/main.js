@@ -25,6 +25,7 @@ import { Input } from './input.js';
 import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
 import { Renderer } from './render/renderer.js';
+import { HEDEF_MENZILI, hedefBilgisi } from './etkilesim.js';
 import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { Hud } from './ui/hud.js';
@@ -56,6 +57,7 @@ let girisAkisi = null;     // firebase modunda hesap adimlari (dev modunda null)
 let running = false;
 let target = null;          // etkilesime girilecek entity
 let portalTarget = null;    // etkilesime girilecek kapi (haritanin parcasi, entity degil)
+let hedef = null;           // ikisinden secilenin adi, rozeti ve ust bandi (etkilesim.js)
 let transitioning = false;  // sahne degisiyor: girdi gonderme, cizim yapma
 
 /* ==========================================================================
@@ -269,6 +271,7 @@ async function enterScene(m) {
   world.clearEntities();
   target = null;
   portalTarget = null;
+  hedef = null;
   hud.setTarget(null);
   hud.setProgress({ active: false });
   panels.closeAll();
@@ -758,7 +761,7 @@ function pickEntityAt(wx, wy) {
 /** Hedef secimi + hedef bilgisi + yakindaki istasyon. */
 function updateTarget() {
   const px = local.renderX(), py = local.renderY();
-  target = world.nearestInteractable(px, py, INTERACT_RANGE + 8);
+  target = world.nearestInteractable(px, py, HEDEF_MENZILI);
   portalTarget = nearestUsePortal(px, py);
 
   // Ikisi de menzildeyse YAKIN OLAN kazanir - E'nin ne yapacagi belirsiz kalmasin
@@ -768,9 +771,22 @@ function updateTarget() {
     if (dp < de) target = null; else portalTarget = null;
   }
 
-  if (portalTarget) {
-    hud.setTarget(`<b>${portalTarget.label || 'Geçit'}</b> — <b>E</b> ile gir`);
-  } else if (!target) {
+  hedef = hedefBilgisi({ e: target, kapi: portalTarget }, {
+    Data,
+    ad: (e) => world.displayName(e),
+    benimId: world.selfCharacterId,
+    seviye: (ugras) => panels.skills[ugras]?.level ?? 1,
+    // Elde ya da cantada: sunucu cantadaki aleti kendisi kusandirir (inventory.js ensureTool)
+    aletVar: (tur) => [panels.inventory.equip.mainhand, ...panels.inventory.slots]
+      .some((s) => s && Data.items[s.item]?.tool?.type === tur),
+    /* Yapinin ayagi karosunun ALT KENARIDIR; parselin en alt sirasindaki sandikta o nokta
+     * parselin disina duser. Bir piksel yukarisi sorulur (sunucu da kurarken oyle bakar). */
+    ayniParsel: !!target && world.plotAt(px, py)?.k === world.plotAt(target.rx, target.ry - 1)?.k,
+  });
+
+  // Ust bant yalniz rozetin soylemedigini yazar
+  if (hedef) hud.setTarget(hedef.ust, hedef.uyari);
+  else {
     // Hedef yoksa: uzerinde durdugun arazi (BLOK E1). Sinirlar zaten cizili;
     // burasi kimin oldugunu yaziyla soyler.
     const parsel = world.plotAt(px, py);
@@ -778,49 +794,6 @@ function updateTarget() {
     else if (parsel.oid === world.selfCharacterId) hud.setTarget(`<b>${parsel.k}</b> — senin arazin`);
     else if (parsel.o) hud.setTarget(`<b>${parsel.k}</b> — ${parsel.o} adına kayıtlı`);
     else hud.setTarget(`<b>${parsel.k}</b> — boş arazi, Kale'deki tapu masasından alınır`);
-  }
-  else {
-    const name = world.displayName(target);
-    let hint = '', warn = false;
-
-    if (target.t === ENTITY.NODE) {
-      const def = Data.nodes[target.k];
-      const lvl = panels.skills[def?.skill]?.level ?? 1;
-      if (def && lvl < (def.reqLevel ?? 1)) {
-        hint = ` — ${Data.skills[def.skill]?.name} sv.${def.reqLevel} gerekli`;
-        warn = true;
-      } else {
-        hint = ' — <b>E</b> ile topla';
-      }
-    } else if (target.t === ENTITY.MOB) {
-      hint = target.s === 'dead' ? ' — <b>E</b> ile yağmala' : ' — <b>Boşluk</b> ile saldır';
-    }
-    else if (target.t === ENTITY.NPC) hint = ' — <b>E</b> ile konuş';
-    else if (target.t === ENTITY.STATION) hint = ' — <b>E</b> ile aç';
-    else if (target.t === ENTITY.BUILD) {
-      const def = Data.buildables[target.k];
-      const benim = target.o === world.selfCharacterId;
-      if (def?.kind === 'gate') {
-        hint = benim
-          ? (target.s === 'open' ? ' — <b>E</b> ile kilitle' : ' — <b>E</b> ile aç')
-          : (target.s === 'open' ? ' — kapı açık' : ' — kilitli');
-      } else if (def?.kind === 'storage' || def?.kind === 'station') {
-        hint = ' — <b>E</b> ile aç';
-      }
-      if (!benim && target.n) hint += ' · ' + target.n;
-    }
-    else if (target.t === ENTITY.RENTAL) {
-      hint = target.s === 'free' ? ' — <b>E</b> ile kirala' : ' — <b>E</b> ile bak';
-    }
-    else if (target.t === ENTITY.STALL) {
-      // Pazar standi (BLOK E3): bos mu, satista mi, sahipsiz mi?
-      if (target.s === 'free') hint = ' — <b>E</b> ile kirala';
-      else if (target.o === world.selfCharacterId) hint = ' — <b>E</b> ile tezgâhını aç';
-      else if (target.s === 'open') hint = ' — <b>E</b> ile alışveriş';
-      else hint = ' — sahipsiz, <b>E</b> ile bak';
-    }
-
-    hud.setTarget(`<b>${name}</b>${hint}`, warn);
   }
 
   // Yakindaki uretim istasyonu (craft paneli filtresi icin)
@@ -885,7 +858,7 @@ function loop(now) {
   updateTarget();
   updateGhost();
 
-  renderer.render(local, target, now);
+  renderer.render(local, hedef, now);
 
   // Gunun saati her karede ilerler; sunucu 5 sn'de bir hizalar (BLOK H)
   world.tickClock(dt);

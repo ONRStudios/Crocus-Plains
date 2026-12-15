@@ -52,7 +52,7 @@ IZGARA (her canavar sayfasi):
   SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir.
   Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi; ust satir ve sol/sag
   kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu satir 1 ya da 2 (can cubugu
-  ve hedef halkasi hucre boyuna gore konur). Anahat INK #2a1f24.
+  hucre boyuna gore konur). Anahat INK #2a1f24.
 
 YENI TARZ CANAVARLAR:
 ${yeni}

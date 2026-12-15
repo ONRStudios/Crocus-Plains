@@ -12,7 +12,7 @@
  *   4a. gece parlamasi (pencere/fener halesi, ates bocekleri) - perdenin ustunde
  *   4b. hava (yagmur / sis / firtina + yildirim) - isigin USTUNDE, cunku
  *       gece yagan yagmuru gormek gerekir
- *   5. ekran uzayinda etiketler (isim, can cubugu, hedef cercevesi)
+ *   5. ekran uzayinda etiketler (isim, can cubugu), en ustte E rozeti
  *
  * Pixel-art netligi: tuval dpr'a gore olceklenir, kamera TAM PIKSELE oturur,
  * imageSmoothing kapalidir.
@@ -22,7 +22,8 @@ import {
   ENTITY, DIRECTIONS, TILE_SIZE,
   LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
 } from '/shared/constants.js';
-import { Data, surfaceLayers, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
+import { Data, surfaceLayers, ustBosluk, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
+import { KAPI_TEPE, rozetKaresi } from '../etkilesim.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius, yapiIsigi } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
@@ -43,7 +44,7 @@ import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
   drawFarmSoil, drawCrop, cropFrameSize, drawStall, stallSpriteFile, drawItemIcon, drawWorldSprite, drawNesne,
-  drawTargetRing, walkFrame,
+  drawRozet, ROZET_HUCRE, walkFrame,
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile, KARAKTER_TEPE,
 } from './sprites.js';
 
@@ -82,6 +83,15 @@ const YUZ_TEPE_KARARMA_TAVAN = 0.45;
  * kuzeydeyse zaten orasi da karanliktir - dogru cevap yine cikar.
  */
 const YUZ_ONU = 1;
+
+/**
+ * ETIKET VE E ROZETI YERLESIMI (css px): yazinin taban cizgisi gorunen tepenin ETIKET_PAY
+ * ustunde, rozetin alti o cizginin ROZET_PAY ustunde (yazinin boyu), rozet ekranin ust
+ * kenarindan en az ROZET_KENAR iceride.
+ */
+const ETIKET_PAY = 6;
+const ROZET_PAY = 15;
+const ROZET_KENAR = 2;
 
 /** Siralanan canli Parca'larin ortak sahte entity'si (CANLI turu). */
 const CANLI_E = { t: CANLI };
@@ -170,6 +180,10 @@ export class Renderer {
 
     this.showCollision = false;   // F3 ile ac/kapa - Tiled collision katmanini gosterir
 
+    /** E rozetinin belirmesi: rozeti gorunen hedefin kimligi ve ilk gorundugu an (ms). */
+    this._rozetKimlik = null;
+    this._rozetT0 = 0;
+
     /** Canli dunya (su canlilari, kuslar...): sahne basina, setTilemap kurar. */
     this.canli = null;
     /** Hata ayiklama: render'a eklenen zaman kaymasi (ms); ileri() artirir. */
@@ -206,6 +220,7 @@ export class Renderer {
     this._yerIzgara = izgaraKur(this._yerNesneler);
     this._dikIzgara = izgaraKur(this._dikNesneler);
     this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
+    this._rozetKimlik = null;        // kapi numaralari haritaya ozel: yeni sahnede rozet bastan belirir
     /* EMIT kumeleri sahne basina: yeni haritanin nesne resimleri ve maskeleri
      * loadTiledMap'te (setTilemap'ten once) yuklendi, eski kayitlar atilir. */
     this._emitler.clear();
@@ -310,9 +325,9 @@ export class Renderer {
 
   /**
    * @param local  LocalPlayer (tahmini konum)
-   * @param target etkilesim hedefi (vurgulanacak entity) | null
+   * @param hedef  etkilesim hedefi (client/js/etkilesim.js hedefBilgisi) | null
    */
-  render(local, target, timeMs) {
+  render(local, hedef, timeMs) {
     timeMs += this.zamanOfs;   // hata ayiklama: elle ilerletilen zaman (ileri)
     const ctx = this.ctx;
     const scale = this.pixelScale;
@@ -405,7 +420,7 @@ export class Renderer {
 
     // 5) Ekran uzayinda etiketler
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this._drawLabels(ctx, list, target, local);
+    this._drawLabels(ctx, list, hedef, timeMs);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
@@ -548,7 +563,7 @@ export class Renderer {
 
   /**
    * Bir entity'nin sprite YUKSEKLIGI (dunya px). Olcu PNG'den gelir, bu yuzden
-   * sanatci sprite'i buyuttugunde can cubugu ve hedef cercevesi kendiliginden
+   * sanatci sprite'i buyuttugunde can cubugu ve E rozeti kendiliginden
    * dogru yere kayar - hicbir sayi elle guncellenmez.
    */
   _spriteHeightOf(e) {
@@ -565,7 +580,7 @@ export class Renderer {
         return worldSpriteSize(Data.rentSign?.sprite)?.h ?? 30;
       case ENTITY.MOB: {
         const def = Data.mobs[e.k];
-        // Les YATIK ve alcaktir: halka canli olcusuyle cizilirse havada kalir
+        // Les YATIK ve alcaktir: rozet canli olcusuyle konursa havada kalir
         if (e.s === 'dead') return mobDeadSize(def)?.h ?? 12;
         return mobFrameSize(def)?.h ?? 16;
       }
@@ -575,6 +590,19 @@ export class Renderer {
       default:
         return 16;
     }
+  }
+
+  /**
+   * Cizimin GORUNEN tepesi: cizildigi ayaktan yukari dunya px. Resmin ustundeki bos satirlar
+   * sayilmaz (balik noktasinda 6, cevherde 7, yikik tabelada 19): yazi ve rozet havada kalmaz.
+   */
+  _cizimTepesi(e) {
+    if (e.t === ENTITY.PLAYER || e.t === ENTITY.NPC) return KARAKTER_TEPE;
+    const dosya = e.t === ENTITY.MOB && e.s === 'dead' ? Data.mobs[e.k]?.spriteDead : this._spriteFileOf(e);
+    if (dosya) return this._spriteHeightOf(e) - ustBosluk(PATHS.sprite(dosya));
+    // Ekili tarla: ekinin boyu. Seridin en uzun asamasi gecerli, ekin buyurken rozet oynamaz
+    const ekin = e.t === ENTITY.BUILD ? Data.crops?.[e.c] : null, kutu = cropFrameSize(ekin);
+    return kutu ? kutu.h - ustBosluk(PATHS.sprite(ekin.sprite)) : this._spriteHeightOf(e);
   }
 
   /**
@@ -1697,26 +1725,22 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** Isim, can cubugu, hedef cercevesi - ekran uzayinda net metin. */
-  _drawLabels(ctx, list, target, local) {
+  /** Isim ve can cubugu (ekran uzayinda net metin), en ustte hedefin adi ve E rozeti. */
+  _drawLabels(ctx, list, hedef, timeMs) {
     const z = this.cssScale;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
 
     this._drawPlotLabels(ctx);
 
+    const hedefOge = hedef?.e ? list.find((it) => it.e === hedef.e) : null;
+    const yer = this._hedefYeri(hedef, hedefOge);
+    let etiketli = false;            // hedefin ustunde zaten yazi var mi?
+
     for (const it of list) {
       const e = it.e;
       if (e.t === NESNE || e.t === CANLI || e.t === ATES) continue;
       const sx = it.sx * z, sy = it.sy * z;
-
-      // Hedef vurgusu
-      if (target && e.id === target.id) {
-        ctx.save();
-        ctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, 0, 0);
-        drawTargetRing(ctx, it.sx, it.sy, this._spriteHeightOf(e));
-        ctx.restore();
-      }
 
       // Mob can cubugu (yaralandiysa)
       if (e.t === ENTITY.MOB && e.s !== 'dead' && e.hp < e.mhp) {
@@ -1743,16 +1767,40 @@ export class Renderer {
         else { label = `${e.n || 'Sahipsiz'} · sahipsiz`; color = '#e89a8c'; }
       }
       if (!label) continue;
-
-      // Oyuncu/NPC: cizimin tepesi (figur + sapka payi); digerleri eski 16 px
-      const cell = e.t === ENTITY.PLAYER || e.t === ENTITY.NPC ? KARAKTER_TEPE : 16;
-      const ly = sy - cell * z - (e.t === ENTITY.MOB ? 14 : 6);
-      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,.85)';
-      ctx.strokeText(label, sx, ly);
-      ctx.fillStyle = color;
-      ctx.fillText(label, sx, ly);
+      if (it === hedefOge) etiketli = true;
+      this._etiketYaz(ctx, label, color, sx, it === hedefOge ? yer.y : sy - this._cizimTepesi(e) * z - ETIKET_PAY);
     }
+
+    if (!yer) { this._rozetKimlik = null; return; }
+    if (hedef.kimlik !== this._rozetKimlik) { this._rozetKimlik = hedef.kimlik; this._rozetT0 = timeMs; }
+    if (!etiketli) this._etiketYaz(ctx, hedef.ad, hedef.soluk ? '#b8aca0' : '#f0e6d2', yer.x, yer.y);
+    // Rozet yuvarlanmis CIHAZ pikseline oturur: dpr 1.25 ve 1.5'te de bulanmaz
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawRozet(ctx, rozetKaresi(timeMs - this._rozetT0), hedef.soluk,
+      Math.round(yer.x * this.dpr), Math.round((yer.y - ROZET_PAY) * this.dpr), this.pixelScale);
+  }
+
+  /**
+   * Hedefin yazisinin yeri (css px, taban cizgisinin ortasi); hedef yoksa ya da gorus
+   * disindaysa null. Rozet ekranin ustunden tasacaksa yazi ve rozet birlikte asagi kayar.
+   */
+  _hedefYeri(hedef, oge) {
+    const z = this.cssScale;
+    let x, ust;
+    if (hedef?.kapi) { x = hedef.kapi.cx - this.cam.x; ust = hedef.kapi.cy - this.cam.y - KAPI_TEPE; }
+    else if (oge) { x = oge.sx; ust = oge.sy - this._cizimTepesi(oge.e); }
+    else return null;
+    const enAz = ROZET_KENAR + ROZET_HUCRE * z + ROZET_PAY;
+    return { x: x * z, y: Math.max(enAz, ust * z - ETIKET_PAY) };
+  }
+
+  /** Dunya ustundeki tek satir yazi (css px); x orta, y taban cizgisi. */
+  _etiketYaz(ctx, yazi, renk, x, y) {
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,.85)';
+    ctx.strokeText(yazi, x, y);
+    ctx.fillStyle = renk;
+    ctx.fillText(yazi, x, y);
   }
 }

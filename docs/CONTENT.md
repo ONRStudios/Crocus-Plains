@@ -194,7 +194,9 @@ Kodda spawn eklemek/kapatmak (`server/game/spawns.js`) hâlâ geçerli:
 
 ## 8. Cizimleri degistirmek
 
-Her PNG klasorunde bir `_LAYOUT.txt` var; duzeni anlatir.
+`assets/tilesets/` ile `characters/`, `items/`, `mobs/` ve `resources/` klasorlerinde duzeni
+anlatan bir `_LAYOUT.txt` var. `ui/` klasorunde yok: simgeleri `_MAP_ICONS.txt` ve `_WEATHER.txt`,
+E rozetini bolum 46 anlatir.
 
 **Sprite olculeri hicbir yerde YAZILI DEGILDIR - PNG'nin kendisinden okunur.**
 Agaci 32x48'den 32x64'e buyutmek icin sadece PNG'yi degistir: ne kod, ne
@@ -212,7 +214,7 @@ PNG genisligi / 4 ve yuksekligi / 4 olarak bulunur - yani 128x128 bir sheet
 | `assets/sprites/mobs/*.png` | PNG'den | karakterle ayni 4x4 duzen |
 | `assets/sprites/resources/*.png` | serbest | her node/istasyon AYRI dosya, ayak noktasi alt-orta |
 | `assets/sprites/items/items.png` | 16x16 | 8 sutun; indeks = `items.json` → `icon` |
-| `assets/sprites/ui/ui.png` | — | `_LAYOUT.txt` icindeki koordinatlar |
+| `assets/sprites/ui/e_rozeti.png` | 16x16 | 3 sutun (belirme karesi) x 2 satir (acik / soluk); bolum 46 |
 
 **Yeni tile eklemek:** `shared/tiles.js` icindeki `TILE_NAMES` dizisinin
 **sonuna** ekle (araya sokma — kayitli haritalardaki id'ler kayar), sonra
@@ -2359,9 +2361,10 @@ tek kural var: `padding: 0 14px 14px`, baslik `margin: 0 -14px 12px`.
 Yeni bir liste penceresi eklersen sinifini o kurala ekle, yoksa icerik
 pencerenin kenarina yapisir.
 
-Hedef ipucu (`#target-info`, "Demirci — E ile gir") masaustunde sol ve sag
-ust kutularin ARASINDA kalir (`max-width: calc(100vw - 500px)`), telefonda
-esya cubugunun altina iner. Uzun ad iki satira kirilir, kutularin ustune binmez.
+Ust bant (`#target-info`, "Meşe Ağacı — balta gerekli") yalniz hedefin ustundeki E
+rozetinin soylemedigini yazar (bolum 46). Masaustunde sol ve sag ust kutularin
+ARASINDA kalir (`max-width: calc(100vw - 500px)`), telefonda esya cubugunun altina
+iner. Uzun ad iki satira kirilir, kutularin ustune binmez.
 
 ### Yazi tipleri - yerel, internetten cekilmez
 
@@ -2906,8 +2909,7 @@ cizimlerinde KALDI: onlari `tools/gen-placeholder-assets.js genMob` yazar, bu bo
 
 ### Siki hucre kurali
 
-Can cubugu ve hedef halkasi hucre boyuna gore konur; hucrede bos ust alan kalirsa onlar
-havada asili durur. Bu yuzden hucre cizime sikidir: her karede satir 0 ile sol/sag kenar
+Can cubugu hucre boyuna gore konur; hucrede bos ust alan kalirsa havada asili durur. Bu yuzden hucre cizime sikidir: her karede satir 0 ile sol/sag kenar
 sutunlari bostur, duran karenin (sutun 0) alt satiri hucrenin son satirina basar, sayfanin
 butun karelerindeki en ust dolu satir 1 ya da 2'dir (sekme ve ziplama payi dahil).
 Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
@@ -3098,3 +3100,80 @@ Tabloya yazilmamis ekine `npm run gen:assets` gecici bir yer tutucu serit cizer 
 | `npm run gen:kaynak:force` | hepsini yeniden yazar |
 | `npm run gen:canli`, `gen:canli:force` | ayni isi hava (ve canli dunya) cizimleri icin yapar |
 | `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, yildirim atesi, yagmur, firtina, sis, simsek, karakter boyu |
+
+
+## 46. E rozeti ve etkilesim (gorsel yenileme 3, 7. parca)
+
+E ile yapilacak bir sey varsa hedefin USTUNDE piksel bir "E" tusu belirir, altinda adi yazar.
+Hedefin cevresindeki eski sari kutu ve ust banttaki "E ile topla / konus / ac / gir" yazilari kalkti.
+
+### Ne zaman gorunur
+
+- Rozet surekli degil, yalniz hedef menzildeyken vardir: en yakin etkilesilebilir entity 36 px
+  (`HEDEF_MENZILI`), en yakin kapi 26 px (`PORTAL_USE_RANGE`) icinde. Ikisi de varsa yakin olan.
+- Belirme 3 karedir (kucuk, sicrar, oturur), kare basina 60 ms (`ROZET_KARE_MS`); son kare durur.
+  Hedef degisince ya da gidip gelince bastan baslar; ayni hedefin hali degisince baslamaz.
+- Rozet ve adi isiktan, havadan ve oteki etiketlerden SONRA cizilir: gece ve siste de okunur.
+
+### Soluk rozet
+
+**E'ye basinca sunucu reddedecekse rozet soluktur** (sayfanin ikinci satiri), adi da soluk yazilir.
+Haller: ugras seviyesi yetmiyor; gereken alet ne elde ne cantada (cantadaki yeter, sunucu kendisi
+kusandirir); baskasinin kapisi; baskasinin tarlasi; baskasinin sandigi, oyuncu o parselin icinde
+degilken. Rozet bir TAHMINDIR, izin degil: karar yine sunucunun. Sunucuda bu kurallardan biri
+degisirse (`startGather`, `toggleGate`, `interactFarm`, `canReachChest`) `client/js/etkilesim.js`
+de degismeli.
+
+### Ust bantta ne kalir
+
+Bant yalniz rozetin soylemedigini yazar; gerisinde gizlidir.
+
+| Hedef | Ust bant |
+|---|---|
+| Seviye yetmiyor (kirmizi) | `Huş Ağacı — Odunculuk sv.8 gerekli` |
+| Alet yok (kirmizi) | `Meşe Ağacı — balta gerekli` |
+| Arazi kapisi | `Ahşap Kapı — açık` ya da `— kilitli`; baskasininsa sonuna ` · Sahibi` |
+| Baskasinin oteki yapisi | `Sandık · Sahibi` |
+| Bos kiralik bina tabelasi | `Batı Dükkânı — kiralık` |
+| Bina kapisi, NPC, istasyon, les, stant, kendi yapisi, hersey tamam kaynak | yazmaz |
+| Hedef yok | ustunde durulan arazi (`senin arazin`, `... adına kayıtlı`, `boş arazi ...`) |
+
+### Yer
+
+- Yazi cizimin GORUNEN tepesinin 6 css px ustunde, rozet yazinin 15 css px ustundedir. Gorunen
+  tepe, resmin ustundeki bos satirlar dusulunce kalan boydur: cevherin 7, yikik tabelanin 19 bos
+  satiri rozeti havada birakmaz. Cok kareli seritte (agac, ekin) en uzun kare gecerlidir.
+- Ustunde zaten yazisi olan hedefte (NPC, stant, kiralik tabela) ad ikinci kez yazilmaz, rozet o
+  yazinin ustune cikar. Stant ve tabela yazisi da ayni tepeye oturur.
+- **Kapi:** haritada kapinin boyu yazmaz; rozet kapi noktasindan 40 dunya px yukaridadir
+  (`KAPI_TEPE`). En uzun kapi (Kale) 38 px'tir; daha uzun bir kapi cizersen bu sayiyi buyut.
+- Ekranin ust kenarinda yazi ve rozet birlikte asagi kayar.
+- Rozet dunyayla ayni piksel olceginde, tam sayi cihaz pikselinde basilir (%125 ve %150 ekranda
+  da bulanmaz).
+
+### Yeni yapi, kaynak ya da kapi ekleyince
+
+Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
+
+- `data/resource_nodes.json`'da yeni bir `tool` turu kullandiysan `client/js/etkilesim.js`
+  `ALET_ADI`'na Turkce adini yaz (test 2.3).
+- Etkilesilecek yapida `data/buildables.json` `interact: true` olmali; `false` ise rozet cikmaz.
+
+### Dosyalar
+
+| Dosya | Icinde |
+|---|---|
+| `tools/ikonlar/hud.js` `ROZET` | tusun harf izgaralari (3 kare x acik/soluk) |
+| `assets/sprites/ui/e_rozeti.png` | 48x32: 3 sutun (belirme) x 2 satir (0 = acik, 1 = soluk) |
+| `client/js/etkilesim.js` | hedefin adi, soluk mu, ust bant yazisi, sureler ve menzil (DOM yok) |
+| `client/js/main.js` `updateTarget` | hedefi secer, ust bandi yazar |
+| `client/js/render/renderer.js` `_cizimTepesi`, `_drawLabels` | yukseklik, yazi ve rozetin yeri |
+| `client/js/render/sprites.js` `drawRozet` | PNG'den dogru hucreyi basar |
+
+### Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run gen:ikonlar` | eksikse `e_rozeti.png`'yi (ve oteki ikon sayfalarini) yazar, var olani ezmez |
+| `npm run gen:ikonlar -- --force` | hepsini yeniden yazar |
+| `node tests/etkilesim.test.mjs` | cizim, tablo ve yerlesim testleri (sunucu gerekmez) |
