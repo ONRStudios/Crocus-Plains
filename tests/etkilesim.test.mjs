@@ -110,6 +110,22 @@ const harfKontrasti = (h) => {
   }
   return p.length ? enAz : 0;
 };
+/**
+ * Yassi tusun ustundeki iz (piksel): dis cizginin ici duz yatay seritlerdir, seridinin renginde
+ * olmayan her piksel izdir. Serit rengi: satirda en cok gecen, dis cizgiden ACIK renk; boylece
+ * satirin cogunu ya da tamamini kaplayan koyu bir harf serit sayilmaz. Ici bos tusta Infinity.
+ */
+const yassiIz = (h) => {
+  const p = pikseller(h), ic = p.filter((q) => !kenarda(h, q));
+  const cizgi = Math.max(...p.filter((q) => kenarda(h, q)).map((q) => wcagL(q.c)));
+  let iz = ic.length ? 0 : Infinity;
+  for (const y of new Set(ic.map((q) => q.y))) {
+    const satir = ic.filter((q) => q.y === y), say = new Map();
+    for (const { c } of satir) if (wcagL(c) > cizgi) say.set(c, (say.get(c) || 0) + 1);
+    iz += satir.length - Math.max(0, ...say.values());
+  }
+  return iz;
+};
 /** Dolu piksellerin ortalama parlakligi (0-255). */
 const parlaklik = (hucreler) => {
   const p = hucreler.flatMap(pikseller).map(({ c }) => { const [r, g, b] = kanallar(c); return 0.299 * r + 0.587 * g + 0.114 * b; });
@@ -131,8 +147,8 @@ ok('1.2 her hucre dolu, yatayda ortali ve alt satira degiyor',
   ok('1.3 belirme: kucuk, yukari sicrar, oturur; uc kare farkli', iyi && HUCRELER.every((r) => new Set(r.map(metin)).size === 3),
     SINIRLAR.map((r, i) => `${SATIRLAR[i]}: boy ${r.map((s) => s?.boy ?? 0).join('-')}, ust ${r.map((s) => s?.ust ?? '-').join('-')}`).join(' | '));
   ok('1.3b kucuk tusta harf yok (en cok 3 piksel iz); soluk tusun sekli acikla ayni',
-    hepsiDolu && HUCRELER.every((r) => harf(r[0]).length <= 3) && KARELER.every((k) => siluet(HUCRELER[0][k]) === siluet(HUCRELER[1][k])),
-    `iz ${HUCRELER.map((r) => harf(r[0]).length).join(' / ')}`);
+    hepsiDolu && HUCRELER.every((r) => yassiIz(r[0]) <= 3) && KARELER.every((k) => siluet(HUCRELER[0][k]) === siluet(HUCRELER[1][k])),
+    `iz ${HUCRELER.map((r) => yassiIz(r[0])).join(' / ')}`);
 }
 {
   const son = HUCRELER.map((r) => r[2]), sekil = son.map((h) => harfSekli(harf(h))), k = son.map(harfKontrasti);
