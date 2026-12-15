@@ -1,0 +1,123 @@
+/**
+ * tools/yapi-katalog.js
+ * ---------------------------------------------------------------------------
+ * YAPI KATALOGU - goz denetimi icin tek resim: onizleme/yapi/katalog.png
+ * (onizleme/ gitignore'da; oyun bu resmi kullanmaz).
+ *
+ * SAHNELER dizisindeki her sahne cim zeminde 4x buyuk dizilir; en altta ayni sahneler
+ * gercek boyutta (1x). Resimler diskteki PNG'lerden (assets/sprites/), capa oyundaki gibi
+ * alt-orta (ayak). Sahnelerdeki duz mavi cubuk 16x20'lik karakterin boyudur (20 px).
+ *
+ * Yeni sahne: SAHNELER'e { ad, w, h, ciz(t, oku) } ekle; w x h dunya pikseli, t cimi
+ * boyanmis Tuval, oku('resources/x.png') diskteki PNG'yi Tuval olarak verir.
+ *
+ * Kullanim: npm run yapi:katalog
+ * ---------------------------------------------------------------------------
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Tuval, pngYaz } from './dunya/firca.js';
+import { decodePNG } from './png.js';
+import { KAYNAKLAR } from './dunya/kaynakSeti.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CIKTI = 'onizleme/yapi/katalog.png';
+const ZEMIN = '#26262e', CIM = '#5f8f4a', CUBUK = '#5b8fd6';
+const OLCEK = 4, BOSLUK = 16, EN_COK = 1120;             // EN_COK: bir sahne satirinin en genis hali
+
+const onbellek = new Map();
+/** assets/sprites/ altindaki PNG'den Tuval; dosya yoksa durur, eskimisse uyarir. */
+function oku(rel) {
+  if (onbellek.has(rel)) return onbellek.get(rel);
+  const dosya = path.join(ROOT, 'assets/sprites', rel);
+  if (!fs.existsSync(dosya)) { console.error(`  ! ${rel} diskte yok - önce npm run gen:kaynak`); process.exit(1); }
+  const p = decodePNG(fs.readFileSync(dosya)), t = new Tuval(p.width, p.height);
+  t.d.set(p.rgba);
+  const y = KAYNAKLAR.find((k) => k.dosya === rel)?.ciz();
+  if (y && (y.w !== t.w || y.h !== t.h || !y.d.every((v, i) => v === t.d[i]))) {
+    console.log(`  ! ${rel} diskte çizimden farklı (eskimiş olabilir; npm run gen:kaynak:force)`);
+  }
+  onbellek.set(rel, t);
+  return t;
+}
+/** Resmi ayagi (x, y) olacak sekilde basar. */
+const ayakta = (t, src, x, y) => t.bas(src, Math.round(x - src.w / 2), y - src.h);
+/** Oyunun yapinin altina koydugu golge lekesi (renderer.js _pikselElips). */
+function leke(t, x, y, rx) {
+  const yr = Math.max(1, Math.round(rx * 0.42));
+  for (let dy = -yr; dy <= yr; dy++) {
+    const w = Math.round(rx * Math.sqrt(1 - (dy / (yr + 0.5)) ** 2));
+    t.kutu(x - w, y - 1 + dy, w * 2, 1, [0, 0, 0, 56]);
+  }
+}
+/** Karakter boyu olcegi. */
+const cubuk = (t, x, y) => t.kutu(x - 1, y - 20, 3, 20, CUBUK);
+
+// ad, golge lekesi yaricapi (carpisma eni / 2.2; kendi golgesini tasiyan citte 0)
+const YAPILAR = [
+  ['fence_wood', 0], ['gate_wood', 7], ['gate_wood_open', 7], ['chest_wood', 6], ['torch_post', 3],
+  ['fence_wood_ruined', 0], ['gate_wood_ruined', 7], ['chest_wood_ruined', 6], ['torch_post_ruined', 3],
+];
+/** cit-cit-kapi-cit-cit sirasi. */
+const citSirasi = (kapi) => (t, oku) => {
+  leke(t, 52, 30, 7);
+  ['fence_wood', 'fence_wood', kapi, 'fence_wood', 'fence_wood'].forEach((ad, i) => ayakta(t, oku(`resources/${ad}.png`), 20 + i * 16, 30));
+  cubuk(t, 106, 30);
+};
+const SAHNELER = [
+  {
+    ad: 'tek tek', w: 244, h: 50,
+    ciz(t, oku) {
+      cubuk(t, 8, 46);
+      YAPILAR.forEach(([ad, rx], i) => { const x = 28 + i * 25; if (rx) leke(t, x, 46, rx); ayakta(t, oku(`resources/${ad}.png`), x, 46); });
+    },
+  },
+  { ad: 'çit sırası, kapı kapalı', w: 114, h: 36, ciz: citSirasi('gate_wood') },
+  { ad: 'çit sırası, kapı açık', w: 114, h: 36, ciz: citSirasi('gate_wood_open') },
+  {
+    ad: 'dikey çit sütunu', w: 36, h: 76,
+    ciz(t, oku) {                                          // ayak sirasi: yukaridaki once
+      for (let i = 0; i < 4; i++) ayakta(t, oku('resources/fence_wood.png'), 12, 24 + i * 16);
+      cubuk(t, 28, 72);
+    },
+  },
+];
+
+/** En yakin komsuyla buyutur. */
+function buyut(src, k) {
+  const t = new Tuval(src.w * k, src.h * k);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    const c = src.al(x, y); if (c) t.kutu(x * k, y * k, k, k, c);
+  }
+  return t;
+}
+/** Resimleri soldan saga dizer, satir dolunca alta gecer: { yerler: [[t, x, y]], h }. */
+function diz(resimler, y0) {
+  const yerler = [];
+  let x = BOSLUK, y = y0, boy = 0;
+  for (const t of resimler) {
+    if (x > BOSLUK && x + t.w + BOSLUK > EN_COK) { x = BOSLUK; y += boy + BOSLUK; boy = 0; }
+    yerler.push([t, x, y]); x += t.w + BOSLUK; boy = Math.max(boy, t.h);
+  }
+  return { yerler, h: y + boy + BOSLUK };
+}
+
+console.log('\nYapı kataloğu');
+const sahneler = SAHNELER.map(({ ad, w, h, ciz }) => {
+  const t = new Tuval(w, h);
+  t.kutu(0, 0, w, h, CIM);
+  ciz(t, oku);
+  console.log(`  ${ad}: ${w}x${h}`);
+  return t;
+});
+const buyukler = diz(sahneler.map((t) => buyut(t, OLCEK)), BOSLUK), gercek = diz(sahneler, buyukler.h);
+const yerler = [...buyukler.yerler, ...gercek.yerler];
+const katalog = new Tuval(Math.max(...yerler.map(([t, x]) => x + t.w)) + BOSLUK, gercek.h);
+katalog.kutu(0, 0, katalog.w, katalog.h, ZEMIN);
+for (const [t, x, y] of yerler) katalog.bas(t, x, y);
+
+const dosya = path.join(ROOT, CIKTI);
+fs.mkdirSync(path.dirname(dosya), { recursive: true });
+pngYaz(katalog, dosya);
+console.log(`+ yazıldı: ${CIKTI} (${katalog.w}x${katalog.h})`);

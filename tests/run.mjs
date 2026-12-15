@@ -70,6 +70,7 @@ const CEVRIMDISI = [
   ['karakter-iskelet', 'karakter iskeleti - olcu, kafa, pozlar, ayna, tutma noktalari, yedek'],
   ['karakter-cizim', 'karakter katmanlari - olcu, idle sabit, adim, bolge ortme, kademe, kirpma'],
   ['canavar-cizim', 'canavar cizimleri - sayfa olcusu, ayna, kareler, siki hucre, les, golge, sahiplik, spawn karosu'],
+  ['yapi-cizim', 'kurulabilir, ekin, yangin ve hava cizimleri - olcu, birlesme, yikik, siralama'],
   ['appearance', 'karakter olusturma - ten renkleri kozmetik mi, isim kutusu calisiyor mu'],
   ['stats', 'karakter statlari - hasar/direnc/kapasite dogru mu turetiliyor'],
   ['effects', 'ihtiyac sistemi - aclik statlari dusuruyor mu, buff/alkol calisiyor mu'],

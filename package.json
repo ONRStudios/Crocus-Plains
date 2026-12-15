@@ -36,6 +36,7 @@
     "gen:canavar": "node tools/gen-canavar.js",
     "gen:canavar:force": "node tools/gen-canavar.js --force",
     "canavar:katalog": "node tools/canavar-katalog.js",
+    "yapi:katalog": "node tools/yapi-katalog.js",
     "gen:dunya-deneme": "node tools/gen-dunya-deneme.js",
     "gen:dunya-deneme:force": "node tools/gen-dunya-deneme.js --force",
     "gen:spawn": "node tools/gen-meadow-spawn.js",

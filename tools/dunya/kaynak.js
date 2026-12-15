@@ -23,9 +23,9 @@ const KESIK = ['#a37c50', '#b8935f', '#d8b88a'];
 const KAB = ['#3a2519', '#4f3726', '#6e4e35', '#8a6544', '#a07a55'];
 // yeni tonlar
 export const DEMIR = ['#24202c', '#36323f', '#4e4a5a', '#6c6878', '#8e8a9c', '#b8b4c4'];
-const KOR = ['#3a1a14', '#7a2418'];                                     // sonmus kor, alev konturu
+export const KOR = ['#3a1a14', '#7a2418'];                              // sonmus kor, alev konturu
 export const ALEV = ['#c0452a', '#e86a2c', '#f6a63a', '#ffd86a', '#fff4c8'];   // disi -> ozu
-const KUL = ['#3a3434', '#4a4246', '#6a6266'];
+export const KUL = ['#3a3434', '#4a4246', '#6a6266'];
 const BEZ_K = ['#8e2f2a', '#c0453a', '#e2785f'];                        // tente kirmizi seridi
 const BEZ_A = ['#cdbd98', '#efe4c8', '#fffaf0'];                        // tente krem seridi
 export const TENTE = [...BEZ_K, ...BEZ_A];
@@ -275,7 +275,7 @@ function alevDili(b, cx, ust, alt, gen) {
     }
   }
 }
-const tasTopak = (b, cx, cy, rx, ry) => {
+export const tasTopak = (b, cx, cy, rx, ry) => {
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
     if (!elipsIc(x, y, cx, cy, rx, ry)) continue;
     const v = 0.6 - (x + 0.5 - cx) / rx * 0.4 - (y + 0.5 - cy) / ry * 0.5;
@@ -396,8 +396,8 @@ export function tabelaIstasyon() {
 // YIKIKLAR (aidati odenmemis arazide): ayni resim olcusu (yapinin ayak izi degismez),
 // cizim yere cokmus bir yigin. Alcak oldugu icin yuzey maskesinde zemin gibi aydinlanir.
 // ---------------------------------------------------------------------------
-function yikik(W, H, ciz) { const t = new Tuval(W, H); parca(t, ciz); return t; }
-const tahta = (b, x0, y0, x1, y1, ac = AHSAP[4], koyu = AHSAP[2]) => {
+export function yikik(W, H, ciz) { const t = new Tuval(W, H); parca(t, ciz); return t; }
+export const tahta = (b, x0, y0, x1, y1, ac = AHSAP[4], koyu = AHSAP[2]) => {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
   for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); b.koy(x, y, ac); b.koy(x, y + 1, koyu); }
 };

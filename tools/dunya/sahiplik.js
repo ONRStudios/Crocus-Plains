@@ -7,7 +7,7 @@
  * (resources/tree_oak.png, characters/base_light.png ...). Bu dosyalarin yeni tarzdaki
  * halini artik yeni ureteclerin biri uretir; yer tutucu uretec onlari --force ile de
  * EZMEZ, yalniz "atlandi" der.
- *   - kaynak/istasyon cizimleri: tools/gen-meadow-kaynak.js (tablo kaynakSeti.js)
+ *   - kaynak/istasyon/yapi cizimleri: tools/gen-meadow-kaynak.js (tablo kaynakSeti.js)
  *   - karakter katmanlari: tools/gen-karakter.js (tablo karakterSeti.js). Karakter
  *     klasorunun TAMAMI (her PNG ve _LAYOUT.txt) onek kuraliyla sahipli: tabloya
  *     henuz girmemis eski bir katman da yer tutucu cizimle ezilmez.

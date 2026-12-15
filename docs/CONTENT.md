@@ -830,6 +830,18 @@ Yeni bir yapi eklemek kod isi degil: `data/buildables.json` icine bir satir.
 Sprite olcusu **PNG'den okunur**, tanimda yazmaz. `tiles` ise yapinin
 **tile izgarasinda** kapladigi alandir; yerlestirme buna gore hizalanir.
 
+### Yeni yapinin cizimi
+
+Iki yol var:
+
+- **Oyunun tarzinda cizim:** `tools/dunya/yapi.js`'e bir fonksiyon, `tools/dunya/kaynakSeti.js`
+  `TABLO`'suna bir satir, sonra `npm run gen:kaynak`. PNG'yi ve gece maskesini o yazar; yer
+  tutucu uretec dosyayi bir daha ezmez. Kurallar ve olculer **bolum 45**'te.
+- **Elle PNG:** `assets/sprites/resources/` altina kendi cizimini koymak da olur; kod degismez.
+  Tabloda olmayan dosyaya `gen:kaynak` dokunmaz.
+
+`spriteRuined` (yikik hal) saglam halle AYNI olcude olmali (bolum 30); kapida `spriteOpen` da.
+
 ### Kilit kurali (guvenligin tamami buna dayanir)
 
 > **Kapali kapi HERKESI durdurur — sahibini de.** Sahibi `E` ile acar.
@@ -2929,3 +2941,58 @@ okur, hucre degisince yer kaymaz (Reset Tile Size'a kadar: nesne 24 genislige do
 kalir, domuz ve koyunda spawn ayagi (24-16)/2 = 4 px saga kayar; balcik ve karganin eni 16 kaldigi
 icin 0; zararsiz, tam yer onemliyse nesneyi geri tasi). Ama Tiled'da eski 16x16 spawn nesnesi yeni (orn. 24x14) karoyu
 sikistirip gosterebilir; o zaman nesneye sag tik > "Reset Tile Size".
+
+
+## 45. Kurulabilir, ekin, yangin ve hava cizimleri (gorsel yenileme 3, 6. parca)
+
+Oyuncunun kurdugu yapilarin (cit, kapi, sandik, mesale diregi) ve yikik hallerinin cizimi
+elle PNG cizilmez; `tools/dunya/yapi.js` fonksiyonlarindan uretilir. Tablo
+`tools/dunya/kaynakSeti.js` (istasyon ve agaclarla ayni tablo): dosya adi, cizim, kare sayisi,
+yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
+
+| Dosya (`resources/`) | Olcu | Maske | Yer golgesi |
+|---|---|---|---|
+| `fence_wood` | 16x20 | `bina` | cizimin icinde (`shadowBlob: false`) |
+| `gate_wood`, `gate_wood_open` | 16x22 | `bina` | oyun koyar |
+| `chest_wood` | 16x18 | `agac` | oyun koyar |
+| `torch_post` | 16x40 | `fener` | oyun koyar |
+| `*_ruined` | saglamla ayni | `agac` | saglamla ayni kural |
+
+### Kurallar
+
+- **Cit yan yana dizilince tek parca gorunur.** Iki ray x 0'dan x 15'e kesintisizdir ve iki ucta
+  ayni renktir (koyu anahat orada YOK); direk govdeleri x 1-3 ve 12-14'tedir. Direkleri kaydirirsan
+  `data/buildables.json`'daki `shadow` desenini de (isigi kesen direkler, bolum 39) kaydir.
+- **Cit ve kapi maskesi `bina` turudur**, `agac` degil. `agac` kurali her karonun iki kenarini yan
+  yuz (LEFT/RIGHT) boyar; dizili citte isik her karoda bir dikis yapardi. `yapi.js` `YAPI_UST`
+  renkleri ust yuzdur (TOP): ray ve kanat ustu, direk tepesi. O renkleri bu iki cizimin baska
+  yerinde kullanma, yoksa tahtanin yuzu gece zemin gibi aydinlanir.
+- **Kapi:** direkler kapali ve acik halde ayni yerdedir. Kapalida kanat gecidi doldurur ve kilidi
+  gorunur; acikta kanat sol direge yaslanir, x 7-11 sutunlari bos kalir (gecilebildigi bir bakista
+  belli olsun).
+- **Mesale:** `MESALE_ISIK` renkleri (alev ve sepetteki kor) kendi isigidir (EMIT). Sonmus, yani
+  yikik mesalede o renklerden hic piksel yoktur.
+- **Yikik hal:** saglamla ayni olcude resim, cizim en cok 0.6 boy, alt satira oturur ve neyin
+  yikildigini gosterir (devrik direk, dusmus kanat, kopuk kapak, sonuk sepet).
+- **Taban carpisma kutusuyla ortusur:** `collision` satirlarindaki cizim kutudan en cok 2 px
+  tasar ya da iceride kalir.
+
+### Yeni yapi cizimi eklemek
+
+1. `tools/dunya/yapi.js`: `Tuval` donen bir fonksiyon (ve yikigi). Palet `nesne.js` ve
+   `kaynak.js`'ten; `parca()` 1 px anahati kendisi ekler.
+2. `tools/dunya/kaynakSeti.js` `TABLO`: `['fence_stone', Y.tasDuvar, 1, 'bina', CIT]` gibi bir satir.
+3. `npm run gen:kaynak` yeni dosyalari yazar; var olan cizimi degistirdiysen
+   `npm run gen:kaynak:force` (degismeyen cizimler bayt bayt ayni cikar).
+4. `tools/yapi-katalog.js` `YAPILAR` ya da `SAHNELER`'e ekle, `npm run yapi:katalog` ile bak.
+5. Resim yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir.
+6. `tests/yapi-cizim.test.mjs`: `OLCU` tablosuna olcusunu yaz (1.1, 1.7); `gate` ya da `barrier`
+   ise 1.3 ve 1.6 listelerine adini ekle.
+
+### Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run gen:kaynak` | tablodaki eksik PNG'leri ve maskelerini yazar, var olani ezmez |
+| `npm run gen:kaynak:force` | hepsini yeniden yazar |
+| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, karakter boyu |

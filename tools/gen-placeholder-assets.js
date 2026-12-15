@@ -30,7 +30,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
 let written = 0, skipped = 0, sahipli = 0;
 
-/* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon cizimlerini (ayni dosya adlari) artik
+/* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon/yapi cizimlerini (ayni dosya adlari) artik
  * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js, Meadowbrook
  * canavarlarini tools/gen-canavar.js uretir (tools/dunya/sahiplik.js). Bu arac onlari
  * --force ile de EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
@@ -275,6 +275,10 @@ function genTileset() {
  * Olcu orijinal PNG'den okunur - cizmeye gerek yok, PNG basligindaki iki sayi
  * yeter. Boylece yapinin ayak izi degismez: yikik da ayni yere oturur.
  * Yukseklik bilerek kisa: "cokmus" hissi silueti kisaltmaktan gelir.
+ *
+ * DIKKAT: istasyon, cit, kapi, sandik ve mesale yikiklarini artik
+ * tools/gen-meadow-kaynak.js uretir; save() onlari atlar. Bu kod yeni eklenen,
+ * henuz cizimi olmayan yapilar icin durur.
  */
 
 /* ==========================================================================
@@ -685,8 +689,9 @@ function genNodes() {
  * Her istasyon AYRI PNG, boyutu serbest. Node'lardaki kural burada da gecerli:
  * olcu PNG'den okunur, dosya adi data/stations.json icindeki "sprite" ile eslesir.
  *
- * DIKKAT: istasyonlari, pazar tezgahini ve kiralik tabelasini (ve istasyon
- * yikiklarini) artik tools/gen-meadow-kaynak.js uretir; save() onlari atlar.
+ * DIKKAT: istasyonlari, pazar tezgahini, kiralik tabelasini, cit, kapi, sandik ve
+ * mesale diregini (ve yikiklarini) artik tools/gen-meadow-kaynak.js uretir; save()
+ * onlari atlar. Burada yazilan yalniz araba duragi (coach_station).
  */
 const STATION_ART = [
   { file: 'workbench', w: 32, h: 32 },

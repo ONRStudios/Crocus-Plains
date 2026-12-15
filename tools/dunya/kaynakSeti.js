@@ -1,15 +1,18 @@
 /**
  * tools/dunya/kaynakSeti.js
  * ---------------------------------------------------------------------------
- * Kaynak dugumleri, istasyonlar (ve yikiklari), pazar tezgahi ve kiralik tabelasi
- * cizimlerinin TABLOSU: hangi dosya, hangi cizim, kac kare, hangi yuzey maskesi.
+ * Kaynak dugumleri, istasyonlar, oyuncunun kurdugu yapilar (ve yikiklari), pazar tezgahi
+ * ve kiralik tabelasi cizimlerinin TABLOSU: hangi dosya, hangi cizim, kac kare, hangi
+ * yuzey maskesi.
  *
  *   dosya   assets/sprites/ altina gore yol. Adlar data/ dosyalarindakiyle AYNI
  *           (resource_nodes.json sprite/spriteEmpty, stations.json, buildables.json
- *           spriteRuined, market.json stall.sprite, buildings.json sign.sprite).
+ *           sprite/spriteOpen/spriteRuined, market.json stall.sprite, buildings.json
+ *           sign.sprite).
  *   kare    serit kare sayisi (agaclar 3: suslerle ayni ruzgar; geri kalan 1)
  *   maske   'agac' (siluetten: ust TOP, yanlar LEFT/RIGHT; 10 px'ten alcak olan tamamen
- *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT)
+ *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT),
+ *           'fener' (isik renkleri EMIT, kalan FRONT)
  *   golgeZemin  (maske ayari) yari saydam yer golgesi de TOP: kutuklerin golgesi zemin
  *           gibi aydinlanir, kutuk 'tamamen TOP' kalir (tests/surface.test.mjs 38).
  *
@@ -17,12 +20,16 @@
  * kaynagi yan yana ayni gorunur. Agacin ayak payi (data ayakPay) susteki derinlikle
  * ayni: mese 6, cam 4, hus 4; kutuk ayni payla ayni ayak hizasina oturur.
  *
+ * Cit ve kapi maskesi 'bina', 'agac' DEGIL: agac kurali her karonun iki kenarini yan yuz
+ * boyar, yan yana dizilen citte isik her karoda bir dikis yapardi. Cizimleri yapi.js'te.
+ *
  * Kapali ozelliklerin cizimleri (ore_*, fish_spot*, glowcap, coach_station) burada
  * YOK: tools/gen-placeholder-assets.js onlari yazmaya devam eder.
  * ---------------------------------------------------------------------------
  */
 import * as N from './nesne.js';
 import * as K from './kaynak.js';
+import * as Y from './yapi.js';
 import { renkKumesi, otoMaske } from './maske.js';
 import { SURFACE, SURFACE_COLORS } from '../../shared/surface.js';
 
@@ -31,6 +38,8 @@ const memo = (f) => { let t = null; return () => t || (t = f()); };
 const ATES = { ust: renkKumesi(K.ATES_UST), isik: renkKumesi(K.ATES_ISIK) };
 const ZEMIN = { golgeZemin: true };
 const OCAK = { ust: renkKumesi(K.OCAK_UST), isik: renkKumesi(K.OCAK_ISIK) };
+const CIT = { ust: renkKumesi(Y.YAPI_UST) };
+const MESALE = { isik: renkKumesi(Y.MESALE_ISIK) };
 
 // ad, cizim, kare, maske, maske ayari
 const TABLO = [
@@ -52,6 +61,11 @@ const TABLO = [
   ['stall_down', () => K.pazarTezgahi('down'), 1, 'agac'], ['stall_up', () => K.pazarTezgahi('up'), 1, 'agac'],
   ['stall_left', () => K.pazarTezgahi('left'), 1, 'agac'], ['stall_right', () => K.pazarTezgahi('right'), 1, 'agac'],
   ['rent_sign', K.kiralikTabela, 1, 'agac'],
+  ['fence_wood', Y.cit, 1, 'bina', CIT], ['fence_wood_ruined', Y.citYikik, 1, 'agac'],
+  ['gate_wood', () => Y.kapi(false), 1, 'bina', CIT], ['gate_wood_open', () => Y.kapi(true), 1, 'bina', CIT],
+  ['gate_wood_ruined', Y.kapiYikik, 1, 'agac'],
+  ['chest_wood', Y.sandik, 1, 'agac'], ['chest_wood_ruined', Y.sandikYikik, 1, 'agac'],
+  ['torch_post', Y.mesale, 1, 'fener', MESALE], ['torch_post_ruined', Y.mesaleYikik, 1, 'agac'],
 ];
 
 /** KAYNAKLAR: [{ dosya, ciz, kare, maske, maskeAyar }] - ciz() ilk cagrida cizer ve onbellege alir. */

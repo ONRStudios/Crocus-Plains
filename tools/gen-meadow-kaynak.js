@@ -1,15 +1,15 @@
 /**
  * tools/gen-meadow-kaynak.js
  * ---------------------------------------------------------------------------
- * Kaynak dugumleri, istasyonlar (ve yikiklari), pazar tezgahi ve kiralik tabelasi
- * cizimlerini yeni dunya tarzinda uretir:
+ * Kaynak dugumleri, istasyonlar, oyuncunun kurdugu yapilar (ve yikiklari), pazar tezgahi
+ * ve kiralik tabelasi cizimlerini yeni dunya tarzinda uretir:
  *
  *   assets/sprites/resources/<ad>.png          cizim (agaclar 3 kare yan yana serit)
  *   assets/sprites/resources/<ad>.yuzey.png    gece yuzey maskesi (kaynakSeti.js maskeUret)
  *
  * Dosya adlari data/ dosyalarindaki sprite adlariyla AYNI; eski yer tutucu cizimler
- * git gecmisinde. Cizimler tools/dunya/kaynak.js (ve agaclar, cali, kuyu, tabela icin
- * tools/dunya/nesne.js), tablo tools/dunya/kaynakSeti.js icinde. Bu dosyalari artik bu
+ * git gecmisinde. Cizimler tools/dunya/kaynak.js (kurulan yapilar yapi.js; agaclar, cali,
+ * kuyu, tabela icin nesne.js), tablo tools/dunya/kaynakSeti.js icinde. Bu dosyalari artik bu
  * arac sahiplenir: tools/gen-placeholder-assets.js onlari --force ile de ezmez
  * (tools/dunya/sahiplik.js).
  *
