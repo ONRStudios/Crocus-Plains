@@ -13,8 +13,9 @@
  * damlanin dunya konumu degismez, yani yagmur yuruyen oyuncuyla birlikte kaymaz;
  * kutudan cikan, gorunmezken oteki kenardan girer.
  *
- * Donen diziler yeniden kullanilir (kare basina yeni nesne yok): ayni yontemin
- * sonraki cagrisi oncekinin sonucunu ezer, once cizilir sonra yenisi istenir.
+ * Damla, sicrama ve sis listeleri yeniden kullanilir (kare basina yeni nesne yok):
+ * ayni yontemin sonraki cagrisi oncekinin sonucunu ezer, once cizilir sonra yenisi
+ * istenir. `simsekParcalari` bu sozu vermez: yildirim gorunurken birkac Parca uretebilir.
  * ---------------------------------------------------------------------------
  */
 import { hash } from '/shared/nesne.js';

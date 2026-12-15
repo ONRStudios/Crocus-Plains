@@ -1284,9 +1284,12 @@ olurdu.
 
 **Geride kalan ates** (`lightning.fire`): agacin kutugunde `durationSec` saniye yanar, `radius`
 icinde duran oyuncu saniyede `dps` hasar alir, `lightRadius` kadar isik verir. Sureyi ve hasari
-sunucu bilir; istemci (`renderer.js` `_drawFires`) `wildfire_a` ve `wildfire_b` karelerini 110
-ms'de bir degistirir, son 900 ms'de soldurur. Cizim isiktan ONCE gelir: atesin kendi isigi
-karanligi onun ustunde de deler. Cizimin kurallari bolum 45'te.
+sunucu bilir; istemci (`renderer.js` `_drawAtes`) `wildfire_a` ve `wildfire_b` karelerini 110
+ms'de bir degistirir, son 900 ms'de soldurur. Ates karakterler ve yapilarla AYNI derinlik
+sirasindadir (`_atesleriTopla`): kendi kutugunun ustunde, ayagi daha guneyde olanin altinda. Bu
+sira isiktan ONCE cizilir: atesin kendi isigi karanligi onun ustunde de deler. Ates dustugu
+sahneye aittir: bir binaya giren oyuncu onu da isigini da icerde gormez, sonmeden cikarsa yine
+gorur. Cizimin kurallari bolum 45'te.
 
 ### Havanin cizimi
 
@@ -3035,7 +3038,7 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
 - Ayagi agacin ayagidir; yanmis kutuk sunucunun biraktigi kesik kutugun (`tree_*_stump`) ustunu
   orter, ates solarken altindan o cikar.
 - **Tas cemberi yoktur** ve kamp atesinden buyuktur: oyuncu ocak sanip yanina sokulmasin.
-- Dosya adlari koddadir (`client/js/assets.js` `YANGIN`): on yukleme listesi ve `_drawFires` AYNI
+- Dosya adlari koddadir (`client/js/assets.js` `YANGIN`): on yukleme listesi ve `_drawAtes` AYNI
   diziyi okur. Ates eskiden hic gorunmuyordu: kareler listede yoktu, cizime de `resources/...png`
   yerine yalin ad veriliyordu; hasar ve isik calistigi icin fark edilmemisti (test 3.2, 3.3).
 

@@ -275,7 +275,7 @@ function alevDili(b, cx, ust, alt, gen) {
     }
   }
 }
-export const tasTopak = (b, cx, cy, rx, ry) => {
+const tasTopak = (b, cx, cy, rx, ry) => {
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
     if (!elipsIc(x, y, cx, cy, rx, ry)) continue;
     const v = 0.6 - (x + 0.5 - cx) / rx * 0.4 - (y + 0.5 - cy) / ry * 0.5;
@@ -396,8 +396,8 @@ export function tabelaIstasyon() {
 // YIKIKLAR (aidati odenmemis arazide): ayni resim olcusu (yapinin ayak izi degismez),
 // cizim yere cokmus bir yigin. Alcak oldugu icin yuzey maskesinde zemin gibi aydinlanir.
 // ---------------------------------------------------------------------------
-export function yikik(W, H, ciz) { const t = new Tuval(W, H); parca(t, ciz); return t; }
-export const tahta = (b, x0, y0, x1, y1, ac = AHSAP[4], koyu = AHSAP[2]) => {
+function yikik(W, H, ciz) { const t = new Tuval(W, H); parca(t, ciz); return t; }
+const tahta = (b, x0, y0, x1, y1, ac = AHSAP[4], koyu = AHSAP[2]) => {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
   for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); b.koy(x, y, ac); b.koy(x, y + 1, koyu); }
 };

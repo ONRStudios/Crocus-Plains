@@ -1,4 +1,5 @@
-// Yildirim atesi: yildirimin dustugu agacin kutugunde 13 saniye yanan yaban atesi, iki kare.
+// Yildirim atesi: yildirimin dustugu agacin kutugunde bir sure (data/weather.json, firtinanin
+// lightning.fire.durationSec'i) yanan yaban atesi, iki kare.
 // kaynak.js ile ayni tarz (ALEV, KOR, KUL; alevin anahati KOR); tablo kaynakSeti.js, uretec gen:kaynak.
 //
 // Kurallar:

@@ -278,7 +278,7 @@ export const PATHS = {
 
 /** Oyuncu ve NPC golgesi (16x4 PNG, tools/gen-karakter.js); ayagin altina cizilir. */
 export const KARAKTER_GOLGE = 'dunya/karakter_golge.png';
-/** Yildirim atesinin iki karesi (32x32, tools/dunya/yangin.js); renderer _drawFires sirayla cizer. */
+/** Yildirim atesinin iki karesi (32x32, tools/dunya/yangin.js); renderer _drawAtes sirayla cizer. */
 export const YANGIN = ['resources/wildfire_a.png', 'resources/wildfire_b.png'];
 
 /**

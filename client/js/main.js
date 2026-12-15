@@ -260,10 +260,12 @@ function transitionHold() {
  *
  * SIRALAMA KRITIK: temizlik ve kilit await'ten ONCE olmali. Yeni sahnenin
  * snapshot'lari harita inerken cat kapi gelir; o ana kadar eski sahnenin
- * entity'leri silinmis, girdi gonderimi durmus olmalidir.
+ * entity'leri silinmis, girdi gonderimi durmus olmalidir. Sahne kimligi de
+ * oyle: harita inerken yeni sahneden gelen yildirim eski sahneye yazilmasin.
  */
 async function enterScene(m) {
   transitioning = true;
+  world.sceneId = m.scene.id;
   world.clearEntities();
   target = null;
   portalTarget = null;

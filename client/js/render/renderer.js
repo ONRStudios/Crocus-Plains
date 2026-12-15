@@ -5,7 +5,8 @@
  *
  *   1. zemin tile katmanlari (chunk onbellekli)
  *   1c. tarla topragi - zemin sayilir, siralamaya girmez (ekini 2'de siralanir)
- *   2. golge + entity sprite'lari (ayak y'sine gore siralanir = derinlik)
+ *   2. golge + entity sprite'lari, susler, canlilar ve yildirim atesleri (ayak
+ *      y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
  *   4a. gece parlamasi (pencere/fener halesi, ates bocekleri) - perdenin ustunde
@@ -84,6 +85,11 @@ const YUZ_ONU = 1;
 
 /** Siralanan canli Parca'larin ortak sahte entity'si (CANLI turu). */
 const CANLI_E = { t: CANLI };
+/** Siralanan yildirim ateslerinin turu ve ortak sahte entity'si. */
+const ATES = 'ates';
+const ATES_E = { t: ATES };
+/** Ates, ayni noktadaki kutugunun hemen ardindan siralanir (px). */
+const ATES_SIRA_PAY = 0.01;
 
 /**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
@@ -142,8 +148,12 @@ export class Renderer {
     /** Yagmur damlalari, sicramalar ve sis tulleri (konumlar zamandan hesaplanir). */
     this.yagis = new Yagis();
     /** BLOK S3: yildirimin biraktigi atesler. Sunucu bir kere haber
-     *  verir, sureyi istemci sayar - her tick paket yollamaya gerek yok. */
+     *  verir, sureyi istemci sayar - her tick paket yollamaya gerek yok.
+     *  Sahne degisince SILINMEZ (donen oyuncuyu sunucu hala yakar): her kayit
+     *  dustugu sahnenin kimligini tasir, baska sahnede atlanir. */
     this.fires = [];
+    /** Siradaki ateslerin cizim ogeleri: kalici havuz (_canliOgeler gibi). */
+    this._atesOgeler = [];
     /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly } (BLOK W). */
     this._golgeler = new Map();
     /* On yuz gecisi (BLOK W2/W3): sinif basina IKI katman (FRONT, TOP, LEFT,
@@ -348,7 +358,9 @@ export class Renderer {
     // uzerinde yuruyorsun, arkasindan gecmiyorsun.
     this._drawPlots(ctx);
 
-    // 2) Entity'ler - ayak y'sine gore sirala
+    // 2) Entity'ler - ayak y'sine gore sirala. Yildirim atesleri de bu listede: onunde
+    //    duran onlari orter. Isiktan ONCE cizilirler ki kendi isiklari karanligi
+    //    ustlerinde de delsin
     const list = this._collectVisible(local, timeMs);
     list.sort((a, b) => a.sira - b.sira || a.sx - b.sx);
 
@@ -381,10 +393,6 @@ export class Renderer {
 
     // 3c) Hata ayiklama: carpisma katmani
     if (this.showCollision) this._drawCollisionDebug(ctx);
-
-    // 3d) Yildirim atesleri - isiktan ONCE cizilir ki kendi isiklari
-    //     karanligi onlarin uzerinde de delsin
-    this._drawFires(timeMs);
 
     // 4) Isik / karanlik
     this._drawLight(list, timeMs);
@@ -463,7 +471,27 @@ export class Renderer {
         out.push(o);
       }
     }
+    if (this.fires?.length) this._atesleriTopla(out, timeMs);
     return out;
+  }
+
+  /**
+   * YANAN ATESLER (BLOK S3). Suresi dolani listeden atar (baska sahnedeyken de),
+   * bu sahnede yananlari ayagina gore siraya koyar: kutugunun ustune, ayagi daha
+   * guneyde olanin altina. En cok 8 ates var (addBolt), ekran kirpmasi yapilmaz.
+   */
+  _atesleriTopla(out, timeMs) {
+    const H = this._atesOgeler;
+    let n = 0;
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const f = this.fires[i];
+      if (timeMs >= f.until) { this.fires.splice(i, 1); continue; }
+      if (timeMs < f.t0 || f.sahne !== this.world.sceneId) continue;
+      const o = H[n] || (H[n] = { e: ATES_E, f: null, sx: 0, sy: 0, sira: 0 });
+      n++;
+      o.f = f; o.sx = f.x - this.cam.x; o.sy = f.y - this.cam.y; o.sira = o.sy + ATES_SIRA_PAY;
+      out.push(o);
+    }
   }
 
   /**
@@ -567,7 +595,7 @@ export class Renderer {
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP || e.t === NESNE) return;   // sus golgesi cizimin icinde
-    if (e.t === CANLI) return;                          // canli: lekesiz, cizimi yeter
+    if (e.t === CANLI || e.t === ATES) return;          // canli ve ates: lekesiz, cizimi yeter
     /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
      * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
@@ -639,6 +667,9 @@ export class Renderer {
         break;
       case CANLI:
         canliCiz(ctx, it.c, this.cam.x, this.cam.y);
+        break;
+      case ATES:
+        this._drawAtes(ctx, it, timeMs);
         break;
       case ENTITY.PLAYER: {
         // Kendi karakterimizde yon/hareket TAHMIN durumundan okunur (aninda tepki),
@@ -909,7 +940,7 @@ export class Renderer {
       if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}` });
     }
     for (const f of this.fires) {
-      if (timeMs < f.t0 || timeMs >= f.until) continue;
+      if (timeMs < f.t0 || timeMs >= f.until || f.sahne !== this.world.sceneId) continue;
       const r = effectiveRadius(f.r, null, hava);
       if (r && ekranda(f.x - this.cam.x, f.y - this.cam.y, r)) isiklar.push({ wx: f.x, wy: f.y - 8, r, key: `fire${(f.t0 | 0)}` });
     }
@@ -1165,7 +1196,7 @@ export class Renderer {
 
     // b) ENTITY'LER - maskeli olanlar sinif sinif, digerleri tek parca FRONT
     for (const it of list) {
-      if (it.e.t === CANLI) continue;            // canli yuz almaz: perdenin altinda duz kararir
+      if (it.e.t === CANLI || it.e.t === ATES) continue;   // yuz almazlar: perdenin altinda duz kararirlar
       const kutu = this._spriteBoxOf(it.e);
       if (!kutu) continue;
       const dx = Math.round(it.sx - kutu.w / 2), dy = Math.round(it.sy - kutu.h);
@@ -1424,42 +1455,36 @@ export class Renderer {
   /**
    * YILDIRIM. Sunucu "su noktaya dustu" der; hasar ve agacin yok olmasi
    * orada coktan islendi. Buradaki tek is carpma hissi: kisa bir beyaz
-   * parlama ve gokten inen zikzak.
+   * parlama ve gokten inen zikzak. Kayitlar dustukleri sahnenin kimligini tasir:
+   * oyuncu bu arada iceri girerse yildirim ve ates orada gorunmez.
    */
   addBolt(m) {
-    const simdi = performance.now();
-    this.bolts.push({ x: m.x, y: m.y, t0: simdi, seed: Math.random() * 1000 });
+    const simdi = performance.now(), sahne = this.world.sceneId;
+    this.bolts.push({ x: m.x, y: m.y, t0: simdi, seed: Math.random() * 1000, sahne });
     if (this.bolts.length > 6) this.bolts.shift();
     /* Ates carpmadan biraz SONRA gorunur: once simsek, sonra tutusma. */
     if (m.fire) {
       // render zamani zamanOfs kadar kaymis olabilir (ileri); ates ayni saatte yasar
       const ts = simdi + this.zamanOfs;
-      this.fires.push({ x: m.x, y: m.y, t0: ts + 180, until: ts + m.fire.ms, r: m.fire.r });
+      this.fires.push({ x: m.x, y: m.y, t0: ts + 180, until: ts + m.fire.ms, r: m.fire.r, sahne });
       if (this.fires.length > 8) this.fires.shift();
     }
     gokGurultusu();
   }
 
   /**
-   * YANAN ATES (BLOK S3). Sureleri dolani atar, kalanlari cizer.
+   * Tek YANAN ATES (BLOK S3), derinlik sirasindaki yerinde (_atesleriTopla).
    *
    * Iki kare arasinda gecis yaparak titrer; kare secimi ZAMANDAN
    * hesaplanir, saklanan bir sayac yok. Son saniyede sonuyormus gibi
    * solar ki pat diye kaybolmasin.
    */
-  _drawFires(timeMs) {
-    if (!this.fires.length) return;
-    const ctx = this.ctx;
-    for (let i = this.fires.length - 1; i >= 0; i--) {
-      const f = this.fires[i];
-      if (timeMs >= f.until) { this.fires.splice(i, 1); continue; }
-      if (timeMs < f.t0) continue;
-      const kalan = f.until - timeMs;
-      ctx.save();
-      if (kalan < 900) ctx.globalAlpha = kalan / 900;
-      drawWorldSprite(ctx, YANGIN[((timeMs / 110) | 0) % 2], f.x - this.cam.x, f.y - this.cam.y);
-      ctx.restore();
-    }
+  _drawAtes(ctx, it, timeMs) {
+    const kalan = it.f.until - timeMs;
+    ctx.save();
+    if (kalan < 900) ctx.globalAlpha = kalan / 900;
+    drawWorldSprite(ctx, YANGIN[((timeMs / 110) | 0) % 2], it.sx, it.sy);
+    ctx.restore();
   }
 
   _drawBolts() {
@@ -1472,6 +1497,7 @@ export class Renderer {
       const b = this.bolts[i];
       const k = (now - b.t0) / 620;
       if (k >= 1) { this.bolts.splice(i, 1); continue; }
+      if (b.sahne !== this.world.sceneId) continue;
 
       // Ekran carpmasi: aninda parlar, hizla soner
       if (k < 0.30) {
@@ -1681,7 +1707,7 @@ export class Renderer {
 
     for (const it of list) {
       const e = it.e;
-      if (e.t === NESNE || e.t === CANLI) continue;
+      if (e.t === NESNE || e.t === CANLI || e.t === ATES) continue;
       const sx = it.sx * z, sy = it.sy * z;
 
       // Hedef vurgusu

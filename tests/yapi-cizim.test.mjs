@@ -15,7 +15,7 @@
  *   3.x  yildirim atesi
  *        - iki kare, yerdeki yanmis kutuk ikisinde ayni, yalniz alev degisir (3.1)
  *        - istemci atesi gercekten cizer (K9): kare secimi, dogum, sonme, listeden dusme (3.2);
- *          iki kare de on yuklenir (3.3)
+ *          iki kare de on yuklenir (3.3); ayak sirasina girer (3.4), dustugu sahnede kalir (3.5)
  *   4.x  yagmur, sis ve simsek
  *        - damla dustugu yone egik, sicrama acilir, simsek parcalari dikissiz dizilir (4.1)
  *        - yagis konumlari (client/js/canli/yagis.js): sayi, hareket, dunyaya baglilik,
@@ -321,7 +321,7 @@ const { ENTITY } = await istemci('shared/constants.js');
 await loadContentData();
 const onYukleme = buildImageManifest({});
 // Cizim testleri yalniz ON YUKLEME LISTESINDEKI resimleri gorur: listede olmayan, oyundaki gibi cizilmez
-await loadImages(onYukleme.filter((u) => /farmland|crop_|wildfire_/.test(u)));
+await loadImages(onYukleme.filter((u) => /farmland|crop_|wildfire_|tree_oak|fence_wood/.test(u)));
 await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
 
 /**
@@ -351,23 +351,30 @@ const adlar = (c) => c.log.map((k) => k.ad).join(', ');
 const tarlaE = (ek) => ({ id: 7, t: ENTITY.BUILD, k: 'farm_plot', rx: 40, ry: 48, animOffset: 0, ...ek });
 /** Gercek Renderer yontemleri, yapicisiz (tarayici yok). */
 const sahteR = (ek = {}) => Object.assign(Object.create(Renderer.prototype), {
-  cam: { x: 0, y: 0, w: 200, h: 150 }, yagis: new Yagis(), bolts: [], _simsek: [], ...ek,
+  cam: { x: 0, y: 0, w: 200, h: 150 }, yagis: new Yagis(), bolts: [], _simsek: [], fires: [], _atesOgeler: [], world: {}, ...ek,
 });
 /** Sahnenin havasi (world.js arayuzu): t = gecisin ilerlemesi, onceki = sonen hava. */
 const hava = (weather, weatherPrev = 'clear', t = 1) => ({
   weather, weatherPrev, weatherT: () => t, weatherMix: () => Data.weatherTypes[weather] || null,
 });
-/** Gercek render(): oyuncu ekili tarlanin ustunde (ayagi karonun alt kenarindan 4 px yukarida). */
-function kareCiz(havasi) {
+/**
+ * Gercek render(). Varsayilan: oyuncu ekili tarlanin ustunde (ayagi karonun alt kenarindan 4 px
+ * yukarida). ben: oyuncunun yeri (kamera ortasi), varliklar: oteki entity'ler, sahne: sahne kimligi,
+ * t: cizim zamani (ms); kalani Renderer alanlari.
+ */
+function kareCiz(havasi, { ben: [bx, by] = [40, 44], varliklar = [tarlaE({ c: 'wheat', g: 2 })], sahne = 'a', t = 0, ...ek } = {}) {
   const c = kayitci(), bos = () => {};
-  const oyuncu = { id: 1, t: ENTITY.PLAYER, rx: 40, ry: 44, ly: ['base_light'], animOffset: 0 };
-  const world = { map: null, indoor: false, selfId: 1, ambiyansIsigi: () => 1, entities: new Map([[1, oyuncu], [7, tarlaE({ c: 'wheat', g: 2 })]]), ...havasi };
+  const oyuncu = { id: 1, t: ENTITY.PLAYER, rx: bx, ry: by, ly: ['base_light'], animOffset: 0 };
+  const world = {
+    map: null, indoor: false, selfId: 1, sceneId: sahne, ambiyansIsigi: () => 1, currentLight: () => 0.3, currentTint: () => [10, 16, 40],
+    entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])), ...havasi,
+  };
   const s = sahteR({
     ctx: c, canvas: { width: 600, height: 450 }, world, pixelScale: 3, dpr: 1, zamanOfs: 0, canli: null, tilemap: null,
-    ghost: null, shots: [], fires: [], _canliOrtam: {}, _drawPlots: (g) => g.log.push({ ad: 'parsel' }),
-    _drawLight: () => c.log.push({ ad: 'isik' }), _drawParilti: bos, _drawLabels: bos,
+    ghost: null, shots: [], _canliOrtam: {}, _drawPlots: (g) => g.log.push({ ad: 'parsel' }),
+    _drawLight: () => c.log.push({ ad: 'isik' }), _drawParilti: bos, _drawLabels: bos, ...ek,
   });
-  s.render({ renderX: () => 40, renderY: () => 44, state: { facing: 'down', moving: false } }, null, 0);
+  s.render({ renderX: () => bx, renderY: () => by, state: { facing: 'down', moving: false } }, null, t);
   return c;
 }
 /** Cizim adlari, art arda ayni olanlar bir kez. */
@@ -442,13 +449,14 @@ console.log('\n--- yildirim atesi ---');
     olcum.every((o) => o.ton >= 4 && o.alt === 31 && Math.abs(o.merkez - 16) <= 2), olcum.map((o) => `${o.ton} ton, alt satir ${o.alt}, merkez ${o.merkez.toFixed(1)}`).join(' | '));
 }
 
+/** addBolt'un biraktigi kayit: ates t0'da gorunur, until'de biter. */
+const ates = (ek = {}) => ({ x: 100, y: 90, t0: 10000, until: 23000, r: 88, sahne: 'a', ...ek });
+
 {
-  // addBolt'un biraktigi kayit: ates t0'da gorunur, until'de biter. Kamera kaymis: hedef ekran pikseli
-  const ates = (ek = {}) => ({ x: 100, y: 90, t0: 10000, until: 23000, r: 88, ...ek });
+  // Gercek render(): oyuncu 130,99'da, kamera 30,20'ye oturur
   const ciz = (t, fires = [ates()]) => {
-    const c = kayitci();
-    sahteR({ ctx: c, cam: { x: 30, y: 20, w: 200, h: 150 }, fires })._drawFires(t);
-    return { c, log: c.log, fires };
+    const c = kareCiz(hava('clear'), { ben: [130, 99], varliklar: [], fires, t });
+    return { c, log: c.log.filter((k) => k.ad.startsWith('wildfire')), fires };
   };
   const ozet = (log) => log.map((k) => `${k.ad} ${k.dx},${k.dy} alfa ${k.alfa}`).join(' + ') || 'hicbir sey';
   const ardisik = dizi(4).map((i) => ciz(12000 + i * 110).log), [ilk, ikinci] = ardisik.map((l) => l[0]?.ad);
@@ -469,24 +477,63 @@ console.log('\n--- yildirim atesi ---');
 ok('3.3 on yukleme listesinde atesin iki karesi de var (K9)',
   ['wildfire_a', 'wildfire_b'].every((ad) => onYukleme.includes(PATHS.sprite(res(ad)))), onYukleme.filter((u) => u.includes('wildfire')).join(', '));
 
+{
+  // Ates ayagina gore siralanir: kendi kutugunun (ayni x, y) ustunde, onunde duranin altinda
+  const kutuk = { id: 9, t: ENTITY.NODE, k: 'tree_oak', s: 'empty', x: 100, y: 90, rx: 100, ry: 90 };
+  const citE = { id: 8, t: ENTITY.BUILD, k: 'fence_wood', s: 'set', rx: 100, ry: 96, animOffset: 0 };
+  const kare = (by, varliklar, fires = [ates()]) => kareCiz(hava('clear'), { ben: [100, by], varliklar, fires, t: 12000 });
+  const sade = (c) => adSirasi(c).replaceAll('wildfire_b', 'wildfire_a').replace(/^parsel, karakter_golge, |, isik$/g, '');
+  const onde = kare(100, [kutuk]), arkada = kare(80, [kutuk]), hizada = kare(90.5, [kutuk]);
+  ok('3.4 atesin onundeki (10 px guney) oyuncu atesi orter: kutuk, ates, oyuncu, sonra isik',
+    sade(onde) === 'tree_oak_stump, wildfire_a, base_light' && sade(hizada) === sade(onde) && adlar(onde).endsWith('isik'), adSirasi(onde));
+  ok('3.4b atesin arkasindaki (10 px kuzey) oyuncuyu ates orter', sade(arkada) === 'base_light, tree_oak_stump, wildfire_a', adSirasi(arkada));
+  const citli = kare(80, [citE, kutuk]);
+  ok('3.4c atesin onundeki cit atesi orter', sade(citli) === 'base_light, tree_oak_stump, wildfire_a, fence_wood', adSirasi(citli));
+  ok('3.4d atesin yer lekesi yok', onde.dolgu === kare(100, [kutuk], []).dolgu, `${onde.dolgu} dolgu`);
+  const s = sahteR({ fires: [ates()], world: { sceneId: 'a', entities: new Map() } }), al = () => s._collectVisible({}, 12000);
+  const [once, sonra] = [al(), al()];
+  ok('3.4e kare basina yeni nesne yok: sonraki karede ayni oge', once.length === 1 && once[0] === sonra[0], `${once.length} oge`);
+}
+
+{
+  // Ates dustugu sahnede kalir: baska sahnede ne cizimi ne isigi var, saati isler, donunce yine yanar
+  const simdi = 50000, R = sahteR({ world: { sceneId: 'a' }, zamanOfs: 0 });
+  performance.now = () => simdi;
+  try { R.addBolt({ x: 100, y: 90, fire: { ms: 13000, r: 88 } }); } finally { delete performance.now; }
+  const bak = (sahne, t) => {
+    const isik = [];
+    const c = kareCiz(hava('storm'), {
+      ben: [100, 100], varliklar: [], fires: R.fires, sahne, t, _drawLight: Renderer.prototype._drawLight,
+      lightCanvas: { width: 200, height: 150, _src: 'isik.png' }, lightCtx: { ...kayitci(), clearRect() {} },
+      _punchLight: (lc, x, y, r, ms, anahtar) => { isik.push(String(anahtar)); }, _drawLitFaces() {}, _delikleriAc() {},
+    });
+    return { ates: c.log.filter((k) => k.ad.startsWith('wildfire')).length, isik: isik.filter((k) => k.startsWith('fire')).length, kalan: R.fires.length };
+  };
+  const [disarida, iceride, donuste] = [bak('a', 53000), bak('b', 54000), bak('a', 55000)], bicim = (o) => `${o.ates} ates ${o.isik} isik`;
+  ok('3.5 ates baska sahnede ne cizilir ne isik verir; donunce yine yanar',
+    bicim(disarida) === '1 ates 1 isik' && bicim(iceride) === '0 ates 0 isik' && bicim(donuste) === bicim(disarida),
+    `dustugu sahne: ${bicim(disarida)} | baska sahne: ${bicim(iceride)} | donuste: ${bicim(donuste)}`);
+  ok('3.5b baska sahnedeyken de suresi isler', iceride.kalan === 1 && bak('b', 63000).kalan === 0, `${R.fires.length} ates kaldi`);
+  // Yeni sahnenin yildirimi harita inerken gelebilir: kimlik ilk await'ten once degismeli
+  const gir = /async function enterScene[\s\S]*?\n}/.exec(fs.readFileSync(abs('client/js/main.js'), 'utf8').replaceAll('\r', ''))[0];
+  const yeri = gir.indexOf('world.sceneId = m.scene.id');
+  ok('3.5c sahne kimligi harita beklenmeden degisir (yildirim yanlis sahneye yazilmaz)', yeri > 0 && yeri < gir.indexOf('await load'), `yer ${yeri}`);
+}
+
 /* ==========================================================================
  * 4) YAGMUR, SIS VE SIMSEK
  * ========================================================================== */
 console.log('\n--- yagmur, sis ve simsek ---');
 
-const HAVA_CIZIM = {
-  yagmur_damla: { w: 3, h: 9, kare: 1, ox: 0, oy: 9 }, firtina_damla: { w: 6, h: 12, kare: 1, ox: 0, oy: 12 },
-  sicrama: { w: 7, h: 4, kare: 3, ox: 3, oy: 3 }, sis_tul: { w: 96, h: 24, kare: 2, ox: 48, oy: 12 },
-  simsek: { w: 24, h: 48, kare: 3, ox: 12, oy: 48 }, simsek_vurus: { w: 28, h: 14, kare: 1, ox: 14, oy: 10 },
-};
-const HAVA_ADLARI = Object.keys(HAVA_CIZIM);
+// Olcu, kare sayisi ve capa CANLI_CIZIM tablosundan okunur; burada yalniz cizim kurallari denetlenir
+const HAVA_ADLARI = ['yagmur_damla', 'firtina_damla', 'sicrama', 'sis_tul', 'simsek', 'simsek_vurus'];
 /** Yatay seridin k. karesi: { w, h, rgba }. */
 const kareAl = (ad, k) => {
-  const p = png(canliDosya(ad)), { w } = HAVA_CIZIM[ad], rgba = new Uint8Array(w * p.h * 4);
+  const p = png(canliDosya(ad)), { w } = CANLI_CIZIM[ad], rgba = new Uint8Array(w * p.h * 4);
   for (let y = 0; y < p.h; y++) rgba.set(p.rgba.subarray((y * p.w + k * w) * 4, (y * p.w + (k + 1) * w) * 4), y * w * 4);
   return { w, h: p.h, rgba };
 };
-const kareler = (ad) => dizi(HAVA_CIZIM[ad].kare).map((k) => kareAl(ad, k));
+const kareler = (ad) => dizi(CANLI_CIZIM[ad].kare).map((k) => kareAl(ad, k));
 const alfaAl = (p, x, y) => (x < 0 || y < 0 || x >= p.w || y >= p.h ? 0 : p.rgba[(y * p.w + x) * 4 + 3]);
 const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 {
@@ -494,10 +541,10 @@ const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
   ok('4.1 alti hava cizimi uretilmis', eksik.length === 0, eksik.join(', '));
   if (!eksik.length) {
     const hata = HAVA_ADLARI.filter((ad) => {
-      const t = CANLI_CIZIMLERI[ad](), o = HAVA_CIZIM[ad], c = CANLI_CIZIM[ad] || {};
-      return !ayni(png(canliDosya(ad)), { w: t.w, h: t.h, rgba: t.d }) || Object.keys(o).some((a) => c[a] !== o[a]) || c.isik;
+      const t = CANLI_CIZIMLERI[ad](), p = png(canliDosya(ad)), c = CANLI_CIZIM[ad];
+      return !ayni(p, { w: t.w, h: t.h, rgba: t.d }) || p.w !== c.w * c.kare || p.h !== c.h || c.isik;
     });
-    ok('4.1b tablo olculeri ve capalari beklenen, diskteki PNG cizimle ayni', hata.length === 0, hata.join(', '));
+    ok('4.1b diskteki PNG cizimle ayni, olcusu tablodaki gibi (w x kare, h), isik katmanina girmez', hata.length === 0, hata.join(', '));
 
     const egim = ['yagmur_damla', 'firtina_damla'].map((ad) => {
       const p = kareAl(ad, 0), dolu = dizi(p.h).map((y) => dizi(p.w).filter((x) => opak(p, x, y))).filter((s) => s.length);
@@ -507,7 +554,7 @@ const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
       egim.map(([ad, ust, alt, n]) => `${ad} ${ust} -> ${alt}, ${n} opak satir`).join(' | '));
 
     const acilma = kareler('sicrama').map((p) => kutu(p)?.w ?? 0);
-    ok('4.1d sicrama uc karede acilir', acilma[0] > 0 && acilma[0] < acilma[1] && acilma[1] < acilma[2], acilma.join(' -> '));
+    ok('4.1d sicrama uc karede acilir', acilma.length === 3 && acilma[0] > 0 && acilma[0] < acilma[1] && acilma[1] < acilma[2], acilma.join(' -> '));
 
     const tul = kareler('sis_tul').map((p) => {
       const enCok = Math.max(...dizi(p.w * p.h).map((i) => p.rgba[i * 4 + 3]));
@@ -523,10 +570,11 @@ const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
     ok('4.1e sis tulu soluk (en cok alfa 90), kenari dama gecisli, yan sutunlari saydam',
       tul.every((t) => t.enCok > 0 && t.enCok <= 90 && t.kenar && t.dama >= 20), tul.map((t) => `alfa ${t.enCok}, dama ${t.dama}`).join(' | '));
 
+    const S = CANLI_CIZIM.simsek, orta = [S.w / 2 - 1, S.w / 2], dip = `${orta[0]},${S.h - 1}`;
     const simsek = kareler('simsek').map((p) => {
       const uc = [0, p.h - 1].map((y) => dizi(p.w).filter((x) => opak(p, x, y)).join());
       // kol dibinden tepesine opak piksellerden kopmadan gidiliyor mu?
-      const gorulen = new Set(['11,47']), sira = [[11, 47]];
+      const gorulen = new Set([dip]), sira = [[orta[0], S.h - 1]];
       while (sira.length) {
         const [x, y] = sira.pop();
         for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) {
@@ -535,10 +583,10 @@ const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
           gorulen.add(`${u},${v}`); sira.push([u, v]);
         }
       }
-      return { uc: uc.join(' / '), kopuksuz: gorulen.has('11,0'), p };
+      return { uc: uc.join(' / '), kopuksuz: gorulen.has(`${orta[0]},0`), p };
     });
-    ok('4.1f simsek parcasi: ilk ve son satirda yalniz x 11 ve 12 opak, arasi kopuksuz',
-      simsek.every((s) => s.uc === '11,12 / 11,12' && s.kopuksuz), simsek.map((s) => s.uc).join(' | '));
+    ok('4.1f simsek parcasi: ilk ve son satirda yalniz orta iki sutun opak, arasi kopuksuz; capasi orta alt',
+      simsek.every((s) => s.uc === `${orta} / ${orta}` && s.kopuksuz) && S.ox === S.w / 2 && S.oy === S.h, simsek.map((s) => s.uc).join(' | '));
     // Ust uste ve aynali dizilince dikis olmasin: uc satirlari butun karelerde ayni ve simetrik
     const satir = (p, y) => dizi(p.w).map((x) => [renk(p, x, y), alfaAl(p, x, y)].join('/'));
     const uclar = simsek.flatMap(({ p }) => [satir(p, 0), satir(p, p.h - 1)]);
@@ -588,7 +636,7 @@ const YAGANLAR = ['rain', 'storm'];
 
 /** Cizim kutusu gorusun disinda mi? (1 px yuvarlama payi) */
 const disarida = (p, c) => {
-  const o = HAVA_CIZIM[p.ad], l = p.x - o.ox, u = p.y - o.oy;
+  const o = CANLI_CIZIM[p.ad], l = p.x - o.ox, u = p.y - o.oy;
   return l + o.w <= c.x + 1 || l >= c.x + c.w - 1 || u + o.h <= c.y + 1 || u >= c.y + c.h - 1;
 };
 {
@@ -650,7 +698,7 @@ const disarida = (p, c) => {
   const hizlar = a.map((p, i) => Math.abs(b[i].x - p.x) / 0.5).filter((v) => v < 100);
   if (!hizlar.length || hizlar.some((v) => v < 4 || v > 14)) hata.push(`hizlar ${hizlar.map((v) => v.toFixed(1)).join(', ')}`);
   if (a.some((p, i) => !(p.alfa > 0) || Math.abs(y[i].alfa - p.alfa / 2) > 1e-9)) hata.push('alfa guc ile orantili degil');
-  if (new Set(a.map((p) => p.kare)).size !== 2) hata.push('iki tul cizimi de kullanilmali');
+  if (new Set(a.map((p) => p.kare)).size !== CANLI_CIZIM.sis_tul.kare) hata.push('butun tul cizimleri kullanilmali');
   const d = kopya(Y.sisler(1, 40, kam(640, 360, 310, 206))), duran = a.filter((p, i) => Math.abs(p.x - d[i].x) < 1e-6 && Math.abs(p.y - d[i].y) < 1e-6).length;
   if (duran < a.length * 0.7) hata.push('kamera kayinca tul de kaydi');
   if (Y.sisler(0.01, 40, c).length) hata.push('guc 0.01\'de tul var');
@@ -708,11 +756,12 @@ const disarida = (p, c) => {
     try { s._drawBolts(); } finally { delete performance.now; }
     return { c, s, P: c.log.filter((k) => k.ad === 'simsek'), V: c.log.filter((k) => k.ad === 'simsek_vurus') };
   };
-  const { P, V, c } = ciz(0), [hx, hy] = [Math.round(100 - 12 - 30.5) + 12, Math.round(130 - 48 - 20.25) + 48];
+  const K = CANLI_CIZIM.simsek, U = CANLI_CIZIM.simsek_vurus;
+  const { P, V, c } = ciz(0), [hx, hy] = [Math.round(100 - K.ox - 30.5) + K.ox, Math.round(130 - K.oy - 20.25) + K.oy];
   ok('4.8 simsek vurus noktasindan ekranin ustune kesintisiz dizilir',
-    P.length >= 3 && P.every((k, i) => k.dx === hx - 12 && k.w === 24 && k.h === 48 && k.dy + 48 === (i ? P[i - 1].dy : hy)) && P.at(-1).dy <= 0 && P.at(-1).dy > -48,
-    `vurus ${hx},${hy}; ${P.map((k) => `${k.dy}..${k.dy + 48}`).join(', ')}`);
-  ok('4.8b yerde vurus parlamasi, ekranda beyaz parlama', V.length === 1 && Math.abs(V[0].dx + 14 - hx) <= 1 && Math.abs(V[0].dy + 10 - hy) <= 1 && c.dolgu === 1, JSON.stringify(V));
+    P.length >= 3 && P.every((k, i) => k.dx === hx - K.ox && k.w === K.w && k.h === K.h && k.dy + K.h === (i ? P[i - 1].dy : hy)) && P.at(-1).dy <= 0 && P.at(-1).dy > -K.h,
+    `vurus ${hx},${hy}; ${P.map((k) => `${k.dy}..${k.dy + K.h}`).join(', ')}`);
+  ok('4.8b yerde vurus parlamasi, ekranda beyaz parlama', V.length === 1 && Math.abs(V[0].dx + U.ox - hx) <= 1 && Math.abs(V[0].dy + U.oy - hy) <= 1 && c.dolgu === 1, JSON.stringify(V));
   const bicim = (s) => s.P.map((k) => `${k.sx}${k.ayna ? 'a' : ''}`).join(' '), tekrar = [0, 40, 80].map((ms) => bicim(ciz(ms)));
   const cesit = new Set(dizi(12).map((i) => bicim(ciz(0, { seed: i * 77.7 }))));
   ok('4.8c yildirim gorunurken bicim degistirmez; her yildirim baska, aynalilar da var', new Set(tekrar).size === 1 && cesit.size >= 6 && [...cesit].join().includes('a'), `${tekrar[0]} | ${cesit.size} bicim`);
@@ -722,6 +771,16 @@ const disarida = (p, c) => {
     `62 ms alfa ${orta.P[0]?.alfa.toFixed(2)}, 150 ms ${sonra.c.log.length} cizim ${sonra.c.dolgu} dolgu, 700 ms ${biten.s.bolts.length} yildirim`);
   const L = [], ust = simsekParcalari({ x: 50, y: -30, seed: 5 }, kam(200, 150), L);
   ok('4.8e vurus ekranin ustundeyse kol yok; verilen dizi doner', ust === L && !L.some((p) => p.ad === 'simsek'), L.map((p) => p.ad).join());
+  // addBolt'un kaydiyla: 'a' sahnesine dusen yildirim 'b'de gorunmez
+  const D = sahteR({ zamanOfs: 0, world: { sceneId: 'a' } });
+  const bak = (gecen, sahne) => {
+    performance.now = () => 5000 + gecen;
+    try { D.ctx = kayitci(); D.world.sceneId = sahne; if (!gecen) D.addBolt({ x: 100, y: 130 }); D._drawBolts(); } finally { delete performance.now; }
+    return `${D.ctx.log.length ? 'kol' : 'kol yok'}, ${D.ctx.dolgu} parlama, listede ${D.bolts.length}`;
+  };
+  const yerler = [bak(0, 'a'), bak(20, 'b'), bak(40, 'a'), bak(700, 'b')];
+  ok('4.8f yildirim baska sahnede ne kol ne parlama cizer, suresi yine biter',
+    yerler.join(' | ') === 'kol, 1 parlama, listede 1 | kol yok, 0 parlama, listede 1 | kol, 1 parlama, listede 1 | kol yok, 0 parlama, listede 0', yerler.join(' | '));
 }
 
 {
