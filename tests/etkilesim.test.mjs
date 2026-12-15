@@ -13,6 +13,9 @@
  *        - gercek render(): sira (2.5), kapi (2.6), gorunen tepe (2.7, 2.12), ad ve etiketler
  *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari (2.11)
  *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
+ *   3.x  NPC yakindaki oyuncuya doner (yalniz cizim)
+ *        - yon hesabi: ana yonler (3.1), caprazda titremez (3.2)
+ *        - gercek render(): doner, birakir (3.3), yaklasinca baslar (3.4), NPC'ler karismaz (3.5)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -191,7 +194,7 @@ const { Data, PATHS, KARAKTER_GOLGE, loadContentData, buildImageManifest, loadIm
 const { drawRozet, KARAKTER_TEPE } = await istemci('client/js/render/sprites.js');
 const { Renderer } = await istemci('client/js/render/renderer.js');
 const { ClientWorld } = await istemci('client/js/world.js');
-const { ENTITY, INTERACT_RANGE, PORTAL_USE_RANGE } = await istemci('shared/constants.js');
+const { ENTITY, DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE } = await istemci('shared/constants.js');
 const E = await istemci('client/js/etkilesim.js');
 
 /** drawImage cagrilarini kaydeder; baska cizim yontemi BILEREK yok: cagiran kod hata verir. */
@@ -328,23 +331,24 @@ function tuval() {
 /**
  * Gercek Renderer, yapicisiz (tarayici yok); piksel olcegi gercek resize()'dan. Isik ve hava yalniz
  * iz birakir. harita: { pixelWidth, pixelHeight } verilirse kamera kenarina dayanir.
- * Donen kare(hedef, t) o karede cizilenleri verir; sahne ayni kaldigi icin belirme surer.
+ * Donen kare(hedef, t, yer) o karede cizilenleri verir; sahne ayni kaldigi icin belirme surer.
+ * yer: yerel oyuncunun o karedeki konumu (verilmezse ben).
  */
 function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita = null } = {}) {
   const oyuncu = { id: 1, t: ENTITY.PLAYER, n: 'Deneme', rx: bx, ry: by, ly: ['base_light'], animOffset: 0 };
   const R = Object.assign(Object.create(Renderer.prototype), {
     world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
     zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: 800, clientHeight: 600 }, ctx: {}, lightCanvas: {}, _yuzKatman: [], _silKatman: [],
-    _emitler: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
+    _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
     _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
   });
   globalThis.devicePixelRatio = dpr;
   R.resize();
   return {
     R,
-    kare(hedef, t = 5000) {
+    kare(hedef, t = 5000, [x, y] = [bx, by]) {
       R.ctx = tuval();
-      R.render({ renderX: () => bx, renderY: () => by, state: { facing: 'down', moving: false } }, hedef, t);
+      R.render({ renderX: () => x, renderY: () => y, state: { facing: 'down', moving: false } }, hedef, t);
       return R.ctx.log;
     },
   };
@@ -535,6 +539,77 @@ dene('2.14d hedef yokken arazi yazisi bugunku gibi', () => {
 dene('2.14e cizime hedef bilgisi gider; sahne degisirken harita beklenmeden sifirlanir', () => {
   const gir = kaynagi('enterScene'), yer = gir.search(/\bhedef = null;/);
   return [kaynagi('loop').includes('renderer.render(local, hedef, now)') && yer > 0 && yer < gir.indexOf('await load'), `yer ${yer}`];
+});
+
+/* ==========================================================================
+ * 3) NPC YAKINDAKI OYUNCUYA DONER
+ * ========================================================================== */
+console.log('\n--- NPC donusu ---');
+
+const [ASAGI, SOL, SAG, YUKARI] = ['down', 'left', 'right', 'up'].map((d) => DIRECTIONS.indexOf(d));
+await loadImages(['base_dark', 'shirt_blue'].map((k) => PATHS.character(k)));
+/** (x, 96)'da duran NPC; katmanlari oyuncununkinden (base_light) ayri ki cizimi secilsin. */
+const duran = (x, ek) => npc({ rx: x, ry: 96, x, y: 96, f: YUKARI, ly: ['base_dark', 'shirt_blue'], ...ek });
+/** NPC'nin cizilen sayfa satiri; katmanlari ayri satirlardaysa hepsi, cizilmediyse bos. */
+const satiri = (log, e) => [...new Set(log.filter((k) => e.ly.includes(k.ad)).map((k) => k.sy / (k.im.height / 4)))].join('+');
+/** Yerel oyuncu sirayla (x, 96)'lara gider: her yerde NPC'nin cizilen satiri. */
+const yuru = (s, e, xler) => xler.map((x) => satiri(s.kare(null, 5000, [x, 96]), e)).join();
+
+dene('3.1 npcYonu: buyuk eksen secer, esitlikte dikey; iki eksen de 2 px\'ten kucukse onceki yon', () => {
+  const yonler = [[0, 20, ASAGI], [-20, 0, SOL], [20, 0, SAG], [0, -20, YUKARI], [5, 20, ASAGI], [-20, 5, SOL], [20, -5, SAG], [-5, -20, YUKARI], [2, 0, SAG], [0, -2, YUKARI]];
+  const hata = [];
+  const bak = (onceki, dx, dy, yon) => { const y = E.npcYonu(onceki, dx, dy); if (y !== yon) hata.push(`onceki ${onceki} (${dx}, ${dy}): ${y}, beklenen ${yon}`); };
+  for (const onceki of [ASAGI, SOL, SAG, YUKARI]) {
+    for (const [dx, dy, yon] of yonler) bak(onceki, dx, dy, yon);
+    for (const [dx, dy] of [[0, 0], [1, -1], [-1.9, 1.9]]) bak(onceki, dx, dy, onceki);
+  }
+  bak(SOL, 20, 20, ASAGI);                               // oyuncu onceki yonun tarafinda degil
+  bak(SAG, -20, -20, YUKARI);
+  return [hata.length === 0, hata.join(' | ')];
+});
+dene('3.2 caprazda 1.3 katina varmadan donmez; tam caprazda oynayan oyuncuda en cok bir kez doner', () => {
+  const tek = [[SAG, 20, 21], [SAG, 20, 27], [ASAGI, 21, 20], [ASAGI, 27, 20]].map((a) => E.npcYonu(...a));
+  let enCok = 0;
+  for (const [ix, iy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (const ilk of [ASAGI, SOL, SAG, YUKARI]) {
+    let yon = ilk, donus = 0;
+    for (let i = 0; i < 60; i++) {                        // +-1 px: dokuz komsu nokta sirayla
+      const y = E.npcYonu(yon, ix * 20 + i % 3 - 1, iy * 20 + Math.floor(i / 3) % 3 - 1);
+      if (y !== yon) donus++;
+      yon = y;
+    }
+    enCok = Math.max(enCok, donus);
+  }
+  return [tek.join() === [SAG, ASAGI, ASAGI, SAG].join() && enCok === 1, `${tek}; 60 karede en cok ${enCok} donus`];
+});
+dene('3.3 30 px solda sola bakar, 40 px\'te hala sol, 50 px\'te e.f; donunce 40 px\'te e.f; e hic degismez', () => {
+  const e = duran(100), once = JSON.stringify(e), o = yuru(sahneKur([e]), e, [70, 60, 50, 60]);
+  return [o === [SOL, SOL, YUKARI, YUKARI].join() && JSON.stringify(e) === once, `${o}; e.f ${e.f}`];
+});
+dene('3.3b ayni karede ikinci cizim (gece yuz isigi) ayni yonu verir; yerel oyuncu yokken e.f', () => {
+  const e = duran(100), s = sahneKur([e]), ciz = (R) => { const c = tuval(); R._drawEntity(c, { e, sx: 0, sy: 0 }, 0); return satiri(c.log, e); };
+  const o = [70, 60, 50].map((x) => `${yuru(s, e, [x])}/${ciz(s.R)}`).join(), yalniz = ciz(Object.create(Renderer.prototype));
+  return [o === [SOL, SOL, YUKARI].map((y) => `${y}/${y}`).join() && yalniz === String(YUKARI), `${o}; oyuncusuz ${yalniz}`];
+});
+dene('3.4 40 px\'ten yaklasirken e.f, 35 px\'te doner', () => {
+  const e = duran(100), o = yuru(sahneKur([e]), e, [60, 65]);
+  return [o === [YUKARI, SOL].join(), o];
+});
+dene('3.5 iki NPC\'nin yonu birbirine karismaz', () => {
+  const a = duran(60, { ly: ['base_dark'] }), b = duran(120, { id: 41, ly: ['shirt_blue'] }), s = sahneKur([a, b]);
+  // Oyuncu 100'de: a 40 px uzakta ve hic donmedi, b dondu. Her yerde iki kare: ilki otekinin izini birakir
+  const o = [100, 80, 100].map((x) => { s.kare(null, 5000, [x, 96]); const log = s.kare(null, 5000, [x, 96]); return `${satiri(log, a)}${satiri(log, b)}`; });
+  return [o.join() === [[YUKARI, SOL], [SAG, SOL], [SAG, SOL]].map((y) => y.join('')).join(), o.join()];
+});
+dene('3.5b yeni sahnede ayni numarali NPC eskisinin donusunu tasimaz', () => {
+  const s = sahneKur([duran(100)]), yeni = duran(100, { f: ASAGI }), once = yuru(s, yeni, [70]);
+  s.R.setTilemap(null);
+  s.R.world.entities.set(yeni.id, yeni);
+  const sonra = yuru(s, yeni, [60]);
+  return [once === String(SOL) && sonra === String(ASAGI), `${once}, yeni sahne ${sonra}`];
+});
+dene('3.5c yalniz yerel oyuncuya bakar, yanindaki baska oyuncuya degil', () => {
+  const e = duran(100), o = yuru(sahneKur([{ id: 2, t: ENTITY.PLAYER, n: 'Komşu', rx: 90, ry: 96, ly: ['base_light'], animOffset: 0 }, e]), e, [40, 130]);
+  return [o === [YUKARI, SAG].join(), o];
 });
 
 console.log(`\n${pass}/${pass + fail} gecti`);

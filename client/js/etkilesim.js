@@ -5,7 +5,7 @@
  *
  * main.js hedefi secer; burasi onun adini, rozetin soluk olup olmadigini ve ust
  * banda (#target-info) ne yazilacagini soyler. Rozeti ve adi renderer cizer.
- * DOM yok, durum yok: ayni girdi ayni cevap.
+ * DOM yok, durum yok: ayni girdi ayni cevap. NPC'nin oyuncuya bakan yonu de burada (npcYonu).
  *
  * SOLUK ROZET: E'ye basinca sunucu reddedecekse rozet soluktur. Karar yine
  * sunucunun; buradaki haller onun kurallarinin aynasidir (actions.js startGather,
@@ -16,6 +16,10 @@ import { ENTITY, INTERACT_RANGE } from '/shared/constants.js';
 
 /** Bir entity'nin hedef (ve rozetli) oldugu uzaklik, px. */
 export const HEDEF_MENZILI = INTERACT_RANGE + 8;
+/** Oyuncuya donen NPC bu uzaklikta birakir, px: menzilin kenarinda gidip gelmesin diye daha genis. */
+export const NPC_BIRAKMA = HEDEF_MENZILI + 8;
+/** Caprazda NPC, buyuk eksen kucugun bu kati olmadan yon degistirmez. */
+const CAPRAZ_PAY = 1.3;
 /** Kapinin rozeti ayagindan bu kadar yukarida durur (dunya px): kapinin boyu haritada yazmaz. */
 export const KAPI_TEPE = 40;
 /** Belirme karesinin suresi (ms). */
@@ -26,6 +30,19 @@ export const ALET_ADI = { axe: 'balta', pickaxe: 'kazma', rod: 'olta' };
 /** Hedef belireli gecenMs olduysa rozetin karesi: 0, 1, sonra hep 2. */
 export function rozetKaresi(gecenMs) {
   return Math.min(2, Math.floor(gecenMs / ROZET_KARE_MS));
+}
+
+/**
+ * NPC'nin oyuncuya bakan yonu, DIRECTIONS sirasiyla (0 asagi, 1 sol, 2 sag, 3 yukari).
+ * @param onceki su anki yonu; dx, dy = oyuncu - NPC (px)
+ */
+export function npcYonu(onceki, dx, dy) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 2 && ay < 2) return onceki;                   // oyuncu tam ustunde
+  const oncekiTarafta = [dy > 0, dx < 0, dx > 0, dy < 0][onceki];
+  if (oncekiTarafta && Math.max(ax, ay) < CAPRAZ_PAY * Math.min(ax, ay)) return onceki;
+  if (ax > ay) return dx < 0 ? 1 : 2;
+  return dy < 0 ? 3 : 0;
 }
 
 /** Kaynak: once seviye, sonra alet sorulur (sunucudaki sira). */

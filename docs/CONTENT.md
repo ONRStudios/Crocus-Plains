@@ -3151,6 +3151,13 @@ Bant yalniz rozetin soylemedigini yazar; gerisinde gizlidir.
 - Rozet dunyayla ayni piksel olceginde, tam sayi cihaz pikselinde basilir (%125 ve %150 ekranda
   da bulanmaz).
 
+### NPC oyuncuya doner
+
+NPC, 36 px (`HEDEF_MENZILI`) icine giren oyuncuya doner; oyuncu 44 px'ten (`NPC_BIRAKMA`) uzaklasinca
+`data/npcs.json`'daki `facing` yonune geri doner. Caprazda titremez: yon ancak oteki eksen 1.3 kat
+baskin olunca degisir. Yalniz cizimdir ve herkes kendi ekraninda NPC'yi KENDISINE bakar gorur;
+sunucudaki yon degismez. Yeni NPC icin bir sey yapma.
+
 ### Yeni yapi, kaynak ya da kapi ekleyince
 
 Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
@@ -3165,9 +3172,10 @@ Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
 |---|---|
 | `tools/ikonlar/hud.js` `ROZET` | tusun harf izgaralari (3 kare x acik/soluk) |
 | `assets/sprites/ui/e_rozeti.png` | 48x32: 3 sutun (belirme) x 2 satir (0 = acik, 1 = soluk) |
-| `client/js/etkilesim.js` | hedefin adi, soluk mu, ust bant yazisi, sureler ve menzil (DOM yok) |
+| `client/js/etkilesim.js` | hedefin adi, soluk mu, ust bant yazisi, NPC'nin yonu, sureler ve menzil (DOM yok) |
 | `client/js/main.js` `updateTarget` | hedefi secer, ust bandi yazar |
 | `client/js/render/renderer.js` `_cizimTepesi`, `_drawLabels` | yukseklik, yazi ve rozetin yeri |
+| `client/js/render/renderer.js` `_npcYonu` | oyuncuya donen NPC'ler |
 | `client/js/render/sprites.js` `drawRozet` | PNG'den dogru hucreyi basar |
 
 ### Komutlar
@@ -3176,4 +3184,4 @@ Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
 |---|---|
 | `npm run gen:ikonlar` | eksikse `e_rozeti.png`'yi (ve oteki ikon sayfalarini) yazar, var olani ezmez |
 | `npm run gen:ikonlar -- --force` | hepsini yeniden yazar |
-| `node tests/etkilesim.test.mjs` | cizim, tablo ve yerlesim testleri (sunucu gerekmez) |
+| `node tests/etkilesim.test.mjs` | cizim, tablo, yerlesim ve NPC donusu testleri (sunucu gerekmez) |

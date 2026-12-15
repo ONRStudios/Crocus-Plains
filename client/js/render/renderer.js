@@ -23,7 +23,7 @@ import {
   LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER,
 } from '/shared/constants.js';
 import { Data, surfaceLayers, ustBosluk, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
-import { KAPI_TEPE, rozetKaresi } from '../etkilesim.js';
+import { KAPI_TEPE, HEDEF_MENZILI, NPC_BIRAKMA, rozetKaresi, npcYonu } from '../etkilesim.js';
 import { SURFACE, SURFACE_COUNT, directionShares, starAngles, pointInStar } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius, yapiIsigi } from '/shared/light.js';
 import { visibilityPolygon } from '/shared/shadow.js';
@@ -183,6 +183,8 @@ export class Renderer {
     /** E rozetinin belirmesi: rozeti gorunen hedefin kimligi ve ilk gorundugu an (ms). */
     this._rozetKimlik = null;
     this._rozetT0 = 0;
+    /** Yerel oyuncuya donmus NPC'ler: entity id -> cizilen yon. Uzaklasilan silinir (_npcYonu). */
+    this._npcYon = new Map();
 
     /** Canli dunya (su canlilari, kuslar...): sahne basina, setTilemap kurar. */
     this.canli = null;
@@ -221,6 +223,7 @@ export class Renderer {
     this._dikIzgara = izgaraKur(this._dikNesneler);
     this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
     this._rozetKimlik = null;        // kapi numaralari haritaya ozel: yeni sahnede rozet bastan belirir
+    this._npcYon.clear();            // entity numaralari yeni sahnede yine kullanilabilir
     /* EMIT kumeleri sahne basina: yeni haritanin nesne resimleri ve maskeleri
      * loadTiledMap'te (setTilemap'ten once) yuklendi, eski kayitlar atilir. */
     this._emitler.clear();
@@ -685,6 +688,24 @@ export class Renderer {
     }
   }
 
+  /**
+   * NPC'nin cizilecegi yon: yakindaki YEREL oyuncuya bakar, oyuncu uzaklasinca e.f'ye doner.
+   * Yalniz cizimdir, e'ye yazilmaz. Gece ayni karede ikinci kez sorulur (_drawLitFaces): ayni cevap.
+   */
+  _npcYonu(e) {
+    const asil = e.f ?? 0;
+    if (!this._local) return asil;
+    const dx = this._local.renderX() - e.rx, dy = this._local.renderY() - e.ry;
+    const onceki = this._npcYon.get(e.id);
+    if (Math.hypot(dx, dy) >= (onceki === undefined ? HEDEF_MENZILI : NPC_BIRAKMA)) {
+      this._npcYon.delete(e.id);
+      return asil;
+    }
+    const yon = npcYonu(onceki ?? asil, dx, dy);
+    this._npcYon.set(e.id, yon);
+    return yon;
+  }
+
   _drawEntity(ctx, it, timeMs) {
     const e = it.e;
     const x = it.sx, y = it.sy;
@@ -710,7 +731,7 @@ export class Renderer {
         break;
       }
       case ENTITY.NPC: {
-        drawCharacter(ctx, e.ly || ['base_light'], e.f ?? 0, 0, x, y);
+        drawCharacter(ctx, e.ly || ['base_light'], this._npcYonu(e), 0, x, y);
         break;
       }
       case ENTITY.MOB: {
