@@ -1,11 +1,12 @@
 /**
- * CANLI DUNYA CIZIMLERI - ordek, serce, kelebek, yaprak, dalgacik, isiklar...
+ * CANLI DUNYA CIZIMLERI - ordek, serce, kelebek, yaprak, dalgacik, isiklar, hava...
  * Onaylanan taslaktan (docs/superpowers/specs/2026-12-04-dunya-taslak/kaynak/
- * nesne.mjs ve nesne2.mjs) tasindi. Her cizim, butun karelerin yatay seridi olan
- * bir Tuval doner; olculer shared/canliCizim.js tablosuyla eslesmek zorunda
- * (tools/gen-meadow-canli.js yazmadan once denetler).
+ * nesne.mjs ve nesne2.mjs) tasindi; hava cizimleri (yagmur, sis, simsek) sonra eklendi.
+ * Her cizim, butun karelerin yatay seridi olan bir Tuval doner; olculer
+ * shared/canliCizim.js tablosuyla eslesmek zorunda (tools/gen-meadow-canli.js
+ * yazmadan once denetler).
  */
-import { Tuval, hex } from './firca.js';
+import { Tuval, hex, gurultu } from './firca.js';
 
 const INK = '#2a1f24';
 const yan = (n, w, h, ciz) => { const t = new Tuval(w * n, h); for (let i = 0; i < n; i++) ciz(t, i * w, i); return t; };
@@ -199,6 +200,91 @@ const ayakIzi = () => {
   const R = { a: [176, 142, 94, 200], b: [138, 104, 64, 225], l: [250, 240, 208, 215] };
   return yan(2, 4, 4, (t, ox, k) => t.izgara(k ? ['....', '.aa.', 'abba', '.ll.'] : ['.a..', 'aba.', 'aba.', '.l..'], R, ox, 0));
 };
+/* --- HAVA: yagmur, sis, simsek (konumlar client/js/canli/yagis.js) ---------- */
+/* Saydamlik PNG'dedir; hava oturunca kod eklemez. Damla DUSTUGU YONE egik: ucu (parlak bas)
+ * sol altta, kuyrugu sag ustte solar. Egimi yagis.js `egim`ine yakin (yagmur 2/8, firtina 5/11). */
+const damla = (satirlar, [r, g, b]) => {
+  const W = satirlar[0].length, t = new Tuval(W, satirlar.length);
+  t.izgara(satirlar, {
+    1: [r, g, b, 50], 2: [r, g, b, 95], 3: [r, g, b, 140], 4: [r, g, b, 185], 5: [236, 246, 255, 215],
+  });
+  return t;
+};
+const yagmurDamla = () => damla(['..1', '..2', '..2', '.3.', '.3.', '.4.', '4..', '4..', '5..'], [178, 208, 238]);
+const firtinaDamla = () => damla([
+  '.....1', '.....2', '....2.', '....3.', '...3..', '...3..', '..4...', '..4...', '.4....', '.4....', '5.....', '5.....',
+], [192, 214, 242]);
+// yerde sicrayan damla: carpma, tac, dagilan halka (carpma noktasi alt satirin ortasi)
+const sicrama = () => {
+  const R = { w: [236, 246, 255, 230], a: [196, 220, 244, 190], b: [196, 220, 244, 140], c: [196, 220, 244, 80] };
+  return yan(3, 7, 4, (t, ox, k) => t.izgara([
+    ['.......', '...a...', '...w...', '..awa..'],
+    ['.......', '.b...b.', '..a.a..', '.aabaa.'],
+    ['b.....b', '.......', '.c...c.', 'bac.cab'],
+  ][k], R, ox, 0));
+};
+// sis tulu: basik zarfin icinde yatay uzamis gurultu; yogunluk uc basamakli, aralari dama
+const SIS = [236, 241, 247], SIS_ALFA = [0, 30, 54, 80];
+const sisTul = () => {
+  const W = 96, H = 24;
+  return yan(2, W, H, (t, ox, k) => {
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const egri = 12 + 3 * Math.sin(x * 0.075 + 1 + k * 2.4);           // tulun beli dalgali
+      const zarf = 1 - Math.hypot((x + 0.5 - 48) / 48, (y + 0.5 - egri) / 10);
+      if (zarf <= 0) continue;
+      const g = 0.65 * gurultu(x, y * 3, 96, 24, 5 + k) + 0.35 * gurultu(x, y * 3, 96, 8, 9 + k);
+      const yogun = Math.min(3, Math.sqrt(zarf) * (g * 2 - 0.15) * 2.9);
+      if (yogun <= 0) continue;
+      const alt = Math.floor(yogun), kalan = yogun - alt;
+      const a = SIS_ALFA[kalan > 0.5 && (x + y) % 2 === 0 ? Math.min(3, alt + 1) : alt];
+      if (a) t.koy(ox + x, y, [...SIS, a]);
+    }
+  });
+};
+/* SIMSEK kolunun 48 px'lik parcasi, uc bicim. Parcalar ust uste ve aynali dizildigi icin ilk ve son
+ * satir hep ayni: orta iki sutun (x 11, 12) opak, iki yani simetrik yari saydam. `yol` tepeden dibe
+ * (x, y) kirik cizgidir; `dallar` yoldan kopup asagi ve disa inen ince kollar. */
+const SIMSEK = { oz: '#ffffff', sicak: '#fff2b8', kenar: '#8fa2ff', dal: '#c9d4ff', uc: [143, 162, 255, 120], isilti: [106, 92, 255, 72] };
+const SIMSEK_KOL = [
+  { yol: [[11, 0], [6, 13], [13, 15], [8, 28], [17, 31], [11, 47]], dallar: [[[13, 15], [18, 19], [16, 23], [21, 31]], [[8, 28], [4, 32], [6, 35], [1, 43]]] },
+  { yol: [[11, 0], [16, 12], [8, 15], [13, 27], [5, 31], [11, 47]], dallar: [[[8, 15], [3, 20], [5, 23], [1, 31]]] },
+  { yol: [[11, 0], [8, 8], [16, 11], [12, 22], [19, 25], [11, 47]], dallar: [[[19, 25], [21, 30], [19, 33], [22, 40]], [[12, 22], [7, 26], [9, 29], [4, 37]]] },
+];
+/** Asagi inen kirik cizgi, `en` px kalin; her satir sonrakinin x'ine kadar dolu (yatik yerde kopmaz). */
+const kirikCizgi = (t, noktalar, en, renk) => {
+  for (let i = 1; i < noktalar.length; i++) {
+    const [ax, ay] = noktalar[i - 1], [bx, by] = noktalar[i];
+    const xAl = (y) => Math.round(ax + (bx - ax) * (Math.min(y, by) - ay) / (by - ay));
+    for (let y = ay; y <= by; y++) t.kutu(Math.min(xAl(y), xAl(y + 1)), y, Math.abs(xAl(y) - xAl(y + 1)) + en, 1, renk);
+  }
+};
+const simsek = () => yan(3, 24, 48, (t, ox, k) => {
+  const { yol, dallar } = SIMSEK_KOL[k], p = new Tuval(24, 48);
+  kirikCizgi(p, yol, 2, SIMSEK.oz);
+  p.kontur(SIMSEK.kenar);
+  for (const d of dallar) kirikCizgi(p, d, 1, SIMSEK.dal);
+  kirikCizgi(p, yol, 2, SIMSEK.oz);                      // dalin dibi ozu ortmesin
+  p.kontur(SIMSEK.isilti, { capraz: true });
+  for (const y of [0, 47]) {
+    for (let x = 0; x < 24; x++) if (x !== 11 && x !== 12) p.sil(x, y);
+    p.koy(10, y, SIMSEK.uc); p.koy(13, y, SIMSEK.uc);
+  }
+  t.bas(p, ox, 0);
+});
+// vurus noktasindaki parlama: yerde yayilan isilti, ustunde disa incelen isinlar ve parlak oz
+const simsekVurus = () => {
+  const W = 28, H = 14, t = new Tuval(W, H), [r, g, b] = hex(SIMSEK.kenar);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot((x + 0.5 - 14) / 12, (y + 0.5 - 10) / 4), a = d < 0.6 ? 130 : d < 1 && (x + y) % 2 === 0 ? 90 : 0;
+    if (a) t.koy(x, y, [r, g, b, a]);
+  }
+  for (const [dx, dy] of [[-13, -1], [-10, -5], [-5, -8], [6, -7], [9, -4], [13, 0], [7, 3], [-8, 3]]) {
+    const n = Math.max(Math.abs(dx), Math.abs(dy));
+    for (let i = 0; i <= n; i++) t.koy(Math.round(13.5 + dx * i / n), Math.round(9.5 + dy * i / n), i < n * 0.45 ? SIMSEK.oz : i < n * 0.75 ? SIMSEK.sicak : SIMSEK.kenar);
+  }
+  t.elips(14, 10, 5, 2.4, SIMSEK.sicak); t.elips(14, 10, 3.5, 1.6, SIMSEK.oz);
+  return t;
+};
 const otParca = () => yan(2, 3, 3, (t, ox, k) => t.izgara(k ? ['...', '.g.', 'G..'] : ['.g.', 'G.g', '...'], { g: '#84c460', G: '#5a9a48' }, ox, 0));
 
 export const CANLI_CIZIMLERI = {
@@ -222,4 +308,10 @@ export const CANLI_CIZIMLERI = {
   pencere_isik: pencereIsik,
   fener_isik: fenerIsik,
   zemin_isik: zeminIsik,
+  yagmur_damla: yagmurDamla,
+  firtina_damla: firtinaDamla,
+  sicrama,
+  sis_tul: sisTul,
+  simsek,
+  simsek_vurus: simsekVurus,
 };

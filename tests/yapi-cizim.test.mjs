@@ -1,6 +1,7 @@
 /**
- * KURULABILIR, EKIN, YANGIN VE HAVA CIZIMLERI - tools/dunya/yapi.js ve uretilmis
- * assets/sprites/resources/* dosyalari (diskteki PNG'ler). Sunucu gerekmez.
+ * KURULABILIR, EKIN, YANGIN VE HAVA CIZIMLERI - tools/dunya/yapi.js, ekin.js, yangin.js,
+ * canli.js ve uretilmis assets/sprites/resources/* ile canli/* dosyalari (diskteki
+ * PNG'ler). Sunucu gerekmez.
  *
  *   1.x  cit, kapi (kapali/acik), sandik, mesale diregi ve dort yikik
  *        - tabloda, diskteki PNG cizimle ayni, olcu, sahiplik (1.1)
@@ -15,6 +16,12 @@
  *        - iki kare, yerdeki yanmis kutuk ikisinde ayni, yalniz alev degisir (3.1)
  *        - istemci atesi gercekten cizer (K9): kare secimi, dogum, sonme, listeden dusme (3.2);
  *          iki kare de on yuklenir (3.3)
+ *   4.x  yagmur, sis ve simsek
+ *        - damla dustugu yone egik, sicrama acilir, simsek parcalari dikissiz dizilir (4.1)
+ *        - yagis konumlari (client/js/canli/yagis.js): sayi, hareket, dunyaya baglilik,
+ *          kenarda belirip kaybolmama, iki hava bir arada (4.2 - 4.6)
+ *        - istemci: resim yokken ve bilinmeyen turde hata yok (4.7), yildirim (4.8),
+ *          cizim sirasi (4.9); gercek Renderer yontemleri
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +36,7 @@ import { INK } from '../tools/dunya/nesne.js';
 import { ALEV } from '../tools/dunya/kaynak.js';
 import { MESALE_ISIK } from '../tools/dunya/yapi.js';
 import { OLGUN } from '../tools/dunya/ekin.js';
+import { CANLI_CIZIMLERI } from '../tools/dunya/canli.js';
 import { SURFACE, SURFACE_COUNT, classifyMask } from '../shared/surface.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -306,6 +314,8 @@ globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(fs.r
 const istemci = (rel) => import(pathToFileURL(abs(rel)).href);
 const { Data, PATHS, KARAKTER_GOLGE, loadContentData, buildImageManifest, loadImages } = await istemci('client/js/assets.js');
 const { Renderer } = await istemci('client/js/render/renderer.js');
+const { YAGIS, Yagis, simsekParcalari } = await istemci('client/js/canli/yagis.js');
+const { CANLI_CIZIM, canliDosya } = await istemci('shared/canliCizim.js');
 const { ENTITY } = await istemci('shared/constants.js');
 
 await loadContentData();
@@ -314,39 +324,61 @@ const onYukleme = buildImageManifest({});
 await loadImages(onYukleme.filter((u) => /farmland|crop_|wildfire_/.test(u)));
 await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
 
-/** drawImage'in iki bicimini de (3 ve 9 degerli) o anki saydamlikla kaydeden sahte cizim baglami. */
+/**
+ * drawImage'in iki bicimini de (3 ve 9 degerli) o anki saydamlikla kaydeden sahte cizim baglami.
+ * Aynali cizim (translate + scale(-1, 1)) sonuctaki ekran kutusuyla yazilir. Vektor cizim
+ * yontemleri (beginPath, stroke...) BILEREK yok: cagiran kod hata verir.
+ */
 function kayitci() {
   const yigin = [];
+  let k = { x: 0, y: 0, ayna: false };
   return {
-    log: [], globalAlpha: 1,
+    log: [], dolgu: 0, globalAlpha: 1,
     drawImage(im, ...a) {
       const [sx, sy, w, h, dx, dy] = a.length === 2 ? [0, 0, im.width, im.height, ...a] : a;
-      this.log.push({ ad: /(\w+)\.png/.exec(im._src)[1], sx, sy, w, h, dx, dy, alfa: this.globalAlpha });
+      this.log.push({
+        ad: /(\w+)\.png/.exec(im._src)[1], sx, sy, w, h,
+        dx: k.ayna ? k.x - dx - w : k.x + dx, dy: k.y + dy, alfa: this.globalAlpha, ayna: k.ayna,
+      });
     },
-    save() { yigin.push(this.globalAlpha); }, restore() { this.globalAlpha = yigin.pop(); },
-    setTransform() {}, fillRect() {}, strokeRect() {},
+    save() { yigin.push([this.globalAlpha, k]); }, restore() { [this.globalAlpha, k] = yigin.pop(); },
+    translate(x, y) { k = { ...k, x: k.x + x, y: k.y + y }; }, scale(x) { k = { ...k, ayna: x < 0 }; },
+    setTransform() {}, strokeRect() {}, fillRect() { this.dolgu++; },
+    createRadialGradient: () => ({ addColorStop() {} }),
   };
 }
 const adlar = (c) => c.log.map((k) => k.ad).join(', ');
 const tarlaE = (ek) => ({ id: 7, t: ENTITY.BUILD, k: 'farm_plot', rx: 40, ry: 48, animOffset: 0, ...ek });
 /** Gercek Renderer yontemleri, yapicisiz (tarayici yok). */
-const sahteR = (ek = {}) => Object.assign(Object.create(Renderer.prototype), { cam: { x: 0, y: 0, w: 200, h: 150 }, ...ek });
+const sahteR = (ek = {}) => Object.assign(Object.create(Renderer.prototype), {
+  cam: { x: 0, y: 0, w: 200, h: 150 }, yagis: new Yagis(), bolts: [], _simsek: [], ...ek,
+});
+/** Sahnenin havasi (world.js arayuzu): t = gecisin ilerlemesi, onceki = sonen hava. */
+const hava = (weather, weatherPrev = 'clear', t = 1) => ({
+  weather, weatherPrev, weatherT: () => t, weatherMix: () => Data.weatherTypes[weather] || null,
+});
+/** Gercek render(): oyuncu ekili tarlanin ustunde (ayagi karonun alt kenarindan 4 px yukarida). */
+function kareCiz(havasi) {
+  const c = kayitci(), bos = () => {};
+  const oyuncu = { id: 1, t: ENTITY.PLAYER, rx: 40, ry: 44, ly: ['base_light'], animOffset: 0 };
+  const world = { map: null, indoor: false, selfId: 1, ambiyansIsigi: () => 1, entities: new Map([[1, oyuncu], [7, tarlaE({ c: 'wheat', g: 2 })]]), ...havasi };
+  const s = sahteR({
+    ctx: c, canvas: { width: 600, height: 450 }, world, pixelScale: 3, dpr: 1, zamanOfs: 0, canli: null, tilemap: null,
+    ghost: null, shots: [], fires: [], _canliOrtam: {}, _drawPlots: (g) => g.log.push({ ad: 'parsel' }),
+    _drawLight: () => c.log.push({ ad: 'isik' }), _drawParilti: bos, _drawLabels: bos,
+  });
+  s.render({ renderX: () => 40, renderY: () => 44, state: { facing: 'down', moving: false } }, null, 0);
+  return c;
+}
+/** Cizim adlari, art arda ayni olanlar bir kez. */
+const adSirasi = (c) => c.log.map((k) => k.ad).filter((a, i, d) => a !== d[i - 1]).join(', ');
 const entityCiz = (ek) => { const c = kayitci(); sahteR()._drawEntity(c, { e: tarlaE(ek), sx: 40, sy: 48 }, 0); return c; };
 const zeminCiz = (ek) => { const c = kayitci(); sahteR()._drawTarlaZemini(c, [{ e: tarlaE(ek), sx: 40, sy: 48 }]); return c; };
 
 {
-  // Oyuncu ekili tarlanin ustunde (ayagi karonun alt kenarindan 4 px yukarida); gercek render()
-  const c = kayitci(), bos = () => {};
-  const oyuncu = { id: 1, t: ENTITY.PLAYER, rx: 40, ry: 44, ly: ['base_light'], animOffset: 0 };
-  const world = { map: null, indoor: false, selfId: 1, ambiyansIsigi: () => 1, entities: new Map([[1, oyuncu], [7, tarlaE({ c: 'wheat', g: 2 })]]) };
-  const s = sahteR({
-    ctx: c, canvas: { width: 600, height: 450 }, world, pixelScale: 3, dpr: 1, zamanOfs: 0, canli: null, tilemap: null,
-    ghost: null, shots: [], fires: [], _canliOrtam: {}, _drawPlots: (g) => g.log.push({ ad: 'parsel' }),
-    _drawLight: bos, _drawParilti: bos, _drawWeather: bos, _drawLabels: bos,
-  });
-  s.render({ renderX: () => 40, renderY: () => 44, state: { facing: 'down', moving: false } }, null, 0);
+  const c = kareCiz(hava('clear'));
   ok('2.4 cizim sirasi (K7): parsel siniri, toprak, golge, oyuncu, ekin',
-    adlar(c) === 'parsel, farmland, karakter_golge, base_light, crop_wheat', adlar(c));
+    adlar(c) === 'parsel, farmland, karakter_golge, base_light, crop_wheat, isik', adlar(c));
   const ekinli = entityCiz({ c: 'wheat', g: 2 }), ekinsiz = entityCiz({});
   ok('2.4b _drawEntity tarlada yalniz ekini cizer, topragi degil', adlar(ekinli) === 'crop_wheat' && adlar(ekinsiz) === '', `ekili: ${adlar(ekinli)} | ekinsiz: ${adlar(ekinsiz)}`);
   // Gece yuz isigi ekini _spriteBoxOf boyundaki tuvale cizer: kutu ekin hucresinin kendisi olmali
@@ -436,6 +468,268 @@ console.log('\n--- yildirim atesi ---');
 
 ok('3.3 on yukleme listesinde atesin iki karesi de var (K9)',
   ['wildfire_a', 'wildfire_b'].every((ad) => onYukleme.includes(PATHS.sprite(res(ad)))), onYukleme.filter((u) => u.includes('wildfire')).join(', '));
+
+/* ==========================================================================
+ * 4) YAGMUR, SIS VE SIMSEK
+ * ========================================================================== */
+console.log('\n--- yagmur, sis ve simsek ---');
+
+const HAVA_CIZIM = {
+  yagmur_damla: { w: 3, h: 9, kare: 1, ox: 0, oy: 9 }, firtina_damla: { w: 6, h: 12, kare: 1, ox: 0, oy: 12 },
+  sicrama: { w: 7, h: 4, kare: 3, ox: 3, oy: 3 }, sis_tul: { w: 96, h: 24, kare: 2, ox: 48, oy: 12 },
+  simsek: { w: 24, h: 48, kare: 3, ox: 12, oy: 48 }, simsek_vurus: { w: 28, h: 14, kare: 1, ox: 14, oy: 10 },
+};
+const HAVA_ADLARI = Object.keys(HAVA_CIZIM);
+/** Yatay seridin k. karesi: { w, h, rgba }. */
+const kareAl = (ad, k) => {
+  const p = png(canliDosya(ad)), { w } = HAVA_CIZIM[ad], rgba = new Uint8Array(w * p.h * 4);
+  for (let y = 0; y < p.h; y++) rgba.set(p.rgba.subarray((y * p.w + k * w) * 4, (y * p.w + (k + 1) * w) * 4), y * w * 4);
+  return { w, h: p.h, rgba };
+};
+const kareler = (ad) => dizi(HAVA_CIZIM[ad].kare).map((k) => kareAl(ad, k));
+const alfaAl = (p, x, y) => (x < 0 || y < 0 || x >= p.w || y >= p.h ? 0 : p.rgba[(y * p.w + x) * 4 + 3]);
+const ort = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+{
+  const eksik = HAVA_ADLARI.filter((ad) => !fs.existsSync(abs(`assets/sprites/${canliDosya(ad)}`)));
+  ok('4.1 alti hava cizimi uretilmis', eksik.length === 0, eksik.join(', '));
+  if (!eksik.length) {
+    const hata = HAVA_ADLARI.filter((ad) => {
+      const t = CANLI_CIZIMLERI[ad](), o = HAVA_CIZIM[ad], c = CANLI_CIZIM[ad] || {};
+      return !ayni(png(canliDosya(ad)), { w: t.w, h: t.h, rgba: t.d }) || Object.keys(o).some((a) => c[a] !== o[a]) || c.isik;
+    });
+    ok('4.1b tablo olculeri ve capalari beklenen, diskteki PNG cizimle ayni', hata.length === 0, hata.join(', '));
+
+    const egim = ['yagmur_damla', 'firtina_damla'].map((ad) => {
+      const p = kareAl(ad, 0), dolu = dizi(p.h).map((y) => dizi(p.w).filter((x) => opak(p, x, y))).filter((s) => s.length);
+      return [ad, ort(dolu[0]), ort(dolu.at(-1)), dolu.length];
+    });
+    ok('4.1c damla dustugu yone egik (K10): ustu altindan sagda', egim.every(([, ust, alt]) => ust > alt),
+      egim.map(([ad, ust, alt, n]) => `${ad} ${ust} -> ${alt}, ${n} opak satir`).join(' | '));
+
+    const acilma = kareler('sicrama').map((p) => kutu(p)?.w ?? 0);
+    ok('4.1d sicrama uc karede acilir', acilma[0] > 0 && acilma[0] < acilma[1] && acilma[1] < acilma[2], acilma.join(' -> '));
+
+    const tul = kareler('sis_tul').map((p) => {
+      const enCok = Math.max(...dizi(p.w * p.h).map((i) => p.rgba[i * 4 + 3]));
+      const kenar = dizi(p.h).every((y) => alfaAl(p, 0, y) === 0 && alfaAl(p, p.w - 1, y) === 0);
+      // dama: dort komsusu saydam ama capraz komsusu dolu piksel
+      const dama = dizi(p.w * p.h).filter((i) => {
+        const x = i % p.w, y = Math.floor(i / p.w);
+        return alfaAl(p, x, y) > 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => alfaAl(p, x + a, y + b) === 0)
+          && [[1, 1], [-1, 1], [1, -1], [-1, -1]].some(([a, b]) => alfaAl(p, x + a, y + b) > 0);
+      }).length;
+      return { enCok, kenar, dama };
+    });
+    ok('4.1e sis tulu soluk (en cok alfa 90), kenari dama gecisli, yan sutunlari saydam',
+      tul.every((t) => t.enCok > 0 && t.enCok <= 90 && t.kenar && t.dama >= 20), tul.map((t) => `alfa ${t.enCok}, dama ${t.dama}`).join(' | '));
+
+    const simsek = kareler('simsek').map((p) => {
+      const uc = [0, p.h - 1].map((y) => dizi(p.w).filter((x) => opak(p, x, y)).join());
+      // kol dibinden tepesine opak piksellerden kopmadan gidiliyor mu?
+      const gorulen = new Set(['11,47']), sira = [[11, 47]];
+      while (sira.length) {
+        const [x, y] = sira.pop();
+        for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) {
+          const [u, v] = [x + a, y + b];
+          if (u < 0 || v < 0 || u >= p.w || v >= p.h || !opak(p, u, v) || gorulen.has(`${u},${v}`)) continue;
+          gorulen.add(`${u},${v}`); sira.push([u, v]);
+        }
+      }
+      return { uc: uc.join(' / '), kopuksuz: gorulen.has('11,0'), p };
+    });
+    ok('4.1f simsek parcasi: ilk ve son satirda yalniz x 11 ve 12 opak, arasi kopuksuz',
+      simsek.every((s) => s.uc === '11,12 / 11,12' && s.kopuksuz), simsek.map((s) => s.uc).join(' | '));
+    // Ust uste ve aynali dizilince dikis olmasin: uc satirlari butun karelerde ayni ve simetrik
+    const satir = (p, y) => dizi(p.w).map((x) => [renk(p, x, y), alfaAl(p, x, y)].join('/'));
+    const uclar = simsek.flatMap(({ p }) => [satir(p, 0), satir(p, p.h - 1)]);
+    ok('4.1g simsek uclari butun karelerde ayni ve simetrik', new Set(uclar.map(String)).size === 1 && String(uclar[0]) === String([...uclar[0]].reverse()));
+  }
+}
+
+/** Yagis nesneleri yeniden kullanir: sonuc karsilastirilacaksa kopyasi alinir. */
+const kopya = (liste) => liste.map((p) => ({ ...p }));
+const kam = (w, h, x = 0, y = 0) => ({ x, y, w, h });
+const YAGANLAR = ['rain', 'storm'];
+{
+  const hata = [], oran = [];
+  for (const tur of YAGANLAR) {
+    const { alan } = YAGIS[tur], boy = [];
+    for (const c of [kam(320, 180, 731, 412), kam(640, 360, 731.5, 412.25), kam(40, 30, -20, -8), kam(2560, 200, 100, 5)]) for (const [t, guc] of [[0, 1], [7.3, 1], [51234.567, 0.5]]) {
+      const L = new Yagis().damlalar(tur, guc, t, c), bek = Math.round(c.w * c.h / alan * guc);
+      if (L.length !== bek) hata.push(`${tur} ${c.w}x${c.h} guc ${guc}: ${L.length} damla, beklenen ${bek}`);
+      const tasan = L.filter((p) => !(p.x >= c.x - 12 && p.x <= c.x + c.w + 12 && p.y >= c.y - 12 && p.y <= c.y + c.h + 12)).length;
+      if (tasan) hata.push(`${tur} ${c.w}x${c.h}: ${tasan} damla gorusten uzakta`);
+      const ceyrek = new Set(L.filter((p) => p.x >= c.x && p.x < c.x + c.w && p.y >= c.y && p.y < c.y + c.h).map((p) => `${p.x < c.x + c.w / 2},${p.y < c.y + c.h / 2}`));
+      if (c.w >= 320 && ceyrek.size !== 4) hata.push(`${tur} ${c.w}x${c.h} t ${t}: ${ceyrek.size} ceyrekte damla var`);
+      if (t === 0) boy.push(L.length);
+    }
+    oran.push([tur, boy[0], boy[1]]);
+  }
+  ok('4.2 damla sayisi alana gore, hepsi gorus + 12 px icinde, dort ceyrekte de var', hata.length === 0, hata.slice(0, 4).join(' | '));
+  ok('4.2b 640x360\'ta 320x180\'in 4 kati damla', oran.every(([, a, b]) => Math.abs(b / a - 4) < 0.02), oran.map((o) => o.join(' ')).join(' | '));
+}
+
+{
+  const hata = [], c = kam(320, 180, 700, 300);
+  for (const tur of YAGANLAR) {
+    const Y = new Yagis(), { hiz, egim } = YAGIS[tur];
+    const a = kopya(Y.damlalar(tur, 1, 12.5, c)), b = kopya(Y.damlalar(tur, 1, 12.51, c));
+    const suren = a.map((p, i) => [b[i].x - p.x, b[i].y - p.y]).filter(([x, y]) => Math.abs(x) < 50 && Math.abs(y) < 50);
+    if (!a.length || suren.length < a.length * 0.8) hata.push(`${tur}: ${suren.length}/${a.length} damla sarmadan suruyor`);
+    if (!suren.every(([x, y]) => Math.abs(x + hiz * egim * 0.01) < 1e-6 && Math.abs(y - hiz * 0.01) < 1e-6)) hata.push(`${tur}: adim ${suren[0]}`);
+    // Oyuncu yurur: iki goruste de kalan damla dunyada yerinde durur (yagmur ekranla kaymaz)
+    const c2 = kam(320, 180, 710, 306), d = kopya(Y.damlalar(tur, 1, 12.5, c2));
+    const icte = (p, k) => p.x > k.x - 12 && p.x < k.x + k.w + 12 && p.y > k.y - 12 && p.y < k.y + k.h + 12;
+    const kalan = a.map((p, i) => [p, d[i]]).filter(([p]) => icte(p, c2));
+    if (kalan.length < a.length * 0.8 || !kalan.every(([p, q]) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6)) hata.push(`${tur}: kamera kayinca damla da kaydi (${kalan.length} damla)`);
+  }
+  ok('4.3 damla sag ustten sol alta duser ve dunyaya bagli (K10)', hata.length === 0, hata.join(' | '));
+}
+
+/** Cizim kutusu gorusun disinda mi? (1 px yuvarlama payi) */
+const disarida = (p, c) => {
+  const o = HAVA_CIZIM[p.ad], l = p.x - o.ox, u = p.y - o.oy;
+  return l + o.w <= c.x + 1 || l >= c.x + c.w - 1 || u + o.h <= c.y + 1 || u >= c.y + c.h - 1;
+};
+{
+  // Sarma (bir kenardan cikip otekinden girme) yalniz gorunmezken olur: ne zamanla ne yuruyunce
+  const hata = [], Y = new Yagis();
+  const izle = (ad, uret, adim) => {
+    let once = null, sarma = 0;
+    for (let i = 0; i < 1500; i++) {
+      const [L, c] = uret(i), simdi = kopya(L);
+      if (once) simdi.forEach((p, k) => {
+        const o = once.L[k];
+        if (Math.abs(p.x - o.x) < adim && Math.abs(p.y - o.y) < adim) return;
+        sarma++;
+        if (!disarida(o, once.c) || !disarida(p, c)) hata.push(`${ad}: (${o.x.toFixed(1)}, ${o.y.toFixed(1)}) -> (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+      });
+      once = { L: simdi, c };
+    }
+    if (!sarma) hata.push(`${ad}: hic sarma olmadi, test bir sey olcmuyor`);
+  };
+  const sabit = kam(320, 180, 90, 40), yurur = (i) => kam(320, 180, 90 + i, 40 + i * 0.6);
+  for (const tur of YAGANLAR) {
+    izle(`${tur} zamanla`, (i) => [Y.damlalar(tur, 1, i / 1000, sabit), sabit], 5);
+    izle(`${tur} yuruyunce`, (i) => [Y.damlalar(tur, 1, 3, yurur(i)), yurur(i)], 5);
+  }
+  izle('sis zamanla', (i) => [Y.sisler(1, i / 20, sabit), sabit], 5);
+  izle('sis yuruyunce', (i) => [Y.sisler(1, 3, yurur(i)), yurur(i)], 5);
+  ok('4.3b damla ve sis tulu kenarda birden belirip kaybolmaz', hata.length === 0, `${hata.length} hata; ${hata.slice(0, 3).join(' | ')}`);
+}
+
+{
+  const hata = [];
+  let sayi = 0, dongu = 0;
+  for (const tur of YAGANLAR) {
+    const Y = new Yagis(), c = kam(320, 180, 500, 200), izler = [];
+    for (let i = 0; i < 400; i++) Y.sicramalar(tur, 1, 20 + i / 100, c).forEach((p, k) => {
+      const iz = (izler[k] ||= []), son = iz.at(-1);
+      if (son && son.x === p.x && son.y === p.y) son.kare.push(p.kare); else iz.push({ x: p.x, y: p.y, kare: [p.kare] });
+    });
+    sayi += izler.length;
+    if (izler.length !== Math.round(320 * 180 / YAGIS[tur].sicramaAlan)) hata.push(`${tur}: ${izler.length} sicrama`);
+    for (const iz of izler) for (const d of iz.slice(1, -1)) {     // ilk ve son dongu yarim olabilir
+      dongu++;
+      if (d.kare.filter((v, i) => v !== d.kare[i - 1]).join() !== '0,1,2') hata.push(`${tur}: kareler ${d.kare.join('')}`);
+    }
+    if (izler.some((iz) => iz.length < 4)) hata.push(`${tur}: sicrama yer degistirmiyor`);
+    if (izler.every((iz) => Math.abs(iz[1].kare.length - iz[0].kare.length) < 1)) hata.push(`${tur}: butun sicramalar ayni anda basliyor`);
+    // yuruyunce de yerinde
+    const a = kopya(Y.sicramalar(tur, 1, 20, c)), b = kopya(Y.sicramalar(tur, 1, 20, kam(320, 180, 510, 206)));
+    const ayniYer = a.filter((p, i) => Math.abs(p.x - b[i].x) < 1e-6 && Math.abs(p.y - b[i].y) < 1e-6).length;
+    if (ayniYer < a.length * 0.7) hata.push(`${tur}: kamera kayinca sicrama da kaydi`);
+  }
+  ok('4.4 sicrama bir dongu boyunca ayni dunya noktasinda 0 -> 1 -> 2, sonraki dongude baska yerde', hata.length === 0 && dongu > 100, hata.slice(0, 4).join(' | ') || `${sayi} sicrama, ${dongu} dongu`);
+}
+
+{
+  const Y = new Yagis(), c = kam(640, 360, 300, 200), hata = [];
+  const a = kopya(Y.sisler(1, 40, c)), b = kopya(Y.sisler(1, 40.5, c)), y = kopya(Y.sisler(0.5, 40, c));
+  if (!(a.length >= 4 && a.length <= 12 && a.every((p) => p.ad === 'sis_tul'))) hata.push(`${a.length} tul`);
+  const hizlar = a.map((p, i) => Math.abs(b[i].x - p.x) / 0.5).filter((v) => v < 100);
+  if (!hizlar.length || hizlar.some((v) => v < 4 || v > 14)) hata.push(`hizlar ${hizlar.map((v) => v.toFixed(1)).join(', ')}`);
+  if (a.some((p, i) => !(p.alfa > 0) || Math.abs(y[i].alfa - p.alfa / 2) > 1e-9)) hata.push('alfa guc ile orantili degil');
+  if (new Set(a.map((p) => p.kare)).size !== 2) hata.push('iki tul cizimi de kullanilmali');
+  const d = kopya(Y.sisler(1, 40, kam(640, 360, 310, 206))), duran = a.filter((p, i) => Math.abs(p.x - d[i].x) < 1e-6 && Math.abs(p.y - d[i].y) < 1e-6).length;
+  if (duran < a.length * 0.7) hata.push('kamera kayinca tul de kaydi');
+  if (Y.sisler(0.01, 40, c).length) hata.push('guc 0.01\'de tul var');
+  ok('4.5 sis tulu: en cok 12, yavas kayar (4-14 px/sn), guc kadar gorunur, dunyaya bagli', hata.length === 0, hata.join(' | ') || `${a.length} tul, hiz ${Math.min(...hizlar).toFixed(1)}-${Math.max(...hizlar).toFixed(1)}`);
+}
+
+{
+  const Y = new Yagis(), c = kam(320, 180), hata = [];
+  const bak = (tur, guc) => {
+    const { damla, alan, sicramaAlan } = YAGIS[tur], D = Y.damlalar(tur, guc, 5, c), S = Y.sicramalar(tur, guc, 5, c);
+    if (D.length !== Math.round(57600 / alan * guc) || D.some((p) => p.ad !== damla || p.alfa !== guc)) hata.push(`${tur} ${guc}: ${D.length} ${D[0]?.ad} alfa ${D[0]?.alfa}`);
+    if (S.length !== Math.round(57600 / sicramaAlan * guc) || S.some((p) => p.ad !== 'sicrama' || p.alfa !== guc)) hata.push(`${tur} ${guc}: ${S.length} sicrama`);
+    return [...D, ...S];
+  };
+  // Gecis: ayni karede once sonen hava, sonra acilan; liste yeniden kullanildigi halde karismaz
+  bak('rain', 0.3);
+  const ilk = new Set(bak('storm', 0.7));
+  bak('rain', 0.3);
+  const ikinci = bak('storm', 0.7);
+  ok('4.6 ayni Yagis ile arka arkaya iki hava: her cagri kendi adini, sayisini ve gucunu verir', hata.length === 0, hata.join(' | '));
+  ok('4.6b kare basina yeni nesne yok: sonraki karede ayni Parcalar', ikinci.length > 0 && ikinci.every((p) => ilk.has(p)), `${ikinci.filter((p) => !ilk.has(p)).length} yeni nesne`);
+  const dolu = [['rain', 0], ['rain', 0.01], ['storm', -0.2], ['clear', 1], ['fog', 1], ['dolu_yagisi', 1], [undefined, 1]]
+    .filter(([tur, guc]) => Y.damlalar(tur, guc, 5, c).length || Y.sicramalar(tur, guc, 5, c).length);
+  ok('4.6c gucu bitmis, acik, sisli ve bilinmeyen havada damla ve sicrama yok', dolu.length === 0, JSON.stringify(dolu));
+}
+
+{
+  const havaCiz = (w, ek = {}) => { const c = kayitci(); const s = sahteR({ ctx: c, world: w, ...ek }); s._drawSicramalar(2000); s._drawWeather(2000); return { c, s }; };
+  const yildirim = () => ({ bolts: [{ x: 100, y: 130, t0: performance.now(), seed: 321.5 }] });
+  const dene = (islem) => { try { return islem(); } catch (err) { return { hata: err.message }; } };
+  const resimsiz = ['rain', 'storm', 'fog'].map((t) => dene(() => havaCiz(hava(t), yildirim())));
+  ok('4.7 hava resimleri yuklenmemisken hata yok, perde ve parlama yine var', resimsiz.every((s) => !s.hata && s.c.log.length === 0 && s.c.dolgu === 2), resimsiz.map((s) => s.hata || `${s.c.log.length} cizim, ${s.c.dolgu} dolgu`).join(' | '));
+
+  await loadImages(onYukleme.filter((u) => HAVA_ADLARI.some((ad) => u.includes(canliDosya(ad)))));
+  const bilinmeyen = [hava('dolu_yagisi'), hava('dolu_yagisi', 'baska', 0.5), hava(undefined, undefined, 1)].map((w) => dene(() => havaCiz(w)));
+  ok('4.7b bilinmeyen havada hata yok, hicbir sey cizilmez', bilinmeyen.every((s) => !s.hata && s.c.log.length === 0), bilinmeyen.map((s) => s.hata || adlar(s.c)).join(' | '));
+  const govdeler = ['_drawWeather', '_drawSicramalar', '_drawBolts'].filter((ad) => /\.stroke\(|\.lineTo\(/.test(Renderer.prototype[ad]));
+  ok('4.7c yagmur ve simsek cizgi cizmez, yalniz PNG', govdeler.length === 0 && !('_drawYagis' in Renderer.prototype), govdeler.join(', '));
+
+  const say = (c, ad) => c.log.filter((k) => k.ad === ad);
+  const yagmurlu = havaCiz(hava('rain')).c, gecis = havaCiz(hava('storm', 'rain', 0.7)).c;
+  ok('4.7d yagmurda damla ve sicrama gorunur', say(yagmurlu, 'yagmur_damla').length >= 20 && say(yagmurlu, 'sicrama').length >= 3 && !say(yagmurlu, 'sis_tul').length, adSirasi(yagmurlu));
+  const r = say(gecis, 'yagmur_damla'), f = say(gecis, 'firtina_damla'), az = (a, b) => Math.abs(a - b) < 1e-9;
+  ok('4.7e gecis: sonen yagmur ile acilan firtina birlikte, her biri kendi gucuyle',
+    r.length >= 5 && f.length >= 30 && r.every((k) => az(k.alfa, 0.3)) && f.every((k) => az(k.alfa, 0.7)), `${r.length} yagmur, ${f.length} firtina damlasi`);
+  const sisli = [havaCiz(hava('fog')), havaCiz(hava('clear', 'fog', 0.75)), havaCiz(hava('fog', 'fog', 0.4))].map((s) => say(s.c, 'sis_tul'));
+  ok('4.7f sis tulu yalniz sisin payiyla, acilirken solar', sisli.every((L) => L.length) && [1, 0.25, 1].every((a, i) => sisli[i].every((k) => az(k.alfa, a))), sisli.map((L) => `${L.length} tul alfa ${L[0]?.alfa}`).join(' | '));
+}
+
+{
+  // Yildirim performance.now() ile yasar: saat dusmesinden `gecen` ms sonrada durdurulur
+  const ciz = (gecen, ek = {}) => {
+    const c = kayitci(), s = sahteR({ ctx: c, cam: { x: 30.5, y: 20.25, w: 200, h: 150 }, bolts: [{ x: 100, y: 130, seed: 321.5, t0: 5000, ...ek }] });
+    performance.now = () => 5000 + gecen;
+    try { s._drawBolts(); } finally { delete performance.now; }
+    return { c, s, P: c.log.filter((k) => k.ad === 'simsek'), V: c.log.filter((k) => k.ad === 'simsek_vurus') };
+  };
+  const { P, V, c } = ciz(0), [hx, hy] = [Math.round(100 - 12 - 30.5) + 12, Math.round(130 - 48 - 20.25) + 48];
+  ok('4.8 simsek vurus noktasindan ekranin ustune kesintisiz dizilir',
+    P.length >= 3 && P.every((k, i) => k.dx === hx - 12 && k.w === 24 && k.h === 48 && k.dy + 48 === (i ? P[i - 1].dy : hy)) && P.at(-1).dy <= 0 && P.at(-1).dy > -48,
+    `vurus ${hx},${hy}; ${P.map((k) => `${k.dy}..${k.dy + 48}`).join(', ')}`);
+  ok('4.8b yerde vurus parlamasi, ekranda beyaz parlama', V.length === 1 && Math.abs(V[0].dx + 14 - hx) <= 1 && Math.abs(V[0].dy + 10 - hy) <= 1 && c.dolgu === 1, JSON.stringify(V));
+  const bicim = (s) => s.P.map((k) => `${k.sx}${k.ayna ? 'a' : ''}`).join(' '), tekrar = [0, 40, 80].map((ms) => bicim(ciz(ms)));
+  const cesit = new Set(dizi(12).map((i) => bicim(ciz(0, { seed: i * 77.7 }))));
+  ok('4.8c yildirim gorunurken bicim degistirmez; her yildirim baska, aynalilar da var', new Set(tekrar).size === 1 && cesit.size >= 6 && [...cesit].join().includes('a'), `${tekrar[0]} | ${cesit.size} bicim`);
+  const [orta, sonra, biten] = [62, 150, 700].map((ms) => ciz(ms));
+  ok('4.8d kol ilk 124 ms\'de soner, sonra yalniz parlama, 620 ms\'de listeden duser',
+    Math.abs(orta.P[0]?.alfa - 0.5) < 1e-9 && orta.c.globalAlpha === 1 && sonra.c.log.length === 0 && sonra.c.dolgu === 1 && sonra.s.bolts.length === 1 && biten.s.bolts.length === 0 && biten.c.dolgu === 0,
+    `62 ms alfa ${orta.P[0]?.alfa.toFixed(2)}, 150 ms ${sonra.c.log.length} cizim ${sonra.c.dolgu} dolgu, 700 ms ${biten.s.bolts.length} yildirim`);
+  const L = [], ust = simsekParcalari({ x: 50, y: -30, seed: 5 }, kam(200, 150), L);
+  ok('4.8e vurus ekranin ustundeyse kol yok; verilen dizi doner', ust === L && !L.some((p) => p.ad === 'simsek'), L.map((p) => p.ad).join());
+}
+
+{
+  const yagmur = adSirasi(kareCiz(hava('rain'))), sis = adSirasi(kareCiz(hava('fog')));
+  ok('4.9 cizim sirasi (K11): sicrama topragin ustunde, golgelerden once; damla ve sis isiktan sonra',
+    yagmur === 'parsel, farmland, sicrama, karakter_golge, base_light, crop_wheat, isik, yagmur_damla'
+    && sis === 'parsel, farmland, karakter_golge, base_light, crop_wheat, isik, sis_tul', `${yagmur} | ${sis}`);
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

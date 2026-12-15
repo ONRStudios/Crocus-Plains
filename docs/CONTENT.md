@@ -1288,6 +1288,24 @@ sunucu bilir; istemci (`renderer.js` `_drawFires`) `wildfire_a` ve `wildfire_b` 
 ms'de bir degistirir, son 900 ms'de soldurur. Cizim isiktan ONCE gelir: atesin kendi isigi
 karanligi onun ustunde de deler. Cizimin kurallari bolum 45'te.
 
+### Havanin cizimi
+
+Damla, sicrama, sis tulu ve simsek PNG'dir (`assets/sprites/canli/`, kurallari bolum 45'te).
+Konumlari `client/js/canli/yagis.js` **zamandan hesaplar**; saklanan parcacik yoktur.
+
+| Ne | Nerede cizilir | Ayari (`yagis.js`) |
+|---|---|---|
+| sicrama | zeminde: topragin ustunde, golgelerin altinda, isiktan ONCE | `YAGIS.*.sicramaAlan` |
+| damla | isigin ustunde (gece de gorunur) | `YAGIS.*`: `alan` (damla basina px2), `hiz`, `egim` |
+| sis tulu | sis perdesinin ustunde, yalniz `fog` turunde | `SIS_ALAN` |
+| simsek ve vurus parlamasi | en ustte, ilk 124 ms | `simsekParcalari` |
+
+- **Yagmur dunyaya baglidir**: oyuncu yuruyunce damlalar ekranla birlikte kaymaz. Damlalar gorus +
+  12 px'lik kutuda sarar, yani kenarda birden belirip kaybolmaz; sayilari pencere alaniyla artar.
+- Gecis sirasinda iki hava birlikte cizilir, her biri kendi gucuyle (`Parca.alfa`).
+- Sis perdesi (gradyan) ve yildirimin beyaz parlamasi resim degildir, kodda durur.
+- Yeni bir yagan hava turu: `data/weather.json`'a tur, `YAGIS`'a ayni kimlikle bir satir.
+
 ---
 
 ## 27. Harita paneli: dunya haritasi cizimi ve kesif sisi
@@ -2964,6 +2982,7 @@ Oyuncunun kurdugu yapilar (cit, kapi, sandik, mesale diregi), yikik halleri, tar
 ekinler ve yildirim atesi elle PNG cizilmez; `tools/dunya/yapi.js`, `tools/dunya/ekin.js` ve
 `tools/dunya/yangin.js` fonksiyonlarindan uretilir. Tablo `tools/dunya/kaynakSeti.js` (istasyon ve
 agaclarla ayni tablo): dosya adi, cizim, kare sayisi, yuzey maskesi. Eski yer tutucu cizimler git gecmisinde durur.
+Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hava kurallari'.
 
 | Dosya (`resources/`) | Olcu | Maske | Yer golgesi |
 |---|---|---|---|
@@ -3020,6 +3039,27 @@ agaclarla ayni tablo): dosya adi, cizim, kare sayisi, yuzey maskesi. Eski yer tu
   diziyi okur. Ates eskiden hic gorunmuyordu: kareler listede yoktu, cizime de `resources/...png`
   yerine yalin ad veriliyordu; hasar ve isik calistigi icin fark edilmemisti (test 3.2, 3.3).
 
+### Hava kurallari (`tools/dunya/canli.js`, tablo `shared/canliCizim.js`)
+
+Hava cizimleri canli dunya tablosundadir; `npm run gen:canli` uretir, `canli/` klasorune yazar.
+
+| Dosya (`canli/`) | Kare | Capa |
+|---|---|---|
+| `yagmur_damla`, `firtina_damla` | 3x9, 6x12 | damlanin alt ucu |
+| `sicrama` | 7x4, 3 kare | carpma noktasi |
+| `sis_tul` | 96x24, 2 bicim | orta |
+| `simsek` | 24x48, 3 bicim | kolun dibi, orta iki sutunun arasi |
+| `simsek_vurus` | 28x14 | vurus noktasi |
+
+- **Damla dustugu yone egiktir**: parlak ucu sol altta, kuyrugu sag ustte. Cizimin egimi
+  `yagis.js` `egim`ine uymali; birini degistirirsen otekini de degistir.
+- Saydamlik PNG'dedir. Hava oturunca kod saydamlik eklemez (yuzlerce damlada `save/restore` olmasin).
+- **Simsek parcasinin ilk ve son satiri degismez**: yalniz x 11 ve 12 opak, iki yani simetrik.
+  Parcalar vurus noktasindan ekranin tepesine ust uste, kimi aynali dizilir; baska bir satir
+  kolu kirar (test 4.1f, 4.1g). Yeni bicim: `SIMSEK_KOL`'a bir satir, tabloda `kare`'yi artir.
+- Sis tulu en cok alfa 90'dir ve yan sutunlari bostur: oyuncuyu ortmez, seridin kenari gorunmez.
+- Bu satirlara `isik: true` KONMAZ: isik katmanina degil, dogrudan ekrana basilirlar.
+
 ### Yeni ekin cizimi eklemek
 
 1. `tools/dunya/ekin.js`: `TARIF`'e bitki yerleri ve dort asamanin izgarasi, `YESIL`'e buyuyen
@@ -3050,4 +3090,5 @@ Tabloya yazilmamis ekine `npm run gen:assets` gecici bir yer tutucu serit cizer 
 |---|---|
 | `npm run gen:kaynak` | tablodaki eksik PNG'leri ve maskelerini yazar, var olani ezmez |
 | `npm run gen:kaynak:force` | hepsini yeniden yazar |
-| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, yildirim atesi, karakter boyu |
+| `npm run gen:canli`, `gen:canli:force` | ayni isi hava (ve canli dunya) cizimleri icin yapar |
+| `npm run yapi:katalog` | `onizleme/yapi/katalog.png`: 4x ve gercek boyut, cit sirasi, dikey cit, tarlalar, ekin asamalari, yildirim atesi, yagmur, firtina, sis, simsek, karakter boyu |

@@ -37,6 +37,7 @@ import { PAY as CANLI_PAY } from '../canli/zaman.js';
 const AGAC_AYAK_PAY = 64;
 const AGAC_TAC_PAY = 256;
 import { HAVUZ_DY, emitKumeleri, parlamaAlfa, titreme } from '../canli/gece.js';
+import { Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
@@ -136,6 +137,10 @@ export class Renderer {
 
     /** Dusen yildirimlar (BLOK H): kisa omurlu, sadece cizim. */
     this.bolts = [];
+    /** Cizilen yildirimin parcalari: kalici dizi, her karede yerinde yazilir. */
+    this._simsek = [];
+    /** Yagmur damlalari, sicramalar ve sis tulleri (konumlar zamandan hesaplanir). */
+    this.yagis = new Yagis();
     /** BLOK S3: yildirimin biraktigi atesler. Sunucu bir kere haber
      *  verir, sureyi istemci sayar - her tick paket yollamaya gerek yok. */
     this.fires = [];
@@ -349,6 +354,9 @@ export class Renderer {
 
     // 1c) Tarla topragi: zemindir, ustunde durulur - golgelerden ve butun entity'lerden once
     this._drawTarlaZemini(ctx, list);
+
+    // 1d) Yagmur sicramalari: topragin ustunde, golgelerin ve entity'lerin altinda
+    this._drawSicramalar(timeMs);
 
     for (const it of list) this._drawShadow(ctx, it);
     for (const it of list) this._drawEntity(ctx, it, timeMs);
@@ -1348,20 +1356,29 @@ export class Renderer {
   /* ==========================================================================
    * HAVA  (BLOK H)
    *
-   * Havayi SUNUCU secer; burasi sadece cizer. Yagmur damlalari saklanmaz -
-   * konumlari zamandan ve damla numarasindan HESAPLANIR. Boylece pencere
+   * Havayi SUNUCU secer; burasi sadece cizer. Damla, sicrama, sis tulu ve
+   * simsek PNG'dir (assets/sprites/canli/). Saklanmazlar: konumlari zamandan ve
+   * sira numarasindan HESAPLANIR (client/js/canli/yagis.js). Boylece pencere
    * boyutu degisince yeniden kurulacak bir parcacik havuzu olmaz.
    * ========================================================================== */
+
+  /**
+   * SICRAMALAR: yagmurun yere degdigi yer. Zemin gecisinde cizilir; catinin ve
+   * karakterin altinda kalir, gece yerle birlikte kararir.
+   */
+  _drawSicramalar(timeMs) {
+    const w = this.world, t = this._havaT(), tSn = timeMs / 1000;
+    canliListeCiz(this.ctx, this.yagis.sicramalar(w.weatherPrev, 1 - t, tSn, this.cam), this.cam);
+    canliListeCiz(this.ctx, this.yagis.sicramalar(w.weather, t, tSn, this.cam), this.cam);
+  }
 
   _drawWeather(timeMs) {
     const w = this.world;
     const t = this._havaT();
-    const yeniDef = Data.weatherTypes[w.weather || 'clear'];
-    const eskiDef = t >= 1 ? null : Data.weatherTypes[w.weatherPrev || 'clear'];
     const karisim = this._havaKarisim();
 
-    const ctx = this.ctx;
-    const W = this.cam.w, H = this.cam.h;
+    const ctx = this.ctx, cam = this.cam;
+    const W = cam.w, H = cam.h;
 
     /* SIS: dibini birakir, uzagi kapatir. "Gorus dususu" tam olarak budur -
      * ekrani duz gri yapmak degil, ufku almak.
@@ -1389,51 +1406,19 @@ export class Renderer {
       ctx.fillRect(0, 0, W, H);
     }
 
+    /* SIS TULLERI perdenin ustunde suzulur. Yalniz 'fog' turunun kendi payiyla:
+     * yagmurun ve firtinanin pusu tul getirmez. */
+    const tSn = timeMs / 1000;
+    const sis = (w.weather === 'fog' ? t : 0) + (w.weatherPrev === 'fog' ? 1 - t : 0);
+    canliListeCiz(ctx, this.yagis.sisler(sis, tSn, cam), cam);
+
     /* YAGIS CAPRAZ GECER: eskisi sonerken yenisi aciliyor. Tek bir "aktif
-     * hava" cizilseydi yagmur bitince damlalar pat diye kaybolurdu. */
-    this._drawYagis(eskiDef, 1 - t, timeMs);
-    this._drawYagis(yeniDef, t, timeMs);
+     * hava" cizilseydi yagmur bitince damlalar pat diye kaybolurdu. Liste ikisinde
+     * de ayni dizidir: ikincisi istenmeden once ilki cizilir. */
+    canliListeCiz(ctx, this.yagis.damlalar(w.weatherPrev, 1 - t, tSn, cam), cam);
+    canliListeCiz(ctx, this.yagis.damlalar(w.weather, t, tSn, cam), cam);
 
     this._drawBolts();
-  }
-
-  /**
-   * Yagmur/firtina damlalari. Saklanmaz - konumlari zamandan ve damla
-   * numarasindan HESAPLANIR, boylece pencere boyutu degisince yeniden
-   * kurulacak bir parcacik havuzu olmaz.
-   *
-   * @param {object|null} def  hava turu
-   * @param {number} guc       0..1 - gecis sirasindaki siddet
-   */
-  _drawYagis(def, guc, timeMs) {
-    if (!def || guc <= 0.01) return;
-    if (def.id !== 'rain' && def.id !== 'storm') return;
-
-    const ctx = this.ctx;
-    const W = this.cam.w, H = this.cam.h;
-    const firtina = def.id === 'storm';
-    // Damla SAYISI da siddetle artar: yagmur once seyrek baslar, sonra siklasir
-    const adet = Math.round((W * H) / (firtina ? 420 : 900) * guc);
-    if (adet < 1) return;
-    const hiz = firtina ? 620 : 420;
-    const egim = firtina ? 0.45 : 0.28;
-    const t = timeMs / 1000;
-    const alfa = (firtina ? 0.55 : 0.42) * guc;
-
-    ctx.strokeStyle = firtina ? `rgba(186, 206, 232, ${alfa})` : `rgba(176, 200, 228, ${alfa})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < adet; i++) {
-      // Altin oran adimlari: damlalar duzenli bir izgaraya oturmaz
-      const x0 = ((i * 0.6180339887) % 1) * W;
-      const y0 = ((i * 0.7548776662) % 1) * H;
-      const y = (y0 + t * hiz) % H;
-      const x = (((x0 - t * hiz * egim) % W) + W) % W;
-      const boy = firtina ? 12 : 9;
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + boy * egim, y + boy);
-    }
-    ctx.stroke();
   }
 
   /**
@@ -1494,20 +1479,12 @@ export class Renderer {
         ctx.fillRect(0, 0, W, H);
       }
 
-      // Zikzak: gokten agaca
+      // Gokten agacin dibine inen kol; bicimi b.seed'den gelir, gorunurken degismez
       if (k < 0.20) {
-        const hx = b.x - this.cam.x, hy = b.y - this.cam.y;
-        ctx.strokeStyle = `rgba(255, 246, 200, ${1 - k / 0.20})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        let x = hx, y = hy;
-        for (let s = 0; y > -8; s++) {
-          y -= 10 + ((b.seed + s * 37) % 7);
-          x += (((b.seed + s * 53) % 11) - 5);
-          ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+        ctx.save();
+        ctx.globalAlpha = 1 - k / 0.20;
+        canliListeCiz(ctx, simsekParcalari(b, this.cam, this._simsek), this.cam);
+        ctx.restore();
       }
     }
   }
