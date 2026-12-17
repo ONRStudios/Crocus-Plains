@@ -2139,14 +2139,15 @@ dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
 (`renderer._drawLitFaces`):
 
 1. **Siluet** <- her sprite oldugu gibi cizilir.
-2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir.
-3. Arkadan one, her sprite icin: maske -= siluet, maske += yuz. Saydam
+2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir. Cati
+   (maskede kirmizi) seridin ORTALAMASINI duz alir (asagida, YUZEY MASKESI).
+3. Arkadan one, kat kat: maske -= siluet, maske += yuz. Saydam
    piksellerden gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel
    isigi **pencere** olarak geciriyor, golge kaynagi olarak degil.
 
 **HIZ KURALI (`client/js/render/yuzSayfasi.js`):** karenin butun sprite'lari
-once yan yana ORTAK SAYFALARA cizilir, sonra sayfadan topluca maskeye
-kopyalanir. Once butun cizimler, sonra butun kopyalar - araya karistirma.
+once ORTAK SAYFALARA cizilir, sonra sayfadan topluca maskeye kopyalanir.
+Once butun cizimler, sonra butun kopyalar - araya karistirma.
 Az once degismis bir tuvali `drawImage` kaynagi yapmak tarayiciya o ana
 kadarki cizimi bitirtir (300-400 us; degismemis kaynakta ~4 us). Eskiden tek
 kucuk tuval her parcada cizilip hemen okunuyordu: karede ~480 kere, gece ve
@@ -2155,6 +2156,16 @@ yeni tuval isi icin gecerli. Iki kucuk kural daha: sayfa gerektigi kadar uzun
 tutulur (sayfa isleri butun tuvali boyar) ve birbirine degmeyen parcalar ayni
 KATTA toplanir (`katlar`; parca basina cizim kipi degistirmek ekran kartini
 yavaslatir). Test sure degil SAYI olcer: `tests/yuz-hizi.test.mjs`.
+
+**KAT BASINA BIR KOPYA (2026-12-17).** Sayfada her sprite EKRANDAKI yerinde
+durur; bir katin sprite'lari (birbirine degmezler) sayfada bir yatay BANT olur
+ve bant maskeye TEK kopyayla doner. Eskiden her sprite kendi hucresindeydi ve
+tek tek kopyalaniyordu: kasabada karede ~170 kopya. Ekran karti cizim basina
+da oder - o kopyalar gece karesinin dortte birini yiyordu. Bantla gece kasaba
+ve ormanda kare %8-16, 100 oyuncuda %16 hizli (ayni sayfada eski ve yeni sirayla
+olculdu). Bant, parcalarinin TAM kutusu kadardir: ekrandan tasan sprite komsu
+banda girmez. Yeni bir yuz isi eklerken sprite basina maskeye cizim EKLEME:
+ayni bantta yap.
 
 **HAFIF KARANLIKTA GECE ISI YOK (`client/js/canli/gece.js` `geceGucu`).** Perde isik
 0.98'in altina inince acilir, ama isik delikleri, on yuz isigi, pencere ve fener
@@ -2196,12 +2207,28 @@ YOK - tam deger, alfa 255):
 | renk | sinif | gece ne olur |
 |---|---|---|
 | bos / baska | on yuz | ayaginin dibindeki zeminin isigi |
-| 255,0,0 | ust / yatay | sprite'ta on yuzle ayni; tileset'te tamami kirmizi tile ZEMINDIR (asagida) |
+| 255,0,0 | ust / yatay | sprite'ta seridin ORTALAMASI, duz (cati, agac tepesi - asagida); tileset'te tamami kirmizi tile ZEMINDIR |
 | 0,255,0 / 0,0,255 | sol / sag yuz | on yuzle ayni |
 | 255,255,255 | kendi isigi | hep aydinlik (pencere, alev) |
 
-Yeni sprite icin boyaman gereken tek renk BEYAZ. Kapatma:
-`data/lights.json` -> `surfaces.enabled: false` (pencere ve alev de kararir).
+Yeni sprite icin boyaman gereken renkler BEYAZ ve KIRMIZI (catisi, tepesi varsa).
+Kapatma: `data/lights.json` -> `surfaces.enabled: false` (pencere ve alev de kararir).
+
+**CATI DUZ ISIK ALIR (2026-12-17, kullanici bildirdi).** Serit sprite boyuna
+DIKINE gerilir: lambanin bant kenari ya da bir golge kenari seridin ortasina
+duserse cati ve agac tepesi boyunca keskin dikey isik cizgisi kalirdi. Kirmizi
+pikseller artik seridin birkac noktasinin (her 24 px'te bir, 2-4 nokta)
+ortalamasini duz alir; duvarlar seridi eskisi gibi tasir. Iki yol
+(`assets.js surfaceSplit` -> `catiSatir`):
+- **Bant:** cati sprite'in ustunde duz bir bantsa (son kirmizi satirin ustunde
+  kirmizi olmayan duvar en cok 3 satir asagi iniyorsa - sacak, oluk) ust satirlar
+  ortalamayi, alttakiler seridi alir. Ek hucre yok: agaclar, tezgahlar, cogu bina.
+- **Kendi hucresi:** yaninda cati hizasini asip inen duvar varsa (kale kuleleri,
+  demircinin yan duvari, ocak, kapi, maden) cati sayfada ayri hucrede; bant duvari
+  ikiye bolerdi.
+Yalniz serit bir isigin dairesine (titremesi dahil) degiyorsa yapilir: degmiyorsa
+serit duz perdedir, gerilmesi cizgi birakmaz. Bir sayfa (sprite + kareleri) tek
+karar alir: bir karenin duvari cati hizasini asarsa butun sayfa kendi hucresine gecer.
 
 **Yone ve yukseklige gore karartma KALKTI (2026-12-15, kullanici karari).**
 Eskiden isik hangi yandaysa o kenar yanar, agac tepesi ve cati yukari ciktikca

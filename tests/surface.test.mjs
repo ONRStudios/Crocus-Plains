@@ -211,9 +211,9 @@ ok('58. renderer: maskesiz sprite ve surfaces.enabled=false -> _drawEntity ile t
  * hapsedilir ('destination-in'). Piksel denetimi: tests/yuz-hizi.test.mjs. */
 ok('58b. Her sprite kendi alfasina hapsediliyor - komsu duvarin uzerine tasmiyor',
   govde.includes("yuz.globalCompositeOperation = 'destination-in';\n    yuz.drawImage(sayfa.sil.cv")
-  && govde.includes('sayfa.yerlestir(P)'));
+  && govde.includes('sayfa.yerlestir(gruplar.flat(), W, H)'));
 ok('58c. Onde duran sprite arkasindakinin yuzunu eziyor (destination-out)',
-  govde.includes('for (const kat of katlar('));
+  govde.includes('katlar(P).map('));
 
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

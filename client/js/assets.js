@@ -209,28 +209,61 @@ export function ustBosluk(url) {
  * boyadikca gorunum iyilesir, boyamadikca hicbir sey bozulmaz.
  * ========================================================================== */
 const maskReady = new Map();    // sprite url -> maske Image
-const layerCache = new Map();   // sprite url -> { image, isik, masked, classes, w }
+const layerCache = new Map();   // sprite url -> { image, isik, cati, catiSatir, govde, masked, classes, w }
 const maskUrlOf = (url) => url.replace(/\.png$/, '.yuzey.png');
 
-/** Sprite + maske -> piksel siniflari ve kendi isigi olan piksellerin tuvali (`isik`; yoksa null). */
+/** Cati hizasini asan duvar bu kadar satira kadar sacak sayilir (saçak, oluk cizgisi). */
+const CATI_SACAK = 3;
+
+/**
+ * Sprite + maske -> piksel siniflari, tuvaller (olmayan null) ve catiSatir:
+ *   isik       kendi isigi olan pikseller (beyaz: pencere, alev)
+ *   cati       ust/yatay pikseller (kirmizi: cati, agac tepesi)
+ *   catiSatir  cati ustte duz bir bantsa bandin satir sayisi (son kirmizi satir + 1): bu satirlar
+ *              gece seridin ortalamasini alir, ayri hucre gerekmez. Yandan bir duvar (kale kulesi,
+ *              demircinin yan duvari) cati hizasini asip asagi iniyorsa 0: bant duvari ikiye bolerdi.
+ *   govde      catiSatir 0 iken catisi cikarilmis sprite; cati kendi hucresinde islenir
+ */
 export function surfaceSplit(image, mask) {
   const w = image.width, h = image.height;
   const rgba = okuPiksel(image);
   const classes = classifyMask(okuPiksel(mask, w, h), w * h);
-  const part = splitByClass(rgba, classes, SURFACE.EMIT);
-  let isik = null;
-  if (part) {
-    isik = document.createElement('canvas');
-    isik.width = w; isik.height = h;
-    isik.getContext('2d').putImageData(new ImageData(part, w, h), 0, 0);
+  const tuval = (px) => {
+    if (!px) return null;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+    return cv;
+  };
+  const isik = tuval(splitByClass(rgba, classes, SURFACE.EMIT));
+  const catiPx = splitByClass(rgba, classes, SURFACE.TOP);
+  const dolu = (i) => rgba[i * 4 + 3] !== 0;
+  let catiSatir = 0, govdePx = null;
+  if (catiPx) {
+    let son = 0;
+    for (let i = 0; i < w * h; i++) if (classes[i] === SURFACE.TOP && dolu(i)) son = Math.floor(i / w);
+    // Son kirmizi satirin altinda dolu olan her sutunda, ustundeki kirmizi olmayan dolu kosu
+    let duvar = 0;
+    for (let x = 0; x < w && son + 1 < h; x++) {
+      if (!dolu((son + 1) * w + x)) continue;
+      let n = 0;
+      for (let y = son; y >= 0 && dolu(y * w + x) && classes[y * w + x] !== SURFACE.TOP; y--) n++;
+      duvar = Math.max(duvar, n);
+    }
+    if (duvar <= CATI_SACAK) catiSatir = son + 1;
+    else {
+      govdePx = new Uint8ClampedArray(rgba);
+      for (let i = 0; i < w * h; i++) if (classes[i] === SURFACE.TOP) govdePx[i * 4 + 3] = 0;
+    }
   }
-  return { isik, rgba, classes, w, h };
+  return { isik, cati: tuval(catiPx), catiSatir, govde: tuval(govdePx), rgba, classes, w, h };
 }
 
 /**
  * Yuklenmis sprite'in yuzey bilgisi (tembel): `isik` kendi isigi olan
- * pikseller, `classes` piksel basina SURFACE sinifi (resim genisligi `w`) -
- * pencere/fener EMIT kumeleri bundan okunur. Maskesizde ikisi de null.
+ * pikseller, `cati`/`catiSatir`/`govde` catinin bilgisi (surfaceSplit), `classes` piksel
+ * basina SURFACE sinifi (resim genisligi `w`) - pencere/fener EMIT kumeleri bundan
+ * okunur. Maskesizde hepsi null.
  */
 export function surfaceOf(url) {
   let s = layerCache.get(url);
@@ -243,9 +276,9 @@ export function surfaceOf(url) {
     console.warn(`Yuzey maskesi olcusu uymuyor, yok sayildi: ${url} ${image.width}x${image.height} vs ${mask.width}x${mask.height}`);
   }
   if (uyumlu) {
-    const { isik, classes, w } = surfaceSplit(image, mask);
-    s = { image, isik, masked: true, classes, w };
-  } else s = { image, isik: null, masked: false, classes: null, w: image.width };
+    const { isik, cati, catiSatir, govde, classes, w } = surfaceSplit(image, mask);
+    s = { image, isik, cati, catiSatir, govde, masked: true, classes, w };
+  } else s = { image, isik: null, cati: null, catiSatir: 0, govde: null, masked: false, classes: null, w: image.width };
   layerCache.set(url, s);
   return s;
 }

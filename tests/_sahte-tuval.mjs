@@ -5,11 +5,11 @@
  */
 /* --- Piksel hesaplayan sahte tuval ------------------------------------------
  * Yalniz gece isiginin ve karakter cizimin kullandigi islemler: en yakin komsu drawImage, fillRect, clearRect,
- * kaydirma, dikdortgen kirpma ve bes bilesim kipi. Renkler onceden carpilmis (premultiplied) 0..1. */
+ * kaydirma, dikdortgen kirpma ve alti bilesim kipi (lighter toplar, 1'de keser). Renkler onceden carpilmis (premultiplied) 0..1. */
 export const SAYAC = { kirli: 0, cagri: 0, yazi: 0 };
 const KIP = {
   'source-over': (sa, da) => [1, 1 - sa], 'destination-out': (sa) => [0, 1 - sa], 'source-in': (sa, da) => [da, 0],
-  'source-atop': (sa, da) => [da, 1 - sa], 'destination-in': (sa) => [0, sa],
+  'source-atop': (sa, da) => [da, 1 - sa], 'destination-in': (sa) => [0, sa], lighter: () => [1, 1],
 };
 const SINIRSIZ = new Set(['source-in', 'destination-in']);     // kaynagin disini da temizler (kirpma icinde)
 export class Tuval {
@@ -36,7 +36,7 @@ class Baglam {
     for (let y = b; y < d; y++) for (let x = a; x < c; x++) {
       const i = (y * cv.width + x) * 4, ic = x >= x0 && x < x1 && y >= y0 && y < y1, s = (ic && renk(x, y)) || [0, 0, 0, 0], al = this.globalAlpha;
       const [fs_, fd] = f(s[3] * al, cv.px[i + 3]);
-      for (let n = 0; n < 4; n++) cv.px[i + n] = s[n] * al * fs_ + cv.px[i + n] * fd;
+      for (let n = 0; n < 4; n++) cv.px[i + n] = Math.min(1, s[n] * al * fs_ + cv.px[i + n] * fd);
     }
     cv.okundu = false;
   }

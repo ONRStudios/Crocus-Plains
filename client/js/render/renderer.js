@@ -76,6 +76,9 @@ const DUZ_PERDE_TAVANI = 0.92;
  * kuzeydeyse zaten orasi da karanliktir - dogru cevap yine cikar.
  */
 const YUZ_ONU = 1;
+/** Cati (maskede kirmizi) ayak seridinin ORTALAMASINI duz alir: serit her 24 px'te bir, en az 2 en cok 4 noktadan
+ *  ornek alinir. Dikine gerilen serit catida keskin isik cizgisi birakiyordu (kullanici bildirdi). */
+const CATI_ARA = 24, CATI_ORNEK = 4;
 /** Tabani olmayan (ustunden yurunen) ve boyu bunu gecmeyen sus - cicek, ot, saz - ZEMIN
  *  sayilir: yuz gecisine girmez, altindaki yerin isigini alir. Ormanda nesnelerin ucte ikisi. */
 const YER_SUSU_BOY = 18;
@@ -1017,7 +1020,7 @@ export class Renderer {
     for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key);
 
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
-    this._drawLitFaces(lc, list, timeMs, guc);
+    this._drawLitFaces(lc, list, timeMs, guc, isiklar);
 
     // d) CANLI DUNYA: ates bocegi isiklari ve kapi onundeki sicak havuz perdeyi deler
     this._delikleriAc(lc, list, light, guc);
@@ -1139,7 +1142,7 @@ export class Renderer {
    * sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
    * arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik.
    */
-  _drawLitFaces(lc, list, timeMs, guc = 1) {
+  _drawLitFaces(lc, list, timeMs, guc = 1, isiklar = null) {
     if (Data.lights?.shadows === false) return;
     const W = this.lightCanvas.width, H = this.lightCanvas.height, T = TILE_SIZE;
     const maskeli = Data.lights?.surfaces?.enabled !== false;
@@ -1175,6 +1178,7 @@ export class Renderer {
       if (yuzey?.masked) {
         p.resim = yuzey.image;
         p.isik = yuzey.isik;
+        p.yuzey = yuzey;                                // catisi asagida, serit bilinince
         // Serit: kaynak agacinin / susun bu karesinin dilimi (susta flipX ise aynali)
         p.kx = it.e.t === NESNE ? (it.e.n.rx ?? 0) + (it.kare ?? 0) * w : it.e.t === ENTITY.NODE ? (it.kare ?? 0) * w : 0;
         p.ayna = it.e.t === NESNE && !!it.e.n.flipX;
@@ -1187,13 +1191,42 @@ export class Renderer {
     }
     if (!P.length) return;
 
+    /* SERIT: ayagin onundeki zemin satiri. CATI (maskede kirmizi) bu seridin ORTALAMASINI duz alir.
+     * Cogu sprite'ta cati ustte duz bir banttir (catiSatir): hucrenin ust satirlari ortalamayi, alttakiler
+     * seridi alir - ek hucre yok. Yaninda duvar yukselen catilar (kale, demirci) kendi hucresinde (p.c).
+     * Yalniz serit bir isigin dairesine (titremesi dahil) degiyorsa: degmiyorsa serit duz perdedir
+     * (en cok vinyetin yumusak egimi), gerilmesi cizgi birakmaz - ek is yok. isiklar verilmezse (testler)
+     * her catiya uygulanir. */
+    const isikDeger = ({ kx, kw, satir }) => isiklar.some((L) => {
+      const cx = L.wx - this.cam.x, cy = L.wy - this.cam.y, r = L.r * (1 + LIGHT_FLICKER) + 1;   // +1: yuvarlama
+      const dx = Math.max(kx, Math.min(kx + kw, cx)) - cx, dy = satir + 0.5 - cy;
+      return dx * dx + dy * dy < r * r;
+    });
+    for (const p of P) {
+      const satir = Math.min(H - 1, Math.floor(p.sy) + YUZ_ONU);
+      if (satir < 0) continue;
+      const kx = Math.max(0, Math.min(W - 1, Math.round(p.sx - p.fw / 2)));
+      p.serit = { kx, satir, kw: Math.max(1, Math.min(p.fw, W - kx)) };
+      const yz = p.yuzey;
+      if (!yz?.cati || (isiklar && !isikDeger(p.serit))) continue;
+      if (yz.catiSatir) p.ust = Math.min(p.h, yz.catiSatir);
+      else { p.resim = yz.govde; p.cati = yz.cati; p.c = { w: p.w, h: p.h }; }
+    }
+
     /* 2) ORTAK SAYFA. Sira onemli: once butun cizimler, sonra butun kopyalar
      * (yuzSayfasi.js - araya karistirmak FPS'i 300'den 5'e dusuruyordu). */
     const sayfa = this._yuzSayfasi ||= new YuzSayfasi();
-    sayfa.yerlestir(P);
+    /* Her kat (birbirine degmeyen parcalar) sayfada bir bant, parcalar ekrandaki yerlerinde. Catisi kendi
+     * hucresinde olanlarin catilari (p.c, govdeyle ayni yerde) katin ikinci bandinda. */
+    const gruplar = katlar(P).map((kat) => {
+      const catilar = [];
+      for (const p of kat) if (p.c) { p.c.dx = p.dx; p.c.dy = p.dy; catilar.push(p.c); }
+      return catilar.length ? [kat, catilar] : [kat];
+    });
+    const kopyalar = sayfa.yerlestir(gruplar.flat(), W, H);
     const sil = sayfa.sil.g, yuz = sayfa.yuz.g, en = sayfa.en, boy = sayfa.dolu;
-    /** Resmin parcaya dusen karesini parcanin hucresine kopyalar. */
-    const kopya = (g, { kx, ky = 0, x, y, w, h, ayna }, resim) => {
+    /** Resmin parcaya dusen karesini (x, y)'ye kopyalar; verilmezse parcanin sayfadaki yeri. */
+    const kopya = (g, { kx, ky = 0, x: px, y: py, w, h, ayna }, resim, x = px, y = py) => {
       if (!ayna) { g.drawImage(resim, kx, ky, w, h, x, y, w, h); return; }
       g.save();
       g.translate(x + w, y);
@@ -1216,6 +1249,7 @@ export class Renderer {
         // Soluk nesne: siluet 0.5 alfayla (gece bina yari saydam, karanligi da)
         if (it.soluk) sil.globalAlpha = 0.5;
         kopya(sil, p, p.resim);
+        if (p.c) kopya(sil, p, p.cati, p.c.x, p.c.y);
         if (it.soluk) sil.globalAlpha = 1;
         continue;
       }
@@ -1229,12 +1263,22 @@ export class Renderer {
 
     // 2b) YUZ: ayagin onundeki zemin satiri, parca boyuna gerilmis
     for (const p of P) {
-      const satir = Math.min(H - 1, Math.floor(p.sy) + YUZ_ONU);
-      if (satir < 0) continue;
-      const kx = Math.max(0, Math.min(W - 1, Math.round(p.sx - p.fw / 2)));
-      const kw = Math.max(1, Math.min(p.fw, W - kx));
-      yuz.drawImage(this.lightCanvas, kx, satir, kw, 1, p.x, p.y, p.w, p.h);
+      if (!p.serit) continue;
+      const { kx, satir, kw } = p.serit, ust = p.ust ?? 0;       // ust: catinin bandi, seridi almaz
+      if (ust < p.h) yuz.drawImage(this.lightCanvas, kx, satir, kw, 1, p.x, p.y + ust, p.w, p.h - ust);
     }
+    // 2c) CATI: seridin birkac noktasi 'lighter' ve 1/n alfayla toplanir = ortalama, hucreye duz
+    // (ayni degismemis isik maskesinden okur: yeni pahali okuma yok)
+    yuz.globalCompositeOperation = 'lighter';
+    for (const p of P) {
+      if (!p.c && !p.ust) continue;
+      const { x, y, w } = p.c ?? p, h = p.c ? p.c.h : p.ust;      // kendi hucresi ya da hucrenin ust bandi
+      const { kx, satir, kw } = p.serit, n = Math.max(2, Math.min(CATI_ORNEK, Math.ceil(kw / CATI_ARA)));
+      yuz.globalAlpha = 1 / n;
+      for (let i = 0; i < n; i++) yuz.drawImage(this.lightCanvas, kx + Math.floor((i + 0.5) * kw / n), satir, 1, 1, x, y, w, h);
+    }
+    yuz.globalAlpha = 1;
+    yuz.globalCompositeOperation = 'source-over';
     // Butun sayfa TEK islemde siluetlere hapsedilir: serit saydam piksele ve komsuya tasmaz
     yuz.globalCompositeOperation = 'destination-in';
     yuz.drawImage(sayfa.sil.cv, 0, 0, en, boy, 0, 0, en, boy);
@@ -1252,11 +1296,13 @@ export class Renderer {
      * Arkadan one: onde duran sprite arkasindakinin yuzunu EZER, aydinlik oyuncunun
      * ustunde arkasindaki duvarin karanligi kalmaz. guc < 1: eski maske ile yenisinin karisimi. */
     lc.globalAlpha = guc;
-    for (const kat of katlar(P)) {
+    let k = 0;
+    for (const grup of gruplar) {                 // kat kat, her bant TEK kopya
+      const bantlar = kopyalar.slice(k, k += grup.length);
       lc.globalCompositeOperation = 'destination-out';
-      for (const { x, y, w, h, dx, dy } of kat) lc.drawImage(sayfa.sil.cv, x, y, w, h, dx, dy, w, h);
+      for (const b of bantlar) if (b.w && b.h) lc.drawImage(sayfa.sil.cv, b.x, b.sy, b.w, b.h, b.x, b.y, b.w, b.h);
       lc.globalCompositeOperation = 'source-over';
-      for (const { x, y, w, h, dx, dy } of kat) lc.drawImage(sayfa.yuz.cv, x, y, w, h, dx, dy, w, h);
+      for (const b of bantlar) if (b.w && b.h) lc.drawImage(sayfa.yuz.cv, b.x, b.sy, b.w, b.h, b.x, b.y, b.w, b.h);
     }
     lc.globalCompositeOperation = 'source-over';
   }

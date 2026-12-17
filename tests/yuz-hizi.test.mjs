@@ -6,10 +6,12 @@
  * okuma") tarayiciya o ana kadarki cizimi bitirtir: cagri basina 300-400 us, karede ~480 kere.
  * Degismemis kaynaktan kopya 5-15 us. Sure makineye gore degisir, SAYI degismez: burada sayi olculur.
  *
- *   1.x  kirli okuma sayisi sprite sayisiyla ARTMAZ; sprite basina cizim cagrisi sinirli
+ *   1.x  kirli okuma sayisi sprite sayisiyla ARTMAZ; sprite basina cizim cagrisi sinirli; maskeye kopya
+ *        sprite basina degil KAT basina (ekran karti cizim basina da oder)
  *   2.x  goruntu: piksel hesaplayan sahte tuvalde sonuc dogru (siluet deler, serit tasmaz, onde duran
  *        ezer, sayfa buyuse de ayni goruntu)
  *   3.x  yuzey maskeli sprite: kendi isigi perdeyi deler, kalan butun yuzler zemin seridini alir
+ *   4.x  cati (maskede kirmizi): seridin ORTALAMASINI duz alir - dikey isik cizgisi yok, ek pahali okuma yok
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +32,7 @@ console.log('=== ON YUZ ISIGININ HIZI ===\n');
 
 const { Tuval, RESIM, SAYAC } = await import('./_sahte-tuval.mjs');
 const { Renderer } = await import('../client/js/render/renderer.js');
-const { Data, PATHS, loadImages, loadSurfaceMasks } = await import('../client/js/assets.js');
+const { Data, PATHS, loadImages, loadSurfaceMasks, surfaceOf } = await import('../client/js/assets.js');
 const { ENTITY } = await import('../shared/constants.js');
 Data.lights = { shadows: true, surfaces: { enabled: true } };
 
@@ -38,11 +40,11 @@ Data.lights = { shadows: true, surfaces: { enabled: true } };
 const RENK = [10, 16, 40], KARANLIK = 0.8;
 /** Sprite'lar: w x h dolu dikdortgen, icinde `delik` sutunu saydam. sx, sy = ayak (alt orta). */
 const sprite = (id, sx, sy, w = 8, h = 12, delik = -1) => ({ sx, sy, wx: sx, wy: sy, e: { id, t: ENTITY.PLAYER, w, h, delik } });
-function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc } = {}) {
+function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc, isiklar, kam = { x: 0, y: 0 } } = {}) {
   const isik = new Tuval(); isik.width = W; isik.height = H; const lc = isik.getContext('2d');
   lc.fillStyle = `rgba(${RENK}, ${KARANLIK})`; lc.fillRect(0, 0, W, H); lc.clearRect(acik, 0, W - acik, H);
   const R = Object.assign(Object.create(Renderer.prototype), {
-    lightCanvas: isik, lightCtx: lc, cam: { x: 0, y: 0, w: W, h: H },
+    lightCanvas: isik, lightCtx: lc, cam: { ...kam, w: W, h: H },
     world: { currentTint: () => RENK, _collisionBoxOf: () => null }, _spriteFileOf: () => dosya, _spriteBoxOf: (e) => ({ w: e.w, h: e.h }),
     tilemap: yuzler.length ? { faceRuns: () => yuzler, drawTileTo(g, tx, ty, dx, dy, cls) { if (cls) { if (tx === 2) { g.fillRect(dx + 6, dy + 6, 4, 4); } return tx === 2; } g.fillStyle = 'rgb(90, 90, 90)'; g.fillRect(dx, dy, 16, 16); return true; } } : null,
     _drawEntity(g, it) {
@@ -52,9 +54,11 @@ function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc 
     },
   });
   SAYAC.kirli = SAYAC.cagri = 0;
-  R._drawLitFaces(lc, list, 0, guc);
+  let maskeye = 0; const asil = lc.drawImage; lc.drawImage = function (...a) { maskeye++; return asil.apply(this, a); };
+  R._drawLitFaces(lc, list, 0, guc, isiklar);
+  lc.drawImage = asil;
   const alfa = (x, y) => +isik.px[(y * W + x) * 4 + 3].toFixed(3);
-  return { R, isik, alfa, kirli: SAYAC.kirli, cagri: SAYAC.cagri };
+  return { R, isik, alfa, kirli: SAYAC.kirli, cagri: SAYAC.cagri, maskeye };
 }
 const dizi = (n) => Array.from({ length: n }, (_, i) => sprite(i + 1, 6 + (i * 7) % 108, 20 + (i * 11) % 58));
 
@@ -66,6 +70,11 @@ console.log('--- 1) kirli okuma ---');
   const d = (n) => Array.from({ length: n }, (_, i) => ({ tx: i % 7, ty: i % 5, w: 1, n: 1 }));
   const a = ciz([], { yuzler: d(3) }).kirli, b = ciz([], { yuzler: d(30) }).kirli;
   ok('1.3 Harita yuzlerinde de oyle (duvar, ucurum, cit dizileri)', a === b && b <= 3, `3 dizi ${a}, 30 dizi ${b}`);
+  // Isik maskesine kopya nesne basina degil KAT basina (siluet + yuz): ekran karti cizim basina da oder
+  const yanyana = (n) => Array.from({ length: n }, (_, i) => sprite(i + 1, 6 + (i % 12) * 9, 14 + Math.floor(i / 12) * 14));
+  const ustuste = Array.from({ length: 5 }, (_, i) => sprite(i + 1, 40 + i, 40 + i));
+  ok('1.4 Birbirine degmeyen nesneler maskeye tek katta doner: 2 ya da 48 nesne, 2 kopya', ciz(yanyana(2)).maskeye === 2 && ciz(yanyana(48)).maskeye === 2, `${ciz(yanyana(2)).maskeye} / ${ciz(yanyana(48)).maskeye}`);
+  ok('1.5 Ust uste binen 5 nesne 5 kat: 10 kopya', ciz(ustuste).maskeye === 10, `${ciz(ustuste).maskeye}`);
 }
 
 console.log('\n--- 2) goruntu ---');
@@ -87,13 +96,32 @@ console.log('\n--- 2) goruntu ---');
   ok('2.5 Onde duran aydinlik sprite, arkasindakinin karanligini ezer', alfa(62, 36) < 0.1, `alfa ${alfa(62, 36)}`);
 }
 {
-  // Sayfa kucukse buyur: serit hep DEGISMEMIS maskeden okunmali, goruntu ayni kalmali
-  const { YuzSayfasi } = await import('../client/js/render/yuzSayfasi.js');
-  const kucukSayfa = (list) => { const eski = YuzSayfasi.EN; YuzSayfasi.EN = 40; try { return ciz(list); } finally { YuzSayfasi.EN = eski; } };
-  const fark = (a, b) => a.isik.px.reduce((n, v, i) => n + (Math.abs(v - b.isik.px[i]) > 1e-6), 0);
-  const cok = dizi(60), buyuk = [sprite(1, 60, 78, 100, 70), sprite(2, 30, 70)];
-  ok('2.6 Sayfaya sigmayan kare: sayfa buyur, goruntu birebir ayni', fark(ciz(cok), kucukSayfa(cok)) === 0 && kucukSayfa(cok).kirli <= 3, `${fark(ciz(cok), kucukSayfa(cok))} farkli deger, kirli okuma ${kucukSayfa(cok).kirli}`);
-  ok('2.7 Sayfanin eninden genis sprite da cizilir', fark(ciz(buyuk), kucukSayfa(buyuk)) === 0, `${fark(ciz(buyuk), kucukSayfa(buyuk))} farkli deger`);
+  // Sayfa karede bir kurulur, buyur, bir sonraki karede yeniden kullanilir: goruntu ilk kareyle birebir ayni olmali
+  const fark = (a, b) => a.px.reduce((n, v, i) => n + (Math.abs(v - b.px[i]) > 1e-6), 0);
+  /** Ayni renderer'la iki kare: once `once`, sonra `sonra` (perde her karede bastan). */
+  const ikiKare = (once, sonra) => {
+    const { R } = ciz(once), lc = R.lightCtx;
+    lc.clearRect(0, 0, 120, 80); lc.fillStyle = `rgba(${RENK}, ${KARANLIK})`; lc.fillRect(0, 0, 120, 80); lc.clearRect(60, 0, 60, 80);
+    R._drawLitFaces(lc, sonra, 0); return R.lightCanvas;
+  };
+  const cok = dizi(60), yigin = Array.from({ length: 12 }, (_, i) => sprite(i + 1, 30 + i * 3, 30 + i * 4, 10, 30)), tek = [sprite(1, 50, 40)];
+  ok('2.6 Sayfa buyuyunce ve kucuk kareden sonra goruntu birebir ayni (eski bant kalintisi yok)',
+    fark(ikiKare(tek, cok), ciz(cok).isik) === 0 && fark(ikiKare(yigin, tek), ciz(tek).isik) === 0 && fark(ikiKare(cok, yigin), ciz(yigin).isik) === 0);
+  // Ekranin ust ve alt kenarindan tasan, ust uste binen sprite'lar: bant komsusuna sizmaz, her biri kendi seridini tasir
+  const ust = sprite(1, 30, 6, 10, 20), ust2 = sprite(2, 33, 8, 10, 20), alt = sprite(3, 90, 95, 10, 30), buyuk = sprite(4, 60, 78, 100, 70);
+  const t = ciz([ust, ust2, alt]);
+  ok('2.7 Ekrandan tasan sprite: gorunen parcasi dogru, komsu banda ve kutusu disina iz yok',
+    t.alfa(26, 2) >= KARANLIK - 1e-6 && t.alfa(36, 3) >= KARANLIK - 1e-6 && t.alfa(90, 70) < 0.01 && [[20, 4], [45, 4], [30, 30], [90, 50], [70, 76]].every(([x, y]) => t.alfa(x, y) === (x < 60 ? KARANLIK : 0))
+    && fark(ciz([buyuk, sprite(2, 30, 70)]).isik, ciz([sprite(2, 30, 70), { ...buyuk, e: { ...buyuk.e, id: 5 } }].reverse()).isik) === 0,
+    `${t.alfa(26, 2)} ${t.alfa(36, 3)} ${t.alfa(90, 70)}`);
+  // Isik sinirinda duran sprite (govdesi karanlik zeminin ustunde aydinlik): bandi ekranin ustunden ya da solundan
+  // tasan baska bir sprite'la paylassa da kaymaz
+  const sinir = sprite(1, 62, 40, 12, 12), tepe = sprite(2, 64, 6, 20, 20), sol = sprite(3, 3, 60, 12, 12);
+  const ayni = (a, b, x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (a.alfa(x, y) !== b.alfa(x, y)) return false; return true; };
+  const tp = ciz([tepe]);
+  ok('2.7b Ekranin ustunden tasan bant kaymaz; ayni banttaki sinir sprite\'i da (soldan tasan komsuyla)',
+    tp.alfa(55, 2) < 0.01 && tp.alfa(55, 10) === KARANLIK && ayni(ciz([sinir, sol]), ciz([sinir]), 56, 28, 12, 12) && ciz([sinir]).alfa(57, 35) > 0.7,
+    `${tp.alfa(55, 2)} / ${tp.alfa(55, 10)}`);
 }
 
 {
@@ -139,7 +167,8 @@ console.log('\n--- 3) yuzey maskeli sprite ---');
   ok('3.2 Kendi isigi olan sutun maskeyi tamamen deler', alfa(48, Y0 + 40) < 0.01, `alfa ${alfa(48, Y0 + 40)}`);
   const ayna = sahne([nesne(1, 45, AYAK, { flipX: true })]).alfa;
   ok('3.3 Aynali sprite: kendi isigi oteki yanda', ayna(41, Y0 + 40) < 0.01 && yakin(ayna(48, Y0 + 40), KARANLIK));
-  ok('3.4 Ikinci kare kendi dilimini cizer', (() => { const a = ciz([nesne(1, 45, AYAK, { kare: 1 })], { acik: 0, dosya }).R; const s = a._yuzSayfasi.sil.cv; return s.px[3] === 0 && s.px[(10 * s.width + 9) * 4 + 3] === 1; })());
+  // Sayfada nesne ekrandaki yerinde (x 40-49), tek bantta ust satiri 0
+  ok('3.4 Ikinci kare kendi dilimini cizer', (() => { const a = ciz([nesne(1, 45, AYAK, { kare: 1 })], { acik: 0, dosya }).R; const s = a._yuzSayfasi.sil.cv; return s.px[(10 * s.width + 40) * 4 + 3] === 0 && s.px[(10 * s.width + 49) * 4 + 3] === 1; })());
   // Sol 0-1, on 2-5, sag 6-7; cati ilk 20 satir. Hepsi AYNI seridi alir: yon payi, cati solmasi, tepe kararmasi yok
   const yuzler = [0, 1, 3, 5, 6, 7].flatMap((x) => [0, 10, 19, 24, 46].map((y) => [40 + x, Y0 + y]));
   ok('3.5 Cati, on ve yan yuzler ayni karanligi tasir (zeminin karanligi)', yuzler.every(([x, y]) => yakin(alfa(x, y), KARANLIK)));
@@ -152,7 +181,77 @@ console.log('\n--- 3) yuzey maskeli sprite ---');
   for (let y = Y0; y < AYAK; y++) for (let x = 40; x < 49; x++) for (let n = 0; n < 4; n++) if (Math.abs(iki.px[(y * 120 + x) * 4 + n] - tek.px[(y * 120 + x) * 4 + n]) > 1e-6) f++;
   ok('3.9 Onde duran nesne arkadakinin BUTUN yuzlerini ezer (arka cati ondekinin ustune binmez)', f === 0, `${f} farkli deger`);
   const n10 = sahne(Array.from({ length: 10 }, (_, i) => nesne(i + 1, 10 + i * 10, AYAK))).cagri, n40 = sahne(Array.from({ length: 40 }, (_, i) => nesne(i + 1, 10 + (i % 10) * 10, AYAK - i % 4))).cagri, basi = (n40 - n10) / 30;
-  ok('3.10 Dort yuzlu nesne basina en cok 5 cizim cagrisi (siluet, serit, kendi isigi, iki maske kopyasi)', basi <= 5, `${basi}`);
+  ok('3.10 Catili nesne basina en cok 8 cizim cagrisi (siluet, cati, serit, ornekler, kendi isigi; maskeye kopya kat basina)', basi <= 8, `${basi}`);
+
+  console.log('\n--- 4) cati ---');
+  /* Ayni resim, baska maskeler:
+   *   catisiz  kirmizisi yok
+   *   bant     ilk 20 satir butun karelerde kirmizi: cati ustte duz bant
+   *   kule     bant + sutun 0-1 satir 8-19 yesil: cati hizasini asip inen duvar (kale kulesi gibi) -> cati kendi hucresinde
+   *   sacak3/4 bant + sutun 0-1'in son 3 / 4 satiri yesil: 3 satir sacak sayilir (bant), 4 satir duvar (hucre)
+   * deneme_maskeli'de ikinci karenin sutun 9'u bastan basa on yuz: o da cati hizasini asan duvardir (sayfa bazinda karar). */
+  const maskeYap = (ad, duzelt) => {
+    const cv = new Tuval(); cv.width = 20; cv.height = BOY; const mm = cv.getContext('2d');
+    kutu(mm, 'rgb(0, 255, 0)', 0, 20, 2, 28); kutu(mm, 'rgb(0, 0, 255)', 6, 20, 2, 28); kutu(mm, 'rgb(255, 255, 255)', 8, 20, 1, 28);
+    duzelt(mm); RESIM.set(ad, resim); RESIM.set(ad.replace('.png', '.yuzey.png'), cv); return PATHS.sprite(ad);
+  };
+  const kirmizi = (mm) => { kutu(mm, 'rgb(255, 0, 0)', 0, 0, 9, 20); kutu(mm, 'rgb(255, 0, 0)', 19, 0, 1, 20); }, yesil = (y, h) => (mm) => { kirmizi(mm); kutu(mm, 'rgb(0, 255, 0)', 0, y, 2, h); };
+  const ekler = [maskeYap('deneme_catisiz.png', () => {}), maskeYap('deneme_bant.png', kirmizi), maskeYap('deneme_kule.png', yesil(8, 12)), maskeYap('deneme_sacak3.png', yesil(17, 3)), maskeYap('deneme_sacak4.png', yesil(16, 4))];
+  await loadImages(ekler); await loadSurfaceMasks(ekler);
+  const yz = (d) => surfaceOf(PATHS.sprite(d));
+  ok('4.0 Cati bandi: ustte duz bantsa satir sayisi, yandan duvar iniyorsa ayri hucre (govde)',
+    yz('deneme_bant.png').catiSatir === 20 && !yz('deneme_bant.png').govde && yz('deneme_kule.png').catiSatir === 0 && !!yz('deneme_kule.png').govde
+    && yz('deneme_sacak3.png').catiSatir === 20 && yz('deneme_sacak4.png').catiSatir === 0 && yz(dosya).catiSatir === 0
+    && !yz('deneme_catisiz.png').cati && yz('deneme_catisiz.png').catiSatir === 0,
+    ['deneme_bant.png', 'deneme_kule.png', 'deneme_sacak3.png', 'deneme_sacak4.png', dosya].map((d) => yz(d).catiSatir).join(' '));
+  const ile = (d) => (id, sx, sy, ek = {}) => { const n = nesne(id, sx, sy, ek); n.e.n.dosya = d; return n; };
+  const catisiz = ile('deneme_catisiz.png');
+  /** Ayak seridi: taban 8 px (x 41-48); acik sutunundan saga aydinlik. Maske ilk nesnenin dosyasindan. */
+  const yari = (list, acik) => ciz(list, { acik, dosya: list[0].e.n.dosya });
+  const govde = (r) => { const o = []; for (let y = Y0 + 20; y < AYAK; y++) for (let x = 36; x < 54; x++) o.push(r.alfa(x, y)); return o; };
+  const k45 = yari([catisiz(1, 45, AYAK)], 45);
+  const duvar = (x, y) => x <= 41 && y >= Y0 + 8;          // kulenin duvari (yalniz kulede)
+  for (const [tur, d] of [['bant', 'deneme_bant.png'], ['kule', 'deneme_kule.png']]) {
+    const nes = ile(d), ad = (s) => `${s} [${tur}]`;
+    const catiPx = []; for (let y = 0; y < 20; y++) for (let x = 0; x < 9; x++) if (tur === 'bant' || !duvar(40 + x, Y0 + y)) catiPx.push([40 + x, Y0 + y]);
+    const c45 = yari([nes(1, 45, AYAK)], 45), degerler = catiPx.map(([x, y]) => c45.alfa(x, y));
+    ok(ad('4.1 Yari aydinlik zeminde cati duz: butun cati pikselleri ayni karanlik (dikey cizgi yok)'), Math.max(...degerler) - Math.min(...degerler) < 0.005, `${Math.min(...degerler)} .. ${Math.max(...degerler)}`);
+    ok(ad('4.2 Catinin karanligi seridin ortalamasi (yarisi karanlik -> yarim)'), yakin(degerler[0], KARANLIK / 2), `${degerler[0]}`);
+    ok(ad('4.3 Catinin rengi perdenin rengi'), catiPx.every(([x, y]) => RENK.every((v, n) => yakin(c45.isik.px[(y * 120 + x) * 4 + n], v / 255 * KARANLIK / 2))));
+    ok(ad('4.4 Catinin altindaki govde eskisi gibi seridi tasir (kendi isigi dahil)'), govde(c45).every((v, i) => Math.abs(v - govde(k45)[i]) < 1e-6) && govde(c45).some((v) => v > 0.7) && govde(c45).some((v) => v < 0.01));
+    const sirali = [41, 43, 45, 47, 49].map((a) => yari([nes(1, 45, AYAK)], a).alfa(44, Y0 + 5));
+    ok(ad('4.5 Isik kaydikca cati basamak basamak kararir: tek seferde aydinliktan karanliga atlamaz'), sirali.every((v, i) => !i || (v >= sirali[i - 1] - 1e-6 && v - sirali[i - 1] <= KARANLIK / 2 + 0.01)) && sirali[0] < 0.01 && sirali.at(-1) > 0.79, sirali.join(' '));
+    const ay = yari([nes(1, 45, AYAK, { flipX: true })], 45), ad2 = catiPx.map(([x, y]) => ay.alfa(89 - x, y));   // aynada sutun x -> 89 - x
+    ok(ad('4.6 Aynali binada da cati duz ve ayni ortalama'), Math.max(...ad2) - Math.min(...ad2) < 0.005 && yakin(ad2[0], KARANLIK / 2));
+    const sol = [120, 0].map((a) => yari([nes(1, 45, AYAK, { soluk: true })], a)), onYuz = sol[0].alfa(43, Y0 + 30);
+    ok(ad('4.7 Soluk (yari saydam) binanin catisi on yuzuyle ayni; aydinlikta aydinlik'), yakin(sol[0].alfa(44, Y0 + 5), onYuz) && onYuz > 0.5 && sol[1].alfa(44, Y0 + 5) < 0.01, `${sol[0].alfa(44, Y0 + 5)} / on ${onYuz}`);
+    const kirli = (list) => yari(list, 50).kirli, otuz = (f) => Array.from({ length: 30 }, (_, i) => f(i + 1, 10 + (i % 10) * 10, AYAK - i % 3));
+    kirli(otuz(nes)); kirli(otuz(catisiz));             // maske ilk kullanimda bir kez okunur: sayima girmesin
+    ok(ad('4.8 Cati ek pahali okuma getirmez'), kirli(otuz(nes)) === kirli(otuz(catisiz)) && kirli(otuz(nes)) <= 3, `catili ${kirli(otuz(nes))}, catisiz ${kirli(otuz(catisiz))}`);
+    const guc = (g) => ciz([nes(1, 45, AYAK)], { acik: 45, dosya: d, guc: g }).alfa(44, Y0 + 5);
+    ok(ad('4.9 Alacakaranlikta cati da yavas gelir (guc 0: perde aynen, 1: ortalama)'), yakin(guc(0), KARANLIK) && yakin(guc(1), KARANLIK / 2) && guc(0.5) < guc(0) - 0.05 && guc(0.5) > guc(1) + 0.05, `${guc(0)} ${guc(0.5)} ${guc(1)}`);
+    // Isik listesi verilince: serit bir isiga degmiyorsa cati ayri islenmez (serit zaten duz perde, ek cizim yok)
+    const isikli = (isiklar, f = nes, kam) => ciz([f(1, 45, AYAK)], { acik: 45, dosya: f(1, 0, 0).e.n.dosya, isiklar, kam });
+    const duzMu = (r) => { const v = catiPx.map(([x, y]) => r.alfa(x, y)); return Math.max(...v) - Math.min(...v) < 0.005; };
+    const uzak = [{ wx: 300, wy: 300, r: 40 }], yakinI = [{ wx: 20, wy: AYAK + 1, r: 30 }];
+    // Serit x 41-48, satir AYAK+1, isige uzakligi 21. r=19.9 yalniz titremeyle (x1.03) ulasir, r=19 hic ulasmaz
+    const kenar = [{ wx: 20, wy: AYAK + 1, r: 19.9 }], kisa = [{ wx: 20, wy: AYAK + 1, r: 19 }];
+    // Isiklar DUNYA koordinatinda, serit ekranda: kamera kayinca isik da ayni yere duser
+    const kam = { x: 100, y: 50 }, dunyada = [{ wx: 120, wy: AYAK + 51, r: 30 }];
+    ok(ad('4.10 Isiga degen seridin catisi duz (isik listesi verilince de)'), duzMu(isikli(yakinI)) && duzMu(isikli(kenar)) && !duzMu(isikli(kisa)) && !duzMu(isikli(uzak))
+      && duzMu(isikli(dunyada, nes, kam)) && !duzMu(isikli(yakinI, nes, kam)));
+    const cagri = (isiklar, f) => isikli(isiklar, f).cagri;
+    ok(ad('4.11 Isik degmeyen catili nesne catisiz kadar cizim yapar (karanlik ormanda ek is yok)'), cagri(uzak, nes) === cagri(uzak, catisiz) && cagri(yakinI, nes) > cagri(yakinI, catisiz), `uzak ${cagri(uzak, nes)}/${cagri(uzak, catisiz)}, yakin ${cagri(yakinI, nes)}/${cagri(yakinI, catisiz)}`);
+  }
+  // Kule: cati hizasindaki duvar alttaki duvarla ayni seridi tasir - duvarda yatay dikis yok
+  const kule = yari([ile('deneme_kule.png')(1, 45, AYAK)], 45), kDuvar = [Y0 + 8, Y0 + 14, Y0 + 19].map((y) => kule.alfa(41, y));
+  ok('4.12 Kule duvari cati hizasinda da alttaki duvarla ayni (dikis yok)', kDuvar.every((v) => yakin(v, kule.alfa(41, Y0 + 30))) && !yakin(kDuvar[0], kule.alfa(44, Y0 + 5)), `${kDuvar.join(' ')} / alt ${kule.alfa(41, Y0 + 30)} / cati ${kule.alfa(44, Y0 + 5)}`);
+  const say = (f) => ciz([f(1, 45, AYAK)], { acik: 45, dosya: f(1, 0, 0).e.n.dosya }).cagri, [cB, cK, c0] = [ile('deneme_bant.png'), ile('deneme_kule.png'), catisiz].map(say);
+  ok('4.13 Bant catisi yalniz iki ornek cizer (ayri hucre yok); kule catisi ayri hucre ister', cB - c0 === 2 && cK > cB, `bant +${cB - c0}, kule +${cK - c0}`);
+  // Ekranin ustunden tasan bina (ayagi y 30, tepesi -18): ekrandaki satir 0 catinin 18. satiri, satir 5 govdenin 23. satiri
+  const tasan = [ile('deneme_bant.png'), ile('deneme_kule.png')].map((f) => yari([f(1, 45, 30)], 45));
+  ok('4.14 Ekranin ustunden tasan catili bina: cati ve govde ekranda yerinde', tasan.every((r) => yakin(r.alfa(44, 0), KARANLIK / 2) && yakin(r.alfa(44, 5), KARANLIK) && r.alfa(47, 5) < 0.01),
+    tasan.map((r) => `${r.alfa(44, 0)} ${r.alfa(44, 5)} ${r.alfa(47, 5)}`).join(' / '));
 }
 
 console.log(`\n${pass} gecti, ${fail} kaldi`);
