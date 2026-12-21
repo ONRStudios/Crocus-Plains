@@ -171,5 +171,22 @@ console.log('=== UYUYAN CHUNK ===\n');
   ok('1.9 Ekin uyaninca hemen tazelenir', ekin.farmStage === d.stage && d.ripe, `asama ${ekin.farmStage}`);
 }
 
+{ // 2.1 Safakta dagilan gece canavari hayalet olmaz
+  const s = sahne(3); oyuncu(s, 'p', 1, 1);
+  let gece = true;
+  s.isNight = () => gece;
+  const def = Object.values(content.mobs).find((d) => d.nightOnly) || content.mobs.mob_pig;
+  const m = merkez(1, 1);
+  s.nightSpawns.push({ tur: 'mob', def, x: m.x, y: m.y, id: null });
+  const now = kos(s, 2, 1e6);
+  const id = s.nightSpawns[0].id;
+  const vardi = !!id && s.entities.has(id);
+  gece = false;
+  kos(s, 2, now);
+  const indekste = [...s.chunks.values()].some((set) => [...set].some((e) => e.id === id));
+  ok('2.1 Safakta dagilan gece canavari chunk indeksine ve engel listesine geri girmez',
+    vardi && !s.entities.has(id) && !indekste && !s.collider.blockers.has(id));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

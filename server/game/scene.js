@@ -358,7 +358,10 @@ export class Scene {
     for (const p of this.players.values()) this._tickPlayer(p, dtMs, now);
     this._uyanikGuncelle(now);
     /* TEK dizi: dongu sirasinda chunk degistiren entity ne atlanir ne iki
-     * kez islenir (Set uzerinde gezerken tasinan eleman iki kez gorunebilir). */
+     * kez islenir (Set uzerinde gezerken tasinan eleman iki kez gorunebilir).
+     * DIKKAT: tick sirasinda silinen entity (safakta dagilan gece canavari
+     * gibi) dizide KALIR; her dongu `!this.entities.has(e.id)` ile atlamali,
+     * yoksa silinmis entity chunk indeksine geri sokulur (hayalet). */
     const uyanikler = this._uyanikEntityler();
     this.islenen = uyanikler.length;
     this._tickNodes(now, uyanikler);
@@ -879,6 +882,7 @@ export class Scene {
 
   _tickNodes(now, uyanikler) {
     for (const e of uyanikler) {
+      if (!this.entities.has(e.id)) continue;
       if (e instanceof ResourceNode) e.tryRespawn(now);
     }
   }
@@ -896,6 +900,7 @@ export class Scene {
     if (night !== this._nightCreaturesOut) this._syncNightCreatures(night);
 
     for (const e of uyanikler) {
+      if (!this.entities.has(e.id)) continue;   // safakta dagilan gece canavari
       if (!(e instanceof Mob)) continue;
 
       if (!e.isAlive()) { this._tickDeadMob(e, now); continue; }
@@ -947,6 +952,7 @@ export class Scene {
     this._nextFarmTick = now + 5000;
 
     for (const e of uyanikler) {
+      if (!this.entities.has(e.id)) continue;
       if (!(e instanceof PlotObject) || e.def.kind !== 'farm') continue;
       this._ekinTazele(e, now);
     }
@@ -1251,6 +1257,7 @@ export class Scene {
 
   _tickDrops(now, uyanikler) {
     for (const e of uyanikler) {
+      if (!this.entities.has(e.id)) continue;
       if (e.type === ENTITY.DROP && now >= e.expiresAt) this.removeEntity(e);
     }
     /* Uyuyan chunk'ta suresi dolan esya da bir gun silinmeli, yoksa sonsuza
