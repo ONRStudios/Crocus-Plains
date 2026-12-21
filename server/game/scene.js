@@ -323,16 +323,31 @@ export class Scene {
       if (this.uyanik.has(key)) continue;
       const set = this.chunks.get(key);
       if (!set) continue;
-      for (const e of set) {
-        if (e instanceof PlotObject && e.def.kind === 'farm') this._ekinTazele(e, now);
-      }
+      // Kopya: olu mob evine donunce chunk'i degisip bu kumeden cikabilir
+      for (const e of [...set]) this._uyanisYakala(e, now);
     }
     this.uyanik = yeni;
   }
 
   /**
+   * Uyumus chunk'tan yeni uyanan entity icin kacirilan zamani HEMEN yakalar.
+   * Tick bunu zaten yapar ama oyuncu tick'ten SONRA gelebilir (gecit, ayni
+   * sahnede arac yolculugu, tick'te bayilip baslangica tasinma): ilk paket
+   * dolmus suresi olan kaynagi bos, olu canavari olu gostermemeli. Hepsi
+   * saat damgasi karsilastirmasi oldugu icin tekrar cagrilmasi zararsiz.
+   */
+  _uyanisYakala(e, now) {
+    if (e instanceof ResourceNode) e.tryRespawn(now);
+    else if (e instanceof Mob) { if (!e.isAlive()) this._tickDeadMob(e, now); }
+    else if (e instanceof PlotObject && e.def.kind === 'farm') this._ekinTazele(e, now);
+  }
+
+  /**
    * Canavari evine, tam canla ve bosta koyar. Yalniz UYUYAN bir chunk'ta
-   * cagrilir, yani isinlanma kimse tarafindan gorulmez.
+   * cagrilir; ayrildigi nokta kimse tarafindan gorulmez. Ev ise genelde
+   * gorulmez (tek oyuncuda bagli alan ve birakma mesafesi ayni 3x3 icinde
+   * kalir) ama iki oyuncu ya da genis zoom varsa ev baska birinin alaninda
+   * olabilir ve canavar orada beliriverir.
    */
   _mobEveDon(e) {
     this._mobGiveUp(e);
@@ -933,7 +948,8 @@ export class Scene {
       this._mobMove(e, dtSec, now, buff);
       this._indexChunk(e);
       /* Uyuyan chunk'a yuruyen kovalayan/kacan/donen canavar evine isinlanir:
-       * artik kimse gormedigi icin gorunmez, ve orada islenmeyecek. */
+       * ayrildigi nokta kimse tarafindan gorulmez ve orada islenmeyecek.
+       * Ev genelde gorulmez ama iki oyuncu/genis zoomda gorunur olabilir. */
       if (!this.uyanik.has(e.chunkKey) && (e.ai === 'chase' || e.ai === 'flee' || e.ai === 'return')) {
         this._mobEveDon(e);
       }
@@ -1297,17 +1313,24 @@ export class Scene {
      * Kume tick'ten KOPYALANMAZ, simdiki konumlardan kurulur: gecitle gelen
      * oyuncu tick'ten sonra sahneye indi (world._step: tick, gecit, snapshot),
      * yani onun chunk'lari tick'in uyanik kumesinde olmayabilir. Ilk paketi
-     * (tam add) eksiksiz olmali, bu yuzden uyumus chunk'taki ekinin ag durumu
-     * da burada tazelenir. */
+     * (tam add) eksiksiz olmali, bu yuzden uyumus chunk'taki entity'lerin
+     * kacirilan zamani (ekin, kaynak dogusu, olu canavar) once yakalanir.
+     * Yakalama fark/cur hesabindan ONCE ve kopyalar uzerinde: olu canavar
+     * evine donunce chunk'i degisir, hesaplanmadan kalmamali. Her entity tek
+     * chunk kumesinde oldugundan ve gorulen kume anahtar kumesi oldugundan
+     * asagida ayni entity iki kez gelmez. */
     const gorulen = this._uyanikChunklar();
+    for (const key of gorulen) {
+      if (this.uyanik.has(key)) continue;
+      const set = this.chunks.get(key);
+      if (set) for (const e of [...set]) this._uyanisYakala(e, now);
+    }
     const cur = new Map();
     const delta = new Map();
     for (const key of gorulen) {
       const set = this.chunks.get(key);
       if (!set) continue;
       for (const e of set) {
-        if (cur.has(e.id)) continue; // ortusen alanda entity bir kez
-        if (!this.uyanik.has(key) && e instanceof PlotObject && e.def.kind === 'farm') this._ekinTazele(e, now);
         const s = e.netState();
         cur.set(e.id, s);
         const last = e._last;

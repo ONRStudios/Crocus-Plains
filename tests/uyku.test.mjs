@@ -97,6 +97,7 @@ console.log('=== UYUYAN CHUNK ===\n');
   const olu = domuz(s, m.x + 30, m.y);
   const node = kaynak(s, m.x - 40, m.y);
   let now = 1e6;
+  olu.nextThinkAt = Infinity; // uyaninca ayni tick'te gezinmesin
   olu.hp = 0; olu.deadUntil = now + 1000;
   node.state = 'empty'; node.respawnAt = now + 1000;
   now = kos(s, 100, now);
@@ -104,7 +105,7 @@ console.log('=== UYUYAN CHUNK ===\n');
   o.x = m.x; o.y = m.y;
   kos(s, 1, now);
   ok('1.4b Uyaninca toparlar', olu.hp === olu.maxHp && olu.x === olu.homeX && node.state === 'full',
-    `hp ${olu.hp}, state ${node.state}`);
+    `hp ${olu.hp}, state ${node.state}, x ${olu.x} home ${olu.homeX} ai ${olu.ai}`);
 }
 
 { // 1.5
@@ -133,6 +134,23 @@ console.log('=== UYUYAN CHUNK ===\n');
   kos(s, 60, 1e6);
   ok('1.6 Uyuyan chunk\'a yuruyen donen canavar evine isinlanir', mob.x === mob.homeX && mob.ai === 'idle',
     `x ${mob.x}, ai ${mob.ai}`);
+}
+
+{ // 1.6b Kovalayan ve kacan canavar da uyuyunca temiz bir bosta duruma doner
+  const s = sahne(3); oyuncu(s, 'p', 0, 0);
+  const h = merkez(2, 0);
+  const kovalayan = domuz(s, h.x, h.y), kacan = domuz(s, h.x, h.y + 100);
+  for (const mob of [kovalayan, kacan]) {
+    mob.x = 1020; mob.hp = 1; mob.nextThinkAt = Infinity; s._indexChunk(mob);
+  }
+  kovalayan.ai = 'chase'; kovalayan.targetId = 'p';
+  kacan.ai = 'flee'; kacan.fleeFromId = 'p';
+  kos(s, 60, 1e6);
+  const temiz = (mob) => mob.x === mob.homeX && mob.y === mob.homeY && mob.hp === mob.maxHp
+    && mob.ai === 'idle' && mob.targetId === null && mob.fleeFromId === null;
+  ok('1.6b Uyuyan chunk\'ta kovalayan/kacan canavar evde, tam canla, hedefsiz',
+    temiz(kovalayan) && temiz(kacan),
+    `kovalayan ${kovalayan.ai}/${kovalayan.targetId}, kacan ${kacan.ai}/${kacan.fleeFromId}`);
 }
 
 { // 1.7
@@ -210,6 +228,28 @@ console.log('=== UYUYAN CHUNK ===\n');
     ekl.every(Boolean) && beklenen.every((id) => ekl.some((a) => a.id === id)), `${ekl.length} add`);
   ok('2.2 Uyuyan chunk\'taki ekin ilk pakette dogru asamada',
     ekl.find((a) => a.id === ekin.id)?.g === farmState(content, ekin, now).stage);
+}
+
+{ // 2.5 + 2.6 Gec gelen oyuncu: suresi dolmus olu mob ve bos kaynak ilk pakette taze
+  const s = sahne(3); oyuncu(s, 1, 0, 0);
+  let now = 1e9;
+  const m = merkez(2, 2);
+  const olu = domuz(s, m.x, m.y);
+  const canli = domuz(s, m.x + 80, m.y);
+  const node = kaynak(s, m.x - 60, m.y);
+  olu.x = m.x + 150; s._indexChunk(olu);              // oldugu yer eve gore farkli
+  olu.hp = 0; olu.deadUntil = now + 1000;
+  node.state = 'empty'; node.respawnAt = now + 1000;
+  now = kos(s, 100, now);                              // 5 sn: sureler uyurken doldu
+  const B = oyuncu(s, 2, 2, 2);                        // tick'ten SONRA geldi
+  s.buildAndSendSnapshots(1, now);
+  const ekl = B.paket[0].add;
+  const o = ekl.find((a) => a.id === olu.id), c = ekl.find((a) => a.id === canli.id);
+  const n = ekl.find((a) => a.id === node.id);
+  ok('2.5 Gec gelene suresi dolmus olu canavar canli ve evinde gelir',
+    o && c && o.s === c.s && o.s === 'alive' && o.hp === olu.maxHp && o.x === olu.homeX && o.y === olu.homeY,
+    JSON.stringify(o));
+  ok('2.6 Gec gelene suresi dolmus kaynak dolu gelir', n && n.s === 'full', JSON.stringify(n));
 }
 
 { // 2.3 Ag durumu yalniz gorulen chunk'lar icin hesaplanir
