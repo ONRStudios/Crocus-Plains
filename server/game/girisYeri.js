@@ -11,15 +11,22 @@
  *
  * Yalniz HARITA carpismasi sayilir. Baska entity'nin engelini addPlayer
  * icindeki findFreeSpot cozer.
+ *
+ * Deneme sunucusu (DENEME_SAHNE, bkz. content.js sahneleriAyir): deneme sahnesi
+ * yukluyse HER giris onun baslangicina. DENEME_SAHNE olmadan ayni karakter
+ * yine 'kapali' yoluyla varsayilan sahneye duser.
  * ---------------------------------------------------------------------------
  */
 import { PLAYER_HITBOX, TILE_SIZE } from '../../shared/constants.js';
 import { footRect } from '../../shared/movement.js';
 
 /**
- * @returns { scene, x, y, duzeltildi, neden }  neden: '' | 'kapali' | 'disarida' | 'duvar'
+ * @returns { scene, x, y, duzeltildi, neden }  neden: '' | 'deneme' | 'kapali' | 'disarida' | 'duvar'
  */
 export function girisYeri(world, character) {
+  const deneme = world.content?.denemeSahne ? world.scenes.get(world.content.denemeSahne) : null;
+  if (deneme) return { scene: deneme, x: deneme.startPoint.x, y: deneme.startPoint.y, duzeltildi: true, neden: 'deneme' };
+
   const kayitli = world.scenes.get(character.scene_id);
   if (!kayitli) {
     // Kapali ya da bilinmeyen sahne: yuklu degil

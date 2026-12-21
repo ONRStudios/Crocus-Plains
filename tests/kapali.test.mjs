@@ -40,9 +40,11 @@ const ALTIN = {
 const content = new Content(ROOT);
 const ayir = sahneleriAyir(oku('data/scenes.json'));
 
-ok('2.1 dort sahne kapali, acik liste onlarsiz', ayir.kapali.size === 4
+// Deneme haritalari ("deneme": true, bolum 48) da kapali; burada sayilmaz
+const oyunKapali = [...ayir.kapali].filter((id) => !ayir.tum.find((s) => s.id === id)?.deneme);
+ok('2.1 dort oyun sahnesi kapali, acik liste onlarsiz', oyunKapali.length === 4
   && ['homestead', 'darkwood', 'stonepass', 'mirefen'].every((id) => ayir.kapali.has(id))
-  && !ayir.acik.some((s) => ayir.kapali.has(s.id)) && ayir.tum.length === ayir.acik.length + 4);
+  && !ayir.acik.some((s) => ayir.kapali.has(s.id)) && ayir.tum.length === ayir.acik.length + ayir.kapali.size, oyunKapali.join(', '));
 
 ok('2.2 varsayilan sahne kapali olamaz',
   sahneleriAyir({ scenes: [{ id: 'a', default: true, kapali: true }] }).hatalar

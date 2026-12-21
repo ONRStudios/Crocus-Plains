@@ -193,12 +193,14 @@ openDatabase(DB_FILE, ROOT);
 
 let content;
 try {
-  content = new Content(ROOT);
+  // DENEME_SAHNE: kapali bir deneme sahnesini (data/scenes.json "deneme": true) acar, her giris oraya
+  content = new Content(ROOT, { denemeSahne: process.env.DENEME_SAHNE || '' });
 } catch (e) {
   console.error('\nICERIK HATASI:\n' + e.message + '\n');
   process.exit(1);
 }
 for (const w of content.warnings) console.warn(`[icerik] ${w}`);
+if (content.denemeSahne) console.log(`[deneme] DENEME_SAHNE=${content.denemeSahne}: sahne acik, her giris onun baslangicina`);
 
 syncItemDefs(content.itemList);
 syncRecipeDefs(content.recipeList);

@@ -9,7 +9,9 @@
     "               Ic mekanlar icin: gece dukkanin ici zifiri karanlik olmasin.",
     "kapali       : true ise sahne YUKLENMEZ (harita dosyasi durur, silinmez); ona giden",
     "               gecitler sessizce atlanir, parsel kira/yikinti saatleri donar.",
-    "kapaliOzellikler: yeni haritalar gelene kadar hicbir ACIK sahneye konmayan spawn turleri."
+    "kapaliOzellikler: yeni haritalar gelene kadar hicbir ACIK sahneye konmayan spawn turleri.",
+    "deneme       : true ise deneme haritasi (hep kapali); yalniz DENEME_SAHNE=<id> ile acilan sunucuda",
+    "               yuklenir ve her giris onun baslangicina duser (docs/CONTENT.md bolum 48)."
   ],
   "kapaliOzellikler": ["ore_stone", "ore_copper", "ore_iron", "ore_coal", "glowcap", "fish_spot_river", "fish_spot_swamp", "station_coach", "mob_nightshade", "mob_spitter", "mob_boar"],
   "scenes": [
@@ -161,6 +163,16 @@
       "dayLengthMin": 48,
       "ambient": "indoor",
       "indoorLight": 0.82
+    },
+    {
+      "id": "sinir_deneme",
+      "name": "Sınır Denemesi",
+      "map": "assets/maps/sinir_deneme.tmj",
+      "kapali": true,
+      "deneme": true,
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "meadow"
     }
   ]
 }

@@ -7,20 +7,31 @@
  *   3.5     carpismaOto butun mevcut haritalarda dosyadaki collision_oto ile ayni
  *   3.6     isik: sinir engeli isigi keser
  *   3.7     M paneli rengi sinir rengi
+ *   4.1     deneme haritasi (sinir_deneme): sizmaz, uc firca, kenarda gecit, baslangic;
+ *           gecit tek cikis; delik acilmis kopyasi yakalanir
+ *   4.2     dogu ucurumunun guney yuzu 32. satirda (chunk siniri)
+ *   4.3-4.5 sahneleriAyir / Content: deneme sahnesi kapali, DENEME_SAHNE ile acilir
+ *   4.6     girisYeri: deneme sahnesi yukluyse her giris onun baslangicina
+ *   4.7     server/index.js DENEME_SAHNE'yi Content'e verir
+ *   4.8     uretec --force olmadan yazmaz, Math.random yok
  * Sentetik haritalar BELLEKTE kurulur, diske yazilmaz.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { carpismaOto } from '../tools/dunya/harita.js';
 import { sizintiBul } from '../tools/dunya/sizinti.js';
-import { sinirId } from '../tools/dunya/sinirDuzen.js';
+import { sinirId, sinirCoz } from '../tools/dunya/sinirDuzen.js';
 import { doluId, ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
 import { bolgeHaritasiPikselleri } from '../shared/bolgeHaritasi.js';
 import { tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
+import { CHUNK_TILES } from '../shared/constants.js';
+import { sahneleriAyir, Content } from '../server/content/content.js';
+import { girisYeri } from '../server/game/girisYeri.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -171,6 +182,132 @@ function bantli(ust) {
     ok(`3.5 ${s.id}: collision_oto dosyayla aynı`, fark === 0, `${fark} kare farklı`);
   }
   ok('3.5 en az bir harita karşılaştırıldı', sayi > 0, `${sayi}`);
+}
+
+/* --- 4) deneme haritasi ve DENEME_SAHNE ------------------------------------ */
+const DENEME = 'assets/maps/sinir_deneme.tmj';
+/** Haritanin sinir katmanindaki karo: { set, bit, cesit } ya da null. */
+const sinirKaro = (map, kat, x, y) => {
+  const g = kat?.data[y * map.width + x];
+  const b = g ? map.tileInfo(g) : null;
+  return b?.tileset?.def?.name === 'sinir_zemin' ? sinirCoz(b.local) : null;
+};
+if (!fs.existsSync(abs(DENEME))) {
+  ok('4.1 sinir_deneme.tmj var', false, 'yok - npm run gen:sinir-deneme');
+} else {
+  /* 4.1 */
+  const { tmj, map } = haritaYukle(DENEME);
+  const r = sizintiBul(map);
+  ok('4.1 sinir_deneme: kenar sızıntısı yok', r.toplam === 0,
+    `${r.toplam} kare: ${r.kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ')}`);
+
+  const kat = tmj.layers.find((l) => l.name === 'sinir');
+  const setler = new Set();
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const c = sinirKaro(map, kat, x, y);
+    if (c) setler.add(c.set);
+  }
+  ok('4.1 sinir katmanında üç fırçanın da karosu var', ['orman', 'ucurum', 'kaya'].every((s) => setler.has(s)), [...setler].join(', '));
+
+  ok('4.1 katman sırası', JSON.stringify(tmj.layers.map((l) => l.name)) === JSON.stringify(
+    ['cim', 'acik_cim', 'yol', 'kum', 'su', 'derin', 'sinir', 'nesneler', 'spawns', 'zones', 'lights', 'collision_elle', 'collision_oto']),
+  tmj.layers.map((l) => l.name).join(' '));
+
+  const gecit = map.walkPortals.find((p) => p.to === 'meadowbrook');
+  const kenarda = !!gecit && (gecit.x <= 0 || gecit.y <= 0 || gecit.x + gecit.w >= map.pixelWidth || gecit.y + gecit.h >= map.pixelHeight);
+  ok('4.1 kenarda Meadowbrook yürüme geçidi', kenarda && gecit.mode === 'walk' && !!gecit.label,
+    gecit ? `${gecit.name} ${gecit.x},${gecit.y} ${gecit.w}x${gecit.h} ${gecit.mode}` : 'geçit yok');
+  ok('4.1 player_start var', !!map.findZone('player_start'));
+
+  // Gecit tek cikis ve yuruyerek varilir: gecit kaldirilinca sizinti YALNIZ gecit karelerinde
+  if (gecit) {
+    const gecitsiz = haritaYukle(DENEME).map;
+    gecitsiz.walkPortals = [];
+    const g = sizintiBul(gecitsiz);
+    const icinde = ([x, y]) => x * 16 + 8 >= gecit.x && x * 16 + 8 < gecit.x + gecit.w && y * 16 + 8 >= gecit.y && y * 16 + 8 < gecit.y + gecit.h;
+    ok('4.1 geçit yürüyerek varılan tek çıkış', g.toplam > 0 && g.kareler.every(icinde),
+      `${g.toplam} kare: ${g.kareler.slice(0, 8).map(([x, y]) => `${x},${y}`).join(' ')}`);
+  }
+
+  // Bilerek delik: dogu ucurumunu 14-16. satirlarda kes, collision_oto'yu yeniden hesapla
+  {
+    const kopya = JSON.parse(JSON.stringify(tmj));
+    const sk = kopya.layers.find((l) => l.name === 'sinir');
+    for (let y = 14; y <= 16; y++) for (let x = 40; x < map.width; x++) sk.data[y * map.width + x] = 0;
+    const defler = readTilesetDefs(kopya, abs(DENEME));
+    kopya.layers.find((l) => l.name === 'collision_oto').data = carpismaOto(kopya, new TiledMap(kopya, DENEME, { tilesetDefs: defler }));
+    const d = sizintiBul(new TiledMap(kopya, DENEME, { tilesetDefs: defler }));
+    ok('4.1 delik açılmış kopya yakalanır', d.toplam > 0 && d.kareler.some(([x, y]) => x === map.width - 1 && y >= 14 && y <= 16),
+      `${d.toplam} kare: ${d.kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ')}`);
+  }
+
+  /* 4.2 */
+  const yuz = [];
+  for (let x = 0; x < map.width; x++) {
+    const c = sinirKaro(map, kat, x, 32);
+    if (c?.set === 'ucurum' && c.bit === 3) yuz.push(x);
+  }
+  ok('4.2 uçurumun güney yüzü 32. satırda, chunk sınırında', yuz.length > 0 && 32 % CHUNK_TILES === 0, `yüz sütunları: ${yuz.join(',') || '-'}`);
+}
+
+/* 4.3 - 4.5 */
+{
+  const scenesJson = JSON.parse(fs.readFileSync(abs('data/scenes.json'), 'utf8'));
+  const a = sahneleriAyir(scenesJson);
+  ok('4.3 sinir_deneme kapalı', a.kapali.has('sinir_deneme') && !a.acik.some((s) => s.id === 'sinir_deneme'));
+  const icerik = new Content(ROOT);
+  ok('4.3 Content: sinir_deneme açık sahne listesinde yok', !icerik.sceneList.some((s) => s.id === 'sinir_deneme') && icerik.denemeSahne === '',
+    `denemeSahne="${icerik.denemeSahne}"`);
+
+  const MESAJ = 'DENEME_SAHNE=darkwood: data/scenes.json\'da "deneme": true olan bir sahne değil';
+  const yanlis = sahneleriAyir(scenesJson, { denemeSahne: 'darkwood' });
+  ok('4.4 deneme olmayan sahne: Türkçe hata', yanlis.hatalar[0] === MESAJ && yanlis.kapali.has('darkwood'), JSON.stringify(yanlis.hatalar));
+  let atti = '';
+  try { new Content(ROOT, { denemeSahne: 'darkwood' }); } catch (e) { atti = e.message; }
+  ok('4.4 Content yanlış DENEME_SAHNE ile açılmaz', atti.includes(MESAJ), atti.split('\n')[0]);
+
+  const dogru = sahneleriAyir(scenesJson, { denemeSahne: 'sinir_deneme' });
+  ok('4.5 DENEME_SAHNE=sinir_deneme: açık listede, kapalıda yok, hata yok',
+    !dogru.kapali.has('sinir_deneme') && dogru.acik.some((s) => s.id === 'sinir_deneme') && dogru.hatalar.length === 0
+    && dogru.kapali.has('darkwood'), JSON.stringify(dogru.hatalar));
+  const acik = new Content(ROOT, { denemeSahne: 'sinir_deneme' });
+  ok('4.5 Content: denemeSahne dolu, sahne listesinde', acik.denemeSahne === 'sinir_deneme' && acik.sceneList.some((s) => s.id === 'sinir_deneme')
+    && acik.defaultScene().id === 'meadowbrook', `"${acik.denemeSahne}" varsayılan ${acik.defaultScene().id}`);
+  ok('4.5 deneme sahnesi kapalı işaretsizse hata', sahneleriAyir({ scenes: [{ id: 'd', deneme: true }] }).hatalar
+    .some((h) => h.includes('deneme sahnesi "d"')));
+}
+
+/* 4.6 */
+{
+  const deneme = { id: 'sinir_deneme', startPoint: { x: 520, y: 328 } };
+  const mb = { id: 'meadowbrook', startPoint: { x: 40, y: 40 }, map: { inBounds: () => true, rectBlocked: () => false } };
+  const dunya = (denemeSahne, ...sahneler) => ({
+    content: { denemeSahne }, scenes: new Map(sahneler.map((s) => [s.id, s])), defaultScene: () => mb,
+  });
+  const y = girisYeri(dunya('sinir_deneme', mb, deneme), { scene_id: 'meadowbrook', x: 100, y: 100 });
+  ok('4.6 deneme sahnesi yüklüyse giriş onun başlangıcına', y.scene === deneme && y.x === 520 && y.y === 328 && y.neden === 'deneme' && y.duzeltildi,
+    `${y.scene.id} ${y.x},${y.y} ${y.neden}`);
+  const y2 = girisYeri(dunya('', mb), { scene_id: 'meadowbrook', x: 100, y: 100 });
+  ok('4.6 DENEME_SAHNE yokken giriş değişmez', y2.scene === mb && !y2.duzeltildi && y2.neden === '', `${y2.neden}`);
+  const y3 = girisYeri(dunya('', mb), { scene_id: 'sinir_deneme', x: 100, y: 100 });
+  ok('4.6 deneme sahnesinde kalan karakter normal sunucuda varsayılana', y3.scene === mb && y3.neden === 'kapali', `${y3.neden}`);
+}
+
+/* 4.7 */
+ok('4.7 sunucu DENEME_SAHNE ortam değişkenini Content\'e verir',
+  /new Content\(ROOT, \{ denemeSahne: process\.env\.DENEME_SAHNE \|\| '' \}\)/.test(fs.readFileSync(abs('server/index.js'), 'utf8')));
+
+/* 4.8 */
+{
+  const URETEC = 'tools/gen-sinir-deneme.js';
+  if (!fs.existsSync(abs(URETEC)) || !fs.existsSync(abs(DENEME))) {
+    ok('4.8 üretici var', false, `${URETEC} ya da ${DENEME} yok`);
+  } else {
+    const once = fs.statSync(abs(DENEME)).mtimeMs;
+    const cikti = execSync(`node ${URETEC}`, { cwd: ROOT, encoding: 'utf8' });
+    ok('4.8 üretici --force olmadan yazmaz', cikti.includes('atland') && fs.statSync(abs(DENEME)).mtimeMs === once, cikti.trim());
+    ok('4.8 üreticide Math.random yok', !fs.readFileSync(abs(URETEC), 'utf8').includes('Math.random'));
+  }
 }
 
 console.log(`\n${pass} geçti, ${fail} kaldı`);

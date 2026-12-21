@@ -30,21 +30,35 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
  * Sahneleri acik/kapali diye ayirir (data/scenes.json "kapali": true).
  * Kapali sahne YUKLENMEZ ama adi, haritasi ve verisi durur; yeni haritalar
  * gelince bayrak kalkar. Saf fonksiyon: testler dogrudan cagirir.
+ *
+ * DENEME SAHNESI ("deneme": true, hep "kapali": true): normal oyunda kapali;
+ * denemeSahne (sunucuda DENEME_SAHNE ortam degiskeni) onun id'siyse kapalidan
+ * cikar, acik listeye girer. Deneme sahnesi olmayan bir id hata.
  */
-export function sahneleriAyir(scenesJson) {
+export function sahneleriAyir(scenesJson, { denemeSahne = '' } = {}) {
   const tum = scenesJson?.scenes || [];
-  const kapali = new Set(tum.filter((s) => s.kapali).map((s) => s.id));
-  const acik = tum.filter((s) => !s.kapali);
   const hatalar = [];
+  let acilan = '';
+  if (denemeSahne) {
+    if (tum.some((s) => s.id === denemeSahne && s.deneme)) acilan = denemeSahne;
+    else hatalar.push(`DENEME_SAHNE=${denemeSahne}: data/scenes.json'da "deneme": true olan bir sahne değil`);
+  }
+  const kapaliMi = (s) => s.kapali && s.id !== acilan;
+  const kapali = new Set(tum.filter(kapaliMi).map((s) => s.id));
+  const acik = tum.filter((s) => !kapaliMi(s));
   for (const s of tum) {
     if (s.default && s.kapali) hatalar.push(`data/scenes.json: varsayılan sahne "${s.id}" kapalı olamaz`);
+    // Deneme sahnesi acik oyuna sizmasin
+    if (s.deneme && !s.kapali) hatalar.push(`data/scenes.json: deneme sahnesi "${s.id}" "kapali": true olmalı`);
   }
   return { tum, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), hatalar };
 }
 
 export class Content {
-  constructor(rootDir) {
+  /** denemeSahne: DENEME_SAHNE ortam degiskeni (bkz. sahneleriAyir); bos = normal oyun. */
+  constructor(rootDir, { denemeSahne = '' } = {}) {
     this.rootDir = rootDir;
+    this._denemeIstegi = denemeSahne;
     this.warnings = [];
     this.load();
     this.validate();
@@ -91,12 +105,14 @@ export class Content {
     this.stationList = stationsFile.stations;
     this.npcList = npcsFile.npcs;
     /** Kapali sahneler yuklenmez: sceneList yalniz acik olanlar, sceneListTum hepsi. */
-    const ayirim = sahneleriAyir(scenesFile);
+    const ayirim = sahneleriAyir(scenesFile, { denemeSahne: this._denemeIstegi });
     this.sceneListTum = ayirim.tum;
     this.sceneList = ayirim.acik;
     this.kapaliSahneler = ayirim.kapali;
     this.kapaliOzellikler = ayirim.ozellik;
     this.sahneHatalari = ayirim.hatalar;
+    /** Acilan deneme sahnesinin id'si (girisYeri her girisi oraya koyar); yoksa ''. */
+    this.denemeSahne = this.sceneList.some((s) => s.id === this._denemeIstegi && s.deneme) ? this._denemeIstegi : '';
     this.effectList = effectsFile.effects || [];
     /** Kalite kademeleri (BLOK D) - kalite item ORNEGINDE durur, bkz shared/quality.js */
     this.qualityTiers = qualityFile.tiers || [];

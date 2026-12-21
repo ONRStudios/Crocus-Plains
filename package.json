@@ -52,6 +52,8 @@
     "gen:zemin:force": "node tools/gen-meadow-zemin.js --force",
     "gen:sinir": "node tools/gen-sinir-zemin.js",
     "gen:sinir:force": "node tools/gen-sinir-zemin.js --force",
+    "gen:sinir-deneme": "node tools/gen-sinir-deneme.js",
+    "gen:sinir-deneme:force": "node tools/gen-sinir-deneme.js --force",
     "gen:lights": "node tools/gen-lights.js",
     "gen:lights:force": "node tools/gen-lights.js --force",
     "gen:rentals:force": "node tools/gen-rentals.js --force",

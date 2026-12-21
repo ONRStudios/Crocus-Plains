@@ -403,9 +403,24 @@ const ONCELIK = { u: 'ucurum', k: 'kaya', o: 'orman' };          // ayni hucrede
 const agirlikla = (olasilik, r) => { let a = 0; const top = olasilik.reduce((s, p) => s + p, 0); for (let i = 0; i < olasilik.length; i++) { a += olasilik[i] / top; if (r < a) return i; } return olasilik.length - 1; };
 
 /**
+ * Kose haritasindaki (tx, ty) hucresinin sinir karosu. koseler: [SolUst, SagUst, SolAlt, SagAlt]
+ * harfleri; 'o' orman, 'u' ucurum, 'k' kaya, baska her harf sinir degil.
+ * Set = koselerdeki en yuksek oncelikli set (ucurum > kaya > orman); bit = sinir olan
+ * BUTUN koseler (iki firca bulusunca bosluk kalmasin). Cesit hucrenin hash'inden (ic
+ * karoda Tiled olasiligiyla). Sinir yoksa null. Onizleme ve deneme haritasi ayni kurali kullanir.
+ */
+export function sinirHucresi(koseler, tx, ty) {
+  const harf = ['u', 'k', 'o'].find((h) => koseler.includes(h));
+  if (!harf) return null;
+  const bit = koseler.reduce((b, h, i) => b | (ONCELIK[h] ? 1 << i : 0), 0);
+  const cesit = bit === 15 ? agirlikla(IC_OLASILIK, hash(tx, ty, 902)) : Math.floor(hash(tx, ty, 903) * SINIR.cesit);
+  return { set: ONCELIK[harf], bit, cesit };
+}
+
+/**
  * Kose haritasindan (satir basina karakter: '.' bos, 'o' orman, 'u' ucurum, 'k' kaya)
  * Tiled gibi bir goruntu: cim zemin, ustune fircalar satir satir, hucrenin altina hizali.
- * Hucrenin seti koselerindeki en yuksek oncelikli set; bitleri sinir olan butun koseler.
+ * Hucre kurali sinirHucresi.
  */
 export function sinirOnizleme(kose) {
   const resim = sinirResmi(), cimler = [0, 1, 2, 3].map(cim);
@@ -413,12 +428,9 @@ export function sinirOnizleme(kose) {
   const t = new Tuval(W * K, H * K);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t.bas(cimler[agirlikla(CIM_OLASILIK, hash(x, y, 901))], x * K, y * K);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const koseler = [kose[y][x], kose[y][x + 1], kose[y + 1][x], kose[y + 1][x + 1]];
-    const set = ['u', 'k', 'o'].find((h) => koseler.includes(h));
-    if (!set) continue;
-    const bit = koseler.reduce((b, h, i) => b | (h !== '.' ? 1 << i : 0), 0);
-    const cesit = bit === 15 ? agirlikla(IC_OLASILIK, hash(x, y, 902)) : Math.floor(hash(x, y, 903) * SINIR.cesit);
-    const id = sinirId(ONCELIK[set], bit, cesit);
+    const h = sinirHucresi([kose[y][x], kose[y][x + 1], kose[y + 1][x], kose[y + 1][x + 1]], x, y);
+    if (!h) continue;
+    const id = sinirId(h.set, h.bit, h.cesit);
     t.bas(resim, x * K, y * K - TASMA, { kaynak: [(id % SINIR.sutun) * SINIR.karoW, Math.floor(id / SINIR.sutun) * SINIR.karoH, SINIR.karoW, SINIR.karoH] });
   }
   return t;

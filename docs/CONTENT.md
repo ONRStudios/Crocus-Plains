@@ -3272,3 +3272,71 @@ Sunucu yalniz bir oyuncunun gordugu chunk'lari isler. **Uyanik** = butun oyuncul
 - **Snapshot** ag durumunu (`netState` + fark) yalniz gorulen chunk'lar icin hesaplar; `scene.snapshotIslenen` son snapshot'taki entity sayisidir. Kume tick'ten kopyalanmaz, o anki oyuncu konumlarindan kurulur: gecitle gelen oyuncu tick'ten SONRA sahneye iner, ilk paketi eksiksiz olmali (uyuyan chunk'taki ekin, kaynak ve olu canavar o anda yakalanir, fark hesabindan ONCE).
 - Test: `tests/uyku.test.mjs` (olcum: 3x3 ve 20x20 chunk'lik sahnede ayni `islenen`, bkz. spec 1).
 - **Olcum** (bu PC, 3 kosu): oyuncusuz butun gercek sahneler 0.324 -> 0.033-0.039 ms/tick; 20x20 chunk'lik sentetik bolge, 12 200 entity (orman yogunlugu): oyuncusuz 4.1-4.3 -> 0.031-0.033 ms, tek oyuncuyla 6.7-7.4 -> 0.34-0.38 ms (tick + her 2. tickte snapshot).
+
+## 48. Sınır fırçaları: orman, uçurum, kaya yığını
+
+Büyük bölge haritalarının kenarı bir **sınır** ile kapanır: oyuncu haritanın ucundan dışarı bakmaz, kenara yürüyemez. Üç fırça var: **orman** (gövdeli ağaç sırası, içi koyu orman), **uçurum** (yükselen taş yüz, üstünde düzlük) ve **kaya** (kaya yığını; ikincil fırça, daha az kullanılır). Boyanan sınır yürünmez; kesilmez, kırılmaz, hiçbir etkileşime cevap vermez. Tasarım: `docs/superpowers/specs/2026-12-21-sinir-dekoru-design.md`.
+
+### Haritaya eklemek
+
+1. Tiled'da haritayı aç: **Map -> Add External Tileset...** -> `assets/tilesets/sinir_zemin.tsj`. Set listenin sonuna eklenir; var olan karoların numarası kaymaz.
+2. `derin` katmanının hemen üstüne (`nesneler`'in altına) yeni bir karo katmanı aç; adı tam olarak `sinir` olsun. Katman yoksa harita eskisi gibi çalışır. Meadowbrook'un katman sırası testi (8.2) `sinir`'i bu yerde kabul eder.
+3. `sinir` katmanını seç -> Terrain Sets panelinden `orman`, `ucurum` ya da `kaya` takımını seç -> Terrain Brush ile boya. Geçiş karolarını Tiled seçer; iç karonun üç çeşidi Tiled olasılığıyla karışır.
+
+Karolar 16x48'dir: resim hücrenin altına hizalıdır, üstü iki karo yukarı taşar. Tiled'da nasıl görünüyorsa oyunda da öyle görünür; chunk'ın en üst satırındaki uçurum yüzü üst chunk'a taşar, chunk sınırında kesik olmaz. Karolar chunk pişirilirken bir kez çizilir, FPS'e kalıcı maliyeti yoktur. M panelinde orman koyu yeşil, uçurum gri, kaya koyu gri görünür.
+
+### Boyarken
+
+- **Bantları en az 3 karo kalınlığında boyayın** (4 ve üstü daha iyi). Ağaç sırası ve uçurum yüzü kendi hücresinden iki karo yukarı taşar; 3 karodan ince bantta taşan ağacın ya da yüzün arkasında orman ya da düzlük kalmaz, çimin üstünde havada durur.
+- Kenarı cetvel gibi düz çekmeyin, girintili çıkıntılı boyayın: uzun düz kenarda aynı karo her 16 pikselde bir tekrar eder ve göze batar.
+- **Yön:** yüksek tarafı kuzeyde olan kenar (bandın güney kenarı) yukarı taşar; oyuncu önünde durup ağaç gövdelerini ya da uçurum yüzünü görür. Bandın kuzey kenarı taşmaz, yalnız kenar dudağı ya da ağaç tepesi görünür. Doğu ve batı kenarları yan profildir.
+- **İki fırça buluşurken bantları üst üste bindirin.** Bir hücrede tek karo durur. Bantlar köşede yalnız bitişirse birleşimde tek köşesi sınır olan bir hücre kalır; o hücre yürünür ve oyuncu oradan haritanın kenarına çıkar (sızıntı testi söyler). Orman ile uçurum aynı hücreyi paylaşırsa hücreyi uçurum alır, orman düz bir çizgiyle kesilir; kaya da ormanı aynı şekilde keser (öncelik: uçurum > kaya > orman).
+- Ormanı uçurumun yan duvarına dayamak isterseniz arada tam **bir** köşe sütunu boş bırakabilirsiniz: iki yan profil de görünür, aradaki iki hücre de katı kalır (deneme haritasının kuzeydoğusu böyle). İki köşe boş kalırsa arada yürünür bir yol açılır; sızıntı testi yakalar.
+- Su kenarında sınır suyun üstüne biner: bandı kumun ve sığ suyun üstünden derin suya kadar uzatın, yoksa kıyıda tek köşeli bir hücreden sızılır.
+- Geçit bırakacağınız yerde bandı boş bırakın ve yürüme geçidinin (`kind: portal`, `mode: walk`) dikdörtgenini harita kenarına kadar çizin: dikdörtgenin içindeki kenar kareleri sızıntı sayılmaz.
+
+### Çarpışma ve ışık
+
+`sinir` katmanında en az iki köşesi sınır olan hücre yürünmez (suyla aynı kural); tek köşeli hücre (bandın ucu) yürünür. Tür: orman `govde`, uçurum ve kaya `duvar`. İkisi de ışığı keser: gece fener ışığı sınırın arkasına sızmaz. Boyadıktan sonra:
+
+```
+npm run harita:carpisma          # rapor: "N kare değişecek"
+npm run harita:carpisma:force    # collision_oto'yu yazar
+```
+
+### Sızıntı testi (`npm test`)
+
+`tests/sinir.test.mjs`, `data/scenes.json`'da kapalı olmayan her sahnede oyuncunun başladığı noktadan (`player_start`) ve her varış noktasından (`entry`) yürüyerek nereye varılabildiğine bakar. Varılan kare haritanın en dış halkasındaysa ve bir yürüme geçidinin içinde değilse sızıntıdır:
+
+```
+KALDI  3.1 yeni_bolge: kenar sızıntısı yok  yeni_bolge: 3 kenar karesi geçit dışında yürünür (40,0 41,0 42,0)
+```
+
+Anlamı: sınır boyasında bir boşluk var. Parantezdeki karelere (x,y, karo cinsinden) bakın; o kenara giden yolu bantla kapatın ya da oraya bir geçit koyun, sonra `npm run harita:carpisma:force` ve yine `npm test`. Katı sayılan yalnız haritanın çarpışma katmanlarıdır (`collision_oto`, `collision_elle`); spawn'lar (ağaç, kaya, canavar) sayılmaz, çünkü kaynak kesilir, canavar yürür.
+
+**Meadowbrook istisnası:** Meadowbrook'un kenarı henüz boyanmadı; test onu `tests/sinir.test.mjs` içindeki `ISTISNA` listesinde tutar ve sızdığı sürece geçer. Kenarı boyayıp `npm run harita:carpisma:force` çalıştırınca test `meadowbrook: artık sızmıyor, ISTISNA listesinden sil` diyerek kalır: o satırı `ISTISNA`'dan silin. Bundan sonra Meadowbrook da her `npm test`'te denetlenir.
+
+### Deneme haritası
+
+`assets/maps/sinir_deneme.tmj` (64x40) üç fırçayı da gösterir: batıda derin su ve kumlu kıyı; kuzeyde orman bandı ve ortasındaki yolun ucunda Meadowbrook'a yürüme geçidi; doğuda uçurum (güney yüzü 32. satırda, tam chunk sınırında) ve dibinde kaya yığını; güneyde orman bandı; ortada başlangıç noktası ve gece ışığının sınırda kesildiğini görmek için iki fener.
+
+Normal oyunda bu sahne **kapalıdır** (`data/scenes.json`: `"kapali": true, "deneme": true`); hiçbir geçit ona gitmez. Ayrı bir deneme sunucusunda açmak için (kendi oyununuza ve `crocus.sqlite`'a dokunmaz):
+
+```powershell
+$env:DENEME_SAHNE='sinir_deneme'; $env:PORT='8096'; $env:HOST='127.0.0.1'; $env:DB_FILE='data/db/dunya-deneme.sqlite'; npm start
+```
+
+Tarayıcıda `http://127.0.0.1:8096` açın. Bu sunucuda her giriş deneme haritasının başlangıcına düşer; kuzeydeki geçitten yürüyünce Meadowbrook'a geçilir. Ortam değişkenleri o PowerShell penceresinde kalır: iş bitince pencereyi kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur. `DENEME_SAHNE`'ye `"deneme": true` olmayan bir sahne yazılırsa sunucu açılmaz ve nedenini söyler. Aynı veritabanıyla `DENEME_SAHNE` olmadan açılan sunucuda, deneme haritasında kalmış karakter varsayılan sahnenin başlangıcına düşer.
+
+Deneme haritasını Tiled'da istediğiniz gibi boyayın. Bozulursa `npm run gen:sinir-deneme:force` ilk haline döndürür (`--force` olmadan var olan dosyaya dokunmaz). `node tests/sinir.test.mjs` deneme haritasını da denetler: sızmıyor mu, üç fırça var mı, geçit ve başlangıç yerinde mi, uçurum yüzü 32. satırda mı.
+
+### Fırçayı yeniden çizmek
+
+Karoların çizimi `tools/dunya/sinir.js`, düzeni (hangi karo nerede) `tools/dunya/sinirDuzen.js` içindedir. Çizimi değiştirdikten sonra:
+
+```
+npm run gen:sinir:force                     # sinir_zemin.png ve .tsj
+node tools/gen-sinir-zemin.js --onizleme    # onizleme/sinir/firca-onizleme.png: örnek sahne, Tiled gibi dizilmiş
+```
+
+Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyanmış haritalar bozulmaz. Düzeni değiştirirseniz bütün `sinir` katmanları yeniden boyanmalıdır.
