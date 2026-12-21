@@ -19,7 +19,7 @@
 - Commit mesaji kisa ASCII Turkce, son satir `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Cevrimici test dosyalarini TEK BASINA calistirma (8080'e baglanir). Hizli kontrol `npm run test:offline`; tam `npm test`'i kontrolcu calistirir. Node sureclerini ada gore oldurme; yalniz kendi baslattigini PID ile durdur.
 - Sunucu denemesi yalniz `PORT=8096 HOST=127.0.0.1 DB_FILE=data/db/dunya-deneme.sqlite`. Kullanicinin 8080/8098 sunucularina ve `crocus.sqlite`'a dokunma.
-- Karo adlari (tsj `type`): `sinir_orman`, `sinir_ucurum`, `sinir_kaya`. Engel turu: orman `govde`, ucurum `duvar`, kaya `duvar`. Kural: `sinir` katmaninda en az 2 kosesi sinir olan kare kati.
+- Karo adlari (tsj `type`): `sinir_orman`, `sinir_ucurum`, `sinir_kaya`. Engel turu: orman, ucurum ve kaya `duvar` (isigi tam keser; ilk surumde orman `govde` idi, golgesi kismi oldugu icin son incelemede `duvar` yapildi). Kural: `sinir` katmaninda en az 2 kosesi sinir olan kare kati.
 - Gorunus kullanici secimi: orman "govdeli kenar" (`onizleme/sinir/orman-govde.png`), ucurum "ucurum yuzu" (`onizleme/sinir/kaya-ucurum.png`), kaya yigini (`onizleme/sinir/kaya-yigin.png`). Taslak ureticisi `onizleme/sinir/taslak.mjs` (git disi).
 
 ## Review Focus
@@ -49,7 +49,7 @@
   - `SINIR = { sutun: 16, cesit: 3, karoW: 16, karoH: 48, hucre: 16, setler: ['orman', 'ucurum', 'kaya'], satir: { orman: 0, ucurum: 3, kaya: 6 }, satirSayisi: 9 }`
   - `sinirId(set: string, bit: number, cesit: number): number` = `(SINIR.satir[set] + cesit) * 16 + bit` (bit = kose biti SolUst=1 SagUst=2 SolAlt=4 SagAlt=8; sutun 0 bos, 15 dolu - `meadow_zemin` ile ayni)
   - `sinirCoz(local: number): { set, bit, cesit } | null`
-  - `SINIR_ENGEL = { orman: 'govde', ucurum: 'duvar', kaya: 'duvar' }`
+  - `SINIR_ENGEL = { orman: 'duvar', ucurum: 'duvar', kaya: 'duvar' }` (son incelemede orman 'govde'den 'duvar'a)
   - `sinirTuru = (set) => 'sinir_' + set`
 - Produces (`tools/dunya/sinir.js`):
   - `sinirResmi(): Tuval` - 256 x 432; her karonun KENDI hucresi resmin alt 16 pikseli (y 32..47), ustu (y 0..31) tasma alani
@@ -157,10 +157,10 @@ tsj.wangsets.map((w) => w.name).join() === 'orman,ucurum,kaya' && tsj.wangsets.e
 // 3.3b ayni harita, ust bantta 3 karo genisliginde BOYANMAMIS bosluk (o sutunlarda sinir kosesi yok) -> toplam > 0 ve kareler o boslugun (x, 0) kareleri
 // 3.3d ayni harita, ust bant yalniz dis kose satirinda (tek kose kalin) -> toplam === 0 (satir 0 karelerinin iki ust kosesi sinir: kati)
 // 3.3c 3.3b + o boslugu kapsayan walk portal dikdortgeni (zones: kind portal, mode walk) -> toplam === 0
-// 3.4 carpismaOto: 2 kosesi orman olan kare -> meadow_engel 'govde' gid; 1 kosesi -> 0; ucurum ve kaya 2 kose -> 'duvar' gid
+// 3.4 carpismaOto: 2 kosesi orman, ucurum ya da kaya olan kare -> meadow_engel 'duvar' gid; 1 kosesi -> 0
 // 3.5 collision_oto katmani olan her harita (data/scenes.json, kapali dahil): carpismaOto(tmj, map)
 //     dizisi dosyadaki collision_oto.data ile birebir ayni (Meadowbrook ve ic mekanlar etkilenmedi)
-// 3.6 isik: sentetikte ucurum ve orman kati kareleri map.isOpaqueTile(tx, ty) === true
+// 3.6 isik: sentetik harita data/tile_shadows.json ile kurulur; uc fircanin 2 ve 4 koseli kati kareleri map.isOpaqueTile(tx, ty) === true
 // 3.7 harita rengi: bolgeHaritasiPikselleri(map)'te sinir karesi tileColor('sinir_orman') renginde, eflatun degil
 ```
 

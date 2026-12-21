@@ -43,8 +43,13 @@ export function sinirCoz(local) {
   return set ? { set, bit, cesit: satir - SINIR.satir[set] } : null;
 }
 
-/** Sinirin carpisma turu (meadow_engel ENGEL_TURLERI'nden): ikisi de isigi keser. */
-export const SINIR_ENGEL = { orman: 'govde', ucurum: 'duvar', kaya: 'duvar' };
+/**
+ * Sinirin carpisma turu (meadow_engel ENGEL_TURLERI'nden): ucu de 'duvar', isigi
+ * TAM keser - gece fener isigi sinirin arkasina sizmaz. 'govde' olmaz: golge
+ * tablosunda (data/tile_shadows.json) govdenin golgesi karenin ortasinda kucuk bir
+ * leke, kismi kare isini durdurmaz; orman bandinin sutun aralarindan isik gecerdi.
+ */
+export const SINIR_ENGEL = { orman: 'duvar', ucurum: 'duvar', kaya: 'duvar' };
 
 /** Karonun tsj `type` alani (TiledMap karo adini buradan okur; M paneli rengi de). */
 export const sinirTuru = (set) => 'sinir_' + set;

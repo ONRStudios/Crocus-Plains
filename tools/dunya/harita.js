@@ -93,7 +93,7 @@ function zeminBiti(map, gid) {
  *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
  *      (su/derin katmani yoksa adim atlanir: ic mekanlar)
  *   2) 'sinir' katmaninda sinir_zemin karosu ve en az 2 kosesi dolu kare ->
- *      SINIR_ENGEL[set] engeli (orman govde, ucurum ve kaya duvar); katman yoksa atlanir
+ *      SINIR_ENGEL[set] engeli (ucu de duvar: isigi tam keser); katman yoksa atlanir
  *   3) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
  *   4) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
  *      (ENGEL_TURLERI disindaki tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)

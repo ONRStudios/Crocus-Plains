@@ -73,7 +73,7 @@ const herKaro = (setler, bitler, kosul) => {
   const disari = [sinirCoz(-1), sinirCoz(144), sinirCoz(1.5)].every((z) => z === null);
   ok('1.0 duzen: SINIR sabitleri, sinirId formulu, sinirCoz gidis-donus, aralik disi null', sabit && bozuk.length === 0 && disari,
     `bozuk: ${bozuk.slice(0, 5).join(', ') || '-'}; aralik disi null: ${disari}`);
-  ok('1.0b engel turleri ve karo adi', SINIR_ENGEL.orman === 'govde' && SINIR_ENGEL.ucurum === 'duvar' && SINIR_ENGEL.kaya === 'duvar'
+  ok('1.0b engel turleri (ucu de duvar: isigi tam keser) ve karo adi', SINIR_ENGEL.orman === 'duvar' && SINIR_ENGEL.ucurum === 'duvar' && SINIR_ENGEL.kaya === 'duvar'
     && sinirTuru('orman') === 'sinir_orman' && sinirTuru('kaya') === 'sinir_kaya');
 }
 

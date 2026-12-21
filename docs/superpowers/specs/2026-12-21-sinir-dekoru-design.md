@@ -121,9 +121,12 @@ icinde, git disi: orman-govde.png, kaya-ucurum.png, kaya-yigin.png, taslak.mjs):
    `sinir` o yerde VARSA kabul edilir.
 5. **Carpisma**: su ile ayni yol. `harita:carpisma` `sinir` katmaninda en az 2
    kosesi sinir olan kareyi `collision_oto`'ya yazar (benim kararim - suyla ayni
-   kural, kullanici tek komut ogrenir). Tur: ucurum ve kaya `duvar`, orman
-   `govde` (ikisi de isigi keser; gece fener isigi sinirin arkasina sizmaz -
-   benim kararim). Cizimde engel gibi gorunen kisim bu karelerle ortusmeli.
+   kural, kullanici tek komut ogrenir). Tur: ucu de `duvar` (isigi tam keser;
+   gece fener isigi sinirin arkasina sizmaz - benim kararim). Ilk surumde orman
+   `govde` idi; son incelemede `data/tile_shadows.json`'daki govde golgesinin
+   kismi oldugu (karenin ortasinda 8x6 leke, isin durmaz) ve orman bandindan
+   isigin sizdigi olculdu, orman da `duvar` yapildi. Cizimde engel gibi gorunen
+   kisim bu karelerle ortusmeli.
 6. **Isik**: sinir karolari zemin gibi aydinlanir; `yuzey`/kirmizi maske yok.
 7. **M paneli**: uc firca kendi rengiyle gorunur (orman koyu yesil, ucurum gri,
    kaya koyu gri) - `tileColor` karo adindan.

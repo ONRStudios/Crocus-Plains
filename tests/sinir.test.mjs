@@ -28,7 +28,7 @@ import { sizintiBul } from '../tools/dunya/sizinti.js';
 import { sinirId, sinirCoz } from '../tools/dunya/sinirDuzen.js';
 import { doluId, ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
 import { bolgeHaritasiPikselleri } from '../shared/bolgeHaritasi.js';
-import { tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
+import { tileColor, TILE_COLOR_UNKNOWN, tileShadowTable } from '../shared/tiles.js';
 import { CHUNK_TILES } from '../shared/constants.js';
 import { sahneleriAyir, Content } from '../server/content/content.js';
 import { girisYeri } from '../server/game/girisYeri.js';
@@ -45,10 +45,13 @@ const ok = (ad, kosul, ayrinti = '') => {
 console.log('=== SINIR DEKORU ===\n');
 
 const sahneler = JSON.parse(fs.readFileSync(abs('data/scenes.json'), 'utf8')).scenes;
+/* Oyundaki golge tablosu (sunucu content.js ve istemci assets.js ayni yoldan okur):
+ * tabloda kismi golgesi olan tur (or. govde) isini durdurmaz, haritalar onunla kurulur. */
+const GOLGELER = tileShadowTable(JSON.parse(fs.readFileSync(abs('data/tile_shadows.json'), 'utf8')));
 const haritaYukle = (rel) => {
   const yol = abs(rel);
   const tmj = JSON.parse(fs.readFileSync(yol, 'utf8'));
-  return { tmj, map: new TiledMap(tmj, rel, { tilesetDefs: readTilesetDefs(tmj, yol) }) };
+  return { tmj, map: new TiledMap(tmj, rel, { tileShadows: GOLGELER, tilesetDefs: readTilesetDefs(tmj, yol) }) };
 };
 
 /* 3.1 / 3.2 */
@@ -98,7 +101,7 @@ function kur(W, H, sinirData, zones = []) {
   };
   const defler = {};
   for (const [, kaynak] of SETLER) defler[kaynak] = defOku(kaynak);
-  const yap = () => new TiledMap(tmj, SAHTE_YOL, { tilesetDefs: defler });
+  const yap = () => new TiledMap(tmj, SAHTE_YOL, { tileShadows: GOLGELER, tilesetDefs: defler });
   const oto = carpismaOto(tmj, yap());
   tmj.layers.find((l) => l.name === 'collision_oto').data = oto;
   return { tmj, map: yap(), oto };
@@ -146,9 +149,11 @@ function bantli(ust) {
   koy(3, 0, 'kaya', 5);      // 2 kose
   koy(4, 0, 'kaya', 15);     // 4 kose
   koy(5, 0, 'ucurum', 8);    // 1 kose
-  koy(6, 0, 'orman', 15);
+  koy(6, 0, 'orman', 15);    // 4 kose
+  koy(7, 0, 'ucurum', 15);   // 4 kose
   const { map, oto } = kur(W, H, d);
-  ok('3.4 orman 2 köşe -> gövde', oto[0] === engelGid('govde'), `${oto[0]}`);
+  ok('3.4 orman 2 köşe -> duvar', oto[0] === engelGid('duvar'), `${oto[0]}`);
+  ok('3.4 orman 4 köşe -> duvar', oto[6] === engelGid('duvar'), `${oto[6]}`);
   ok('3.4 orman 1 köşe -> yok', oto[1] === 0, `${oto[1]}`);
   ok('3.4 uçurum 2 köşe -> duvar', oto[2] === engelGid('duvar'), `${oto[2]}`);
   ok('3.4 kaya 2 köşe -> duvar', oto[3] === engelGid('duvar'), `${oto[3]}`);
@@ -156,9 +161,12 @@ function bantli(ust) {
   ok('3.4 uçurum 1 köşe -> yok', oto[5] === 0, `${oto[5]}`);
   ok('3.4 sinir dışı kare -> yok', oto[W + 3] === 0, `${oto[W + 3]}`);
 
-  ok('3.6 ışık: orman ve uçurum katı kareleri ışığı keser',
-    map.isOpaqueTile(0, 0) && map.isOpaqueTile(2, 0) && map.isOpaqueTile(3, 0), `${[0, 2, 3].map((x) => map.isOpaqueTile(x, 0))}`);
-  ok('3.6 ışık: tek köşe karesi ışığı kesmez', !map.isOpaqueTile(1, 0));
+  // Harita oyundaki golge tablosuyla kuruldu (GOLGELER): kismi golgeli tur burada yakalanir
+  const katiKareler = [[0, 'orman 2'], [6, 'orman 4'], [2, 'uçurum 2'], [7, 'uçurum 4'], [3, 'kaya 2'], [4, 'kaya 4']];
+  const sizan = katiKareler.filter(([x]) => !map.isOpaqueTile(x, 0)).map(([, ad]) => ad);
+  ok('3.6 ışık: üç fırçanın 2 ve 4 köşeli katı kareleri ışığı tam keser (gerçek gölge tablosuyla)',
+    sizan.length === 0, `ışık geçiren: ${sizan.join(', ')}`);
+  ok('3.6 ışık: tek köşe karesi ışığı kesmez', !map.isOpaqueTile(1, 0) && !map.isOpaqueTile(5, 0));
 
   const px = bolgeHaritasiPikselleri(map);
   const renk = (x, y) => [...px.slice((y * W + x) * 4, (y * W + x) * 4 + 3)];
@@ -208,6 +216,22 @@ if (!fs.existsSync(abs(DENEME))) {
     if (c) setler.add(c.set);
   }
   ok('4.1 sinir katmanında üç fırçanın da karosu var', ['orman', 'ucurum', 'kaya'].every((s) => setler.has(s)), [...setler].join(', '));
+
+  // Isik: sinirin kati yaptigi her kare (en az 2 kose) isini tam keser (harita gercek golge
+  // tablosuyla kuruldu). Tek koseli sinir karesi altindaki su yuzunden kati olabilir; su isik gecirir.
+  {
+    let kati = 0;
+    const sizan = [];
+    const koseSayisi = (b) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1) + ((b >> 3) & 1);
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+      const c = sinirKaro(map, kat, x, y);
+      if (!c || koseSayisi(c.bit) < 2) continue;
+      kati++;
+      if (!map.isOpaqueTile(x, y)) sizan.push(`${x},${y}`);
+    }
+    ok('4.1 sinir_deneme: katı sınır kareleri ışığı tam keser', kati > 0 && sizan.length === 0,
+      `${kati} katı karenin ${sizan.length} tanesi ışık geçirir: ${sizan.slice(0, 6).join(' ')}`);
+  }
 
   ok('4.1 katman sırası', JSON.stringify(tmj.layers.map((l) => l.name)) === JSON.stringify(
     ['cim', 'acik_cim', 'yol', 'kum', 'su', 'derin', 'sinir', 'nesneler', 'spawns', 'zones', 'lights', 'collision_elle', 'collision_oto']),
