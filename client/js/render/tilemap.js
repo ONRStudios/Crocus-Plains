@@ -40,6 +40,35 @@ export function tasmaSatiri(tilesets, mapTileH) {
   return en;
 }
 
+/**
+ * Hucre basina "her karede canli cizilir mi" (1/0), butun harita icin bir kez.
+ * - Animasyonlu karosu olan hucre canli (karoAnim canliHucre).
+ * - Uzun karosu olan hucre, tasma satirlarindan (ty-1 .. ty-n) biri canliysa canli:
+ *   canli hucre her karede butun yiginiyle (opak cim once) yeniden cizilir ve
+ *   oraya pisirilmis tasmayi siler (ucurum yuzunde 16x16 centik). Canli olan uzun
+ *   karoyu drawAnimated yukaridan asagi, yani o hucreden SONRA cizer; tasma ustte kalir.
+ * - Zincir: tasmasi boyle canli olmus bir hucreye dusen uzun karo da canli
+ *   (satirlar yukaridan asagi islenir). Indeks genel: chunk sinirinda da calisir.
+ */
+export function canliHarita(layers, W, H, mapTileH, tilesetFor) {
+  const out = new Uint8Array(W * H);
+  for (let ty = 0; ty < H; ty++) {
+    for (let tx = 0; tx < W; tx++) {
+      const i = ty * W + tx;
+      if (canliHucre(layers, i, tilesetFor)) { out[i] = 1; continue; }
+      let n = 0;
+      for (const layer of layers) {
+        const gid = layer.data[i];
+        if (!gid) continue;
+        const ts = tilesetFor(gid);
+        if (ts && !ts.koleksiyon) n = Math.max(n, Math.ceil(ts.tileHeight / mapTileH) - 1);
+      }
+      for (let k = 1; k <= n && ty - k >= 0; k++) if (out[i - k * W]) { out[i] = 1; break; }
+    }
+  }
+  return out;
+}
+
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${url} yüklenemedi (${res.status})`);
@@ -140,6 +169,7 @@ export class TilemapRenderer {
     this.chunkPx = CHUNK_TILES * map.tileWidth;
     this.cache = new Map();          // "cx,cy" -> { below, above, usedAt }
     this.tasma = tasmaSatiri(tilesets, map.tileHeight);   // uzun karolar icin chunk altindaki ek satir
+    this._canliOnbellek = new Map();  // katman takimi -> canliHarita (ilk pisirmede)
 
     // Katmanlari "oyuncunun altinda" / "ustunde" diye ayir
     this.below = map.tileLayers.filter((l) => l.visible && !l.aboveEntities);
@@ -250,6 +280,16 @@ export class TilemapRenderer {
     }
   }
 
+  /** Katman takiminin canli hucre haritasi (canliHarita); ilk chunk pisirilirken bir kez. */
+  _canli(layers) {
+    let h = this._canliOnbellek.get(layers);
+    if (!h) {
+      h = canliHarita(layers, this.map.width, this.map.height, this.map.tileHeight, (gid) => this._tilesetFor(gid));
+      this._canliOnbellek.set(layers, h);
+    }
+    return h;
+  }
+
   _renderLayerSet(layers, cx, cy) {
     const { map } = this;
     const size = this.chunkPx;
@@ -264,16 +304,16 @@ export class TilemapRenderer {
      * yeri not edilir ve drawAnimated karenin butun katmanlarini her karede
      * alttan uste cizer (saydam kare alttaki pisirilmis kareyi gostermez,
      * alttaki animasyon ust katmani ortmez). Butun chunk'i her karede
-     * yeniden cizmek 32x32 tile demekti; burada sadece birkac kare var. */
+     * yeniden cizmek 32x32 tile demekti; burada sadece birkac kare var.
+     * Tasmasi canli bir hucreye dusen uzun karo da canli (canliHarita). */
     const canli = [];
-    const canliKare = new Set();
-    const tf = (gid) => this._tilesetFor(gid);
+    const canliMi = this._canli(layers);
     for (let ty = ty0; ty < ty0 + CHUNK_TILES; ty++) {
       if (ty < 0 || ty >= map.height) continue;
       for (let tx = tx0; tx < tx0 + CHUNK_TILES; tx++) {
         if (tx < 0 || tx >= map.width) continue;
         const i = ty * map.width + tx;
-        if (canliHucre(layers, i, tf)) { canli.push({ tx, ty, i }); canliKare.add(i); drew = true; }
+        if (canliMi[i]) { canli.push({ tx, ty, i }); drew = true; }
       }
     }
 
@@ -281,14 +321,15 @@ export class TilemapRenderer {
       if (layer.opacity !== 1) g.globalAlpha = layer.opacity;
       /* Chunk satirlari + altindaki tasma satirlari: alttaki chunk'in uzun karosunun
        * ust kismi bu chunk'a tasar. Ek satirlarda yalniz hucreden uzun karo cizilir
-       * (16x16 olanlar alttaki chunk'in). Ust satir once, alt satir uste boyanir. */
+       * (16x16 olanlar alttaki chunk'in). Ust satir once, alt satir uste boyanir.
+       * Canli hucre (ek satirda da) pisirilmez: drawAnimated cizer. */
       for (let ty = ty0; ty < ty0 + CHUNK_TILES + this.tasma; ty++) {
         if (ty < 0 || ty >= map.height) continue;
         const ek = ty >= ty0 + CHUNK_TILES;
         for (let tx = tx0; tx < tx0 + CHUNK_TILES; tx++) {
           if (tx < 0 || tx >= map.width) continue;
           const i = ty * map.width + tx;
-          if (ek ? canliHucre(layers, i, tf) : canliKare.has(i)) continue;
+          if (canliMi[i]) continue;
           const gid = layer.data[i];
           if (!gid) continue;
           const ts = this._tilesetFor(gid);
@@ -403,5 +444,5 @@ export class TilemapRenderer {
   }
 
   /** Harita degistiyse (canli yeniden yukleme) onbellegi bosalt. */
-  invalidate() { this.cache.clear(); }
+  invalidate() { this.cache.clear(); this._canliOnbellek.clear(); }
 }

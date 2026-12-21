@@ -103,5 +103,51 @@ const IMG16 = { width: 16, height: 16 };
     JSON.stringify(CAGRILAR.map((c) => c.slice(5, 7))));
 }
 
+// 2.7 canli (animasyonlu) hucrenin altindaki uzun karo. Canli hucre her karede butun yiginini
+// (opak cim once) yeniden cizer: uzun karonun o hucreye pisirilmis tasmasi silinir, centik kalirdi.
+// Cozum: tasma satirlarinda canli hucre olan uzun karo da canli; drawAnimated yukaridan asagi cizer.
+{
+  const su = { firstgid: 1, image: IMG16, columns: 2, tileWidth: 16, tileHeight: 16, margin: 0, spacing: 0,
+    animations: { 0: { frames: [0, 1], toplamMs: 200, sureler: [100, 100] } } };
+  const uzun = { firstgid: 3, image: IMG, columns: 1, tileWidth: 16, tileHeight: 48, margin: 0, spacing: 0, animations: {} };
+  const SU = 1, CIM = 2, UZUN = 3;   // CIM: su setinin animasyonsuz karosu (opak zemin yerine)
+  // (3,10) su; (3,11) hemen altinda uzun karo; (3,13) zincir (tasmasi canli olan (3,11)'e duser);
+  // (5,31)/(5,32) chunk siniri; (8,20) ustunde canli hucre olmayan uzun karo (pisirilir)
+  const m = harita([[3, 10, SU], [3, 11, CIM], [3, 12, CIM], [3, 13, CIM], [5, 31, SU], [5, 32, CIM], [8, 20, CIM]]);
+  const uk = new Array(64 * 64).fill(0);
+  for (const [x, y] of [[3, 11], [3, 13], [5, 32], [8, 20]]) uk[y * 64 + x] = UZUN;
+  m.tileLayers.push({ visible: true, aboveEntities: false, opacity: 1, data: uk });
+  const r = new TilemapRenderer(m, [su, uzun]);
+  const hucre = (c, ty0) => `${c[5] / 16},${(c[6] + 32) / 16 + ty0}`;   // 48'lik cizimin hucresi
+
+  CAGRILAR.length = 0;
+  const c0 = r._chunk(0, 0).below;
+  const pisen0 = CAGRILAR.filter((c) => c[4] === 48).map((c) => hucre(c, 0));
+  CAGRILAR.length = 0;
+  const c1 = r._chunk(0, 1).below;
+  const pisen1 = CAGRILAR.filter((c) => c[4] === 48).map((c) => hucre(c, 32));
+  const canli0 = c0.canli.map((a) => `${a.tx},${a.ty}`), canli1 = c1.canli.map((a) => `${a.tx},${a.ty}`);
+
+  ok('2.7a canli hucrenin hemen altindaki uzun karo canli, pisirilmez',
+    canli0.includes('3,11') && !pisen0.includes('3,11'), `canli: ${canli0.join(' ')}; pisen: ${pisen0.join(' ')}`);
+  ok('2.7b zincir: tasmasi canli cizilen hucreye dusen uzun karo da canli', canli0.includes('3,13') && !pisen0.includes('3,13'),
+    `canli: ${canli0.join(' ')}`);
+  ok('2.7c ustunde canli hucre olmayan uzun karo eskisi gibi pisirilir', pisen0.includes('8,20') && !canli0.includes('8,20'),
+    `pisen: ${pisen0.join(' ')}`);
+  ok('2.7d chunk siniri: alt chunk in uzun karosu canli, ust chunk ek satirinda pisirilmez',
+    canli1.includes('5,32') && !pisen0.includes('5,32') && !pisen1.includes('5,32'),
+    `alt canli: ${canli1.join(' ')}; ust pisen: ${pisen0.join(' ')}; alt pisen: ${pisen1.join(' ')}`);
+
+  CAGRILAR.length = 0;
+  const ctx = { globalAlpha: 1, drawImage: (...a) => CAGRILAR.push(a) };
+  r.drawAnimated(ctx, { x: 0, y: 0, w: 256, h: 560 }, 'below', 0);
+  const sira = (sh, dx, dy) => CAGRILAR.findIndex((c) => c[4] === sh && c[5] === dx && c[6] === dy);
+  const su310 = sira(16, 48, 160), uzun311 = sira(48, 48, 144), uzun313 = sira(48, 48, 176);
+  const su531 = sira(16, 80, 496), uzun532 = sira(48, 80, 480);
+  ok('2.7e drawAnimated uzun karoyu canli hucreden SONRA cizer (tasma ustte kalir)',
+    su310 >= 0 && uzun311 > su310 && uzun313 > uzun311 && su531 >= 0 && uzun532 > su531,
+    `sira: su(3,10) ${su310}, uzun(3,11) ${uzun311}, uzun(3,13) ${uzun313}, su(5,31) ${su531}, uzun(5,32) ${uzun532}`);
+}
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);
