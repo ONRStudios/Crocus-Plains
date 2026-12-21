@@ -20,6 +20,7 @@
 import { hash, gurultu } from './firca.js';
 import { ZEMIN, zeminId, doluId, ENGEL_TURLERI } from './zeminDuzen.js';
 import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
+import { sinirCoz, SINIR_ENGEL } from './sinirDuzen.js';
 
 // Yalniz gosterim haritasinin (dunya_deneme) olcusu; zeminKatmanlari olcuyu kose haritasindan alir
 export const GEN = 32, YUK = 18;
@@ -91,8 +92,10 @@ function zeminBiti(map, gid) {
  * 'collision_oto' katmani gid'leri. Sira (sonuncu kazanir):
  *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
  *      (su/derin katmani yoksa adim atlanir: ic mekanlar)
- *   2) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
- *   3) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
+ *   2) 'sinir' katmaninda sinir_zemin karosu ve en az 2 kosesi dolu kare ->
+ *      SINIR_ENGEL[set] engeli (orman govde, ucurum ve kaya duvar); katman yoksa atlanir
+ *   3) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
+ *   4) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
  *      (ENGEL_TURLERI disindaki tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)
  */
 export function carpismaOto(tmj, map, uyarilar = []) {
@@ -108,6 +111,15 @@ export function carpismaOto(tmj, map, uyarilar = []) {
   if (su || derin) {
     for (let i = 0; i < out.length; i++) {
       if ((su && bitSayisi(zeminBiti(map, su[i])) >= 2) || (derin && bitSayisi(zeminBiti(map, derin[i])) >= 2)) out[i] = engelGid('su');
+    }
+  }
+  const sinir = katman(tmj, 'sinir')?.data;
+  if (sinir) {
+    for (let i = 0; i < out.length; i++) {
+      const bilgi = sinir[i] ? map.tileInfo(sinir[i]) : null;
+      if (!bilgi || bilgi.tileset?.def?.name !== 'sinir_zemin') continue;
+      const c = sinirCoz(bilgi.local);
+      if (c && bitSayisi(c.bit) >= 2) out[i] = engelGid(SINIR_ENGEL[c.set]);
     }
   }
   const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);

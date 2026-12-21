@@ -115,8 +115,8 @@ ok('8.1 olcu ve ozellikler', m.width === 64 && m.height === 48 && m.properties.u
   && m.properties.sceneId === 'meadowbrook', `${m.width}x${m.height}, uretec: ${m.properties.uretec}`);
 
 /* 8.2 */
-const katmanlar = tmj.layers.map((l) => l.name).join();
-ok('8.2 katman sirasi', katmanlar ===
+const katmanlar = tmj.layers.map((l) => l.name).join().replace('derin,sinir,nesneler', 'derin,nesneler');
+ok('8.2 katman sirasi (sinir istege bagli)', katmanlar ===
   'cim,acik_cim,yol,kum,su,derin,nesneler,spawns,canli,zones,stalls,buildings,lights,collision_elle,collision_oto', katmanlar);
 
 /* 8.3 */
