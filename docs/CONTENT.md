@@ -3259,3 +3259,14 @@ Hicbir sey yapma: yukseklik PNG'den okunur, ad veriden gelir. Iki istisna:
 | `npm run gen:ikonlar` | eksikse `e_rozeti.png`'yi (ve oteki ikon sayfalarini) yazar, var olani ezmez |
 | `npm run gen:ikonlar -- --force` | hepsini yeniden yazar |
 | `node tests/etkilesim.test.mjs` | cizim, tablo, yerlesim ve NPC donusu testleri (sunucu gerekmez) |
+
+## 47. Uyuyan chunk'lar (sunucu)
+
+Sunucu yalniz bir oyuncunun gordugu chunk'lari isler. **Uyanik** = butun oyuncularin 3x3 chunk'lari (`Scene#_uyanikChunklar()`); geri kalani uyur. Sahne ne kadar buyurse buyusun tick maliyeti oyuncu sayisiyla orantili kalir.
+
+- `tick` her turda uyanik entity'leri TEK diziye kopyalar (`_uyanikEntityler()`) ve `_tickNodes`, `_tickMobs`, `_tickDrops`, `_tickFarms` bu diziyi gezer. `scene.islenen` son tick'te dizideki entity sayisidir.
+- **Yeni bir tick isi yazarken `this.entities` yerine `tick`'in uyanik dizisini kullan.** Butun sahneyi gezmesi gerekiyorsa seyrek yap (esya taramasi gibi: saniyede bir).
+- Kacirilan zaman icin sayac degil **saat damgasi** tut (`deadUntil`, `respawnAt`, `plantedAt`): chunk uyaninca ilk tick "vakit gelmis" gorur, ayrica bir sey yapmak gerekmez. Ekinin ag durumu 5 sn'de bir tazelendigi icin `_ekinTazele` uyanista hemen cagrilir.
+- Kavga ortasinda uyuyan (`chase`/`flee`/`return`) canavar evine doner, tam canla ve bosta (`_mobEveDon`). Chunk'i kimse gormedigi icin isinlanma gorunmez.
+- Uyuyan chunk'ta suresi dolan yer esyasi de silinir (saniyede bir tam tarama).
+- Test: `tests/uyku.test.mjs` (olcum: 3x3 ve 20x20 chunk'lik sahnede ayni `islenen`, bkz. spec 1).

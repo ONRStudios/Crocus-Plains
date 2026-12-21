@@ -45,6 +45,7 @@ const TEST_DB = 'data/db/test.sqlite';
 const kendiSunucumuz = !SADECE_CEVRIMDISI && !AYAKTAKINI_KULLAN;
 
 const CEVRIMDISI = [
+  ['uyku', 'uyuyan chunk - sunucu yalniz oyunculara yakin yeri isler'],
   ['hesap-sunucu', 'hesap - firebase modunda gercek sunucu: belge, karakter, ad'],
   ['karo-seti', 'karo seti - adlar tsj type alanindan, eski set geri donusu, nesne gid, isik gecirmezlik'],
   ['meadow-zemin', 'zemin karo seti - Wang takimlari, tam dolu karolar, kiyi dalgasi'],

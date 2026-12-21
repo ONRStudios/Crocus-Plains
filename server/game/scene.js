@@ -63,6 +63,16 @@ export class Scene {
     this.chunks = new Map();        // "cx,cy" -> Set<entity>
 
     /**
+     * UYUYAN CHUNK. Sunucu yalniz bir oyuncunun gordugu (3x3) chunk'lari
+     * isler; geri kalani UYUR. Sahne ne kadar buyurse buyusun tick maliyeti
+     * oyuncu sayisiyla orantili kalir, harita alaniyla degil.
+     * `uyanik` bu tick'in kumesi, `islenen` son tick'te islenen entity sayisi.
+     */
+    this.uyanik = new Set();
+    this.islenen = 0;
+    this._esyaTaramasi = 0;
+
+    /**
      * Gun ilerlemesi 0..1 (0 = clockOffset'in gosterdigi saat, varsayilan 06:00).
      *
      * START_TOD ortam degiskeni baslangic saatini EZER - gece isigini
@@ -264,6 +274,77 @@ export class Scene {
   }
 
   /* ======================================================================
+   * UYUYAN CHUNK
+   * ====================================================================== */
+
+  /** Oyunculardan en az birinin gordugu chunk anahtarlari. Oyuncu yoksa bos. */
+  _uyanikChunklar() {
+    const out = new Set();
+    for (const p of this.players.values()) {
+      for (const key of this.visibleChunkKeys(p.x, p.y)) out.add(key);
+    }
+    return out;
+  }
+
+  /** Uyanik chunk'lardaki entity'ler, tek dizi olarak (kopya). */
+  _uyanikEntityler() {
+    const out = [];
+    for (const key of this.uyanik) {
+      const set = this.chunks.get(key);
+      if (set) for (const e of set) out.push(e);
+    }
+    return out;
+  }
+
+  /**
+   * Uyanik kumeyi yeniler ve gecisleri isler.
+   *
+   * UYUYAN chunk'ta zaman akmaz ama KACIRILAN ZAMAN kendiliginden yakalanir:
+   * olum/respawn, kaynak dogusu ve ekin buyumesi sayac degil SAAT DAMGASI
+   * (deadUntil, respawnAt, plantedAt) tutar; uyaninca ilk tick "vakit
+   * gelmis" gorur. Tek istisna ekin: ag durumu (farmStage) 5 sn'de bir
+   * tazelendigi icin uyanista hemen tazelenir.
+   */
+  _uyanikGuncelle(now) {
+    const yeni = this._uyanikChunklar();
+    for (const key of this.uyanik) {
+      if (yeni.has(key)) continue;
+      const set = this.chunks.get(key);
+      if (!set) continue;
+      for (const e of [...set]) {
+        // Kavga ortasinda uyuyan canavar evine doner: kimse kovalayani gormez
+        if (e instanceof Mob && e.isAlive() && (e.ai === 'chase' || e.ai === 'flee' || e.ai === 'return')) {
+          this._mobEveDon(e);
+        }
+      }
+    }
+    for (const key of yeni) {
+      if (this.uyanik.has(key)) continue;
+      const set = this.chunks.get(key);
+      if (!set) continue;
+      for (const e of set) {
+        if (e instanceof PlotObject && e.def.kind === 'farm') this._ekinTazele(e, now);
+      }
+    }
+    this.uyanik = yeni;
+  }
+
+  /**
+   * Canavari evine, tam canla ve bosta koyar. Yalniz UYUYAN bir chunk'ta
+   * cagrilir, yani isinlanma kimse tarafindan gorulmez.
+   */
+  _mobEveDon(e) {
+    this._mobGiveUp(e);
+    e.x = e.homeX; e.y = e.homeY;
+    e.hp = e.maxHp;
+    e.ai = 'idle';
+    e.moving = false;
+    e.wanderTarget = null;
+    this._indexChunk(e);
+    this.refreshBlocker(e);
+  }
+
+  /* ======================================================================
    * TICK
    * ====================================================================== */
 
@@ -275,10 +356,15 @@ export class Scene {
      * atesi gormeli, sonmus olani gormemeli. */
     this._tickFires(now, dtMs);
     for (const p of this.players.values()) this._tickPlayer(p, dtMs, now);
-    this._tickNodes(now);
-    this._tickMobs(dtMs, now);
-    this._tickDrops(now);
-    this._tickFarms(now);
+    this._uyanikGuncelle(now);
+    /* TEK dizi: dongu sirasinda chunk degistiren entity ne atlanir ne iki
+     * kez islenir (Set uzerinde gezerken tasinan eleman iki kez gorunebilir). */
+    const uyanikler = this._uyanikEntityler();
+    this.islenen = uyanikler.length;
+    this._tickNodes(now, uyanikler);
+    this._tickMobs(dtMs, now, uyanikler);
+    this._tickDrops(now, uyanikler);
+    this._tickFarms(now, uyanikler);
     // Pazar: kiraci tezgahin basinda mi, kira doldu mu? (BLOK E3)
     tickStalls(this, now);
     // Kiralik bina: kira odenmediyse yeniden kiraya cikar (BLOK E4)
@@ -791,8 +877,8 @@ export class Scene {
 
   /* --- Node'lar ------------------------------------------------------ */
 
-  _tickNodes(now) {
-    for (const e of this.entities.values()) {
+  _tickNodes(now, uyanikler) {
+    for (const e of uyanikler) {
       if (e instanceof ResourceNode) e.tryRespawn(now);
     }
   }
@@ -802,14 +888,14 @@ export class Scene {
    * Butun kararlar sunucuda verilir; istemci sadece sonucu cizer.
    * ------------------------------------------------------------------- */
 
-  _tickMobs(dtMs, now) {
+  _tickMobs(dtMs, now, uyanikler) {
     const night = this.isNight();
     const dtSec = dtMs / 1000;
 
     // Gece yaratiklari karanlikta cikar, safakta dagilir
     if (night !== this._nightCreaturesOut) this._syncNightCreatures(night);
 
-    for (const e of this.entities.values()) {
+    for (const e of uyanikler) {
       if (!(e instanceof Mob)) continue;
 
       if (!e.isAlive()) { this._tickDeadMob(e, now); continue; }
@@ -840,6 +926,11 @@ export class Scene {
 
       this._mobMove(e, dtSec, now, buff);
       this._indexChunk(e);
+      /* Uyuyan chunk'a yuruyen kovalayan/kacan/donen canavar evine isinlanir:
+       * artik kimse gormedigi icin gorunmez, ve orada islenmeyecek. */
+      if (!this.uyanik.has(e.chunkKey) && (e.ai === 'chase' || e.ai === 'flee' || e.ai === 'return')) {
+        this._mobEveDon(e);
+      }
     }
   }
 
@@ -851,17 +942,22 @@ export class Scene {
    * Bes saniyede bir yeter: en hizli ekin bile 26 dakikada dort asama
    * geciyor, yani bir asama ~6 dakika. Her tick gezmek bosuna is olurdu.
    */
-  _tickFarms(now) {
+  _tickFarms(now, uyanikler) {
     if (now < (this._nextFarmTick || 0)) return;
     this._nextFarmTick = now + 5000;
 
-    for (const e of this.entities.values()) {
+    for (const e of uyanikler) {
       if (!(e instanceof PlotObject) || e.def.kind !== 'farm') continue;
-      const d = farmState(this.content, e, now);
-      e.farmCrop = d.crop ? d.crop.id : undefined;
-      e.farmStage = d.crop ? d.stage : undefined;
-      e.farmWet = (e.state?.wetUntil ?? 0) > now;
+      this._ekinTazele(e, now);
     }
+  }
+
+  /** Tek tarlanin ag durumunu hesaplanan buyumeye esitler. */
+  _ekinTazele(e, now) {
+    const d = farmState(this.content, e, now);
+    e.farmCrop = d.crop ? d.crop.id : undefined;
+    e.farmStage = d.crop ? d.stage : undefined;
+    e.farmWet = (e.state?.wetUntil ?? 0) > now;
   }
 
   _tickDeadMob(e, now) {
@@ -1153,9 +1249,17 @@ export class Scene {
 
   /* --- Yere dusen esya ----------------------------------------------- */
 
-  _tickDrops(now) {
-    for (const e of this.entities.values()) {
+  _tickDrops(now, uyanikler) {
+    for (const e of uyanikler) {
       if (e.type === ENTITY.DROP && now >= e.expiresAt) this.removeEntity(e);
+    }
+    /* Uyuyan chunk'ta suresi dolan esya da bir gun silinmeli, yoksa sonsuza
+     * dek birikir. Saniyede bir butun sahneyi gezmek bunun icin yeter. */
+    if (now >= this._esyaTaramasi) {
+      this._esyaTaramasi = now + 1000;
+      for (const e of [...this.entities.values()]) {
+        if (e.type === ENTITY.DROP && now >= e.expiresAt) this.removeEntity(e);
+      }
     }
   }
 

@@ -215,6 +215,8 @@ function sahteSahne() {
     olculenHizlar: [],
 
     isNight: () => false,
+    /** Bu testte her yer uyanik: uyku davranisi tests/uyku.test.mjs'te. */
+    uyanik: { has: () => true },
     _indexChunk() {},
     refreshBlocker() {},
     addEntity(e) { this.entities.set(e.id, e); if (e.type === ENTITY.PLAYER) this.players.set(e.id, e); return e; },
@@ -250,7 +252,7 @@ function kostur(sahne, adim, dtMs = 50, gozlemci = null) {
   const t0 = Date.now();
   for (let i = 0; i < adim; i++) {
     const now = t0 + i * dtMs;
-    sahne._tickMobs(dtMs, now);
+    sahne._tickMobs(dtMs, now, [...sahne.entities.values()]);
     gozlemci?.(i, now);
   }
 }
