@@ -2,7 +2,8 @@
  * SINIR DEKORU - carpisma, isik, harita rengi ve kenar sizintisi. Sunucu gerekmez.
  *
  *   3.1/3.2 acik her sahnede kenar sizintisi yok (Meadowbrook ISTISNA)
- *   3.3     sentetik haritada sizinti bulucu: bant, bosluk, tek kose, gecit
+ *   3.3     sentetik haritada sizinti bulucu: bant, bosluk, tek kose, gecit;
+ *           3.3e bos gecme: baslangic yok ya da duvar icinde -> baslangic 0 (3.1/4.1 bunu kaldirir)
  *   3.4     carpismaOto: 2+ kose -> engel, 1 kose -> yok
  *   3.5     carpismaOto butun mevcut haritalarda dosyadaki collision_oto ile ayni
  *   3.6     isik: sinir engeli isigi keser
@@ -56,15 +57,17 @@ const haritaYukle = (rel) => {
 
 /* 3.1 / 3.2 */
 const ISTISNA = { meadowbrook: 'kenarı henüz boyanmadı; harita kullanıcının (bölüm 48)' };
+const BOS_GECTI = (id) => `${id}: başlangıç noktası yok ya da duvar içinde; sızıntı testi bir şey denetlemedi`;
 for (const s of sahneler) {
   if (s.kapali) continue;
   const { map } = haritaYukle(s.map);
-  const { toplam, kareler } = sizintiBul(map);
+  const { toplam, kareler, baslangic } = sizintiBul(map);
   const ilk = kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ');
   if (ISTISNA[s.id]) {
     ok(`3.2 ${s.id}: istisna hâlâ sızıyor`, toplam > 0, toplam ? `${toplam} kare: ${ilk}` : `${s.id}: artık sızmıyor, ISTISNA listesinden sil`);
   } else {
-    ok(`3.1 ${s.id}: kenar sızıntısı yok`, toplam === 0, `${s.id}: ${toplam} kenar karesi geçit dışında yürünür (${ilk})`);
+    ok(`3.1 ${s.id}: kenar sızıntısı yok`, toplam === 0 && baslangic > 0,
+      baslangic > 0 ? `${s.id}: ${toplam} kenar karesi geçit dışında yürünür (${ilk})` : BOS_GECTI(s.id));
   }
 }
 
@@ -81,12 +84,16 @@ const FG = { zemin: tilesets[0].firstgid, sinir: tilesets[1].firstgid, engel: ti
 const engelGid = (tur) => FG.engel + ENGEL_TURLERI.indexOf(tur);
 const ORMAN_IC = FG.sinir + sinirId('orman', 15, 0);
 
-function kur(W, H, sinirData, zones = []) {
+/** baslangic: player_start karesi [x, y] (varsayilan harita ortasi); null = player_start yok. */
+function kur(W, H, sinirData, zones = [], { baslangic = [Math.floor(W / 2), Math.floor(H / 2)] } = {}) {
   const tkatman = (id, name, data, ozel = {}) => ({ id, name, type: 'tilelayer', width: W, height: H, x: 0, y: 0, opacity: 1, visible: true, data, ...ozel });
   const nokta = (id, name, x, y, props) => ({ id, name, type: 'zone', point: true, x, y, width: 0, height: 0, rotation: 0, visible: true, properties: props });
   const kutu = (id, name, x, y, w, h, props) => ({ id, name, type: 'zone', point: false, x, y, width: w, height: h, rotation: 0, visible: true, properties: props });
   const p = (name, value) => ({ name, type: 'string', value });
-  const objeler = [nokta(1, 'player_start', Math.floor(W / 2) * 16 + 8, Math.floor(H / 2) * 16 + 8, [p('kind', 'player_start')]), ...zones.map((z, i) => kutu(10 + i, z.name, z.x, z.y, z.w, z.h, [p('kind', 'portal'), p('mode', 'walk'), p('to', 'baska'), p('toEntry', 'giris')]))];
+  const objeler = [
+    ...(baslangic ? [nokta(1, 'player_start', baslangic[0] * 16 + 8, baslangic[1] * 16 + 8, [p('kind', 'player_start')])] : []),
+    ...zones.map((z, i) => kutu(10 + i, z.name, z.x, z.y, z.w, z.h, [p('kind', 'portal'), p('mode', 'walk'), p('to', 'baska'), p('toEntry', 'giris')])),
+  ];
   const sifir = () => new Array(W * H).fill(0);
   const tmj = {
     type: 'map', version: '1.10', tiledversion: '1.11.0', orientation: 'orthogonal', renderorder: 'right-down', infinite: false,
@@ -137,6 +144,15 @@ function bantli(ust) {
 
   const rc = sizintiBul(kur(b.W, b.H, b.d, [{ name: 'gecit', x: 8 * 16, y: 0, w: 3 * 16, h: 32 }]).map);
   ok('3.3c boşluğu kapsayan yürüme geçidi: sızıntı sayılmaz', rc.toplam === 0, `${rc.toplam}`);
+
+  // Bos gecme: baslangic yoksa ya da duvar icindeyse hicbir kare yayilmaz, toplam 0 olur ama hicbir sey denetlenmemistir
+  ok('3.3e başlangıç sayılır: kalın bantta yürünür başlangıç 1', r.baslangic === 1, `${r.baslangic}`);
+  const ici = bantli('bosluk');
+  ici.d[6 * ici.W + 10] = ORMAN_IC;
+  const rd = sizintiBul(kur(ici.W, ici.H, ici.d, [], { baslangic: [10, 6] }).map);
+  ok('3.3e başlangıç duvar içinde: başlangıç 0, sızıntı da 0 (boş geçti)', rd.baslangic === 0 && rd.toplam === 0, `başlangıç ${rd.baslangic}, toplam ${rd.toplam}`);
+  const ry = sizintiBul(kur(b.W, b.H, b.d, [], { baslangic: null }).map);
+  ok('3.3e player_start yok: başlangıç 0', ry.baslangic === 0 && ry.toplam === 0, `başlangıç ${ry.baslangic}, toplam ${ry.toplam}`);
 }
 
 /* 3.4 - 3.6 - 3.7 */
@@ -206,8 +222,8 @@ if (!fs.existsSync(abs(DENEME))) {
   /* 4.1 */
   const { tmj, map } = haritaYukle(DENEME);
   const r = sizintiBul(map);
-  ok('4.1 sinir_deneme: kenar sızıntısı yok', r.toplam === 0,
-    `${r.toplam} kare: ${r.kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ')}`);
+  ok('4.1 sinir_deneme: kenar sızıntısı yok', r.toplam === 0 && r.baslangic > 0,
+    r.baslangic > 0 ? `${r.toplam} kare: ${r.kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ')}` : BOS_GECTI('sinir_deneme'));
 
   const kat = tmj.layers.find((l) => l.name === 'sinir');
   const setler = new Set();

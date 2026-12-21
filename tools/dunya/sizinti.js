@@ -8,10 +8,15 @@
  *
  * Kati = harita disi ya da map.collision[i] !== 0. Spawn engelleri
  * (agac, tezgah...) bilerek SAYILMAZ: kenar kapali olmali, nesneye guvenilmez.
+ *
+ * BOS GECME: baslangic noktasi yoksa ya da hepsi kati karedeyse yayilma hic
+ * baslamaz ve toplam 0 olur - ama hicbir sey denetlenmemistir. `baslangic`
+ * yayilmanin basladigi (yurunur, ayri) kare sayisidir; 0 ise cagiran test
+ * "denetlemedi" demelidir.
  * ---------------------------------------------------------------------------
  */
 
-/** @returns {{ toplam: number, kareler: Array<[number, number]> }} kareler y sonra x sirali */
+/** @returns {{ toplam: number, kareler: Array<[number, number]>, baslangic: number }} kareler y sonra x sirali */
 export function sizintiBul(map) {
   const W = map.width, H = map.height, tw = map.tileWidth, th = map.tileHeight;
   const kati = (x, y) => !map.inBounds(x, y) || map.collision[y * W + x] !== 0;
@@ -29,6 +34,7 @@ export function sizintiBul(map) {
     gorulen[y * W + x] = 1;
     sira.push([x, y]);
   }
+  const baslangic = sira.length;
   for (let i = 0; i < sira.length; i++) {
     const [x, y] = sira[i];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -51,5 +57,5 @@ export function sizintiBul(map) {
       if (!gecitte(x, y)) kareler.push([x, y]);
     }
   }
-  return { toplam: kareler.length, kareler };
+  return { toplam: kareler.length, kareler, baslangic };
 }

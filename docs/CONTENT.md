@@ -3314,6 +3314,8 @@ KALDI  3.1 yeni_bolge: kenar sızıntısı yok  yeni_bolge: 3 kenar karesi geçi
 
 Anlamı: sınır boyasında bir boşluk var. Parantezdeki karelere (x,y, karo cinsinden) bakın; o kenara giden yolu bantla kapatın ya da oraya bir geçit koyun, sonra `npm run harita:carpisma:force` ve yine `npm test`. Katı sayılan yalnız haritanın çarpışma katmanlarıdır (`collision_oto`, `collision_elle`); spawn'lar (ağaç, kaya, canavar) sayılmaz, çünkü kaynak kesilir, canavar yürür.
 
+Haritada `player_start` ya da varış noktası yoksa, ya da hepsi katı bir hücrenin içindeyse yürüyüş hiç başlamaz ve test hiçbir şey denetleyemez; o zaman geçmez, `yeni_bolge: başlangıç noktası yok ya da duvar içinde; sızıntı testi bir şey denetlemedi` diyerek kalır. Başlangıç noktasını yürünür bir hücreye taşıyın.
+
 **Meadowbrook istisnası:** Meadowbrook'un kenarı henüz boyanmadı; test onu `tests/sinir.test.mjs` içindeki `ISTISNA` listesinde tutar ve sızdığı sürece geçer. Kenarı boyayıp `npm run harita:carpisma:force` çalıştırınca test `meadowbrook: artık sızmıyor, ISTISNA listesinden sil` diyerek kalır: o satırı `ISTISNA`'dan silin. Bundan sonra Meadowbrook da her `npm test`'te denetlenir.
 
 ### Deneme haritası
