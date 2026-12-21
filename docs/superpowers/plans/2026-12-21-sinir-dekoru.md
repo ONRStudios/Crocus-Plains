@@ -26,7 +26,7 @@
 
 1. Chunk'in ilk satirindaki uzun karonun tasmasi ust chunk'ta gorunmeli (ucurum chunk kenarinda kesik kalmasin) -> Task 2 test 2.3.
 2. Var olan haritalar yeni carpisma adimindan etkilenmemeli: `carpismaOto` Meadowbrook ve ic mekanlarda bugunku `collision_oto`'yu birebir vermeli -> Task 3 test 3.5.
-3. Tek kose kalinliginda boyanan sinir cizgisi yurunur bosluk birakir; sizinti testi onu karesiyle soylemeli -> Task 3 test 3.3b.
+3. Bandin kesildigi yer (boyanmamis birkac karo, iki fircanin bulustugu yerde tek koseli kalan kare) yurunur bosluk birakir; sizinti testi onu karesiyle soylemeli. (Tek kose kalin bant ise "en az 2 kose" kuralinda zaten kati: iki ust kose.) -> Task 3 test 3.3b ve 3.3d.
 4. Gecit dikdortgeni icindeki kenar kareleri sizinti degildir (portal alanlari `w`/`h`, `width`/`height` DEGIL) -> Task 3 test 3.3c.
 5. Deneme sahnesi normal oyuna sizmamali: `DENEME_SAHNE` yokken yuklenmez; deneme olmayan kapali bir sahneyi (darkwood) acmaya calisan deger reddedilir -> Task 4 test 4.3 ve 4.4.
 
@@ -154,7 +154,8 @@ tsj.wangsets.map((w) => w.name).join() === 'orman,ucurum,kaya' && tsj.wangsets.e
 // 3.2 ISTISNA = { meadowbrook: 'kenarı henüz boyanmadı; harita kullanıcının (bölüm 48)' };
 //     istisna sahne sizmiyorsa: `${id}: artık sızmıyor, ISTISNA listesinden sil`
 // 3.3a 20x12 sentetik, kenar boyunca 2 kose kalin orman bandi, ortada player_start -> toplam === 0
-// 3.3b ayni harita, ust bantta 3 karo genisliginde tek kose kalin parca -> toplam > 0 ve kareler o parcanin ust kenar kareleri
+// 3.3b ayni harita, ust bantta 3 karo genisliginde BOYANMAMIS bosluk (o sutunlarda sinir kosesi yok) -> toplam > 0 ve kareler o boslugun (x, 0) kareleri
+// 3.3d ayni harita, ust bant yalniz dis kose satirinda (tek kose kalin) -> toplam === 0 (satir 0 karelerinin iki ust kosesi sinir: kati)
 // 3.3c 3.3b + o boslugu kapsayan walk portal dikdortgeni (zones: kind portal, mode walk) -> toplam === 0
 // 3.4 carpismaOto: 2 kosesi orman olan kare -> meadow_engel 'govde' gid; 1 kosesi -> 0; ucurum ve kaya 2 kose -> 'duvar' gid
 // 3.5 collision_oto katmani olan her harita (data/scenes.json, kapali dahil): carpismaOto(tmj, map)
