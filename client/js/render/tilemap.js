@@ -373,10 +373,10 @@ export class TilemapRenderer {
         if (!parca?.canli?.length) continue;
 
         for (const a of parca.canli) {
-          // Gorunen parcanin icinde bile kamera disindaki hucreyi atla
+          // Gorunen parcanin icinde bile kamera disindaki hucreyi atla (uzun karo yukari tasar: alt kenardan tasma kadar pay)
           const ax = a.tx * this.map.tileWidth, ay = a.ty * this.map.tileHeight;
           if (ax + this.map.tileWidth <= cam.x || ax >= cam.x + cam.w
-            || ay + this.map.tileHeight <= cam.y - this.tasma * this.map.tileHeight || ay >= cam.y + cam.h) continue;
+            || ay + this.map.tileHeight <= cam.y || ay >= cam.y + cam.h + this.tasma * this.map.tileHeight) continue;
           for (const d of hucreYigini(layers, a.i, tf, timeMs)) {
             const t = d.ts;
             if (t.koleksiyon) { this._koleksiyonUyar(); continue; }

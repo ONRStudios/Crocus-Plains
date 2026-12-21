@@ -82,5 +82,26 @@ const IMG16 = { width: 16, height: 16 };
   ok('2.4 16x16 cagri sayisi = dolu kare', r.tasma === 0 && CAGRILAR.length === 2, `${CAGRILAR.length}`);
 }
 
+// 2.6 drawAnimated: ekranin hemen altindaki animasyonlu hucrenin uzun karosu yukari tasip gorunur
+{
+  const su = { firstgid: 1, image: IMG16, columns: 2, tileWidth: 16, tileHeight: 16, margin: 0, spacing: 0,
+    animations: { 0: { frames: [0, 1], toplamMs: 200, sureler: [100, 100] } } };
+  const uzun = { firstgid: 3, image: IMG, columns: 1, tileWidth: 16, tileHeight: 48, margin: 0, spacing: 0, animations: {} };
+  const m = harita([[3, 10, 1], [3, 12, 1]]);
+  const uzunKatman = new Array(64 * 64).fill(0);
+  uzunKatman[10 * 64 + 3] = 3; uzunKatman[12 * 64 + 3] = 3;
+  m.tileLayers.push({ visible: true, aboveEntities: false, opacity: 1, data: uzunKatman });
+  const r = new TilemapRenderer(m, [su, uzun]);
+  r._chunk(0, 0);
+  CAGRILAR.length = 0;
+  const ctx = { globalAlpha: 1, drawImage: (...a) => CAGRILAR.push(a) };
+  r.drawAnimated(ctx, { x: 0, y: 0, w: 160, h: 160 }, 'below', 0);
+  const uzunlar = CAGRILAR.filter((c) => c[4] === 48 && c[8] === 48);
+  ok('2.6a ekran altindaki hucrenin uzun karosu gorunur (dy 128)', uzunlar.length >= 1 && uzunlar.some((c) => c[6] === 128),
+    JSON.stringify(uzunlar.map((c) => c[6])));
+  ok('2.6b tasma satirindan uzaktaki hucre cizilmez', uzunlar.length === 1 && !CAGRILAR.some((c) => c[6] === 192),
+    JSON.stringify(CAGRILAR.map((c) => c.slice(5, 7))));
+}
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);
