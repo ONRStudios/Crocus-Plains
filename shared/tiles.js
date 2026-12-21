@@ -109,6 +109,8 @@ export const TILE_COLORS = {
   // Ic mekan zemin seti (ic_zemin; tools/dunya/icMekan.js paletlerinin orta tonlari)
   ahsap: [180, 141, 98], tas: [178, 168, 148], duvar_ahsap: [138, 93, 61], duvar_tas: [123, 121, 136],
   duvar_kenar: [33, 26, 29],
+  // Sinir fircalari (sinir_zemin; orman koyu yesil, ucurum gri, kaya koyu gri)
+  sinir_orman: [38, 74, 44], sinir_ucurum: [110, 108, 122], sinir_kaya: [84, 82, 96],
 };
 
 /** Kati nesnelerin (bina, cit, duvar) taban rengi - bolge haritasi ve onizleme. */
