@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { decodePNG, encodePNG } from '../tools/png.js';
 import { SINIR, sinirId, sinirCoz, SINIR_ENGEL, sinirTuru } from '../tools/dunya/sinirDuzen.js';
 import { sinirResmi, sinirTsj } from '../tools/dunya/sinir.js';
+import { TAS } from '../tools/dunya/nesne.js';
 import { tileColor, TILE_COLOR_UNKNOWN } from '../shared/tiles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,6 +149,25 @@ ok('1.1 tsj alanlari: ad, 16x48 karo, 16 sutun, 144 karo, 256x432 resim, yuzey y
 {
   const yuksek = herKaro(['kaya'], Array.from({ length: 16 }, (_, i) => i), (id) => say(id, 0, 24, DOLU) === 0);
   ok('1.8 kaya: hicbir karoda y < 24 piksel yok', yuksek.length === 0, `yuksek: ${yuksek.slice(0, 6).join(', ') || '-'}`);
+}
+
+/* --- 1.8b ucurum yan profili ---------------------------------------------------- */
+{
+  // Dogu/bati kenari (bit 10 duzluk doguda, bit 5 duzluk batida): kendi hucresinin HER satirinda
+  // cim tarafinda en az 4 piksellik tas serit (ince cizgi degil, duvar okunsun)
+  const TASLAR = new Set(TAS.map((h) => h.toLowerCase()));
+  const renk = (id, x, y) => {
+    const sx = (id % 16) * 16, sy = Math.floor(id / 16) * 48, i = ((sy + y) * png.width + sx + x) * 4;
+    return png.rgba[i + 3] === 255 ? '#' + [0, 1, 2].map((k) => png.rgba[i + k].toString(16).padStart(2, '0')).join('') : '';
+  };
+  const ince = [];
+  for (const b of [10, 5]) for (const c of CESITLER) {
+    const id = sinirId('ucurum', b, c);
+    let en = 99;
+    for (let y = 32; y < 48; y++) { let n = 0; for (let x = 0; x < 16; x++) if (TASLAR.has(renk(id, x, y))) n++; en = Math.min(en, n); }
+    if (en < 4) ince.push(`bit ${b}/${c}: en ince satır ${en} px`);
+  }
+  ok('1.8b ucurum dogu/bati yan profili her satirda en az 4 px tas', ince.length === 0, ince.join(', ') || 'tamam');
 }
 
 /* --- 1.9 belirlenimci ve diskteki dosyayla ayni --------------------------------- */

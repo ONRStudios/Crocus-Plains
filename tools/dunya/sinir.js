@@ -242,8 +242,14 @@ function ormanKatman(bit, cesit) {
 }
 
 /* ------------------------------------------------------------------ ucurum */
-const UCURUM = { ofs: 3, enAlt: 12, yuz: 28 };
+const UCURUM = { ofs: 3, enAlt: 12, yuz: 28, yan: 5, yanOran: 0.8 };
 const SERIT = Array.from({ length: K }, (_, x) => Math.round(2 * Math.sin((x / K) * 2 * Math.PI)));
+/* YAN PROFIL (dogu/bati kenari): duzlugun yaninda, cim tarafinda UCURUM.yan piksel tas
+ * serit. d = duzluge (ya da yuzun ucuna) yatay uzaklik; d 1 dudagin dibi, disa dogru
+ * koyulasir, en dista kontur, ardindan iki piksel dip golgesi. Batiya bakan yan isikta
+ * (acik), doguya bakan golgede (koyu) - yuzun paletiyle ayni taslar. */
+const YAN_RENK = { bati: [TAS[4], TAS[3], TAS[3], TAS[2], TAS[0]], dogu: [TAS[3], TAS[2], TAS[2], TAS[1], TAS[0]] };
+const YAN_GOLGE = [90, 45];
 const CATLAK = [[4, 11, 7], [4, 11, 1], [4, 11, 13]];          // yuzdeki dikey catlak sutunlari (cesite gore biri degisir)
 const CATLAK_BAS = Array.from({ length: K }, (_, x) => 0.1 + hash(x, 5, 9) * 0.35);
 const KIRINTI = [                                               // [x, rx, ry] yuz dibindeki tas kirintisi
@@ -260,6 +266,58 @@ function ucurumKatman(bit, cesit) {
   const { k, P } = alanKur(bit, cesit, { kaba: 8, genlik: 0.14, tohum: 401, vGenlik: 0.15 });
   const fo = yuzSutunlari(sinirSatirlari(P), k).map((s) => (s < 0 ? -1 : Math.min(s + UCURUM.ofs, UCURUM.enAlt)));
   const H = UCURUM.yuz, catlak = new Set(CATLAK[cesit]);
+
+  /* Yan profil seridi (YAN_RENK). Iki kaynak:
+   *   - duzluk: ayni satirda d piksel dogu/batida duzluk var ve kenar dikeye yakin
+   *     (gurultusuz bilineer egim |du| >= yanOran * |dv|; kuzey kenari serit almaz);
+   *   - yuzun ucu: karo icinde biten yuzun bati/dogu ucunun yaninda, ayak satirina
+   *     kadar - koseli karoda yan duvar yuzle birlesir, basamak tek duvar okunur.
+   * Yalniz kendi hucresinde ve yuz sutunu olmayan cim pikselinde. Dikis: P surekli alan,
+   * renk yalniz (d, py) ile; ust ve alt karo ayni seridi cizer. */
+  const egim = (x, y) => {
+    const u = Math.min(1, Math.max(0, x / K)), v = Math.min(1, Math.max(0, y / K));
+    return [(k[1] - k[0]) * (1 - v) + (k[3] - k[2]) * v, (k[2] - k[0]) * (1 - u) + (k[3] - k[1]) * u];
+  };
+  const uclar = [];
+  for (let x = 0; x < K; x++) {
+    if (fo[x] < 0) continue;
+    if (x > 0 && fo[x - 1] < 0) uclar.push({ x, yon: 'bati', f: fo[x] });
+    if (x < K - 1 && fo[x + 1] < 0) uclar.push({ x, yon: 'dogu', f: fo[x] });
+  }
+  const SON = UCURUM.yan + YAN_GOLGE.length;
+  /** -> { d, yon: 'bati'|'dogu', dip: 0|1|2 } ya da null. Sira: tas, yan golgesi, dip golgesi. */
+  const serit = (px, py) => {
+    if (px < 0 || px >= K || py < 0 || py >= K || P(px, py)) return null;
+    let en = null, enSira = Infinity;
+    const al = (d, yon, dip = 0) => { const s = dip ? SON + d : d; if (s < enSira) { enSira = s; en = { d, yon, dip }; } };
+    const [du, dv] = egim(px + 0.5, py + 0.5);
+    if (du !== 0 && Math.abs(du) >= UCURUM.yanOran * Math.abs(dv)) {
+      for (let d = 1; d <= SON; d++) if (P(px + Math.sign(du) * d, py)) { al(d, du > 0 ? 'bati' : 'dogu'); break; }
+    }
+    if (fo[px] < 0) {
+      for (const u of uclar) {
+        const d = u.yon === 'bati' ? u.x - px : px - u.x;
+        if (d < 1 || d > SON) continue;
+        if (py <= u.f) al(d, u.yon);
+        else if (py <= u.f + YAN_GOLGE.length && d <= UCURUM.yan) al(d, u.yon, py - u.f);
+      }
+    }
+    return en;
+  };
+  const yanRenk = (s, py) => {
+    let c = YAN_RENK[s.yon][s.d - 1];
+    if (s.d >= 2 && s.d < UCURUM.yan) {
+      if ((py + 3) % 8 === 0) c = TAS[s.yon === 'bati' ? 2 : 1];                       // katman cizgisi (16'da tekrar)
+      else if (hash(s.d, py, 23 + (s.yon === 'bati' ? 0 : 1)) < 0.1) c = TAS[s.yon === 'bati' ? 2 : 1];
+    }
+    return c;
+  };
+  /** Yuzun ucundaki sutunun yaninda yan serit var mi (o zaman uc konturu cizilmez). */
+  const yanaDayali = (px, py) => {
+    const s = (x) => { const a = serit(x, Math.max(0, py)); return a && !a.dip && a.d === 1; };
+    return (px > 0 && fo[px - 1] < 0 && s(px - 1)) || (px < K - 1 && fo[px + 1] < 0 && s(px + 1));
+  };
+
   const katman = [];
   // yuz: ayak satirindan H piksel yukari (tasar); ustte yosunlu dudak
   katman.push({
@@ -271,7 +329,8 @@ function ucurumKatman(bit, cesit) {
       if (j === -1) return YOSUN[hash(px, 1, 6) < 0.5 ? 1 : 0];
       if (j === 0) return YOSUN[hash(px, 0, 6) < 0.5 ? 2 : 1];
       if (py === f) return TAS[0];
-      if ((px > 0 && fo[px - 1] < 0) || (px < K - 1 && fo[px + 1] < 0)) return TAS[0];     // yuzun dogu/bati ucu
+      // yuzun dogu/bati ucu: yan duvara dayaliysa kontur yok (tek kaya), degilse koyu kontur
+      if (((px > 0 && fo[px - 1] < 0) || (px < K - 1 && fo[px + 1] < 0)) && !yanaDayali(px, py)) return TAS[0];
       const d = j / H;
       let c = d < 0.15 ? TAS[4] : d < 0.5 ? TAS[3] : d < 0.82 ? TAS[2] : TAS[1];
       if ((j + SERIT[px]) % 9 === 0 && j > 2) c = TAS[1];
@@ -279,6 +338,25 @@ function ucurumKatman(bit, cesit) {
       else if (catlak.has(px - 1) && d > 0.1) c = TAS[4];
       if (hash(px, j, 21 + cesit) < 0.06) c = TAS[d < 0.5 ? 2 : 1];
       return c;
+    },
+  });
+  // yuzun ucundaki yan serit tasma alaninda da yuz boyunca yukari cikar (ustte dudak): basamaktaki
+  // kisa yuz tek basina duran tas gibi degil, yan duvari olan bir kose gibi okunur
+  // (yalniz ucun yani hucrenin ust satirinda cimse: yan duvar kuzeye devam ediyor; duzluge dayanan uc
+  // duzlugun ustune tas cizmesin)
+  const tasanUclar = uclar.filter((u) => !P(u.yon === 'bati' ? u.x - 1 : u.x + 1, 0));
+  if (tasanUclar.length) katman.push({
+    z: 5.5, tasar: true,
+    ciz: (px, py) => {
+      if (py >= 0 || fo[px] >= 0) return null;
+      for (const u of tasanUclar) {
+        const d = u.yon === 'bati' ? u.x - px : px - u.x, j = py - (u.f - H);
+        if (d < 1 || d > UCURUM.yan || j < -1) continue;
+        if (j === -1) return YOSUN[hash(px, 1, 6) < 0.5 ? 1 : 0];
+        if (j === 0) return YOSUN[hash(px, 0, 6) < 0.5 ? 2 : 1];
+        return yanRenk({ d, yon: u.yon }, ((py % K) + K) % K);
+      }
+      return null;
     },
   });
   // dipte tas kirintisi (kendi hucresinde tamamlanir)
@@ -301,11 +379,10 @@ function ucurumKatman(bit, cesit) {
       if (!P(px, py - 1) || !P(px - 1, py) || !P(px + 1, py)) return YOSUN[hash(px, py, 7) < 0.5 ? 3 : 2];   // duzluk dudagi
       return tutam.get(`${px},${py}`) || (hash(px, py, 5 + cesit) < 0.05 ? PAL.g2 : PAL.g1);
     }
+    const s = serit(px, py);
+    if (s && !s.dip && s.d <= UCURUM.yan) return yanRenk(s, py);           // yan profil (dogu/bati)
     if (fo[px] >= 0 && py > fo[px] && py <= fo[px] + 3) return [...GOLGE, [110, 70, 35][py - fo[px] - 1]];
-    for (let d = 1; d <= 3; d++) {
-      if (P(px - d, py)) return [TAS[2], TAS[1], TAS[0]][d - 1];            // doguya bakan yan (golgede)
-      if (P(px + d, py)) return [TAS[3], TAS[2], TAS[0]][d - 1];            // batiya bakan yan (isikta)
-    }
+    if (s) return [...GOLGE, YAN_GOLGE[(s.dip || s.d - UCURUM.yan) - 1]];   // yan seridin dibi ve yani
     if (P(px, py + 1)) return TAS[1];                                       // kuzey kenari
     return null;
   };
