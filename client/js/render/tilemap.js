@@ -21,6 +21,25 @@ import { SURFACE, hasFacePixels } from '/shared/surface.js';
 
 const MAX_CACHED_CHUNKS = 96;
 
+/**
+ * Bir karonun hedefi, Tiled gibi: karo kendi hucresine ALT kenardan hizalanir,
+ * hucreden uzunsa fazlasi YUKARI tasar. (tx0, ty0) cizim alaninin sol-ust hucresi.
+ * 16x16 karoda dy = (ty - ty0) * mapTileH, yani eskisiyle ayni.
+ */
+export function karoHedefi(tsW, tsH, mapTileW, mapTileH, tx, ty, tx0, ty0) {
+  return { dx: (tx - tx0) * mapTileW, dy: (ty - ty0 + 1) * mapTileH - tsH, w: tsW, h: tsH };
+}
+
+/** Chunk'in altinda taranacak ek satir: en uzun karonun hucreden tasan kismi (koleksiyon sayilmaz). */
+export function tasmaSatiri(tilesets, mapTileH) {
+  let en = 0;
+  for (const ts of tilesets) {
+    if (ts.koleksiyon) continue;
+    en = Math.max(en, Math.ceil(ts.tileHeight / mapTileH) - 1);
+  }
+  return en;
+}
+
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${url} yüklenemedi (${res.status})`);
@@ -120,6 +139,7 @@ export class TilemapRenderer {
     this.tilesets = tilesets;
     this.chunkPx = CHUNK_TILES * map.tileWidth;
     this.cache = new Map();          // "cx,cy" -> { below, above, usedAt }
+    this.tasma = tasmaSatiri(tilesets, map.tileHeight);   // uzun karolar icin chunk altindaki ek satir
 
     // Katmanlari "oyuncunun altinda" / "ustunde" diye ayir
     this.below = map.tileLayers.filter((l) => l.visible && !l.aboveEntities);
@@ -225,7 +245,8 @@ export class TilemapRenderer {
       if (!image) continue;
       const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
       const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
-      ctx.drawImage(image, sx, sy, ts.tileWidth, ts.tileHeight, dx, dy, ts.tileWidth, ts.tileHeight);
+      const h = karoHedefi(ts.tileWidth, ts.tileHeight, this.map.tileWidth, this.map.tileHeight, 0, 0, 0, 0);
+      ctx.drawImage(image, sx, sy, ts.tileWidth, ts.tileHeight, dx + h.dx, dy + h.dy, h.w, h.h);
     }
   }
 
@@ -258,25 +279,27 @@ export class TilemapRenderer {
 
     for (const layer of layers) {
       if (layer.opacity !== 1) g.globalAlpha = layer.opacity;
-      for (let ty = ty0; ty < ty0 + CHUNK_TILES; ty++) {
+      /* Chunk satirlari + altindaki tasma satirlari: alttaki chunk'in uzun karosunun
+       * ust kismi bu chunk'a tasar. Ek satirlarda yalniz hucreden uzun karo cizilir
+       * (16x16 olanlar alttaki chunk'in). Ust satir once, alt satir uste boyanir. */
+      for (let ty = ty0; ty < ty0 + CHUNK_TILES + this.tasma; ty++) {
         if (ty < 0 || ty >= map.height) continue;
+        const ek = ty >= ty0 + CHUNK_TILES;
         for (let tx = tx0; tx < tx0 + CHUNK_TILES; tx++) {
           if (tx < 0 || tx >= map.width) continue;
           const i = ty * map.width + tx;
-          if (canliKare.has(i)) continue;
+          if (ek ? canliHucre(layers, i, tf) : canliKare.has(i)) continue;
           const gid = layer.data[i];
           if (!gid) continue;
           const ts = this._tilesetFor(gid);
           if (!ts) continue;
           if (ts.koleksiyon) { this._koleksiyonUyar(); continue; }
+          if (ek && ts.tileHeight <= map.tileHeight) continue;
           const local = gid - ts.firstgid;
           const sx = ts.margin + (local % ts.columns) * (ts.tileWidth + ts.spacing);
           const sy = ts.margin + Math.floor(local / ts.columns) * (ts.tileHeight + ts.spacing);
-          g.drawImage(
-            ts.image, sx, sy, ts.tileWidth, ts.tileHeight,
-            (tx - tx0) * map.tileWidth, (ty - ty0) * map.tileHeight,
-            ts.tileWidth, ts.tileHeight,
-          );
+          const h = karoHedefi(ts.tileWidth, ts.tileHeight, map.tileWidth, map.tileHeight, tx, ty, tx0, ty0);
+          g.drawImage(ts.image, sx, sy, ts.tileWidth, ts.tileHeight, h.dx, h.dy, h.w, h.h);
           drew = true;
         }
       }
@@ -338,7 +361,9 @@ export class TilemapRenderer {
   drawAnimated(ctx, cam, group, timeMs) {
     const size = this.chunkPx;
     const cx0 = Math.floor(cam.x / size), cx1 = Math.floor((cam.x + cam.w) / size);
-    const cy0 = Math.floor(cam.y / size), cy1 = Math.floor((cam.y + cam.h) / size);
+    const cy0 = Math.floor(cam.y / size);
+    /* Alttaki chunk'in uzun animasyonlu karosu bu ekrana tasabilir: bir chunk satiri fazla */
+    const cy1 = Math.floor((cam.y + cam.h) / size) + (this.tasma ? 1 : 0);
     const layers = group === 'above' ? this.above : this.below;
     const tf = (gid) => this._tilesetFor(gid);
 
@@ -351,17 +376,17 @@ export class TilemapRenderer {
           // Gorunen parcanin icinde bile kamera disindaki hucreyi atla
           const ax = a.tx * this.map.tileWidth, ay = a.ty * this.map.tileHeight;
           if (ax + this.map.tileWidth <= cam.x || ax >= cam.x + cam.w
-            || ay + this.map.tileHeight <= cam.y || ay >= cam.y + cam.h) continue;
+            || ay + this.map.tileHeight <= cam.y - this.tasma * this.map.tileHeight || ay >= cam.y + cam.h) continue;
           for (const d of hucreYigini(layers, a.i, tf, timeMs)) {
             const t = d.ts;
             if (t.koleksiyon) { this._koleksiyonUyar(); continue; }
             const sx = t.margin + (d.local % t.columns) * (t.tileWidth + t.spacing);
             const sy = t.margin + Math.floor(d.local / t.columns) * (t.tileHeight + t.spacing);
             if (d.opacity !== 1) ctx.globalAlpha = d.opacity;
+            const h = karoHedefi(t.tileWidth, t.tileHeight, this.map.tileWidth, this.map.tileHeight, a.tx, a.ty, 0, 0);
             ctx.drawImage(
               t.image, sx, sy, t.tileWidth, t.tileHeight,
-              Math.round(a.tx * this.map.tileWidth - cam.x), Math.round(a.ty * this.map.tileHeight - cam.y),
-              t.tileWidth, t.tileHeight,
+              Math.round(h.dx - cam.x), Math.round(h.dy - cam.y), h.w, h.h,
             );
             if (d.opacity !== 1) ctx.globalAlpha = 1;
           }
