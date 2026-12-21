@@ -184,8 +184,51 @@ console.log('=== UYUYAN CHUNK ===\n');
   gece = false;
   kos(s, 2, now);
   const indekste = [...s.chunks.values()].some((set) => [...set].some((e) => e.id === id));
-  ok('2.1 Safakta dagilan gece canavari chunk indeksine ve engel listesine geri girmez',
+  ok('1.10 Safakta dagilan gece canavari chunk indeksine ve engel listesine geri girmez',
     vardi && !s.entities.has(id) && !indekste && !s.collider.blockers.has(id));
+}
+
+{ // 2.1 + 2.2 Gecitle gelen oyuncunun ilk paketi eksiksiz (dunya sirasi: tick, gecit, snapshot)
+  const s = sahne(3); oyuncu(s, 1, 0, 0);
+  let now = 1e9;
+  const beklenen = [];
+  for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 3; cx++) {
+    const m = merkez(cx, cy);
+    const mob = domuz(s, m.x, m.y);
+    if (cx >= 1 && cy >= 1) beklenen.push(mob.id);
+  }
+  const m22 = merkez(2, 2);
+  const ekin = s.addEntity(new PlotObject(content.buildable('farm_plot'), m22.x + 60, m22.y, {
+    rowId: 1, plotId: 1, plotKey: 'k', ownerId: 1, ownerName: 'x',
+    state: { crop: 'wheat', plantedAt: now - 41 * 60000 },
+  }));
+  now = kos(s, 4, now);
+  const B = oyuncu(s, 2, 2, 2);
+  s.buildAndSendSnapshots(1, now);
+  const ekl = B.paket[0].add;
+  ok('2.1 Gecitle gelen oyuncunun ilk paketi eksiksiz',
+    ekl.every(Boolean) && beklenen.every((id) => ekl.some((a) => a.id === id)), `${ekl.length} add`);
+  ok('2.2 Uyuyan chunk\'taki ekin ilk pakette dogru asamada',
+    ekl.find((a) => a.id === ekin.id)?.g === farmState(content, ekin, now).stage);
+}
+
+{ // 2.3 Ag durumu yalniz gorulen chunk'lar icin hesaplanir
+  const s = sahne(20);
+  for (let cy = 0; cy < 20; cy++) for (let cx = 0; cx < 20; cx++) { const m = merkez(cx, cy); domuz(s, m.x, m.y); }
+  oyuncu(s, 'p', 1, 1);
+  s.buildAndSendSnapshots(1, 1e6);
+  ok('2.3 Ag durumu yalniz gorulen chunk\'lar icin hesaplanir', s.snapshotIslenen === 9, `${s.snapshotIslenen}`);
+}
+
+{ // 2.4 Fark hala gidiyor
+  const s = sahne(3); const o = oyuncu(s, 'p', 0, 0);
+  const mob = domuz(s, 300, 256); dolastir(mob);
+  let now = 1e6;
+  s.buildAndSendSnapshots(1, now);
+  now = kos(s, 10, now);
+  s.buildAndSendSnapshots(2, now);
+  const p2 = o.paket[1];
+  ok('2.4 Yuruyen mob ikinci snapshot\'ta fark olarak gider', !!p2 && p2.upd.some((u) => u.id === mob.id && u.x !== undefined));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

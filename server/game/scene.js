@@ -70,6 +70,7 @@ export class Scene {
      */
     this.uyanik = new Set();
     this.islenen = 0;
+    this.snapshotIslenen = 0; // son snapshotta ag durumu hesaplanan entity sayisi
     this._esyaTaramasi = 0;
 
     /**
@@ -1285,30 +1286,44 @@ export class Scene {
    * SNAPSHOT (DELTA + AoI)
    * ====================================================================== */
 
-  buildAndSendSnapshots(tick) {
+  buildAndSendSnapshots(tick, now = Date.now()) {
     /* IZLEYENI OLMAYAN SAHNE PAKET KURMAZ. On bes sahne var ve cogu bos;
      * her biri saniyede 10 kere butun entity'lerini gezip fark hesapliyordu.
      * Kimse gormuyorsa o farkin alicisi da yok. */
     if (!this.players.size) return;
 
-    // 1) Her entity icin guncel ag durumu ve bir oncekine gore fark
+    /* 1) Gorulen chunk'lardaki entity'ler icin guncel ag durumu ve fark.
+     *
+     * Kume tick'ten KOPYALANMAZ, simdiki konumlardan kurulur: gecitle gelen
+     * oyuncu tick'ten sonra sahneye indi (world._step: tick, gecit, snapshot),
+     * yani onun chunk'lari tick'in uyanik kumesinde olmayabilir. Ilk paketi
+     * (tam add) eksiksiz olmali, bu yuzden uyumus chunk'taki ekinin ag durumu
+     * da burada tazelenir. */
+    const gorulen = this._uyanikChunklar();
     const cur = new Map();
     const delta = new Map();
-    for (const e of this.entities.values()) {
-      const s = e.netState();
-      cur.set(e.id, s);
-      const last = e._last;
-      if (!last) { delta.set(e.id, null); continue; }
-      let d = null;
-      for (const k of Object.keys(s)) {
-        const a = s[k], b = last[k];
-        const same = Array.isArray(a) && Array.isArray(b)
-          ? a.length === b.length && a.every((v, i) => v === b[i])
-          : a === b;
-        if (!same) { (d ||= { id: e.id }); d[k] = a; }
+    for (const key of gorulen) {
+      const set = this.chunks.get(key);
+      if (!set) continue;
+      for (const e of set) {
+        if (cur.has(e.id)) continue; // ortusen alanda entity bir kez
+        if (!this.uyanik.has(key) && e instanceof PlotObject && e.def.kind === 'farm') this._ekinTazele(e, now);
+        const s = e.netState();
+        cur.set(e.id, s);
+        const last = e._last;
+        if (!last) { delta.set(e.id, null); continue; }
+        let d = null;
+        for (const k of Object.keys(s)) {
+          const a = s[k], b = last[k];
+          const same = Array.isArray(a) && Array.isArray(b)
+            ? a.length === b.length && a.every((v, i) => v === b[i])
+            : a === b;
+          if (!same) { (d ||= { id: e.id }); d[k] = a; }
+        }
+        delta.set(e.id, d);
       }
-      delta.set(e.id, d);
     }
+    this.snapshotIslenen = cur.size;
 
     // 2) Her oyuncuya kendi ilgi alanina gore paket
     for (const p of this.players.values()) {
@@ -1374,7 +1389,10 @@ export class Scene {
       if (p.dirtyStats) { p.session.send(S2C.STATS, p.statsNet()); p.dirtyStats = false; }
     }
 
-    // 3) Bir sonraki fark icin son durumu sakla
+    /* 3) Bir sonraki fark icin son durumu sakla - yalniz cur'dakiler.
+     * Dogru, cunku bir oyuncunun bildigi entity gecen pakette onun alanindaydi
+     * yani _last'i tazeydi; alana yeni giren her zaman tam add olarak gider,
+     * eski _last'e bakilmaz. */
     for (const [id, s] of cur) {
       const e = this.entities.get(id);
       if (e) e._last = s;

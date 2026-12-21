@@ -3269,4 +3269,5 @@ Sunucu yalniz bir oyuncunun gordugu chunk'lari isler. **Uyanik** = butun oyuncul
 - Kacirilan zaman icin sayac degil **saat damgasi** tut (`deadUntil`, `respawnAt`, `plantedAt`): chunk uyaninca ilk tick "vakit gelmis" gorur, ayrica bir sey yapmak gerekmez. Ekinin ag durumu 5 sn'de bir tazelendigi icin `_ekinTazele` uyanista hemen cagrilir.
 - Kavga ortasinda uyuyan (`chase`/`flee`/`return`) canavar evine doner, tam canla ve bosta (`_mobEveDon`). Chunk'i kimse gormedigi icin isinlanma gorunmez.
 - Uyuyan chunk'ta suresi dolan yer esyasi de silinir (saniyede bir tam tarama).
+- **Snapshot** ag durumunu (`netState` + fark) yalniz gorulen chunk'lar icin hesaplar; `scene.snapshotIslenen` son snapshot'taki entity sayisidir. Kume tick'ten kopyalanmaz, o anki oyuncu konumlarindan kurulur: gecitle gelen oyuncu tick'ten SONRA sahneye iner, ilk paketi eksiksiz olmali (uyuyan chunk'taki ekin ag durumu o anda tazelenir).
 - Test: `tests/uyku.test.mjs` (olcum: 3x3 ve 20x20 chunk'lik sahnede ayni `islenen`, bkz. spec 1).
