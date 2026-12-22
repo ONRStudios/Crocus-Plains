@@ -11,6 +11,11 @@
  *   1.7 klasor -> 404
  *   1.8 if-none-match listesi, '*', W/ onekli/oneksiz karsilastirma
  *   2.x gzip, vary, sikistirilmayan turler, tek sikistirma, olay dongusu, degisim, LRU sinir, 304
+ *   3.1 data/db ve tanimsiz uzanti 404 (canli veritabani indirilemez)
+ *   3.2 win32: buyuk/kucuk harf ayni onbellek kaydi
+ *   3.3 Accept-Encoding: acik gzip q'su, * yalniz gzip yazilmamissa
+ *   3.4 sinirdan buyuk gzip: yanit dogru, onbellege girmez
+ *   3.5 duz yolda dosya acilamazsa 404 (baslik gitmeden)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,6 +50,10 @@ try {
   yaz('assets/b.png', Buffer.from([137, 80, 78, 71, 1, 2, 3]));
   yaz('assets2/x.txt', 'baska klasor');
   yaz('data/d.json', '{"a":1}');
+  yaz('data/db/x.sqlite', 'SQLite format 3 gizli');
+  yaz('data/db/x.sqlite-wal', 'wal gizli');
+  yaz('data/db/leak.json', '{"gizli":true}');
+  yaz('data/gizli.bin', 'ikili gizli');
   fs.writeFileSync(path.join(tmp, 'gizli.txt'), 'gizli');
 
   const statik = statikSunucu({ kok });
@@ -209,7 +218,7 @@ try {
     const s0 = kucuk.durum().sikistirma;
     await iste('/assets/maps/k3.tmj', GZ, port2);
     ok('2.7 son istenen onbellekte', kucuk.durum().sikistirma === s0);
-    // sinirdan buyuk dosya yine gzip gider ama girmez
+    // k1 sinirin altinda; sinirdan buyuk dosya testi 3.4'te
     const bb = await iste('/assets/maps/k1.tmj', GZ, port2);
     ok('2.7 yine gzip', bb.headers['content-encoding'] === 'gzip');
   } finally {
@@ -225,6 +234,82 @@ try {
   // 2.9 durum
   const dd = statik.durum();
   ok('2.9 durum alanlari', ['sikistirma', 'onbellekBayt', 'kayit'].every((k) => typeof dd[k] === 'number'));
+
+  // 3.1 veritabani klasoru ve tanimsiz uzanti
+  const gizliler = [
+    '/data/db/x.sqlite', '/data/db/x.sqlite-wal', '/data/db/leak.json', '/data/gizli.bin',
+    '/data/DB/x.sqlite', '/data/DB/leak.json', '/data/./db/x.sqlite', '/data/./db/leak.json',
+    '/data/db/../db/leak.json', '/data/%64b/leak.json', '/data/db./leak.json', '/data/db%20/leak.json',
+    '/data/db', '/data/db/',
+  ];
+  for (const g of gizliler) {
+    const x = await iste(g, GZ);
+    ok(`3.1 ${g} 404`, x.status === 404 && x.body.toString('utf8') === '404 - bulunamadı' && !x.body.toString().includes('gizli'), `${x.status}`);
+    const h = await new Promise((rs, rj) => {
+      const q = http.request({ host: '127.0.0.1', port, path: g, method: 'HEAD' }, (s) => { s.resume(); s.on('end', () => rs(s.statusCode)); });
+      q.on('error', rj); q.end();
+    });
+    ok(`3.1 HEAD ${g} 404`, h === 404, String(h));
+  }
+  r = await iste('/data/d.json');
+  ok('3.1 data/d.json hala 200', r.status === 200 && r.body.toString() === '{"a":1}', String(r.status));
+
+  // 3.2 win32: NTFS buyuk/kucuk harf duyarsiz, tek onbellek kaydi
+  if (process.platform === 'win32') {
+    r = await iste('/assets/maps/c.tmj', GZ);
+    const d0 = statik.durum();
+    const rb = await iste('/assets/maps/C.TMJ', GZ);
+    const d1 = statik.durum();
+    ok('3.2 buyuk harf varyanti gzip', rb.status === 200 && rb.headers['content-encoding'] === 'gzip', String(rb.status));
+    ok('3.2 sikistirma artmadi', d1.sikistirma === d0.sikistirma, `${d0.sikistirma} -> ${d1.sikistirma}`);
+    ok('3.2 kayit ayni', d1.kayit === d0.kayit && d1.onbellekBayt === d0.onbellekBayt, `${d0.kayit} -> ${d1.kayit}`);
+  } else {
+    console.log('  not 3.2 yalniz win32 icin (bu platformda atlandi)');
+  }
+
+  // 3.3 Accept-Encoding: acik gzip q'su belirler, * yalniz gzip yazilmamissa
+  r = await iste('/assets/maps/c.tmj', { 'Accept-Encoding': 'gzip;q=0, *' });
+  ok('3.3 gzip;q=0, * duz', !r.headers['content-encoding'] && r.status === 200, String(r.headers['content-encoding']));
+  ok('3.3 gzip;q=0, * govde dosya', Buffer.compare(r.body, fs.readFileSync(path.join(kok, 'assets/maps/c.tmj'))) === 0);
+  ok('3.3 gzip;q=0, * vary', r.headers.vary === 'Accept-Encoding');
+  r = await iste('/assets/maps/c.tmj', { 'Accept-Encoding': '*' });
+  ok('3.3 * gzip', r.headers['content-encoding'] === 'gzip');
+  r = await iste('/assets/maps/c.tmj', { 'Accept-Encoding': 'identity, *;q=0.5' });
+  ok('3.3 identity, *;q=0.5 gzip', r.headers['content-encoding'] === 'gzip');
+  r = await iste('/assets/maps/c.tmj', { 'Accept-Encoding': 'gzip;q=0.5, *;q=0' });
+  ok('3.3 gzip;q=0.5, *;q=0 gzip', r.headers['content-encoding'] === 'gzip');
+  r = await iste('/assets/maps/c.tmj', { 'Accept-Encoding': '*;q=0' });
+  ok('3.3 *;q=0 duz', !r.headers['content-encoding']);
+
+  // 3.4 sinirdan buyuk gzip: dogru gider ama onbellege girmez
+  const dar = statikSunucu({ kok, onbellekSiniri: 512 });
+  const server3 = http.createServer((q, s) => dar.sun(q, s));
+  await new Promise((rs) => server3.listen(0, '127.0.0.1', rs));
+  try {
+    const port3 = server3.address().port;
+    const buyukRast = yaz('assets/maps/sinir.tmj', JSON.stringify({ r: crypto.randomBytes(1500).toString('base64') }));
+    const x = await iste('/assets/maps/sinir.tmj', GZ, port3);
+    ok('3.4 gzip', x.headers['content-encoding'] === 'gzip' && x.body.length > 512, String(x.body.length));
+    ok('3.4 govde dogru', Buffer.compare(zlib.gunzipSync(x.body), fs.readFileSync(buyukRast)) === 0);
+    const dz = dar.durum();
+    ok('3.4 onbellege girmedi', dz.kayit === 0 && dz.onbellekBayt === 0 && dz.sikistirma === 1, JSON.stringify(dz));
+  } finally {
+    await new Promise((rs) => server3.close(rs));
+  }
+
+  // 3.5 duz yolda acilis hatasi: baslik gitmeden 404 (baglanti kopmaz)
+  const gercekAkis = fs.createReadStream;
+  fs.createReadStream = () => gercekAkis(path.join(tmp, 'yok', 'dosya.png'));
+  try {
+    r = await iste('/assets/b.png');
+    ok('3.5 acilis hatasi 404', r.status === 404 && r.body.toString('utf8') === '404 - bulunamadı', `${r.status}`);
+  } catch (e) {
+    ok('3.5 acilis hatasi 404', false, String(e && e.message || e));
+  } finally {
+    fs.createReadStream = gercekAkis;
+  }
+  r = await iste('/assets/b.png');
+  ok('3.5 sonra normal 200', r.status === 200 && r.body.length === 7, String(r.status));
 } catch (e) {
   fail++;
   console.log('  FAIL beklenmeyen hata: ' + (e && e.stack || e));

@@ -61,6 +61,13 @@ function icinde(abs, dirAbs) {
   return abs === dirAbs || abs.startsWith(dirAbs + path.sep);
 }
 
+const WIN = process.platform === 'win32';
+
+/** Windows dosya sistemi buyuk/kucuk harf duyarsiz: karsilastirma ve anahtar icin kucult */
+function norm(s) {
+  return WIN ? s.toLowerCase() : s;
+}
+
 /** If-None-Match listesi etag ile (zayif karsilastirma) eslesiyor mu? */
 function etagEsles(baslik, etag) {
   if (!baslik) return false;
@@ -72,21 +79,45 @@ function etagEsles(baslik, etag) {
   });
 }
 
-/** Accept-Encoding'de q'su 0 olmayan gzip (ya da *) var mi? */
+/**
+ * Accept-Encoding gzip kabul ediyor mu? gzip acikca yazildiysa karari onun q'su
+ * verir; '*' yalniz gzip hic yazilmamissa gecerlidir.
+ */
 function gzipKabul(baslik) {
   if (!baslik) return false;
-  return baslik.split(',').some((parca) => {
+  let gzipQ = null;
+  let yildizQ = null;
+  for (const parca of baslik.split(',')) {
     const [ad, ...ozel] = parca.trim().toLowerCase().split(';');
-    if (ad.trim() !== 'gzip' && ad.trim() !== '*') return false;
+    const a = ad.trim();
+    if (a !== 'gzip' && a !== '*') continue;
+    let q = 1;
     for (const o of ozel) {
       const m = /^\s*q\s*=\s*([0-9.]+)\s*$/.exec(o);
-      if (m && Number(m[1]) === 0) return false;
+      if (m) q = Number(m[1]);
     }
-    return true;
-  });
+    if (a === 'gzip') gzipQ = q; else yildizQ = q;
+  }
+  const q = gzipQ !== null ? gzipQ : yildizQ;
+  return q !== null && q > 0;
 }
 
 export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
+  /** Canli veritabani klasoru: altindaki hicbir sey sunulmaz */
+  const dbDizin = path.resolve(kok, 'data/db');
+  /** Gercek yollar (sembolik baglanti, kisa ad, harf farki) icin ikinci kontrol; tembel */
+  let dbGercek = null;
+  async function dbMi(abs) {
+    if (icinde(norm(abs), norm(dbDizin))) return true;
+    try {
+      if (!dbGercek) dbGercek = path.join(await fs.promises.realpath(kok), 'data', 'db');
+      const gercek = await fs.promises.realpath(abs);
+      return icinde(norm(gercek), norm(dbGercek));
+    } catch {
+      return false;
+    }
+  }
+
   /** anahtar -> gzip Buffer (Map ekleme sirasi = en az yakin kullanilan basta) */
   const onbellek = new Map();
   /** anahtar -> bekleyen sikistirma sozu */
@@ -94,10 +125,10 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
   let onbellekBayt = 0;
   let sikistirma = 0;
 
-  function onbellegeYaz(abs, anahtar, buf) {
+  function onbellegeYaz(yol, anahtar, buf) {
     // Ayni yolun eski surum kaydini sil
     for (const k of onbellek.keys()) {
-      if (k.startsWith(abs + '|') && k !== anahtar) {
+      if (k.startsWith(yol + '|') && k !== anahtar) {
         onbellekBayt -= onbellek.get(k).length;
         onbellek.delete(k);
       }
@@ -114,7 +145,8 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
 
   /** Sikistirilmis govdeyi verir (onbellekten ya da yeni); dosya yoksa hata firlatir. */
   function gzipAl(abs, st) {
-    const anahtar = `${abs}|${st.size}|${Math.floor(st.mtimeMs)}`;
+    const yol = norm(abs);
+    const anahtar = `${yol}|${st.size}|${Math.floor(st.mtimeMs)}`;
     const var_ = onbellek.get(anahtar);
     if (var_) {
       onbellek.delete(anahtar);
@@ -125,9 +157,12 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
     if (!soz) {
       soz = (async () => {
         const ham = await fs.promises.readFile(abs);
-        const buf = await gzipAsync(ham, { level: 6 });
+        const sonuc = await gzipAsync(ham, { level: 6 });
+        // Tam boyutlu kopya: kucuk sonuc 64 KB'lik havuz parcasini tutmasin
+        const buf = Buffer.allocUnsafeSlow(sonuc.length);
+        sonuc.copy(buf);
         sikistirma++;
-        onbellegeYaz(abs, anahtar, buf);
+        onbellegeYaz(yol, anahtar, buf);
         return buf;
       })();
       bekleyen.set(anahtar, soz);
@@ -168,6 +203,9 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
       return metin(res, 400, '400 - geçersiz adres');
     }
 
+    // Canli veritabani: stat'tan once kapat
+    if (abs && icinde(norm(abs), norm(dbDizin))) return metin(res, 404, '404 - bulunamadı');
+
     let st = null;
     if (abs) {
       try { st = await fs.promises.stat(abs); } catch { st = null; }
@@ -175,10 +213,13 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
     if (!st || !st.isFile()) return metin(res, 404, '404 - bulunamadı');
 
     const ext = path.extname(abs).toLowerCase();
+    // Tanimli turler disindaki dosyalar sunulmaz (octet-stream yedegi yok)
+    if (!Object.hasOwn(MIME, ext)) return metin(res, 404, '404 - bulunamadı');
+    if (await dbMi(abs)) return metin(res, 404, '404 - bulunamadı');
     const sikistirilabilir = SIKISTIRILIR.has(ext);
     const etag = `W/"${st.size}-${Math.floor(st.mtimeMs)}"`;
     const headers = {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Type': MIME[ext],
       // Gelistirme sirasinda onbellek kapali olsun ki degisiklikler hemen gorunsun
       'Cache-Control': ext === '.png' ? 'public, max-age=300' : 'no-cache',
       ETag: etag,
@@ -204,8 +245,24 @@ export function statikSunucu({ kok, onbellekSiniri = 64 * 1024 * 1024 }) {
       return res.end(buf);
     }
 
+    // Akis acilmadan baslik gonderme: acilis hatasi (silinmis/kilitli dosya) 404 olsun
+    const akis = fs.createReadStream(abs);
+    const acildi = await new Promise((coz) => {
+      const acik = () => { akis.off('error', hata); coz(true); };
+      const hata = () => { akis.off('open', acik); coz(false); };
+      akis.once('open', acik);
+      akis.once('error', hata);
+    });
+    if (!acildi) {
+      akis.destroy();
+      return metin(res, 404, '404 - bulunamadı');
+    }
+    if (res.destroyed) {
+      akis.destroy();
+      return;
+    }
     res.writeHead(200, headers);
-    pipeline(fs.createReadStream(abs), res, (err) => {
+    pipeline(akis, res, (err) => {
       if (err && !res.destroyed) res.destroy();
     });
   }

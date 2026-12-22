@@ -432,6 +432,32 @@ icin sadece onu degistir; en az iki haftalik bir surum sec ve
 `.../firebase-auth.js` dosyalarinin ikisinin de var oldugunu kontrol et.
 Sonra `npm test` ve `dev-tasarim-hesap` ile giris ekranini bir kez dene.
 
+## 2.9 Statik dosya sıkıştırma ve önbellek
+
+Sunucu metin dosyalarını (`.tmj`, `.tsj`, `.json`, `.js`, `.mjs`, `.css`,
+`.html`, `.svg`, `.txt`) tarayıcı destekliyorsa gzip ile sıkıştırarak yollar.
+Resim ve ses dosyaları zaten sıkışık olduğu için olduğu gibi gider.
+Sıkıştırılmış sonuç bellekte tutulur (varsayılan en çok 64 MB), dosya
+değişmediği sürece aynı dosya tekrar sıkıştırılmaz.
+
+Her dosyaya bir ETag verilir. Tarayıcı aynı dosyayı ikinci kez isterken
+`If-None-Match` ile sorar; dosya değişmediyse sunucu gövdesiz `304` döner ve
+dosya yeniden indirilmez.
+
+Ölçülen indirme boyutları (gzip'siz / gzip'li):
+
+| Dosya | Sıkıştırmasız | gzip ile |
+| --- | --- | --- |
+| `assets/maps/meadowbrook.tmj` | 158.146 bayt | 13.705 bayt |
+| `assets/maps/homestead.tmj` | 1.021.197 bayt | 10.864 bayt |
+
+nginx'in arkasında da aynen çalışır; nginx'te gzip açık olsa bile sorun
+olmaz (sunucu zaten `Content-Encoding` verdiği için nginx tekrar
+sıkıştırmaz). Brotli şimdilik yok: tarayıcılar onu yalnızca HTTPS üzerinden
+kabul ediyor ve bugün HTTPS kurulu değil.
+
+Tarayıcıda doğrulama (test sunucusu, port 8096, commit e29a464): `meadowbrook.tmj` ilk yüklemede 13.705 bayt gzip olarak geldi (açılmış hali 158.146 bayt); oyunun sahne değişiminde yaptığı gibi `fetch(..., { cache: 'no-cache' })` ile tekrar istenince yalnızca yaklaşık 300 bayt aktarıldı (304, gövde tarayıcı önbelleğinden).
+
 ---
 
 # Mobil sarmalama (Google Play / App Store)
@@ -462,26 +488,3 @@ npx cap add ios
 Boylece uygulama magazadan indirilir ama icerik sunucudan gelir —
 her guncellemede yeniden magaza onayi beklemezsin.
 
-## 2.9 Statik dosya sıkıştırma ve önbellek
-
-Sunucu metin dosyalarını (`.tmj`, `.tsj`, `.json`, `.js`, `.mjs`, `.css`,
-`.html`, `.svg`, `.txt`) tarayıcı destekliyorsa gzip ile sıkıştırarak yollar.
-Resim ve ses dosyaları zaten sıkışık olduğu için olduğu gibi gider.
-Sıkıştırılmış sonuç bellekte tutulur (varsayılan en çok 64 MB), dosya
-değişmediği sürece aynı dosya tekrar sıkıştırılmaz.
-
-Her dosyaya bir ETag verilir. Tarayıcı aynı dosyayı ikinci kez isterken
-`If-None-Match` ile sorar; dosya değişmediyse sunucu gövdesiz `304` döner ve
-dosya yeniden indirilmez.
-
-Ölçülen indirme boyutları (gzip'siz / gzip'li):
-
-| Dosya | Sıkıştırmasız | gzip ile |
-| --- | --- | --- |
-| `assets/maps/meadowbrook.tmj` | 158.146 bayt | 13.705 bayt |
-| `assets/maps/homestead.tmj` | 1.021.197 bayt | 10.864 bayt |
-
-nginx'in arkasında da aynen çalışır; nginx'te gzip açık olsa bile sorun
-olmaz (sunucu zaten `Content-Encoding` verdiği için nginx tekrar
-sıkıştırmaz). Brotli şimdilik yok: tarayıcılar onu yalnızca HTTPS üzerinden
-kabul ediyor ve bugün HTTPS kurulu değil.
