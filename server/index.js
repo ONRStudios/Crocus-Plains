@@ -16,6 +16,7 @@
  * ---------------------------------------------------------------------------
  */
 import { Session } from './net/session.js';
+import { statikSunucu } from './net/statik.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,55 +78,9 @@ if (kimlik.uyarilar.length) {
 
 /* ==========================================================================
  * 2) STATIK DOSYA SUNUCUSU
- *    Istemci + varliklar + veri dosyalari tarayiciya buradan gider.
+ *    Istemci + varliklar + veri dosyalari: server/net/statik.js
  * ========================================================================== */
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.tmj': 'application/json; charset=utf-8',
-  '.tsj': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.ogg': 'audio/ogg',
-  '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
-  '.txt': 'text/plain; charset=utf-8',
-  '.ttf': 'font/ttf',
-};
-
-/** URL onekleri -> disk klasorleri */
-const STATIC_ROUTES = [
-  ['/js/', 'client/js/'],
-  ['/css/', 'client/css/'],
-  ['/assets/', 'assets/'],
-  ['/data/', 'data/'],
-  ['/shared/', 'shared/'],
-];
-
-function resolveStaticPath(urlPath) {
-  const clean = decodeURIComponent(urlPath.split('?')[0]);
-  if (clean === '/' || clean === '/index.html') return path.join(ROOT, 'client/index.html');
-
-  for (const [prefix, dir] of STATIC_ROUTES) {
-    if (clean.startsWith(prefix)) {
-      const rel = clean.slice(prefix.length);
-      const abs = path.resolve(ROOT, dir, rel);
-      // Dizin disina cikma korumasi
-      if (!abs.startsWith(path.resolve(ROOT, dir))) return null;
-      return abs;
-    }
-  }
-  // client/ altindaki tekil dosyalar (style.css, favicon...)
-  const abs = path.resolve(ROOT, 'client', clean.replace(/^\/+/, ''));
-  if (abs.startsWith(path.resolve(ROOT, 'client'))) return abs;
-  return null;
-}
+const statik = statikSunucu({ kok: ROOT });
 
 function serveStatic(req, res) {
   if (req.url === '/status' || req.url === '/health') {
@@ -167,19 +122,7 @@ function serveStatic(req, res) {
     return res.end(JSON.stringify(istemciAyari(kimlik)));
   }
 
-  const abs = resolveStaticPath(req.url || '/');
-  if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('404 - bulunamadı');
-  }
-
-  const ext = path.extname(abs).toLowerCase();
-  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
-  // Gelistirme sirasinda onbellek kapali olsun ki degisiklikler hemen gorunsun
-  headers['Cache-Control'] = ext === '.png' ? 'public, max-age=300' : 'no-cache';
-
-  res.writeHead(200, headers);
-  fs.createReadStream(abs).pipe(res);
+  return statik.sun(req, res);
 }
 
 /* ==========================================================================

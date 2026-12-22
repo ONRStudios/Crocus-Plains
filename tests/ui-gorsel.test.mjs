@@ -60,7 +60,7 @@ ok('3. CSS dis yazi tipi adresine baglanmiyor',
 ok('4. @font-face yerel dosyalari gosteriyor',
   css.includes("url('/assets/fonts/pixelifysans/PixelifySans[wght].ttf')")
   && css.includes("url('/assets/fonts/vt323/VT323-Regular.ttf')"));
-ok("5. Sunucu .ttf'yi font/ttf olarak veriyor", metin('server/index.js').includes("'.ttf': 'font/ttf'"));
+ok("5. Sunucu .ttf'yi font/ttf olarak veriyor", metin('server/net/statik.js').includes("'.ttf': 'font/ttf'"));
 
 /* --- 2) Palet ------------------------------------------------------------- */
 const PALET = {

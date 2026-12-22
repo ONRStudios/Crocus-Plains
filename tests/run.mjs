@@ -45,6 +45,7 @@ const TEST_DB = 'data/db/test.sqlite';
 const kendiSunucumuz = !SADECE_CEVRIMDISI && !AYAKTAKINI_KULLAN;
 
 const CEVRIMDISI = [
+  ['statik', 'statik dosya sunumu - etag, 304, gzip, onbellek'],
   ['uyku', 'uyuyan chunk - sunucu yalniz oyunculara yakin yeri isler'],
   ['hesap-sunucu', 'hesap - firebase modunda gercek sunucu: belge, karakter, ad'],
   ['karo-seti', 'karo seti - adlar tsj type alanindan, eski set geri donusu, nesne gid, isik gecirmezlik'],
