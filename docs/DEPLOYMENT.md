@@ -461,3 +461,27 @@ npx cap add ios
 
 Boylece uygulama magazadan indirilir ama icerik sunucudan gelir —
 her guncellemede yeniden magaza onayi beklemezsin.
+
+## 2.9 Statik dosya sıkıştırma ve önbellek
+
+Sunucu metin dosyalarını (`.tmj`, `.tsj`, `.json`, `.js`, `.mjs`, `.css`,
+`.html`, `.svg`, `.txt`) tarayıcı destekliyorsa gzip ile sıkıştırarak yollar.
+Resim ve ses dosyaları zaten sıkışık olduğu için olduğu gibi gider.
+Sıkıştırılmış sonuç bellekte tutulur (varsayılan en çok 64 MB), dosya
+değişmediği sürece aynı dosya tekrar sıkıştırılmaz.
+
+Her dosyaya bir ETag verilir. Tarayıcı aynı dosyayı ikinci kez isterken
+`If-None-Match` ile sorar; dosya değişmediyse sunucu gövdesiz `304` döner ve
+dosya yeniden indirilmez.
+
+Ölçülen indirme boyutları (gzip'siz / gzip'li):
+
+| Dosya | Sıkıştırmasız | gzip ile |
+| --- | --- | --- |
+| `assets/maps/meadowbrook.tmj` | 158.146 bayt | 13.705 bayt |
+| `assets/maps/homestead.tmj` | 1.021.197 bayt | 10.864 bayt |
+
+nginx'in arkasında da aynen çalışır; nginx'te gzip açık olsa bile sorun
+olmaz (sunucu zaten `Content-Encoding` verdiği için nginx tekrar
+sıkıştırmaz). Brotli şimdilik yok: tarayıcılar onu yalnızca HTTPS üzerinden
+kabul ediyor ve bugün HTTPS kurulu değil.
