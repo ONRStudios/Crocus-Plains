@@ -24,7 +24,7 @@ import { Tuval, hash, pngYaz } from './dunya/firca.js';
 import { PAL, cim } from './dunya/arazi.js';
 import { bolgeId } from './dunya/bolgeDuzen.js';
 import { bolgeZeminResmi } from './dunya/bolgeZemin.js';
-import { BOLGE_NESNELER, KAPI_DIREKLERI, KOPRU_BASI_YERI } from './dunya/bolgeNesneSeti.js';
+import { BOLGE_NESNELER, KAPI_DIREKLERI, KAPI_YANI, KOPRU_BASI_YERI, KULE_ALT } from './dunya/bolgeNesneSeti.js';
 import { NESNELER } from './dunya/nesneSeti.js';
 import { nesneSetiYaz } from './dunya/nesneYaz.js';
 
@@ -67,12 +67,12 @@ function onizleme() {
   koy('merdiven_tas', 34, 18); koy('rampa4', 42, 18); koy('rampa5', 49, 18);
   koy('esik5', 34, 21); koy('esik_dik4', 55, 19); koy('esik_dik5', 53, 20);
   // sur: kule, duvar, kapi, dikey dizi
-  const surY = 28 + 3 / K;
-  koy('sur_kule', 3.25, 28.4); for (let i = 0; i < 3; i++) koy(i % 2 ? 'sur_yatay2' : 'sur_yatay', 5.5 + i * 2, surY);
-  koy('sur_kule', 11.75, 28.4); koy('sur_kule', 24, 28.4);
-  koy('sur_kapi', 18, surY); for (const { dx, flipX } of KAPI_DIREKLERI) koy('sur_direk', 18 + dx / K, surY, { flipX });
-  for (let i = 0; i < 6; i++) koy(['sur_dikey', 'sur_dikey2', 'sur_dikey3'][i % 3], 2.5, 29.2 + i);
-  for (let i = 0; i < 3; i++) koy(i % 2 ? 'sur_yatay' : 'sur_yatay2', 4 + i * 2, 34 + 3 / K);
+  const surY = 28 + 3 / K, kapiX = 18, kuleX = kapiX - KAPI_YANI.sur_kule / K;                 // kapi ortasi karo cizgisinde
+  koy('sur_kapi', kapiX, surY); for (const { dx, flipX } of KAPI_DIREKLERI) koy('sur_direk', kapiX + dx / K, surY, { flipX });
+  for (const x of [kuleX, 2 * kapiX - kuleX, kuleX - 8.5]) koy('sur_kule', x, surY + KULE_ALT / K);
+  for (let i = 0; i < 3; i++) koy(i % 2 ? 'sur_yatay2' : 'sur_yatay', kuleX - 6.25 + i * 2, surY);
+  for (let i = 0; i < 6; i++) koy(['sur_dikey', 'sur_dikey2', 'sur_dikey3'][i % 3], kuleX - 9.25, 29.2 + i);
+  for (let i = 0; i < 3; i++) koy(i % 2 ? 'sur_yatay' : 'sur_yatay2', kuleX - 7.75 + i * 2, 34 + 3 / K);
   koy('bina_kale', 34, 31); koy('cit', 41, 30); koy('cit', 42, 30);
   // kopru ve selale
   koy('kopru_genis_arka', 20.5, 42); koy('kopru_genis_on', 20.5, 42);

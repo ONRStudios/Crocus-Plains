@@ -11,9 +11,11 @@ import { execSync } from 'node:child_process';
 import { decodePNG, encodePNG } from '../tools/png.js';
 import { cam } from '../tools/dunya/nesne.js';
 import { ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
-import { BOLGE_NESNELER, KAPI_DIREKLERI, KOPRU_BASI_YERI } from '../tools/dunya/bolgeNesneSeti.js';
+import * as SET from '../tools/dunya/bolgeNesneSeti.js';
 import { nesneDosyalari } from '../tools/dunya/nesneYaz.js';
 import { parseTaban, tabanHucreleri } from '../shared/nesne.js';
+
+const { BOLGE_NESNELER, KAPI_DIREKLERI, KAPI_YANI, KOPRU_BASI_YERI, KULE_ALT } = SET;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -83,7 +85,7 @@ hepsi('2.2e yere yatanlar: kabuklar ve bahce yer; dal engelsiz', [...KIYI, 'sebz
 hepsi('2.2f gecitler: yer, yurunur, tabansiz', GECIT, (a) => { const o = p(a); return o.yer === true && o.yurunur === true && !o.taban && !o.engel; });
 ok('2.2g selale: 3 kare, yer, 200 ms', p('selale').kare === 3 && p('selale').yer === true && p('selale').kareMs === 200 && !p('selale').sallan);
 hepsi('2.2h surlar duvar engelli, tabanli', SUR, (a) => p(a).engel === 'duvar' && parseTaban(p(a).taban));
-ok('2.2i sur_kapi tabansiz ve engelsiz (altindan gecilir)', !!tile('sur_kapi') && !p('sur_kapi').taban && !p('sur_kapi').engel);
+ok('2.2i sur_kapi tabansiz ve engelsiz (altindan gecilir), oyuncuyu orterse soluklasir', !!tile('sur_kapi') && !p('sur_kapi').taban && !p('sur_kapi').engel && p('sur_kapi').soluk === true);
 hepsi('2.2j engel ENGEL_TURLERI icinden ve yalniz tabanla', ADLAR, (a) => { const o = p(a); return !!tile(a) && (!o.engel || (ENGEL_TURLERI.includes(o.engel) && !!parseTaban(o.taban))); });
 ok('2.2k olculer: yatay 32x48, dikey 16x48, kule 52x96', !!tile('sur_kule') && SUR_YATAY.every((a) => olcu(a, 32, 48)) && SUR_DIKEY.every((a) => olcu(a, 16, 48)) && olcu('sur_kule', 52, 96));
 
@@ -104,16 +106,21 @@ ok('2.3b genis kopru tabani tam 9 x 3 karo', (() => {
   const h = hucreler(koy('kopru_genis_arka', 10 * 16 + 8, 12 * 16)), xs = new Set(h.map((s) => s.split(',')[0])), ys = new Set(h.map((s) => s.split(',')[1]));
   return h.length === 27 && xs.size === 9 && ys.size === 3 && olcu('kopru_genis_arka', 144, 80);
 })());
-ok('2.3c kopru basi taslari yurunen satirlarin disinda', KOPRU_BASI_YERI.length === 4 && KOPRU_BASI_YERI.every(([dx, dy]) => Math.abs(dx) >= 72 && (dy <= -60 || dy >= -16)));
-ok('2.3d kapi 128 x 84: iki direk + kiris, arada en az 5 bos karo', (() => {
-  if (!tile('sur_kapi') || !olcu('sur_kapi', 128, 84)) return false;
-  const cx = 20 * 16, y = 20 * 16 + 3, w = tile('sur_direk').width;
-  if (KAPI_DIREKLERI.some(({ dx }) => Math.abs(dx) + w / 2 > 76)) return false;
-  const kati = new Set(KAPI_DIREKLERI.flatMap(({ dx, flipX }) => hucreler(koy('sur_direk', cx + dx, y, { flipX })).map((s) => Number(s.split(',')[0]))));
-  const [sol, sag] = [Math.min(...kati), Math.max(...kati)];
-  let bos = 0; for (let sx = sol + 1; sx < sag; sx++) if (!kati.has(sx)) bos++;
-  return kati.size >= 2 && bos >= 5;
-})());
+ok('2.3c kopru basi taslarinin resmi yurunen 9 karonun yanlarinda kalir', !!tile('kopru_basi') && KOPRU_BASI_YERI.length === 4
+  && KOPRU_BASI_YERI.every(([dx]) => Math.abs(dx) - tile('kopru_basi').width / 2 >= 72), KOPRU_BASI_YERI.map(([dx]) => dx).join(', '));
+/** Kapi (ortasi cx) ve iki yanina KAPI_YANI uzakliginda konan parca: ayak satirindaki kati sutunlar, kapi ortasina gore. */
+const kapiSirasi = (yan, cx) => {
+  const y = 20 * 16 + 3, satir = 19, parca = [...KAPI_DIREKLERI.map(({ dx, flipX }) => koy('sur_direk', cx + dx, y, { flipX })), ...(yan ? [-1, 1].map((s) => koy(yan, cx + s * KAPI_YANI[yan], y + (yan === 'sur_kule' ? KULE_ALT : 0))) : [])];
+  return [...new Set(parca.flatMap((n) => tabanHucreleri(n, 16)).filter(([, sy]) => sy === satir).map(([sx]) => sx - cx / 16))].sort((a, b) => a - b);
+};
+ok('2.3d kapi 128 x 84, ortasi karo cizgisinde: direk hucreleri -64 / +64 px\'e dayanir, arasi 6 karo', !!tile('sur_kapi') && olcu('sur_kapi', 128, 84)
+  && KAPI_DIREKLERI.every(({ dx }) => Math.abs(dx) + tile('sur_direk').width / 2 <= 76) && kapiSirasi(null, 20 * 16).join() === '-4,3');
+for (const yan of ['sur_kule', 'sur_yatay']) ok(`2.3d kapinin iki yaninda ${yan}: aralarinda yurunen yalniz kapi acikligi (en az 5 karo)`, (() => {
+  if (!tile(yan) || !KAPI_YANI?.[yan]) return false;
+  const kati = kapiSirasi(yan, 20 * 16), bos = [];
+  for (let sx = kati[0]; sx <= kati.at(-1); sx++) if (!kati.includes(sx)) bos.push(sx);
+  return kati[0] < -4 && kati.at(-1) > 3 && bos.length >= 5 && bos.every((sx) => sx > -4 && sx < 3);
+})(), `${KAPI_YANI?.[yan]} px`);
 ok('2.3e yan yana sur parcalari kesintisiz kati satir verir', (() => {
   if (!tile('sur_yatay')) return false;
   const yatay = new Set([0, 1, 2].flatMap((i) => hucreler(koy('sur_yatay', 160 + i * 32, 163))));
