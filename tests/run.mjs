@@ -99,6 +99,7 @@ const CEVRIMDISI = [
   ['kalabalik', 'kalabalikta cizim - karakter ve isim tek resim, gunduz yagmurda gece isi yok'],
   ['ui-gorsel', 'arayuz gorunusu - yazi tipi, palet, cerceve, ikon, giris'],
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
+  ['sis', 'sahneye ozel kesif sisi - varsayilan birebir, buyuk harita, dogrulama'],
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],
   ['passives', 'ugras pasifleri ve zirh siniflari - egri, olcu, kurallar'],

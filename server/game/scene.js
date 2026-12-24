@@ -31,6 +31,7 @@ import { faintPenalty } from './economy.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
+import { sisOlcusu } from '../../shared/fog.js';
 import { tickUpkeep } from './upkeep.js';
 import { farmState } from './farm.js';
 import { wornArmorSkill } from '../../shared/armor.js';
@@ -1479,6 +1480,8 @@ export class Scene {
       weatherPrev: this.weatherPrev,
       weatherAt: this.weatherAt,
       indoor: this.indoor,
+      // Istemci sis hucresinin boyunu buradan bilir; yazmayan sahnede alan yok
+      ...(this.def.sis ? { sis: sisOlcusu(this.def) } : {}),
     };
   }
 }

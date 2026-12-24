@@ -36,3 +36,8 @@ export function bolgeHaritasiPikselleri(m) {
   }
   return out;
 }
+
+/** Haritayi (ya da resmi) panel tuvaline SIGDIRAN olcek - en-boy orani korunur. */
+export function haritaOlcegi(mapW, mapH, panelW, panelH) {
+  return Math.min(panelW / mapW, panelH / mapH);
+}

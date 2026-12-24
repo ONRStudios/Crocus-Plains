@@ -10,7 +10,8 @@
  *
  * HUCRE, TILE DEGIL
  * -----------------
- * Sis tile basina degil HUCRE basina tutulur (FOG_CELL_TILES kare). Sebep
+ * Sis tile basina degil HUCRE basina tutulur (varsayilan FOG_CELL_TILES kare,
+ * buyuk sahneler scenes.json "sis" ile degistirir - bkz. sisOlcusu). Sebep
  * boyut: 128x128 tile'lik bir harita tile basina 16 384 bit tutar; 4x4'luk
  * hucrelerde 1024 bit = 128 bayt. Hem veritabaninda hem ag paketinde fark
  * buyuk, gorsel fark ise yok denecek kadar az - sis zaten kaba bir seydir.
@@ -21,40 +22,57 @@
  * satir satir: index = cy * genislik + cx.
  * ---------------------------------------------------------------------------
  */
-import { FOG_CELL_TILES } from './constants.js';
+import { FOG_CELL_TILES, FOG_REVEAL_TILES } from './constants.js';
+
+/**
+ * Sahnenin sis olcusu (data/scenes.json istege bagli "sis": {hucre, genis, yuksek}).
+ * genis/yuksek: acilan dikdortgenin yari eni/boyu (karo). Yazilmamissa
+ * eski davranis: FOG_CELL_TILES'lik hucre, FOG_REVEAL_TILES yaricapli daire.
+ */
+export function sisOlcusu(sahne) {
+  const s = sahne?.sis;
+  if (!s) return { hucre: FOG_CELL_TILES, genis: FOG_REVEAL_TILES, yuksek: FOG_REVEAL_TILES, daire: true };
+  return { hucre: s.hucre, genis: s.genis, yuksek: s.yuksek, daire: false };
+}
 
 /** Bir haritanin kac hucre genisliginde/yuksekliginde oldugu. */
-export function fogGridSize(mapTilesW, mapTilesH) {
+export function fogGridSize(mapTilesW, mapTilesH, hucre = FOG_CELL_TILES) {
   return {
-    w: Math.ceil(mapTilesW / FOG_CELL_TILES),
-    h: Math.ceil(mapTilesH / FOG_CELL_TILES),
+    w: Math.ceil(mapTilesW / hucre),
+    h: Math.ceil(mapTilesH / hucre),
   };
 }
 
 /** Dunya pikselinden hucre indeksine. Harita disi -> -1. */
-export function fogIndexAt(px, py, tileSize, grid) {
-  const cx = Math.floor(px / tileSize / FOG_CELL_TILES);
-  const cy = Math.floor(py / tileSize / FOG_CELL_TILES);
+export function fogIndexAt(px, py, tileSize, grid, hucre = FOG_CELL_TILES) {
+  const cx = Math.floor(px / tileSize / hucre);
+  const cy = Math.floor(py / tileSize / hucre);
   if (cx < 0 || cy < 0 || cx >= grid.w || cy >= grid.h) return -1;
   return cy * grid.w + cx;
 }
 
 /**
  * Bir noktanin cevresinde acilacak hucreler.
- * @param radiusTiles gorus yaricapi (tile)
+ * @param olcu sayi: FOG_CELL_TILES'lik hucrede daire yaricapi (tile);
+ *             nesne: sisOlcusu() sonucu - daire degilse dikdortgen.
  */
-export function fogCellsAround(px, py, tileSize, grid, radiusTiles) {
+export function fogCellsAround(px, py, tileSize, grid, olcu) {
+  const o = typeof olcu === 'number'
+    ? { hucre: FOG_CELL_TILES, genis: olcu, yuksek: olcu, daire: true }
+    : olcu;
   const out = [];
-  const cx = px / tileSize / FOG_CELL_TILES;
-  const cy = py / tileSize / FOG_CELL_TILES;
-  const r = radiusTiles / FOG_CELL_TILES;
-  const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r);
-  const y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
+  const cx = px / tileSize / o.hucre;
+  const cy = py / tileSize / o.hucre;
+  const rx = o.genis / o.hucre;
+  const ry = o.yuksek / o.hucre;
+  const x0 = Math.floor(cx - rx), x1 = Math.ceil(cx + rx);
+  const y0 = Math.floor(cy - ry), y1 = Math.ceil(cy + ry);
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) continue;
-      // Hucre MERKEZI menzil icinde mi - kare degil daire acilsin
-      if (Math.hypot((x + 0.5) - cx, (y + 0.5) - cy) > r + 0.5) continue;
+      // Hucre MERKEZI menzil icinde mi
+      const dx = (x + 0.5) - cx, dy = (y + 0.5) - cy;
+      if (o.daire ? Math.hypot(dx, dy) > rx + 0.5 : Math.abs(dx) > rx || Math.abs(dy) > ry) continue;
       out.push(y * grid.w + x);
     }
   }

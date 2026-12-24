@@ -221,7 +221,7 @@ async function loadScene(info) {
    * Cevrilmezse gecis, ping farki kadar erken ya da gec baslar. */
   world.weatherAt = info.weatherAt ? info.weatherAt - net.serverTimeOffset : 0;
   // Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz)
-  world.applyFog(info.fog);
+  world.applyFog(info.fog, info.sis);
   world.sceneTime = info;
   // ILK GIRISTE HUD HENUZ YOK: bu fonksiyon giris akisinda hud'dan once
   // calisiyor. Bilgi world'e yazildi; hud kurulunca applySceneTime okuyacak.

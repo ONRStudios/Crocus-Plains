@@ -7,8 +7,8 @@
  * (kusan, kullan, tasi, uret) ve sunucudan gelen durumu gosterir.
  * ---------------------------------------------------------------------------
  */
-import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, FOG_CELL_TILES, ENTITY, TILE_SIZE, MAX_TRADE_QTY, SIGN_MAX_CHARS } from '/shared/constants.js';
-import { bolgeHaritasiPikselleri } from '/shared/bolgeHaritasi.js';
+import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, ENTITY, TILE_SIZE, MAX_TRADE_QTY, SIGN_MAX_CHARS } from '/shared/constants.js';
+import { bolgeHaritasiPikselleri, haritaOlcegi } from '/shared/bolgeHaritasi.js';
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
@@ -1680,7 +1680,7 @@ export class Panels {
   _kesfedildi(wx, wy) {
     const fog = this.world?.fog;
     if (!fog?.w) return true;                       // sis yoksa her sey acik
-    const i = fogIndexAt(wx, wy, TILE_SIZE, { w: fog.w, h: fog.h });
+    const i = fogIndexAt(wx, wy, TILE_SIZE, { w: fog.w, h: fog.h }, fog.hucre);
     return i >= 0 && fog.cells.has(i);
   }
 
@@ -1740,7 +1740,7 @@ export class Panels {
 
   /** Kaynak bitmap'i tuvale SIGDIRAN olcek ve ofset (en-boy orani korunur). */
   _mapFit(cv, w, h) {
-    const k = Math.min(cv.width / w, cv.height / h);
+    const k = haritaOlcegi(w, h, cv.width, cv.height);
     return { k, ox: Math.round((cv.width - w * k) / 2), oy: Math.round((cv.height - h * k) / 2) };
   }
 
@@ -1852,7 +1852,7 @@ export class Panels {
     const fog = this.world.fog;
     if (!fog?.w) return;
     const m = this.world.map;
-    const hucre = FOG_CELL_TILES * k;
+    const hucre = fog.hucre * k;
     g.fillStyle = '#0d1020';
     for (let cy = 0; cy < fog.h; cy++) {
       for (let cx = 0; cx < fog.w; cx++) {

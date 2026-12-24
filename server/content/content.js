@@ -50,6 +50,9 @@ export function sahneleriAyir(scenesJson, { denemeSahne = '' } = {}) {
     if (s.default && s.kapali) hatalar.push(`data/scenes.json: varsayılan sahne "${s.id}" kapalı olamaz`);
     // Deneme sahnesi acik oyuna sizmasin
     if (s.deneme && !s.kapali) hatalar.push(`data/scenes.json: deneme sahnesi "${s.id}" "kapali": true olmalı`);
+    if (s.sis !== undefined && !['hucre', 'genis', 'yuksek'].every((a) => Number.isInteger(s.sis?.[a]) && s.sis[a] > 0)) {
+      hatalar.push(`data/scenes.json: sahne "${s.id}" için "sis" alanındaki "hucre", "genis" ve "yuksek" sıfırdan büyük tam sayı olmalı`);
+    }
   }
   return { tum, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), hatalar };
 }

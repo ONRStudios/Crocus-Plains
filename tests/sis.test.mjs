@@ -1,0 +1,112 @@
+/**
+ * SAHNEYE OZEL KESIF SISI ve buyuk M haritasi. Sunucu gerekmez.
+ *
+ *   4.1 sis yazmayan sahne: izgara, acilan hucreler ve maske eskisiyle birebir
+ *   4.2 eski kayitli maske ayni sahnede aynen cozulur
+ *   4.3 768 x 672, hucre 8: 96 x 84, maske <= 1400 karakter
+ *   4.4 acilan hucreler 40 x 22 karoluk dikdortgende (tasma en cok bir hucre)
+ *   4.5 bozuk sis: icerik denetiminde Turkce hata
+ *   4.6 haritaOlcegi
+ */
+import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog, sisOlcusu } from '../shared/fog.js';
+import { haritaOlcegi } from '../shared/bolgeHaritasi.js';
+import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
+import { sahneleriAyir } from '../server/content/content.js';
+import { fogInfo, tickExplore, gridOf } from '../server/game/explore.js';
+import { Scene } from '../server/game/scene.js';
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, ek = '') => {
+  if (kosul) { pass++; console.log(`  ok   ${ad}`); }
+  else { fail++; console.log(`  HATA ${ad} ${ek}`); }
+};
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* Degisiklikten ONCE eski kodla uretilmis sabit ornekler. */
+const ESKI_HUCRELER = [686, 687, 688, 718, 719, 720, 721, 749, 750, 751, 752, 753, 782, 783, 784, 785, 815, 816];
+const ESKI_MASKE = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMABAADAAwAA4AMAAMADAACAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+/* 4.1 */
+const bos = sisOlcusu({});
+ok('4.1a varsayilan olcu', esit(bos, { hucre: FOG_CELL_TILES, genis: FOG_REVEAL_TILES, yuksek: FOG_REVEAL_TILES, daire: true })
+  && esit(sisOlcusu(undefined), bos));
+const g = fogGridSize(128, 128, bos.hucre);
+ok('4.1b izgara ayni', esit(g, { w: 32, h: 32 }) && esit(fogGridSize(128, 128), g));
+ok('4.1c acilan hucreler ayni',
+  esit(fogCellsAround(1000, 1500, 16, g, bos), ESKI_HUCRELER)
+  && esit(fogCellsAround(1000, 1500, 16, g, 7), ESKI_HUCRELER));
+const g2 = fogGridSize(100, 70);
+ok('4.1d kenardaki acilis ayni',
+  esit(fogCellsAround(5, 1100, 16, g2, bos), [375, 376, 400, 401, 425, 426]) && fogIndexAt(1000, 1100, 16, g2) === 440);
+ok('4.1e maske ayni', encodeFog(ESKI_HUCRELER, 1024) === ESKI_MASKE, encodeFog(ESKI_HUCRELER, 1024));
+
+/* Sunucu: tam maske ve delta, sis yazan ve yazmayan sahnede */
+const sahne = (w, h, sis) => ({ map: { width: w, height: h }, def: sis ? { sis } : {} });
+const oyuncu = (x, y) => {
+  const giden = [];
+  return { x, y, explored: new Set(), fogCheckAt: 0, giden, session: { send: (t, m) => giden.push(m) } };
+};
+const eski = oyuncu(1000, 1500);
+tickExplore(sahne(128, 128), eski, 1000);
+ok('4.1f delta ve tam maske ayni', esit(eski.giden, [{ add: ESKI_HUCRELER }])
+  && esit(fogInfo(sahne(128, 128), eski), { fog: { w: 32, h: 32, cells: ESKI_MASKE } }));
+
+const netInfo = (def) => Scene.prototype.netInfo.call({
+  id: 'x', def, map: {}, timeOfDay: 0, content: {}, currentLight: () => 1, phaseId: () => 'gun',
+});
+ok('4.1g sis yazmayan sahne bilgisinde sis alani yok', !('sis' in netInfo({ name: 'x' })));
+
+/* 4.2 */
+const geri = decodeFog(ESKI_MASKE, g.w * g.h);
+ok('4.2 eski kayit aynen cozulur', esit([...geri], ESKI_HUCRELER));
+
+/* 4.3 */
+const SIS = { hucre: 8, genis: 20, yuksek: 11 };
+const olcu = sisOlcusu({ sis: SIS });
+ok('4.3a sahne olcusu', esit(olcu, { ...SIS, daire: false }));
+const b = fogGridSize(768, 672, olcu.hucre);
+ok('4.3b izgara 96 x 84', esit(b, { w: 96, h: 84 }), JSON.stringify(b));
+const hepsi = new Set(Array.from({ length: b.w * b.h }, (_, i) => i));
+ok('4.3c maske <= 1400', encodeFog(hepsi, b.w * b.h).length <= 1400, `${encodeFog(hepsi, b.w * b.h).length}`);
+ok('4.3d hucre indeksi 8 karoluk', fogIndexAt(384 * 16, 336 * 16, 16, b, 8) === 42 * 96 + 48);
+
+/* 4.4 - karonun ortasinda duran oyuncu */
+const [PX, PY] = [384.5 * TILE_SIZE, 336.5 * TILE_SIZE];
+const acilan = fogCellsAround(PX, PY, TILE_SIZE, b, olcu);
+const kutu = (liste) => {
+  const xs = liste.map((i) => i % b.w), ys = liste.map((i) => Math.floor(i / b.w));
+  return { x0: Math.min(...xs) * 8, x1: (Math.max(...xs) + 1) * 8, y0: Math.min(...ys) * 8, y1: (Math.max(...ys) + 1) * 8 };
+};
+const k = kutu(acilan);
+ok('4.4a tasma en cok bir hucre', k.x0 >= 364.5 - 8 && k.x1 <= 404.5 + 8 && k.y0 >= 325.5 - 8 && k.y1 <= 347.5 + 8, JSON.stringify(k));
+ok('4.4b her hucrenin merkezi dikdortgende', acilan.every((i) =>
+  Math.abs((i % b.w + 0.5) * 8 - 384.5) <= 20 && Math.abs((Math.floor(i / b.w) + 0.5) * 8 - 336.5) <= 11));
+ok('4.4c dikdortgen dolu (daire degil)', acilan.length === ((k.x1 - k.x0) / 8) * ((k.y1 - k.y0) / 8) && acilan.length === 10,
+  `${acilan.length}`);
+
+const buyuk = oyuncu(PX, PY);
+tickExplore(sahne(768, 672, SIS), buyuk, 1000);
+const tam = fogInfo(sahne(768, 672, SIS), buyuk).fog;
+ok('4.4d sunucu delta ve maskede ayni izgara', esit(buyuk.giden, [{ add: acilan }])
+  && tam.w === 96 && tam.h === 84 && esit([...decodeFog(tam.cells, 96 * 84)], acilan)
+  && esit(gridOf(sahne(768, 672, SIS)), b));
+ok('4.4e sahne bilgisi sis olcusunu tasir', esit(netInfo({ name: 'x', sis: SIS }).sis, olcu));
+
+/* 4.5 */
+const denetle = (sis) => sahneleriAyir({ scenes: [{ id: 'ova', default: true, sis }] }).hatalar;
+ok('4.5a gecerli ve yazilmamis sis hatasiz', denetle(SIS).length === 0 && denetle(undefined).length === 0);
+for (const [ad, sis] of [
+  ['sifir', { ...SIS, hucre: 0 }], ['eksi', { ...SIS, genis: -3 }], ['metin', { ...SIS, yuksek: '11' }],
+  ['eksik alan', { hucre: 8 }], ['nesne degil', 'buyuk'], ['null', null],
+]) {
+  const h = denetle(sis);
+  ok(`4.5b bozuk sis (${ad}) Turkce hata`, h.length > 0 && h.every((m) => /sahne "ova".*"sis.*tam sayı olmalı/.test(m)), JSON.stringify(h));
+}
+
+/* 4.6 - panel tuvali 384 x 384 (client/index.html) */
+ok('4.6a 768 x 672 panele sigar', haritaOlcegi(768, 672, 384, 384) === 0.5);
+ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128], [96, 64], [24, 18], [512, 512]]
+  .every(([w, h]) => haritaOlcegi(w, h, 384, 384) === Math.min(384 / w, 384 / h)));
+
+console.log(`\n${pass}/${pass + fail} gecti`);
+process.exit(fail ? 1 : 0);

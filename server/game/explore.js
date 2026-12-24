@@ -12,19 +12,19 @@
  *   yururken         : yeni hucre acildiysa SADECE ONU yolla (delta)
  *   sahneden cikarken: kaydet
  *
- * Sisin hucre olcusu ve gorus yaricapi shared/constants.js icinde; hesabin
- * kendisi shared/fog.js icinde - istemci de ayni dosyayi kullanir, yoksa
- * harita bir hucre kayar ve "gezdigim yer hala karanlik" olur.
+ * Sisin hucre olcusu ve gorus alani shared/constants.js'te (sahne "sis" ile
+ * degistirebilir); hesabin kendisi shared/fog.js icinde - istemci de ayni
+ * dosyayi kullanir, yoksa harita bir hucre kayar ve "gezdigim yer hala karanlik" olur.
  * ---------------------------------------------------------------------------
  */
-import { TILE_SIZE, FOG_REVEAL_TILES, FOG_CHECK_MS } from '../../shared/constants.js';
-import { fogGridSize, fogCellsAround, encodeFog, decodeFog } from '../../shared/fog.js';
+import { TILE_SIZE, FOG_CHECK_MS } from '../../shared/constants.js';
+import { sisOlcusu, fogGridSize, fogCellsAround, encodeFog, decodeFog } from '../../shared/fog.js';
 import { S2C } from '../../shared/protocol.js';
 import { loadExplored, saveExplored } from '../db/repositories.js';
 
 /** Sahnenin sis izgarasi (hucre cinsinden olcusu). */
 export function gridOf(scene) {
-  return fogGridSize(scene.map.width, scene.map.height);
+  return fogGridSize(scene.map.width, scene.map.height, sisOlcusu(scene.def).hucre);
 }
 
 const hucreSayisi = (scene) => { const g = gridOf(scene); return g.w * g.h; };
@@ -64,7 +64,7 @@ export function tickExplore(scene, player, now) {
 
   const grid = gridOf(scene);
   const yeni = [];
-  for (const i of fogCellsAround(player.x, player.y, TILE_SIZE, grid, FOG_REVEAL_TILES)) {
+  for (const i of fogCellsAround(player.x, player.y, TILE_SIZE, grid, sisOlcusu(scene.def))) {
     if (player.explored.has(i)) continue;
     player.explored.add(i);
     yeni.push(i);

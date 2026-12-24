@@ -8,7 +8,7 @@
  * INTERPOLASYON ile yumusatir ve carpisma tahmini icin bir kopya tutar.
  * ---------------------------------------------------------------------------
  */
-import { INTERP_DELAY_MS, DIRECTIONS, ENTITY } from '/shared/constants.js';
+import { INTERP_DELAY_MS, DIRECTIONS, ENTITY, FOG_CELL_TILES } from '/shared/constants.js';
 import { decodeFog } from '/shared/fog.js';
 import { ambientLight, ambientTint } from '/shared/formulas.js';
 import { weatherProgress, blendWeather } from '/shared/light.js';
@@ -42,7 +42,7 @@ export class ClientWorld {
     /**
      * KESIF SISI (harita paneli).
      * Neyin acildigina SUNUCU karar verir; burasi sadece gelen maskeyi tutar.
-     * { w, h, cells: Set<number> } - hucre hesabi shared/fog.js icinde.
+     * { w, h, cells: Set<number>, hucre } - hucre hesabi shared/fog.js icinde.
      */
     this.fog = { w: 0, h: 0, cells: new Set() };
 
@@ -64,9 +64,12 @@ export class ClientWorld {
    * ====================================================================== */
 
   /** Sahneye girerken gelen TAM maske (base64 bit dizisi - shared/fog.js). */
-  applyFog(info) {
+  applyFog(info, sis) {
     if (!info?.w) { this.fog = { w: 0, h: 0, cells: new Set() }; return; }
-    this.fog = { w: info.w, h: info.h, cells: decodeFog(info.cells, info.w * info.h) };
+    this.fog = {
+      w: info.w, h: info.h, cells: decodeFog(info.cells, info.w * info.h),
+      hucre: sis?.hucre ?? FOG_CELL_TILES,      // hucre boyu (karo) - sahne bilgisinden
+    };
   }
 
   /* ======================================================================
