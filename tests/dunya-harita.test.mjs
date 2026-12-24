@@ -162,6 +162,25 @@ ok('5.16 bilinmeyen engel uyarilir ve yazilmaz', uyarilar.length === 1 && uyaril
   fs.rmSync(path.dirname(gecici), { recursive: true, force: true });
 }
 
+/* 5.18: uretilmis harita (`ozet` ozelligi, tools/gen-bolge.js) --force ile yazilmaz, denetimde bayatligi yine soylenir. Hepsi gecici klasorde */
+{
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'harita-ozet-'));
+  fs.mkdirSync(path.join(kok, 'maps')); fs.mkdirSync(path.join(kok, 'tilesets'));
+  for (const f of fs.readdirSync(abs('assets/tilesets')).filter((d) => d.endsWith('.tsj'))) fs.copyFileSync(abs(`assets/tilesets/${f}`), path.join(kok, 'tilesets', f));
+  const bayat = kopya(tmj); katman(bayat, 'collision_oto').data.fill(0);
+  const yaz = (ad, j) => { const yol = path.join(kok, 'maps', ad); fs.writeFileSync(yol, JSON.stringify(j)); return yol; };
+  const uretilen = yaz('uretilen.tmj', { ...bayat, properties: [...(bayat.properties || []), { name: 'ozet', type: 'string', value: 'abc' }] }), elle = yaz('elle.tmj', bayat);
+  const once = [uretilen, elle].map((f) => fs.readFileSync(f, 'utf8'));
+  const kos = (...ek) => { const r = spawnSync(process.execPath, ['tools/harita-carpisma.js', uretilen, elle, ...ek], { cwd: ROOT, encoding: 'utf8' }); return { kod: r.status, satir: (ad) => `${r.stdout}${r.stderr}`.split('\n').filter((l) => l.includes(ad)) }; };
+  const denetim = kos();
+  ok('5.18 denetimde uretilmis haritanin bayat carpismasi da soylenir', denetim.kod === 0 && denetim.satir('uretilen.tmj').length === 1 && /: [1-9]\d* kare değişecek .*gen:bolge:force/.test(denetim.satir('uretilen.tmj')[0])
+    && once.every((v, i) => fs.readFileSync([uretilen, elle][i], 'utf8') === v), denetim.satir('uretilen.tmj').join(' / '));
+  const force = kos('--force');
+  ok('5.18 --force uretilmis haritayi atlar (tek satir), otekini yazar', force.kod === 0 && fs.readFileSync(uretilen, 'utf8') === once[0] && fs.readFileSync(elle, 'utf8') !== once[1]
+    && force.satir('uretilen.tmj').length === 1 && force.satir('uretilen.tmj')[0].includes('atlandı'), force.satir('uretilen.tmj').join(' / '));
+  fs.rmSync(kok, { recursive: true, force: true });
+}
+
 /* 5.12 - yeni Meadowbrook gelince (Gorev 8) gosterim haritasi sahne olmaktan cikti, test fiksturu kaldi */
 const sahneler = oku('data/scenes.json').scenes;
 ok('5.12 fikstur dosyasi var, sahne degil', fs.existsSync(abs(HARITA))

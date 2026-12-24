@@ -58,6 +58,7 @@ function citHalkasi(x0, y0, w, h, kapi) {
 
 /* ------------------------------------------------------------------ evler */
 const BAHCE_BOY = 4, GENIS_BAHCE = 7, DAR_BAHCE = 5;
+const CIT_TASMA = 6;                         // cit_dik resmi halkanin karosundan bu kadar px disari tasar
 const CICEKLER = ['papatya', 'lavanta', 'gelincik', 'cigdem', 'kantaron', 'safran'];
 const EV_AGACI = ['agac_mese', 'agac_pembe', 'hus', 'yaban_mese', 'agac_mese2'];
 /** Bahcenin oteki yanindaki esya: [ad, evden uzaklik, ayak y'sine kayma]. */
@@ -74,15 +75,16 @@ function bahceYeri([x, y, yon], no) {
   return { x: yon > 0 ? x + 4 : x - 4 - w, y: y - BAHCE_BOY, w };
 }
 
-/** Evin ve bahcesinin yerini tutar; esyalardan once hepsi icin cagrilir. */
+/** Evin, bahcesinin ve bahce kapisinin onunun yerini tutar; esyalardan once hepsi icin cagrilir. */
 function evYeriAyir(ev, no, alan) {
   const [x, y] = ev, b = bahceYeri(ev, no);
   alan.ayir(`ev ${x},${y}`, x - 3, y - 6, 6, 8, [y - 2, y - 1]);
   alan.ayir(`ev ${x},${y} bahçesi`, b.x, b.y, b.w, BAHCE_BOY);
+  alan.tut(b.x + 2.5, y + 1.5, 1, `ev ${x},${y} bahçe kapısının önü`);
 }
 
-/** Bir ev, bahcesi ve cevresindeki esya. */
-function evNesneleri(ev, no, alan) {
+/** Bir ev, bahcesi ve cevresindeki esya. olcu(ad) -> { w, h } px. */
+function evNesneleri(ev, no, alan, olcu) {
   const [x, y, yon] = ev, { x: bx, y: by, w: genis } = bahceYeri(ev, no);
   const liste = [{ ad: 'kulube', x, y }, ...citHalkasi(bx, by, genis, BAHCE_BOY, [bx + 2]), { ad: 'sebze_bahcesi', x: bx + 2.5, y: by + 2.9 }];
   if (genis === GENIS_BAHCE) for (const [dx, dy] of [[4.6, 2.1], [5.5, 1.8], [5.2, 2.8]]) liste.push({ ad: 'aycicegi', x: bx + dx, y: by + dy });
@@ -94,10 +96,16 @@ function evNesneleri(ev, no, alan) {
   });
   for (const [ad, uzak, dy] of EV_YANI[no % EV_YANI.length]) {
     const ex = x - yon * uzak, ey = y + dy;
-    if (ad === 'camasir' ? alan.bosAlan(ex, ey, 2, 1) : alan.bosKati(ex, ey)) { liste.push({ ad, x: ex, y: ey }); alan.tut(ex, ey, 1); }
+    if (ad === 'camasir' ? alan.bosResim(ex, ey, olcu(ad).w, olcu(ad).h) : alan.bosKati(ex, ey)) { liste.push({ ad, x: ex, y: ey }); alan.tut(ex, ey, 1); }
   }
-  const ax = x - yon * (5 + zar(x, y, 801, 9) * 1.6), ay = y - 3.2 - zar(x, y, 801, 10) * 1.4;
-  if (alan.bosKati(ax, ay) && alan.bosAlan(ax, ay, 1, 3)) { liste.push({ ad: EV_AGACI[no % EV_AGACI.length], x: ax, y: ay }); alan.tut(ax, ay, 1); }
+  // Agac, taci (resminin kutusu) hicbir seyi ortmeyen ilk yere; yer yoksa evin agaci olmaz
+  const agac = EV_AGACI[no % EV_AGACI.length], { w, h } = olcu(agac);
+  for (let k = 0; k < 6; k++) {
+    const ax = x - yon * (5 + zar(x, y, 801, 9 + k * 2) * (1.6 + k * 0.4)), ay = y - 3.2 - zar(x, y, 801, 10 + k * 2) * (1.4 + k * 0.4);
+    if (!alan.bosKati(ax, ay) || !alan.bosResim(ax, ay, w + 2 * CIT_TASMA, h)) continue;
+    liste.push({ ad: agac, x: ax, y: ay }); alan.tut(ax, ay, 1);
+    break;
+  }
   return liste;
 }
 
@@ -109,14 +117,15 @@ const INSAAT_ESYASI = [
 ];
 const BUYUK_INSAAT_ESYASI = [['odun', -0.36, 0.38], ['kaya_b', -0.02, 0.8], ['kaya_o', 0.06, 0.52], ['kaya_o', -0.1, 0.52], ['kaya_k', 0.14, 0.42]];
 
+/** Kapi, alt citin ortasindaki iki karo: bariyerin tabani tam onlari kapatir. Bu yuzden genislik cift olmali. */
 function insaatNesneleri([ad, cx, y, g, h], alan) {
-  const x0 = Math.floor(cx - g / 2), orta = Math.floor(cx);
+  const x0 = Math.floor(cx - g / 2), ox = x0 + g / 2;
+  if (g % 2) alan.hatalar.push(`${ad}: genişlik ${g}, çift olmalı (kapı iki karo, ortada)`);
   alan.ayir(ad, x0, y - h, g, h);
-  const kapi = g % 2 ? [orta - 1, orta, orta + 1] : [orta - 1, orta], ox = x0 + g / 2;
   return [
-    ...citHalkasi(x0, y - h, g, h, kapi),
+    ...citHalkasi(x0, y - h, g, h, [ox - 1, ox]),
     ...[...INSAAT_ESYASI, ...(g > 12 ? BUYUK_INSAAT_ESYASI : [])].map(([e, a, b]) => ({ ad: e, x: ox + a * g, y: y - b * h })),
-    { ad: 'bariyer', x: ox, y: y - 1.2 }, { ad: 'tabela', x: ox + kapi.length / 2 + 0.9, y: y + 0.7 },
+    { ad: 'bariyer', x: ox, y: y - 1.2 }, { ad: 'tabela', x: ox + 1.9, y: y + 0.7 },
   ];
 }
 
@@ -161,27 +170,27 @@ function alanKur({ W, H, kilit, yolYakin, kose }) {
       }
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) sahip.set(y * W + x, ad);
     },
-    tut(x, y, r) { const [a, b] = kare(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!sahip.has((b + j) * W + a + i)) sahip.set((b + j) * W + a + i, 'eşya'); },
+    tut(x, y, r, ad = 'eşya') { const [a, b] = kare(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!sahip.has((b + j) * W + a + i)) sahip.set((b + j) * W + a + i, ad); },
     bosZemin: (x, y) => { const [a, b] = kare(x, y); return !kilit[b * W + a] && karada(a, b); },
-    /** Ayagi (x, y)'de duran resmin kapladigi kareler (iki yana `yan`, yukari `ust`) bos mu. */
-    bosAlan: (x, y, yan, ust) => { const [a, b] = kare(x, y); for (let j = 0; j <= ust; j++) for (let i = -yan; i <= yan; i++) if (!bos(a + i, b - j)) return false; return true; },
+    /** Ayagi (x, y)'de duran w x h px resmin degdigi her kare bos mu (alttan 4 px'e kadar degen satir sayilmaz). */
+    bosResim: (x, y, w, h) => { for (let b = Math.floor(y - h / K); b < y - 0.25; b++) for (let a = Math.floor(x - w / 2 / K); a < x + w / 2 / K; a++) if (!bos(a, b)) return false; return true; },
     bosKati: (x, y) => { const [a, b] = kare(x, y); return [-1, 0, 1].every((i) => bos(a + i, b) && !yolYakin[b * W + a + i]); },
     bosFener: (x, y) => bos(Math.floor(x), Math.floor(y)),
   };
 }
 
 /**
- * Kasabanin parca disindaki nesneleri.
+ * Kasabanin parca disindaki nesneleri. olcu(ad) -> karonun { w, h } olcusu, px.
  * @returns {{ ad: string, x: number, y: number, flipX?: boolean }[]} ayak noktasi, karo
  */
-export function kasabaNesneleri(arazi, tarif) {
+export function kasabaNesneleri(arazi, tarif, olcu) {
   const { kasaba } = tarif, alan = alanKur(arazi), sur = surNesneleri(kasaba.sur);
   for (const p of sur) alan.tut(p.x, p.y, 1);
   kasaba.evler.forEach((e, no) => evYeriAyir(e, no, alan));
   const liste = [
     ...sur,
     ...kasaba.insaat.flatMap((i) => insaatNesneleri(i, alan)),
-    ...kasaba.evler.flatMap((e, no) => evNesneleri(e, no, alan)),
+    ...kasaba.evler.flatMap((e, no) => evNesneleri(e, no, alan, olcu)),
     ...sokakFenerleri(arazi, tarif, alan),
   ];
   if (alan.hatalar.length) throw new Error(`Kasaba tarifi (tools/bolge/tarif.js kasaba) çakışıyor:\n  ${alan.hatalar.slice(0, 40).join('\n  ')}`);

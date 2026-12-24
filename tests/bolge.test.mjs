@@ -13,13 +13,14 @@
  *   6.10 kuzeyde tek ucurum; sinir dis 12 karoda
  *   6.11 kopru, selale ve sig gecit; dosya butcesi; haritada yer adi yok
  *   7.1  kasaba: 14 ev, 3 insaat yeri, sur parca parca; her yonden yolsuz girilir
- *   7.2  yolun, patikanin, gecidin ve kopru basinin 2 karo yakini acik; ev kapilari yurunur
+ *   7.2  yolun, patikanin, gecidin ve kopru basinin 2 karo yakini acik; ev ve bahce kapilari yurunur;
+ *        varilmayan her kare izin listesinde (adacik, insaat avlusu, cikis, sinir girintisi)
  *   7.3  cayir bos durmaz; cicek tarlalari
  *   7.4  bitki yerine uyar (bozkir, kayalik, su, kum)
  *   7.5  kiyi: kabuk, dal, saz
  *   7.6  parsel ve yerlerin cevresi bos
  *   7.7  acilis suresi
- *   7.8  kasabada ust uste binen ev, bahce, cit yok
+ *   7.8  kasabada ust uste binen ev, bahce, cit yok; agac taci da ortmez
  *   7.9  canli katmani: balik ve ordek suda, kus alani karada; parcanin canlilari kaymis yerinde
  */
 import fs from 'node:fs';
@@ -31,7 +32,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
-import { nesneleriCoz, tabanHucreleri, cizimKutusu } from '../shared/nesne.js';
+import { nesneleriCoz, tabanHucreleri, cizimKutusu, siraAnahtari } from '../shared/nesne.js';
 import { canliSekilleri } from '../shared/canliKatman.js';
 import { tileShadowTable } from '../shared/tiles.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
@@ -437,6 +438,18 @@ const yollar = yolEgrileri(TARIF);
     return say(/^cit/) < g + h || say(/^odun$/) < 1 || say(/^fici$/) < 1;
   });
   ok('7.1 uc insaat yeri: cit, odun, fici', TARIF.kasaba.insaat.length === 3 && !eksik.length, ilk(eksik.map((e) => e[0])));
+  // Avlunun kapisi alt citin ortasinda; bariyer onu kapatir, tabela kapinin disinda durur
+  const kapisiz = [];
+  for (const [ad, cx, y, g] of TARIF.kasaba.insaat) {
+    const x0 = Math.floor(cx - g / 2), orta = x0 + g / 2, bul = (re, dx, dy) => nesneler.filter((n) => re.test(n.ad) && Math.abs(n.x / 16 - orta) < dx && Math.abs(n.y / 16 - y) < dy);
+    const kapi = Array.from({ length: g }, (_, i) => x0 + i).filter((x) => !nesneler.some((n) => n.ad === 'cit' && Math.floor(n.x / 16) === x && Math.abs(n.y / 16 - y + 0.25) < 0.3));
+    const kayma = kapi.reduce((a, x) => a + x + 0.5, 0) / kapi.length - orta;
+    if (!kapi.length || Math.abs(kayma) > 0.01) kapisiz.push(`${ad} kapisi ortadan ${kayma} karo kaymis`);
+    if (bul(/^bariyer$/, 0.1, 2).length !== 1 || kapi.some((x) => varilir(x, y - 3))) kapisiz.push(`${ad} bariyeri kapiyi kapatmiyor`);
+    const tabela = bul(/^tabela$/, g / 2, 1.5);
+    if (tabela.length !== 1 || tabela.some((n) => { const k = cizimKutusu(n); return k.x < (kapi.at(-1) + 1) * 16 && k.x + k.w > kapi[0] * 16; })) kapisiz.push(`${ad} tabelasi kapida`);
+  }
+  ok('7.1 insaat kapisi ortada, bariyer kapatir, tabela kapida durmaz', !kapisiz.length, ilk(kapisiz));
 
   // Kasaba sinirinin cizgisi: 2 karo yakininda sur ya da cit olmayan payi
   const engel = nesneler.filter((n) => /^(sur_|cit)/.test(n.ad)).map((n) => [n.x / 16, n.y / 16]);
@@ -496,10 +509,32 @@ const yollar = yolEgrileri(TARIF);
   for (const e of yollar) for (const [a, b] of e.noktalar) { const k = `${Math.floor(a)},${Math.floor(b)}`; if (!izgara.has(k)) izgara.set(k, []); izgara.get(k).push([a * 16, b * 16]); }
   const orten = yeniler.filter((n) => AGAC.test(n.ad)).filter((n) => { const k = cizimKutusu(n); for (let y = Math.floor(k.y / 16); y <= (k.y + k.h) / 16; y++) for (let x = Math.floor(k.x / 16); x <= (k.x + k.w) / 16; x++) if ((izgara.get(`${x},${y}`) || []).some(([a, b]) => a > k.x && a < k.x + k.w && b > k.y && b < k.y + k.h)) return true; return false; });
   ok('7.2 agac tepesi yolun ve patikanin ortasini ortmez', !orten.length, ilk(orten.map((n) => `${n.ad} ${(n.x / 16).toFixed(1)},${(n.y / 16).toFixed(1)}`)));
-  // Agaclar cep yaratmaz: karada yurunen her yere varilir
-  let kopuk = 0, kara = 0;
-  for (let i = 0; i < W * H; i++) if (yurunur(i % W, Math.floor(i / W))) { kara++; if (!meydandan[i]) kopuk++; }
-  ok('7.2 agac ve kaya arasinda kapali cep kalmaz', kopuk / kara < 0.004, `${kopuk}/${kara} kare`);
+  // Bahcelerin kapisi, kapinin onu ve ici. Bahce yataktan bulunur; en sag citine kadar surer
+  const bahceler = nesneler.filter((n) => n.ad === 'sebze_bahcesi').map((n) => {
+    const x0 = Math.floor(n.x / 16) - 1, y0 = Math.floor(n.y / 16) - 1;
+    const sag = Math.min(...nesneler.filter((c) => c.ad === 'cit_dik' && c.x > n.x && Math.abs(c.y - n.y) < 24).map((c) => Math.floor(c.x / 16)));
+    return { ad: `${n.x / 16},${n.y / 16}`, kapi: [x0 + 1, y0 + 2], on: [x0 + 1, y0 + 3], ic: Array.from({ length: (sag - x0) * 2 }, (_, i) => [x0 + i % (sag - x0), y0 + Math.floor(i / (sag - x0))]) };
+  });
+  const kapaliBahce = bahceler.flatMap((b) => [['onu', [b.on]], ['kapisi', [b.kapi]], ['ici', b.ic]].filter(([, k]) => !k.every(([x, y]) => varilir(x, y))).map(([ne]) => `${b.ad} ${ne}`));
+  ok('7.2 her bahcenin kapisina, onune ve icine varilir', bahceler.length === 14 && bahceler.every((b) => b.ic.length === 6 || b.ic.length === 10) && !kapaliBahce.length, ilk(kapaliBahce));
+  // Karada yurunen her yere varilir. Bunun disinda kalan her cep asagidakilerden biri olmak zorunda
+  const adacik = TARIF.yerler.find((q) => q.no === TARIF.adacikNo), cikisArkasi = new Set(TARIF.cikislar.flatMap((c) => { const a = cikisAcikligi(TARIF, c); return [...a.arka, ...a.kareler]; }).map(([x, y]) => y * W + x));
+  const IZINLI = [
+    ['adacik', 1, ([x, y]) => Math.hypot((x + 0.5 - adacik.x) / 12, (y + 0.5 - adacik.y) / 8.5) < 1, Infinity],
+    ['insaat avlusu', 6, ([x, y]) => TARIF.kasaba.insaat.some(([, cx, q, g, h]) => x >= cx - g / 2 && x < cx + g / 2 && y >= q - h && y < q), Infinity],
+    ['cikisin arkasi', 3, ([x, y]) => cikisArkasi.has(y * W + x), Infinity],
+    ['sinir girintisi', 15, ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => icinde(x + a, y + b) && veri.sinir[(y + b) * W + x + a]), 2],
+  ].map(([ad, enCok, icindeMi, kare]) => ({ ad, enCok, icindeMi, kare, adet: 0 }));
+  const gorulen = Uint8Array.from(meydandan), cepler = [];
+  for (let i = 0; i < W * H; i++) {
+    if (gorulen[i] || !yurunur(i % W, Math.floor(i / W))) continue;
+    const g = yayil(i % W, Math.floor(i / W)), kareler = [];
+    g.forEach((v, k) => { if (v) { gorulen[k] = 1; kareler.push([k % W, Math.floor(k / W)]); } });
+    const izin = IZINLI.find((q) => kareler.length <= q.kare && kareler.every(q.icindeMi));
+    if (izin) izin.adet++; else cepler.push(`${kareler[0]} (${kareler.length} kare)`);
+  }
+  const fazla = IZINLI.filter((q) => q.adet > q.enCok).map((q) => `${q.ad} ${q.adet} > ${q.enCok}`);
+  ok('7.2 izin listesi disinda kapali cep yok', !cepler.length && !fazla.length, `${ilk([...cepler, ...fazla])}; izinli: ${IZINLI.map((q) => `${q.ad} ${q.adet}`).join(', ')}`);
 }
 
 /* ------------------------------------------------------------------ 7.3 */
@@ -593,6 +628,12 @@ const dogaKare = (x, y) => karo('doga', x, y)?.name || 'cayir';
   const parcaKutulari = nesneler.filter((n) => parcada(n) && /^(cit|cit_dik|bina_|kopru)/.test(n.ad)).map((n) => ({ n, k: cizimKutusu(n), s: 'parca' }));
   const binen = [];
   for (const [i, a] of liste.entries()) for (const b of [...liste.slice(i + 1), ...parcaKutulari]) if (a.s !== b.s && a.k.x < b.k.x + b.k.w && b.k.x < a.k.x + a.k.w && a.k.y < b.k.y + b.k.h && b.k.y < a.k.y + a.k.h) binen.push(`${a.n.ad} ${a.n.x / 16},${a.n.y / 16} - ${b.n.ad} ${b.n.x / 16},${b.n.y / 16}`);
+  // Agac taci: resmin kutusu, kendisinden ONCE cizilen (arkada kalan) ev, bahce ve citin ustune gelmez
+  const tac = yeniler.filter((n) => /^(agac_|cam$|cam_buyuk|hus|sogut|yaban_mese|akasya|kuru_agac)/.test(n.ad)).flatMap((n) => {
+    const k = cizimKutusu(n), o = liste.find((b) => siraAnahtari(b.n) < siraAnahtari(n) && k.x < b.k.x + b.k.w && b.k.x < k.x + k.w && k.y < b.k.y + b.k.h && b.k.y < k.y + k.h);
+    return o ? [`${n.ad} ${(n.x / 16).toFixed(1)},${(n.y / 16).toFixed(1)} -> ${o.n.ad} ${o.n.x / 16},${o.n.y / 16}`] : [];
+  });
+  ok('7.8 agac taci evin, bahcenin, citin onunu ortmez', !tac.length, ilk(tac));
   ok('7.8 kasabada ust uste binen ev, bahce ya da cit yok', liste.length > 200 && !binen.length, `${liste.length} parca; ${ilk(binen)}`);
 }
 

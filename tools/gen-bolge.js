@@ -100,12 +100,12 @@ function yapiNesneleri() {
 
 /**
  * Bitkilerin kilidi: arazinin kilidi (1) ve konmus nesnelerin resimleri (2: agac tepesi de ortmez).
- * olcu(ad) -> { w, h } px. Evin onunde kapiya gelinecek uc satir da kapanir.
+ * olcu(ad) -> { w, h } px. Evin ve bahcenin onunde kapiya gelinecek uc satir da kapanir.
  */
 function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
   const cikis = kilit.slice();
   for (const { ad, x, y } of nesneler) {
-    const { w, h } = olcu(ad), on = ad === 'kulube' ? 3 : 0;
+    const { w, h } = olcu(ad), on = ad === 'kulube' || ad === 'sebze_bahcesi' ? 3 : 0;
     for (let b = Math.max(0, Math.floor(y - h / K)); b < Math.min(H, Math.ceil(y) + on); b++) for (let a = Math.max(0, Math.floor(x - w / 2 / K)); a < Math.min(W, Math.ceil(x + w / 2 / K)); a++) cikis[b * W + a] = 2;
   }
   return cikis;
@@ -157,8 +157,9 @@ export function bolgeKur() {
     if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
     return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '' };
   };
-  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif)];
-  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, kurulu, (ad) => karolar.get(ad)));
+  const olcu = (ad) => karolar.get(ad);
+  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu)];
+  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, kurulu, olcu));
   const nesneler = [...kurulu, ...bitkiler].map(nesne);
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
   const [gx, gy] = [Math.min(...xs), Math.min(...ys)];

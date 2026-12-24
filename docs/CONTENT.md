@@ -3379,16 +3379,18 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 ### Kasabayı Tiled'da düzenlemek
 
 1. `assets/maps/meadowbrook.tmj` haritasını açın, düzenleyin, kaydedin (bölüm 42).
-2. `npm run harita:carpisma:force`: küçük haritanın kendi çarpışması.
+2. `node tools/harita-carpisma.js assets/maps/meadowbrook.tmj --force`: küçük haritanın kendi çarpışması.
 3. `npm run gen:bolge:force`: değişikliği büyük bölgeye taşır.
 4. `npm test`.
 
 Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler`, `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
+**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için küçük haritayı, geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
+
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
-- **Büyük haritayı Tiled'da değiştirdiyseniz.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Büyük haritayı elle düzenlemek serbesttir, ama o andan sonra tarif ve küçük harita ona işlemez. Yeniden üretmek için önce dosyayı başka yere taşıyın. `ozet` özelliğini elle değiştirmeyin.
-- **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin.
+- **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği küçük haritaya ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
+- **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
 
 Sık değişen sayılar `tarif.js` içindedir: `kasaba` (evler, sur parçaları, inşaat yerleri), `cicekTarlalari`, `aycicegiObekleri`, `canli`. Geri kalan bitkileri `tools/bolge/bitki.js` dağıtır. Ayçiçeğini az tutun: uzun bitkilerin her biri gece ayrıca çizilir.
@@ -3409,7 +3411,11 @@ Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşe
 
 - **Dolu köşe yüksek taraftır.** Yüksekte kalacak alanın tamamını boyayın; duvar, boyanan alanın kenarında çıkar. Yüksek taraf kuzeydeyse oyuncu taş yüzü görür, güneydeyse yalnız üst kenarı.
 - **Düzlüğün içi yürünür.** Dört köşesi dolu karo saydamdır ve engel değildir. Yalnız kenar karoları yürünmez; güneye bakan yüzde bir üstteki kare de yürünmez, çünkü taş yüz oraya taşar. Duvar alçaktır: ışığı kesmez.
-- Geçit için duvarda boşluk bırakıp yerine `rampa4`, `rampa5`, `merdiven_tas` ya da `esik` nesnesini koyun. Sonra `npm run harita:carpisma:force`.
+- Geçit için duvarda boşluk bırakıp yerine geçit nesnesini koyun; adındaki sayı açıklığın karo genişliğidir:
+  - güneye bakan taş yüzde `rampa4`, `rampa5` ya da `merdiven_tas` (6 karo);
+  - yüksek taraf güneydeyken, yani duvarın yalnız üst kenarı görünürken `esik5`;
+  - **yan duvarda** (doğuya ya da batıya bakan) `esik_dik4` ya da `esik_dik5`; bunlarda sayı kuzey-güney yönündeki açıklıktır.
+- Boyadıktan sonra o haritanın çarpışmasını yazın: `node tools/harita-carpisma.js <harita.tmj> --force`. Büyük bölgede katları ve geçitleri elle boyamayın; `tarif.js` içindeki `katlar` ve `gecitler` sayılarını değiştirin.
 
 ### Girintili sınırda ışık sızması
 

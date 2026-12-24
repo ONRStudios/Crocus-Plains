@@ -208,7 +208,7 @@ export const TARIF = {
     },
     /** Evlerin ayak noktasi ve bahcenin yonu (1 sag, -1 sol). */
     evler: [[499, 127, -1], [521, 130, 1], [531, 108, -1], [504, 149, -1], [533, 153, 1], [513, 164, 1], [540, 123, -1], [621, 124, 1], [638, 118, -1], [654, 113, -1], [660, 130, -1], [632, 150, 1], [652, 157, 1], [616, 152, 1]],
-    /** Citli insaat yerleri: [ad, orta x, alt y, genislik, yukseklik]. */
-    insaat: [['katedral', 661, 143, 14, 8], ['banka', 524, 148, 10, 7], ['postane', 512, 114, 9, 6]],
+    /** Citli insaat yerleri: [ad, orta x, alt y, genislik (cift), yukseklik]. */
+    insaat: [['katedral', 661, 143, 14, 8], ['banka', 524, 148, 10, 7], ['postane', 512, 114, 10, 6]],
   },
 };

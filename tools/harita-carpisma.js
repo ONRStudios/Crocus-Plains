@@ -10,6 +10,9 @@
  * Varsayilan yalniz RAPOR verir; yazmak icin --force
  * (npm run harita:carpisma / npm run harita:carpisma:force).
  * collision_oto ya da collision_elle katmani olmayan harita uyarilip atlanir.
+ *
+ * URETILEN harita (`ozet` ozelligi, tools/gen-bolge.js) denetlenir ama --force ile
+ * YAZILMAZ: yazilsa ozeti tutmaz, uretec onu elle degismis sanip durur.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -50,8 +53,13 @@ for (const rel of haritalar) {
     for (const u of uyarilar) {
       console.log(`${ad}: UYARI - nesne ${u.id} (${u.ad}): bilinmeyen engel türü "${u.engel}" - çarpışma yazılmadı (geçerli türler: ${ENGEL_TURLERI.join(', ')})`);
     }
+    const uretilen = tmj.properties?.some((p) => p.name === 'ozet');
     if (!FORCE) {
-      console.log(`${ad}: ${degisen} kare değişecek (yazmak için npm run harita:carpisma:force)`);
+      console.log(`${ad}: ${degisen} kare değişecek (yazmak için npm run ${uretilen ? 'gen:bolge:force' : 'harita:carpisma:force'})`);
+      continue;
+    }
+    if (uretilen) {
+      console.log(`${ad}: atlandı, üretilen harita (${degisen} kare değişecekti; yazmak için npm run gen:bolge:force)`);
       continue;
     }
     if (degisen) fs.writeFileSync(yol, `${JSON.stringify(yeni)}\n`, 'utf8');
