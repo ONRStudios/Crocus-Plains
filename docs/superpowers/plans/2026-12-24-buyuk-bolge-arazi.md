@@ -102,10 +102,10 @@
 - Consumes: `yukseltiCoz` (Task 1).
 - Produces: `carpismaOto` sirasi: su -> sinir -> **yukselti** -> yurunur nesne (0) -> engelli nesne.
   - Sinir: en az 2 koseli kare `duvar`; ama kare guneye bakiyorsa (`guneyeBakar(bit)`: dolu ust kose sayisi > dolu alt kose sayisi; yan kenar 5 ve 10 bakmaz) o kare VE kuzeyindeki bir sinir karesi `alcak`, yeter ki alcak yapilan karenin kuzeyinde `duvar` kalan sinir karesi olsun; kalmiyorsa `duvar` kalir.
-  - Yukselti: karosu olan her kare `alcak`; guneye bakan karenin bir ustu de `alcak`. `guneyeBakar(bit): boolean` `tools/dunya/sinirDuzen.js`'ten export edilir.
+  - Yukselti: karosu olan her kare (bit 1..14) `alcak`; bit 15 duzlugun ici, YURUNUR (karo saydam, Tiled'da alan boyaninca gelir); guneye bakan karenin bir ustu de `alcak`. `guneyeBakar(bit): boolean` `tools/dunya/sinirDuzen.js`'ten export edilir.
 - Produces (`tools/dunya/sizinti.js`): `isikSizintisiBul(map, haric = []): { toplam, kareler }` (`haric`: karo dikdortgenleri `{x,y,w,h}`, bolge cikislari) - baslangictan `isOpaqueTile` olmayan karelerden (4 komsu) yayilir, `gecitte` olmayan kenar karesine varirsa sayar.
 
-- [ ] **Step 1: Failing test:** 3.1 elle kurulan 12 x 12 haritada yukselti satiri: yuz karesi ve ustu `alcak`, dudak ve yan `alcak`, karosuz gecit 0; 3.2 `alcak` kare yurumeyi keser, `isOpaqueTile` degil; 3.3 6 kose kalin orman bandi: on yuz + ustu `alcak`, arkasi `duvar`; 2 kose kalin bant tamamen `duvar`; 3.4 `sinir_deneme`: `sizintiBul` 0, `isikSizintisiBul` 0, her `alcak` sinir karesinin kuzeyinde `duvar`; 3.5 `sinir_deneme` disindaki butun haritalarda `carpismaOto` dosyadaki `collision_oto` ile birebir (var olan 3.5 testi).
+- [ ] **Step 1: Failing test:** 3.1 elle kurulan 12 x 12 haritada yukselti alani (ici bit 15 dolu): ici yurunur, yuz karesi ve ustu `alcak`, dudak ve yan `alcak`, karosuz gecit 0; 3.2 `alcak` kare yurumeyi keser, `isOpaqueTile` degil; 3.3 6 kose kalin orman bandi: on yuz + ustu `alcak`, arkasi `duvar`; 2 kose kalin bant tamamen `duvar`; 3.4 `sinir_deneme`: `sizintiBul` 0, `isikSizintisiBul` 0, her `alcak` sinir karesinin kuzeyinde `duvar`; 3.5 `sinir_deneme` disindaki butun haritalarda `carpismaOto` dosyadaki `collision_oto` ile birebir (var olan 3.5 testi).
 - [ ] **Step 2:** FAIL. **Step 3:** Uygula, `sinir_deneme`'yi yeniden uret (yalniz `collision_oto` degismeli; kanitla). **Step 4:** `node tests/yukselti.test.mjs`, `node tests/sinir.test.mjs`, `node tests/shadow.test.mjs`.
 - [ ] **Step 5:** `npm run test:offline`. **Step 6:** Commit `Yukselti carpismasi ve sinirin isikli on yuzu`.
 
