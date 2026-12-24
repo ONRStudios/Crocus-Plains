@@ -450,7 +450,7 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
     // Kasabanin ortasindaki ilk nesneye Tiled'dan ozellik verilir
     const ozellikler = [{ name: 'derinlik', type: 'int', value: 5 }, { name: 'soluk', type: 'bool', value: true }, { name: 'ari', type: 'bool', value: true }];
     let secilen;
-    const a = uret((t, kat) => { secilen = kat('nesneler').objects.find((o) => o.x > 20 * 16 && o.x < 40 * 16 && o.y > 14 * 16 && o.y < 34 * 16); secilen.properties = ozellikler; });
+    const a = uret((t, kat) => { secilen = kat('nesneler').objects.find((o) => o.x > 20 * 16 && o.x < 40 * 16 && o.y > 14 * 16 && o.y < 34 * 16 && !o.properties); secilen.properties = ozellikler; });
     const gelen = a.yazilan ? nesneleri(a.yazilan) : [], ozellikli = gelen.filter((o) => o.properties);
     ok('6.12 nesneye verilen ozellikler kaymis yerinde gelir, otekilere eklenmez', ozellikli.length === nesneleri(tmj).filter((o) => o.properties).length + 1
       && ozellikli.some((o) => Math.abs(o.x - secilen.x - TARIF.parca.x * 16) < 0.01 && Math.abs(o.y - secilen.y - TARIF.parca.y * 16) < 0.01 && JSON.stringify(o.properties) === JSON.stringify(ozellikler)), `${ozellikli.length} ozellikli nesne${a.yazilan ? '' : `; ${a.cikti}`}`);
