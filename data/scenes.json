@@ -173,6 +173,17 @@
       "pvp": false,
       "dayLengthMin": 48,
       "ambient": "meadow"
+    },
+    {
+      "id": "meadowbrook_ovasi",
+      "name": "Meadowbrook",
+      "map": "assets/maps/meadowbrook_ovasi.tmj",
+      "kapali": true,
+      "deneme": true,
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "meadow",
+      "sis": { "hucre": 8, "genis": 20, "yuksek": 11 }
     }
   ]
 }

@@ -57,6 +57,7 @@ const CEVRIMDISI = [
   ['yukselti', 'yukselti carpismasi ve sinirin isikli on yuzu'],
   ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
   ['bolge-nesne', 'buyuk bolgenin nesneleri - agac, cicek, gecit, kopru, sur; yeni cam'],
+  ['bolge', 'buyuk bolge haritasi - yurunurluk, katlar, su, kumsal, sinir, parca, uretim korumasi'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
   ['canli-cizim', 'canli cizimleri - olcu, kare, iz ve toz rengi, bulut ditheri, isik yumusakligi'],

@@ -50,6 +50,8 @@
     "harita:carpisma": "node tools/harita-carpisma.js",
     "harita:carpisma:force": "node tools/harita-carpisma.js --force",
     "gen:zemin:force": "node tools/gen-meadow-zemin.js --force",
+    "gen:bolge": "node tools/gen-bolge.js",
+    "gen:bolge:force": "node tools/gen-bolge.js --force",
     "gen:bolge-zemin": "node tools/gen-bolge-zemin.js",
     "gen:bolge-zemin:force": "node tools/gen-bolge-zemin.js --force",
     "gen:bolge-nesne": "node tools/gen-bolge-nesne.js",
