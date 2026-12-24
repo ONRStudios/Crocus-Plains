@@ -81,7 +81,7 @@
 - kiyi: `kabuk`, `kabuk2` (`yer`), `suruklenmis_dal` (engel yok); `sebze_bahcesi` (`yer`)
 - gecit (hepsi `yer`, `yurunur`, taban yok): `merdiven_tas`, `rampa4`, `rampa5`, `esik5`, `esik_dik4`, `esik_dik5`; `selale` (3 kare, `yer`, 200 ms)
 - kopru: `kopru_genis_arka` (`yer`, `yurunur`, taban tam 9 x 3 karo yurume yuzu), `kopru_genis_on`, `kopru_basi`
-- sur: `sur_yatay`, `sur_yatay2` (32 x 48), `sur_dikey`, `sur_dikey2`, `sur_dikey3` (16 x 48), `sur_kule` (52 x 96) engel `duvar`; `sur_kapi` (128 x 84): yalniz iki direk kati, aradaki en az 5 karo yurunur (iki ayri engel gerekiyorsa `sur_kapi` tabansiz olur ve yanlarina `sur_direk` gorunmez nesnesi DEGIL, uretecin koydugu `sur_kule` gelir)
+- sur: `sur_yatay`, `sur_yatay2` (32 x 48), `sur_dikey`, `sur_dikey2`, `sur_dikey3` (16 x 48), `sur_kule` (52 x 96) engel `duvar`; `sur_direk` (kapinin bir diregi, engel `duvar`) ve `sur_kapi` (yalniz ustteki kiris ve arma; tabansiz, oyuncu altindan gecer); ikisi yan yana konunca taslaktaki 128 x 84 kapi cikar, aradaki en az 5 karo yurunur
 
 - [ ] **Step 1: Failing test:** 2.1 tablo adlari yukaridaki liste; her karonun resmi var, genislik `kare`'ye bolunur; 2.2 ozellikler listedeki gibi, `engel` `ENGEL_TURLERI`'nden; 2.3 agac/kule/kapi/kopru resimlerinin alt satirinda opak piksel (havada durmaz); 2.4 `cam()` 90 x 52 (3 kare), `tree_pine` ve `cam` resimleri yeni cizimle ayni kaynaktan; 2.5 `meadow_nesne.tsj` kimlikleri degismedi (HEAD ile ad -> id esit); 2.6 iki uretim ayni bayt; kaynakta `Math.random` yok.
 - [ ] **Step 2:** FAIL gor. **Step 3:** Tasi. **Step 4:** uret + uc test paketi gecer.
@@ -103,7 +103,7 @@
 - Produces: `carpismaOto` sirasi: su -> sinir -> **yukselti** -> yurunur nesne (0) -> engelli nesne.
   - Sinir: en az 2 koseli kare `duvar`; ama kare guneye bakiyorsa (`guneyeBakar(bit)`: dolu ust kose sayisi > dolu alt kose sayisi; yan kenar 5 ve 10 bakmaz) o kare VE kuzeyindeki bir sinir karesi `alcak`, yeter ki alcak yapilan karenin kuzeyinde `duvar` kalan sinir karesi olsun; kalmiyorsa `duvar` kalir.
   - Yukselti: karosu olan her kare `alcak`; guneye bakan karenin bir ustu de `alcak`. `guneyeBakar(bit): boolean` `tools/dunya/sinirDuzen.js`'ten export edilir.
-- Produces (`tools/dunya/sizinti.js`): `isikSizintisiBul(map): { toplam, kareler }` - baslangictan `isOpaqueTile` olmayan karelerden (4 komsu) yayilir, `gecitte` olmayan kenar karesine varirsa sayar.
+- Produces (`tools/dunya/sizinti.js`): `isikSizintisiBul(map, haric = []): { toplam, kareler }` (`haric`: karo dikdortgenleri `{x,y,w,h}`, bolge cikislari) - baslangictan `isOpaqueTile` olmayan karelerden (4 komsu) yayilir, `gecitte` olmayan kenar karesine varirsa sayar.
 
 - [ ] **Step 1: Failing test:** 3.1 elle kurulan 12 x 12 haritada yukselti satiri: yuz karesi ve ustu `alcak`, dudak ve yan `alcak`, karosuz gecit 0; 3.2 `alcak` kare yurumeyi keser, `isOpaqueTile` degil; 3.3 6 kose kalin orman bandi: on yuz + ustu `alcak`, arkasi `duvar`; 2 kose kalin bant tamamen `duvar`; 3.4 `sinir_deneme`: `sizintiBul` 0, `isikSizintisiBul` 0, her `alcak` sinir karesinin kuzeyinde `duvar`; 3.5 `sinir_deneme` disindaki butun haritalarda `carpismaOto` dosyadaki `collision_oto` ile birebir (var olan 3.5 testi).
 - [ ] **Step 2:** FAIL. **Step 3:** Uygula, `sinir_deneme`'yi yeniden uret (yalniz `collision_oto` degismeli; kanitla). **Step 4:** `node tests/yukselti.test.mjs`, `node tests/sinir.test.mjs`, `node tests/shadow.test.mjs`.
@@ -140,7 +140,7 @@
 - Kelebek/yusufcuk secimi: butun harita icin degil HUCRE basina (hucre `HUCRE = 1024` px; 64 x 48 karoluk bugunku kasaba tek hucre gibi davranir: harita en ve boyu 1024 px'i asmiyorsa secim BUGUNKUYLE AYNI). Ekranda ayni anda en cok `TAVAN` kadar cizilir; yusufcuk komsulugu yalniz ayni hucrede aranir.
 - `Arilar`, `UgurBocekleri`, `Cekirgeler` (`bocek.js`): `{ nesneler, rng }`, `adim(tSn, b)`, `topla(L, tSn, b)`; ari kaynagi `props.ari`, ugur kaynagi ad `papatya`, cekirge kaynagi `props.cekirge`. Ari ve ugur yalniz gunduz ve disarida (`atesVakti` degilken) ve yagis yokken; cekirge yuruyen 28 px'e gelince 0.35 sn'lik 24-40 px ziplama yapar, sonra oturur. `dunya.js`'te listenin SONUNA eklenir (eski rastgele akislar degismez).
 
-- [ ] **Step 1: Failing test:** 5.1 bugunku `meadowbrook.tmj` icin secilen kelebek ve yusufcuk kimlikleri eski kuralla (hash sirasi + tavan) ayni; 5.2 768 x 672, 40 bin nesneli yapay haritada rastgele 50 ekranin (640 x 360 px) cicekli olanlarinin en az %80'inde en az 1 kelebek ya da ari; 5.3 kamera hucre sinirini 1 px gecerken cizilen canlilar en cok 2 degisir; 5.4 ekrandaki sayi hic `TAVAN`'i asmaz; 5.5 ari gece ve yagmurda dogmaz; 5.6 cekirge: yuruyen 28 px'e girince ziplar ve uzaklasir, kati kareye konmaz; 5.7 40 bin nesnede `adim` + `topla` ortalamasi 1,2 bin nesnelik bugunku haritadakinin 2 katini asmaz (ayni kosuda, medyan); 5.8 uc yeni cizim tabloda ve dosyada, iki uretim ayni.
+- [ ] **Step 1: Failing test:** 5.1 bugunku `meadowbrook.tmj` icin secilen kelebek ve yusufcuk kimlikleri eski kuralla (hash sirasi + tavan) ayni; 5.2 768 x 672, 40 bin nesneli yapay haritada rastgele 50 ekranin (640 x 360 px) cicekli olanlarinin en az %80'inde en az 1 kelebek ya da ari; 5.3 kamera hucre sinirini 1 px gecerken cizilen canlilar en cok 2 degisir; 5.4 ekrandaki sayi hic `TAVAN`'i asmaz; 5.5 ari gece ve yagmurda dogmaz; 5.6 cekirge: yuruyen 28 px'e girince ziplar ve uzaklasir, kati kareye konmaz; 5.7 40 bin nesnede `adim` + `topla` ortalamasi 1,2 bin nesnelik bugunku haritadakinin 2 katini asmaz (ayni kosuda, en az 200 adimin medyani; ikisi de 0,3 ms altindaysa gecer); 5.8 uc yeni cizim tabloda ve dosyada, iki uretim ayni.
 - [ ] **Step 2:** FAIL. **Step 3:** Uygula; bocekleri guzel ciz (ari: sari-siyah, saydam kanat; ugur: kirmizi, siyah benek; cekirge: yesil-sari, uzun arka bacak). **Step 4:** butun `canli-*` testleri. **Step 5:** `npm run test:offline`. **Step 6:** Commit `Ari, ugur bocegi, cekirge; canlilar buyuk haritaya uygun`.
 
 ---
@@ -167,7 +167,7 @@
 - [ ] **Step 1: Failing test:**
   - 6.1 768 x 672; katman sirasi; harita `Content` ile `DENEME_SAHNE` verilince yuklenir, verilmeyince yuklenmez.
   - 6.2 yurunurluk: `player_start`'tan 12 gecidin iki yanina, 3 cikisin (Koy, Vadi, Daglarin otesi) onune ve 33 yerin 32'sine (27. adacik haric) ulasilir.
-  - 6.3 `sizintiBul` 0 (baslangic > 0), `isikSizintisiBul` 0.
+  - 6.3 `sizintiBul` 0 (baslangic > 0), `isikSizintisiBul` 0 (tarifteki 3 cikis dikdortgeni haric). Her cikista yol genisligince `bariyer` ve yaninda `tabela`: yurunmez.
   - 6.4 gecit kareleri kapatilinca (test kopyasinda) dort kat birbirinden kopar: her gecit teker teker kapatildiginda da yanindan sizinti yok.
   - 6.5 her yol ve patika egrisinin (kesik yerleri dahil, nehirdeki yikik kopru haric) her noktasi yurunur; her kat kesisimi tarifteki gecitte.
   - 6.6 kumsal: su kosesine bitisik kum eninin (en yakin suya uzaklik) en buyugu >= 6 olan en az 3 ayri yer; kiyinin en az %25'i 2 karodan dar.
