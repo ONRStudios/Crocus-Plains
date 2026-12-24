@@ -6,10 +6,10 @@
  * uretici tools/gen-bolge-zemin.js. Gecis takimi arazi.js'teki takim().
  * ---------------------------------------------------------------------------
  */
-import { Tuval, hash, hex } from './firca.js';
+import { Tuval, hash } from './firca.js';
 import { PAL, takim } from './arazi.js';
 import { orgu } from './tasOrgu.js';
-import { wangId, renkHex, YUZEYSIZ } from './sinir.js';
+import { alanKur, wangId, renkHex, YUZEYSIZ } from './sinir.js';
 import { BOLGE, bolgeId } from './bolgeDuzen.js';
 import { TILE_COLORS } from '../../shared/tiles.js';
 
@@ -98,13 +98,12 @@ const ASAN = YASSI.map((n) => {
 });
 
 function tasYolKaro(bit, cesit) {
-  const t = new Tuval(K, K), k = [bit & 1, (bit >> 1) & 1, (bit >> 2) & 1, (bit >> 3) & 1];
-  const F = (x, y) => { const u = Math.min(1, Math.max(0, x / K)), v = Math.min(1, Math.max(0, y / K)); return (k[0] * (1 - u) + k[1] * u) * (1 - v) + (k[2] * (1 - u) + k[3] * u) * v; };
+  const t = new Tuval(K, K), { B } = alanKur(bit, cesit, {});   // kose bitlerinin bilineer alani
   /** Pikselin tasi ve o tas bu karoda dosenmis mi. */
   const bak = (x, y) => {
     const o = YASSI_ORGU(x, y), n = o.n, e = ASAN[n.i], kenar = e.sx || e.sy, cx = n.x + o.ox, cy = n.y + o.oy;
     const ex = e.sx ? (cx < K / 2 ? 0 : K) : cx, ey = e.sy ? (cy < K / 2 ? 0 : K) : cy;
-    return { o, kenar, dosen: bit === 15 || F(ex, ey) + (hash(n.i, kenar ? 3 : 4 + cesit, 411) - 0.5) * (kenar ? 0.45 : 0.8) > 0.5 };
+    return { o, kenar, dosen: bit === 15 || B(ex, ey) + (hash(n.i, kenar ? 3 : 4 + cesit, 411) - 0.5) * (kenar ? 0.45 : 0.8) > 0.5 };
   };
   for (let y = 0; y < K; y++) for (let x = 0; x < K; x++) {
     const { o, dosen, kenar } = bak(x, y);

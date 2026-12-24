@@ -27,6 +27,7 @@ const liste = (l) => l.slice(0, 6).join(', ') || '-';
  * tas yolda kenar dugumlu (0..2); bozkir / kayalik / orman saçakli (delikli, dama) kenar cizer,
  * iki komsu sutun ayni deseni tutmaz. */
 const DIKIS_EN = { orman_taban: 5, bozkir: 5, kayalik: 2, toprak_yol: 2, tas_yol: 2 };
+const DIKIS_DIKEY_EN = { orman_taban: 4, bozkir: 3, kayalik: 5, toprak_yol: 4, tas_yol: 6 };   // ust-alt komsular: onayli gorunumde olculen
 /* Yukselti olculeri: yan serit 7 px tas + 1 px duzluk dudagi; arka dudak 4 sira, egri kenarda
  * gurultuyle 8 satira yayilir. */
 const YAN_EN = 8;
@@ -122,17 +123,22 @@ const ARA = BITLER.slice(1, 15);
 
 /* --- 1.3 dikis ----------------------------------------------------------------- */
 {
-  for (const s of BOLGE.setler) {
+  // yon: a'nin kenar koseleri = b'nin karsi kenar koseleri; n boyunca iki komsu piksel satiri / sutunu
+  const YONLER = [
+    ['yatay', DIKIS_EN, (a) => [a >> 1 & 1, a >> 3 & 1], (b) => [b & 1, b >> 2 & 1], (n) => [15, n], (n) => [0, n]],
+    ['dikey', DIKIS_DIKEY_EN, (a) => [a >> 2 & 1, a >> 3 & 1], (b) => [b & 1, b >> 1 & 1], (n) => [n, 15], (n) => [n, 0]],
+  ];
+  for (const [yon, esik, kenarA, kenarB, pa, pb] of YONLER) for (const s of BOLGE.setler) {
     let en = 0, kim = '-';
     for (const a of BITLER) for (const b of BITLER) {
-      if ((a >> 1 & 1) !== (b & 1) || (a >> 3 & 1) !== (b >> 2 & 1)) continue;
+      if (kenarA(a).join() !== kenarB(b).join()) continue;
       for (const ca of CESITLER) for (const cb of CESITLER) {
         let n = 0;
-        for (let y = 0; y < 16; y++) if (OPAK(zp(bolgeId(s, a, ca), 15, y)[3]) !== OPAK(zp(bolgeId(s, b, cb), 0, y)[3])) n++;
+        for (let i = 0; i < 16; i++) if (OPAK(zp(bolgeId(s, a, ca), ...pa(i))[3]) !== OPAK(zp(bolgeId(s, b, cb), ...pb(i))[3])) n++;
         if (n > en) { en = n; kim = `${a}/${ca} | ${b}/${cb}`; }
       }
     }
-    ok(`1.3 dikis ${s}: ortak kenarda uyusmazlik en cok ${DIKIS_EN[s]} px`, en <= DIKIS_EN[s], `en kotu ${en} px: ${kim}`);
+    ok(`1.3 ${yon} dikis ${s}: ortak kenarda uyusmazlik en cok ${esik[s]} px`, en <= esik[s], `en kotu ${en} px: ${kim}`);
   }
 }
 
@@ -153,6 +159,36 @@ const ARA = BITLER.slice(1, 15);
   ok('1.4 bit 3 (guneye bakan yuz): tasma alaninda en az 8 opak satir', !alcak.length, liste(alcak));
   ok('1.4b bit 12 (arka dudak): en cok 8 opak satir', !dudak.length, liste(dudak));
   ok(`1.4c bit 5 / 10 (yan): opak serit 4..${YAN_EN} px`, !yan.length, liste(yan));
+}
+
+/* --- 1.4d yan duvar ile yuz arasinda cizgi yok ----------------------------------- */
+{
+  const TAS_RENK = new Set(['#38302e', '#574940', '#786552', '#98836a', '#b6a180', '#d5c39f', '#403a3c', '#625a58', '#847a72', '#a3988b', '#c0b5a4', '#dcd2c0']);
+  const tasMi = (p) => !!p && TAS_RENK.has('#' + p.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join(''));
+  // Bati kenari (duzluk doguda: yan karo 10) ve dogu kenari (yan karo 5); alttaki karo ust koseleri ayni olanlar.
+  const KENARLAR = [['bati', 10, [2, 6, 10, 14]], ['dogu', 5, [1, 5, 9, 13]]];
+  const cizgi = [];
+  for (const s of YUKSELTI.paletler) for (const cu of CESITLER) for (const ca of CESITLER) for (const [kenar, ust, altlar] of KENARLAR) for (const alt of altlar) {
+    // istemci gibi: iki yan karo, altlarinda kose / yuz karosu; 16x48, alta hizali, yukari tasar. y = 0 alt hucrenin ustu.
+    const sutun = new Map();
+    for (const [b, c, taban] of [[ust, cu, -32], [ust, cu, -16], [alt, ca, 0]]) {
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 16; x++) {
+        const p = yp(yukseltiId(s, b, c), x, y);
+        if (p[3] === 255) sutun.set(`${x},${taban + y - 32}`, p);
+      }
+    }
+    const tas = (x, y) => tasMi(sutun.get(`${x},${y}`));
+    for (let x = 0; x < 16; x++) {
+      // serit sutunu: yan karonun butun satirlarinda tas
+      if (!Array.from({ length: 16 }, (_, y) => tasMi(yp(yukseltiId(s, ust, cu), x, 32 + y))).every(Boolean)) continue;
+      // yuzun tepesinin dustugu bolge: en cok 2 satirlik bosluk / ot, ustu ve alti tas
+      for (let y = -22; y <= -6; y++) {
+        if (tas(x, y) || !tas(x, y - 1) || !(tas(x, y + 1) || tas(x, y + 2))) continue;
+        cizgi.push(`${s} ${kenar} ${ust}/${cu}+${alt}/${ca} x${x} y${y}`);
+      }
+    }
+  }
+  ok('1.4d yan serit yuze cizgisiz baglanir', !cizgi.length, `${cizgi.length} nokta: ${liste(cizgi)}`);
 }
 
 /* --- 1.5 toprak yolda yesil yok -------------------------------------------------- */

@@ -12,7 +12,7 @@
  * ---------------------------------------------------------------------------
  */
 import { Tuval, hash } from './firca.js';
-import { TAS as TAS_GRI, YOSUN as YOSUN_YESIL } from './nesne.js';
+import { YOSUN as YOSUN_YESIL } from './nesne.js';
 import { alanKur, sinirSatirlari, yuzSutunlari, kayaParca, wangId, renkHex, YUZEYSIZ } from './sinir.js';
 import { orgu } from './tasOrgu.js';
 import { YUKSELTI, yukseltiId } from './bolgeDuzen.js';
@@ -145,7 +145,7 @@ function duvar(ad, bit, cesit) {
       for (const u of tasanUclar) {
         const d = u.yon === 'bati' ? u.x - px : px - u.x, j = py - (u.f - H);
         if (d < 1 || d > DUVAR.yan || j < -1) continue;
-        return j <= 0 ? ustOt(px, j) : yanTasi(tas, d, u.yon, ((py % K) + K) % K);
+        return j <= 0 ? null : yanTasi(tas, d, u.yon, ((py % K) + K) % K);
       }
       return null;
     },
