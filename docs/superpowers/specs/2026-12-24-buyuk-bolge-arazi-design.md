@@ -1,6 +1,7 @@
-# Ilk buyuk bolge (Cigdem Ovasi): genel cerceve + 1. asama ARAZI
+# Ilk buyuk bolge (Meadowbrook): genel cerceve + 1. asama ARAZI
 
 Tarih: 2026-12-24 - Dal: `buyuk-bolge` (main e3309b0 ustunde) - Proje boyu, tam tasarim.
+Onay 2026-12-24, dort duzeltmeyle (asagida 1.1). Calistirma: alt ajanlar.
 
 ## 1. Amac ve neden
 
@@ -9,11 +10,23 @@ cizdi (`onizleme/bolge/kullanici-cizimi.jpg`), temize cekilmis halini onayladi,
 kaba denemede yurudu ve "evet tamam asil tasarima gec, eksik spritelari da
 guzelce ciz; genel spritelardan begenmedigini degistirebilirsin" dedi.
 
-Istedikleri: Meadowbrook haritanin ICINDE, tahta surun arkasinda; orman, cayir,
+Istedikleri: Meadowbrook haritanin ICINDE; orman, cayir,
 bozkir, kayalik; kesik kesik ara yollar; yukseltiyi gosteren duvarlar ve
 aralarindan gecisler ("pixel oyunlardaki gibi"); kuzey yuksek, koy yoluna dogru
 artan, guney nehrinde ve vadide alcalan. Duzeltmeleri: M haritasinda numara
 YOK; kuzeyde sira sira dag YOK, yalniz onceki kayalik sinir.
+
+### 1.1 Onaydaki duzeltmeler (kullanicinin sozu)
+
+- "cigdem ovasi olmasin meadowbrook iyi hala sonra degistiririz" -> bolgenin adi
+  **Meadowbrook**.
+- "meadowbrooku dikdortgen gibi sinirlama ... benim cizdigim haritada daha gercekci
+  (her yeri citle surla kapatmana gerek yok ... settlement gibi bir yer)" -> kasaba
+  girintili, acik bir yerlesim; sur yalniz birkac yerde.
+- "araziyi doldururken guzellik itemlerini unutma (cicekler bocekler vs vs)" ->
+  cicek tarlalari, yeni cicekler, bocekler; buyuk haritada da gorunurler.
+- "golun belli yerlerinde su kenari sahil arazisinin kalinligini arttirabilirsin
+  sadece 1 tile ile sinirlandirma" -> kumsal eni 1 ile ~9 karo arasinda degisir.
 
 ## 2. Dort asama (cerceve)
 
@@ -24,9 +37,9 @@ YOK; kuzeyde sira sira dag YOK, yalniz onceki kayalik sinir.
 | 3. Yasam | canavar, maden, balik, at arabasi, 22 parsel; eski gecici cizimlerin yenisi | kendi tasarimi |
 | 4. Gecis | oyun yeni haritaya tasinir (kapilar, NPC, kayitli konumlar) | kendi tasarimi |
 
-4. asamaya kadar herkes bugunku Meadowbrook'ta oynar. Yeni sahne `cigdem_ovasi`
-(ad "Cigdem Ovasi", oyunda Turkce harfle; benim onerim) `kapali` + `deneme`:
-yalniz `DENEME_SAHNE=cigdem_ovasi` ile acilir.
+4. asamaya kadar herkes bugunku Meadowbrook'ta oynar. Yeni sahne `meadowbrook_ovasi`
+(oyunda gorunen adi "Meadowbrook") `kapali` + `deneme`: yalniz
+`DENEME_SAHNE=meadowbrook_ovasi` ile acilir.
 
 ## 3. Bu asamanin sonunda ne var
 
@@ -59,13 +72,16 @@ pikseli) ve `kat-haritasi.mjs` (kat bolgeleri). Uretici bunlari `tools/bolge/`
 altina tarif olarak tasir; asagidaki sayilar KARO, kuzeyden 96 satir kesilmis halde.
 
 - **Boy:** 768 x 672 (24 x 21 chunk). Baslangic: Meadowbrook meydani.
-- **Kasaba:** sur ic dikdortgeni (489,101)-(671,173). Bugunku 64 x 48'lik harita
-  sol ustu (546,112). IKI kapi: bati (toprak yol), guney (tas yol). Sokaklar kaba
-  denemedeki gibi. Eklenen: 10 `kulube` (kapisi acilmaz); katedral, banka ve postane
-  icin citle cevrili uc bos insaat yeri (odun, fici).
+- **Kasaba:** ACIK yerlesim. Siniri kullanicinin cizimindeki girintili sekil
+  (`kasaba.mjs` `SINIR_KASABA`); bu cizgi yalniz agac/doga ayiklar ve guvenli bolgeyi
+  belirler, uzerinde cit ya da sur DOLANMAZ. Bugunku 64 x 48'lik harita sol ustu
+  (546,112). Kivrimli sokaklar cevresinde 14 bahceli `kulube` (kapisi acilmaz);
+  katedral, banka, postane icin citli uc insaat yeri (odun, fici).
+  **Sur parca parca** (`SUR`): bati yolunun iki yani, guney kapisinin iki yani, dogu
+  yani, kuzey gozcu tepesi. Aralar acik, her yonden yurunur. Eski haritanin kenarindaki
+  sik agac siralarinin cogu parcayla gelmez.
 - **Kasabanin deresi** bugun haritanin kuzey kenarindan giriyor (x 56-58). Buyuk
-  haritada surun icinde, 101-112 satirlari arasinda tasli kucuk bir pinar goletinden
-  dogar; sur kesilmez.
+  haritada kasabanin kuzeyindeki kucuk pinar goletinden (603,104) dogar.
 - **Yollar:** 3 toprak yol (4 karo), tas yol (5 karo, guney kapisi -> vadi),
   11 patika (2 karo, kesik kesik; kesik yerde agac/tas konmaz, yurunur).
 - **Su:** nehir (9 karo), iki kolu (11 karo), iki gol, guneydeki golde adacik.
@@ -74,8 +90,11 @@ altina tarif olarak tasir; asagidaki sayilar KARO, kuzeyden 96 satir kesilmis ha
   3 genis ahsap kopru (yeni cizim, 3 karo derin yurume yuzu; bugunku tek karoluk kopru
   kasabada kalir). Guney kolda sig gecit (kum, yurunur). Degirmen yanindaki yikik
   kopru gecilmez: guneydoguya dolasarak gidilir (kullaniciya gosterildi).
+- **Kumsal:** eni degisir: taban ~1 karo, gurultu ve adli kumsallar (`bolge.mjs`
+  `KUMSAL`) goller ve nehir boyunca 9 karoya kadar genisletir. Genis kumda deniz
+  kabugu, suruklenmis dal, cakil; dar kiyida saz obekleri, sigda nilufer.
 - **Parseller:** 22 adet 20 x 20 duz acik cim; agac ve sus konmaz. Cit yok (3. asama).
-- **Dogudaki patika** surdan degil vadi patikasindan baslar, parsellerin dogusundan
+- **Dogudaki patika** vadi patikasindan baslar, parsellerin dogusundan
   ari kovanlarina cikar (`geometri.mjs` guncel). Hicbir yol parselden gecmez.
 - **33 yer:** noktasi ve 7 karo cevresi bos birakilir; burada bir sey cizilmez.
 - **Cikislar:** Koy (bati), Vadi (dogu), Daglarin otesi (kuzey). Yol sinirdan
@@ -115,9 +134,11 @@ oradaki eni kadardir (6 karo).
 
 ## 6. Cizimler
 
-Onaylanacak gorunum: `onizleme/bolge/taslak/arazi-2.png` ve `sayfa2.png`; cizim
+Onayli gorunum: `onizleme/bolge/taslak/` altinda `arazi-2.png`, `sayfa2.png`,
+`genel.png`, `kasaba.png`, `gol.png`, `bahceler.png`; butun haritanin taslak uretecisi
+`bolge.mjs` (sayilar ve kurallar oradan tasinir). Cizim
 kodu ayni klasorde (`zemin.mjs`, `yukselti-uret.mjs`, `gecit.mjs`, `agaclar.mjs`,
-`sur.mjs`, `kopru.mjs`, `tas-orgu.mjs`). Asil kod bu cizimleri tasir; `yukselti-uret.mjs` metin
+`sur.mjs`, `kopru.mjs`, `sus.mjs`, `tas-orgu.mjs`). Asil kod bu cizimleri tasir; `yukselti-uret.mjs` metin
 donusumudur, asil kodda `sinir.js` cizimiyle ortak parcalar elle ayrilir.
 
 **Yeni karo setleri**
@@ -127,8 +148,10 @@ donusumudur, asil kodda `sinir.js` cizimiyle ortak parcalar elle ayrilir.
 - `yukselti_zemin`: 16 x 48 uzun karo, 3 renk (cim, kuru, kaya) x 3 cesit x bit 1-14.
 - `bolge_nesne` (resim koleksiyonu): merdiven, rampa, esik, esik_dik, selale (3
   kare), genis kopru (arka, on, bas tasi), yabani mese (2 bicim), buyuk cam, akasya, kuru agac (2), kuru ot (2),
-  bozkir calisi, sur_yatay (2), sur_dikey (3), sur_kule, sur_kapi. Bati kapisi:
-  iki kule arasinda aciklik (yeni cizim yok).
+  bozkir calisi, sur_yatay (2), sur_dikey (3), sur_kule, sur_kapi;
+  cicekler: gelincik, lavanta, kantaron, aycicegi; deniz kabugu (2), suruklenmis dal,
+  sebze bahcesi. Bati girisi: iki kule arasinda aciklik (yeni cizim yok).
+- **Bocekler** (`assets/sprites/canli`): ari, ugur bocegi, cekirge.
 
 **Degisen var olan cizim (yalniz biri):** cam agaci. Bugunku duz ucgen katli,
 yenisi disli dalli ve golgeli. AYNI boyda (30 x 52, `agaclar.mjs` `camKucuk`)
@@ -160,8 +183,8 @@ duragi, yaban domuzu, diken puskurten, gece golgesi) 3. asamada yenilenir.
    setleri ada gore eslenir, nesnelere yeni kimlik verilir. Parcanin alanina agac,
    sus ve yukselti dusmez. Bu asamada tek parca Meadowbrook: zemin, `nesneler`
    ve `canli` gelir. `spawns`, `stalls`, `buildings` 3. asamada, `zones` 4. asamada
-   gelir. Kapali dort yolun `bariyer` ve `devrik` kutukleri atlanir. Surun icini
-   kaplayan tek bir guvenli bolge yazilir.
+   gelir. Kapali dort yolun `bariyer` ve `devrik` kutukleri atlanir. Kasaba sinirini
+   kaplayan tek bir guvenli bolge (dikdortgen) yazilir.
    `assets/maps/meadowbrook.tmj` yalniz OKUNUR.
 5. **Kesif sisi:** `scenes.json`'a istege bagli `sis: { hucre, yaricap }`. Yeni
    sahne hucre 8 ve yaricap 20 x 11 karo (dikdortgen) kullanir: 1920 x 1080 ekranda
@@ -175,10 +198,21 @@ duragi, yaban domuzu, diken puskurten, gece golgesi) 3. asamada yenilenir.
    yazdigi ozetle (harita ozelligi) karsilastirir: dosya Tiled'da degismisse durur ve
    soyler, silmez. Ayni girdi ayni dosyayi verir (`Math.random` yok).
 
+8. **Bocekler buyuk haritada:** bugun kelebek (24) ve yusufcuk (8) BUTUN harita icin
+   secilir; 768 x 672'de ekranda neredeyse hic gorunmezdi. Secim 512 px'lik hucre basina
+   olur, yalniz gorusteki hucreler ilerler; ekrandaki tavan bugunkuyle ayni kalir.
+   Cicek, saz ve yaprak kaynaklari da izgaradan sorulur (kare isi harita boyuyla artmaz).
+   Bugunku Meadowbrook'ta gorunum degismez. Yeni: ari (lavanta, gelincik, aycicegi,
+   kantaron; gunduz), ugur bocegi (papatya; yavas yurur, bazen ucar), cekirge (kuru ot;
+   yuruyen yaklasinca ziplar). Gece ates bocekleri saz ve uzun otta zaten var.
+
 ## 8. Yerlesim kurallari
 
 - Orman: 4 karoluk izgarada agac (cam, buyuk cam, yabani mese, hus karisik).
   Agaclarin hepsi sustur; kesilen agaclar 3. asamada eklenir.
+- **Cicek tarlalari:** gurultu tepelerinde tek turun agir bastigi obekler (gelincik,
+  lavanta, papatya, safran, kantaron, cigdem), aralarda seyrek karisik cicek ve uzun
+  ot. Hicbir cayir ekrani susten bos kalmaz.
 - Cayir: seyrek agac, cicek, ot. Bozkir: akasya, kuru agac, kuru ot, cali. Kayalik:
   kaya, cakil, tek tuk kuru agac.
 - Hicbir engel yolun, patikanin (kesik yerleri dahil), gecidin, kopru basinin 2
@@ -193,21 +227,23 @@ duragi, yaban domuzu, diken puskurten, gece golgesi) 3. asamada yenilenir.
 - Sinir isigi: her `alcak` sinir hucresinin arkasinda `duvar` vardir ve `duvar`
   olmayan hucrelerden harita kenarina (cikislar haric) ulasilamaz; yeni haritada ve
   `sinir_deneme`'de. `tests/sinir.test.mjs`'teki "hepsi duvar" beklentisi buna gore yazilir.
+- Sus: cayirda 40 x 22 karoluk her pencerenin en az %95'inde 12 sus nesnesi vardir;
+  kumsal eni en az uc yerde 6 karoyu gecer; kasaba sinirinin en az %60'i acik (sur/cit yok).
 - Elle degismis haritayi `gen:bolge:force` ezmez.
 - Karo setleri: yan yana gelen karolarin kenari dikissiz; yukselti bit 1-14 dolu.
 - `carpismaOto` degisikligi bugunku haritalarin hicbirinde kare degistirmez
   (`sinir_deneme` haric; onda yalniz on yuz `alcak` olur ve harita yeniden uretilir).
-- Butce: dosya <= 20 MB ham, <= 1,5 MB gzip; bu bilgisayarda acilis <= 0,6 sn;
+- Butce: dosya <= 24 MB ham, <= 2 MB gzip (45 bin sus nesnesi); bu bilgisayarda acilis <= 0,6 sn;
   gece ve gunduz kare isi kasabadakinin 1,3 katini asmaz.
 - Tam `npm test`; sonra deneme sunucusunda gunduz ve gece gezi, ekran goruntuleri.
 
 ## 10. Benim verdigim kararlar
 
-Bolgenin adi; pinar goleti; nehrin kayadan dogmasi; genis kopru; iki kapi (dogu kapisi
-yok); insaat yerleri; canavar ve kaynaklarin 3. asamaya kalmasi; sinirin gece on yuzu;
+Pinar goleti; nehrin kayadan dogmasi; genis kopru; sur parcalarinin yeri; 14 ev ve
+insaat yerleri; bocek turleri; canavar ve kaynaklarin 3. asamaya kalmasi; sinirin gece on yuzu;
 sis olcusu. Hepsi tarifte ya da tek kuralda, sonradan degistirmesi ucuz.
 
 ## 11. Kurucuya birakilan
 
 Dosya bolunmesi, karo setlerinin satir duzeni, gurultu sayilari, agac sikliginin
-ince ayari, kule sayisi (en az: 4 kose + kapi yanlari), tarifin bicimi.
+ince ayari, tarifin bicimi.
