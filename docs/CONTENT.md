@@ -3297,7 +3297,7 @@ Karolar 16x48'dir: resim hücrenin altına hizalıdır, üstü iki karo yukarı 
 
 ### Çarpışma ve ışık
 
-`sinir` katmanında en az iki köşesi sınır olan hücre yürünmez (suyla aynı kural); tek köşeli hücre (bandın ucu) yürünür. Tür: üç fırça da `duvar`; ışığı tam keser, gece fener ışığı sınırın arkasına sızmaz. (Orman bilerek `govde` değildir: `data/tile_shadows.json`'da gövdenin gölgesi karenin ortasında küçük bir lekedir ve kısmi gölgeli kare ışını durdurmaz; orman bandının aralarından ışık sızardı.) Boyadıktan sonra:
+`sinir` katmanında en az iki köşesi sınır olan hücre yürünmez (suyla aynı kural); tek köşeli hücre (bandın ucu) yürünür. Tür: üç fırça da `duvar`; ışığı tam keser, gece fener ışığı sınırın arkasına sızmaz. Tek istisna **ön yüz**: güneye bakan hücre ve hemen üstündeki hücre `alcak` olur (yine yürünmez ama ışığı geçirir; fener dibindeyken ön sıra ağaçlar ve uçurum yüzü aydınlanır). Bu ancak ikisinin kuzeyinde `duvar` kalan bir sınır hücresi daha varsa olur; ince bantta ve haritanın en dış halkasında hücreler `duvar` kalır. (Orman bilerek `govde` değildir: `data/tile_shadows.json`'da gövdenin gölgesi karenin ortasında küçük bir lekedir ve kısmi gölgeli kare ışını durdurmaz; orman bandının aralarından ışık sızardı.) Boyadıktan sonra:
 
 ```
 npm run harita:carpisma          # rapor: "N kare değişecek"

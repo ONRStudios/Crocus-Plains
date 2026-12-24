@@ -13,13 +13,19 @@
  * baslamaz ve toplam 0 olur - ama hicbir sey denetlenmemistir. `baslangic`
  * yayilmanin basladigi (yurunur, ayri) kare sayisidir; 0 ise cagiran test
  * "denetlemedi" demelidir.
+ *
+ * ISIK SIZINTISI (isikSizintisiBul): ayni yayilma, ama yurunurlukle degil isikla:
+ * isigi kesmeyen (isOpaqueTile olmayan) karelerden. Sinirin on yuzu 'alcak'tir
+ * (yurunmez, isik gecirir); arkasindaki 'duvar' isigi kenara ulastirmamali.
  * ---------------------------------------------------------------------------
  */
 
-/** @returns {{ toplam: number, kareler: Array<[number, number]>, baslangic: number }} kareler y sonra x sirali */
-export function sizintiBul(map) {
+/**
+ * Baslangiclardan `kapali` olmayan karelere 4 komsuyla yayilir; varilan kenar
+ * karelerinden yurume gecidinde ve `haric` dikdortgenlerinde olmayanlari toplar.
+ */
+function kenaraYayil(map, kapali, haric) {
   const W = map.width, H = map.height, tw = map.tileWidth, th = map.tileHeight;
-  const kati = (x, y) => !map.inBounds(x, y) || map.collision[y * W + x] !== 0;
 
   // Baslangiclar: player_start ve butun varis noktalari (piksel -> kare)
   const baslar = [];
@@ -29,33 +35,40 @@ export function sizintiBul(map) {
 
   const gorulen = new Uint8Array(W * H);
   const sira = [];
-  for (const [x, y] of baslar) {
-    if (kati(x, y) || gorulen[y * W + x]) continue;
+  const ekle = (x, y) => {
+    if (!map.inBounds(x, y) || gorulen[y * W + x] || kapali(x, y)) return;
     gorulen[y * W + x] = 1;
     sira.push([x, y]);
-  }
+  };
+  for (const [x, y] of baslar) ekle(x, y);
   const baslangic = sira.length;
   for (let i = 0; i < sira.length; i++) {
     const [x, y] = sira[i];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy;
-      if (kati(nx, ny) || gorulen[ny * W + nx]) continue;
-      gorulen[ny * W + nx] = 1;
-      sira.push([nx, ny]);
-    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ekle(x + dx, y + dy);
   }
 
   const gecitte = (x, y) => {
     const cx = x * tw + tw / 2, cy = y * th + th / 2;
     return map.walkPortals.some((p) => cx >= p.x && cx < p.x + p.w && cy >= p.y && cy < p.y + p.h);
   };
+  const haricte = (x, y) => haric.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const kareler = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (!gorulen[y * W + x]) continue;
       if (x !== 0 && y !== 0 && x !== W - 1 && y !== H - 1) continue;
-      if (!gecitte(x, y)) kareler.push([x, y]);
+      if (!gecitte(x, y) && !haricte(x, y)) kareler.push([x, y]);
     }
   }
   return { toplam: kareler.length, kareler, baslangic };
+}
+
+/** @returns {{ toplam: number, kareler: Array<[number, number]>, baslangic: number }} kareler y sonra x sirali */
+export function sizintiBul(map) {
+  return kenaraYayil(map, (x, y) => map.collision[y * map.width + x] !== 0, []);
+}
+
+/** `haric`: karo dikdortgenleri {x,y,w,h} (bolge cikislari). Donus sizintiBul ile ayni bicimde. */
+export function isikSizintisiBul(map, haric = []) {
+  return kenaraYayil(map, (x, y) => map.isOpaqueTile(x, y), haric);
 }

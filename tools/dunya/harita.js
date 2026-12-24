@@ -10,8 +10,8 @@
  *      Yeni Meadowbrook'un kose haritasi tools/dunya/meadowbrookTarif.js'te.
  *   2) zeminKatmanlari: HERHANGI bir kose haritasindan karo katmanlari (taslak
  *      araziCiz kurali); olcu kose haritasindan okunur.
- *   3) carpismaOto / carpismaYenile: 'collision_oto' katmani. Su ve nesne
- *      tabanlarindan turetilir; 'collision_elle' katmanina asla dokunulmaz.
+ *   3) carpismaOto / carpismaYenile: 'collision_oto' katmani. Su, sinir, yukselti
+ *      ve nesne tabanlarindan turetilir; 'collision_elle' katmanina asla dokunulmaz.
  *
  * Ayni dosyayi ureticiler (tools/gen-dunya-deneme.js, tools/gen-meadowbrook.js),
  * arac (tools/harita-carpisma.js) ve testler okur.
@@ -20,7 +20,8 @@
 import { hash, gurultu } from './firca.js';
 import { ZEMIN, zeminId, doluId, ENGEL_TURLERI } from './zeminDuzen.js';
 import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
-import { sinirCoz, SINIR_ENGEL } from './sinirDuzen.js';
+import { sinirCoz, SINIR_ENGEL, guneyeBakar } from './sinirDuzen.js';
+import { yukseltiCoz } from './bolgeDuzen.js';
 
 // Yalniz gosterim haritasinin (dunya_deneme) olcusu; zeminKatmanlari olcuyu kose haritasindan alir
 export const GEN = 32, YUK = 18;
@@ -88,14 +89,29 @@ function zeminBiti(map, gid) {
   return bilgi && bilgi.tileset?.def?.name === 'meadow_zemin' ? bilgi.local % ZEMIN.sutun : 0;
 }
 
+/** Katmandaki `ad` setinden karolar, coz(local) ile: kare indisi -> sonuc ya da null. */
+function setKarolari(tmj, map, katmanAdi, ad, coz) {
+  const veri = katman(tmj, katmanAdi)?.data;
+  return veri && veri.map((gid) => {
+    const bilgi = gid ? map.tileInfo(gid) : null;
+    return bilgi?.tileset?.def?.name === ad ? coz(bilgi.local) : null;
+  });
+}
+
 /**
  * 'collision_oto' katmani gid'leri. Sira (sonuncu kazanir):
  *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
  *      (su/derin katmani yoksa adim atlanir: ic mekanlar)
  *   2) 'sinir' katmaninda sinir_zemin karosu ve en az 2 kosesi dolu kare ->
- *      SINIR_ENGEL[set] engeli (ucu de duvar: isigi tam keser); katman yoksa atlanir
- *   3) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
- *   4) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
+ *      SINIR_ENGEL[set] engeli (ucu de duvar: isigi tam keser); katman yoksa atlanir.
+ *      On yuz: guneye bakan kare ve hemen kuzeyindeki sinir karesi 'alcak' (isigi
+ *      gecirir), ikisinin kuzeyinde de 'duvar' kalan sinir karesi varsa; yoksa duvar.
+ *      Haritanin dis halkasindaki sinir karesi hep duvar (isik kenara varmasin)
+ *   3) 'yukselti' katmaninda karosu olan kare (bit 1..14) -> 'alcak'; guneye bakan
+ *      karenin bir ustu de (yuz oraya tasar). Bit 15 duzlugun ici: yurunur. Sinirin
+ *      'duvar'i 'alcak' yapilmaz (isik sizmasin); katman yoksa atlanir
+ *   4) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
+ *   5) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
  *      (ENGEL_TURLERI disindaki tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)
  */
 export function carpismaOto(tmj, map, uyarilar = []) {
@@ -113,13 +129,27 @@ export function carpismaOto(tmj, map, uyarilar = []) {
       if ((su && bitSayisi(zeminBiti(map, su[i])) >= 2) || (derin && bitSayisi(zeminBiti(map, derin[i])) >= 2)) out[i] = engelGid('su');
     }
   }
-  const sinir = katman(tmj, 'sinir')?.data;
+  const sinir = setKarolari(tmj, map, 'sinir', 'sinir_zemin', sinirCoz);
   if (sinir) {
+    const kati = (i) => i >= 0 && !!sinir[i] && bitSayisi(sinir[i].bit) >= 2;
+    for (let i = 0; i < out.length; i++) if (kati(i)) out[i] = engelGid(SINIR_ENGEL[sinir[i].set]);
+    // On yuz. Satirlar kuzeyden guneye islenir: arkadaki kare onceki bir yuzle 'alcak' olmussa burada gorulur
+    const duvarKaldi = (i) => kati(i) && out[i] === engelGid('duvar');
+    const kenar = (i) => i < W || i >= W * (H - 1) || i % W === 0 || i % W === W - 1;
     for (let i = 0; i < out.length; i++) {
-      const bilgi = sinir[i] ? map.tileInfo(sinir[i]) : null;
-      if (!bilgi || bilgi.tileset?.def?.name !== 'sinir_zemin') continue;
-      const c = sinirCoz(bilgi.local);
-      if (c && bitSayisi(c.bit) >= 2) out[i] = engelGid(SINIR_ENGEL[c.set]);
+      if (!kati(i) || kenar(i) || !guneyeBakar(sinir[i].bit)) continue;
+      const ust = i - W;
+      if (duvarKaldi(ust) && duvarKaldi(ust - W)) out[i] = out[ust] = engelGid('alcak');
+    }
+  }
+  const yukselti = setKarolari(tmj, map, 'yukselti', 'yukselti_zemin', yukseltiCoz);
+  if (yukselti) {
+    const alcak = (i) => { if (i >= 0 && out[i] !== engelGid('duvar')) out[i] = engelGid('alcak'); };
+    for (let i = 0; i < out.length; i++) {
+      const bit = yukselti[i]?.bit;
+      if (!bit || bit === 15) continue;
+      alcak(i);
+      if (guneyeBakar(bit)) alcak(i - W);
     }
   }
   const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);

@@ -6,7 +6,7 @@
  *           3.3e bos gecme: baslangic yok ya da duvar icinde -> baslangic 0 (3.1/4.1 bunu kaldirir)
  *   3.4     carpismaOto: 2+ kose -> engel, 1 kose -> yok
  *   3.5     carpismaOto butun mevcut haritalarda dosyadaki collision_oto ile ayni
- *   3.6     isik: sinir engeli isigi keser
+ *   3.6     isik: sinirin 'duvar'i isigi keser (on yuz 'alcak': tests/yukselti.test.mjs)
  *   3.7     M paneli rengi sinir rengi
  *   4.1     deneme haritasi (sinir_deneme): sizmaz, uc firca, kenarda gecit, baslangic;
  *           gecit tek cikis; delik acilmis kopyasi yakalanir
@@ -233,20 +233,24 @@ if (!fs.existsSync(abs(DENEME))) {
   }
   ok('4.1 sinir katmanında üç fırçanın da karosu var', ['orman', 'ucurum', 'kaya'].every((s) => setler.has(s)), [...setler].join(', '));
 
-  // Isik: sinirin kati yaptigi her kare (en az 2 kose) isini tam keser (harita gercek golge
-  // tablosuyla kuruldu). Tek koseli sinir karesi altindaki su yuzunden kati olabilir; su isik gecirir.
+  // Isik: sinirin kati yaptigi kare (en az 2 kose) isigi ya tam keser ya da on yuzdur ('alcak',
+  // gecirir). Hangisinin alcak oldugu ve isigin kenara varmadigi tests/yukselti.test.mjs 3.4'te.
+  // Harita gercek golge tablosuyla kuruldu. Tek koseli sinir karesi altindaki su yuzunden kati olabilir.
   {
-    let kati = 0;
-    const sizan = [];
+    let kati = 0, alcak = 0;
+    const yanlis = [];
     const koseSayisi = (b) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1) + ((b >> 3) & 1);
+    const oto = tmj.layers.find((l) => l.name === 'collision_oto');
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
       const c = sinirKaro(map, kat, x, y);
       if (!c || koseSayisi(c.bit) < 2) continue;
       kati++;
-      if (!map.isOpaqueTile(x, y)) sizan.push(`${x},${y}`);
+      const tur = map.tileInfo(oto.data[y * map.width + x])?.name;
+      if (tur === 'alcak') alcak++;
+      if (!map.isSolidTile(x, y) || map.isOpaqueTile(x, y) !== (tur === 'duvar') || (tur !== 'duvar' && tur !== 'alcak')) yanlis.push(`${x},${y}`);
     }
-    ok('4.1 sinir_deneme: katı sınır kareleri ışığı tam keser', kati > 0 && sizan.length === 0,
-      `${kati} katı karenin ${sizan.length} tanesi ışık geçirir: ${sizan.slice(0, 6).join(' ')}`);
+    ok('4.1 sinir_deneme: katı sınır karesi duvar (ışığı keser) ya da ön yüz alçak (geçirir)', alcak > 0 && alcak < kati && yanlis.length === 0,
+      `${kati} katı, ${alcak} alçak; yanlış: ${yanlis.slice(0, 6).join(' ')}`);
   }
 
   ok('4.1 katman sırası', JSON.stringify(tmj.layers.map((l) => l.name)) === JSON.stringify(

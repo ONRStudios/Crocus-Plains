@@ -48,8 +48,18 @@ export function sinirCoz(local) {
  * TAM keser - gece fener isigi sinirin arkasina sizmaz. 'govde' olmaz: golge
  * tablosunda (data/tile_shadows.json) govdenin golgesi karenin ortasinda kucuk bir
  * leke, kismi kare isini durdurmaz; orman bandinin sutun aralarindan isik gecerdi.
+ *
+ * ISTISNA, on yuz: guneye bakan kare ve hemen kuzeyindeki kare 'alcak' olur
+ * (yurunmez ama isigi gecirir; fener dibindeki agac ya da ucurum yuzu aydinlanir),
+ * yeter ki onlarin da kuzeyinde 'duvar' kalan bir sinir karesi olsun; haritanin
+ * dis halkasindaki kare hep 'duvar'. Isik hala
+ * obur tarafa gecmez (tools/dunya/sizinti.js isikSizintisiBul). Kural:
+ * tools/dunya/harita.js carpismaOto.
  */
 export const SINIR_ENGEL = { orman: 'duvar', ucurum: 'duvar', kaya: 'duvar' };
+
+/** Kose biti guneye bakiyor mu: dolu ust kose sayisi alttan cok (yan kenar 5 ve 10 bakmaz). */
+export const guneyeBakar = (bit) => (bit & 1) + ((bit >> 1) & 1) > ((bit >> 2) & 1) + ((bit >> 3) & 1);
 
 /** Karonun tsj `type` alani (TiledMap karo adini buradan okur; M paneli rengi de). */
 export const sinirTuru = (set) => 'sinir_' + set;
