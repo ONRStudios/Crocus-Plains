@@ -1,10 +1,13 @@
 // Dunya nesneleri - onaylanan taslaktan (kaynak/nesne.mjs + nesne2.mjs) tasinan cizim fonksiyonlari.
-// Cizim kodu BIREBIR; yalniz ice aktarmalar degisti. Canlilar, efektler ve karakterler
-// 3. ve 4. alt parcalarda tasinir. Her fonksiyon bir Tuval doner (kare kare yan yana serit).
+// Cizim kodu BIREBIR; yalniz ice aktarmalar degisti (cam sonradan yenilendi: camTepesi). Canlilar,
+// efektler ve karakterler 3. ve 4. alt parcalarda tasinir. Her fonksiyon bir Tuval doner (kare kare
+// yan yana serit). Agac yardimcilari (seritKur, govdeBoya, camAgaci, tepe, sallaBas) disa acik:
+// buyuk bolgenin nesneleri (bolgeNesne.js) ayni kuralla cizilir.
 import { Tuval, hash, hex } from './firca.js';
 
 export const INK = '#2a1f24';
-const yan = (n, w, h, ciz) => { const t = new Tuval(w * n, h); for (let i = 0; i < n; i++) ciz(t, i * w, i); return t; };
+/** n karelik yan yana serit: ciz(tuval, karenin sol kenari, kare no). */
+export const seritKur = (n, w, h, ciz) => { const t = new Tuval(w * n, h); for (let i = 0; i < n; i++) ciz(t, i * w, i); return t; };
 
 // ---------------------------------------------------------------------------
 // AGAC: tepe = tumsek disklerin birlesimi; her tumsek kendi sol-ust isigini alir.
@@ -14,10 +17,10 @@ const YAPRAK = {
   mese: ['#22472c', '#335f35', '#477d3d', '#5f9c48', '#80bd5c', '#a6da7c'],
   pembe: ['#6a3450', '#8e4a6c', '#b4668a', '#d48aa9', '#eeb2c8', '#fbd9e5'],
 };
-const GOVDE = ['#3a2519', '#5a3a27', '#7a5236', '#9a6c47'];
+export const GOVDE = ['#3a2519', '#5a3a27', '#7a5236', '#9a6c47'];
 export function agac(tur = 'mese', tohum = 1) {
   const W = 44, H = 56, renk = YAPRAK[tur];
-  return yan(3, W, H, (t, ox, kare) => {
+  return seritKur(3, W, H, (t, ox, kare) => {
     const kay = [0, -1, 1][kare];
     // golge (yere)
     for (let y = 46; y < 55; y++) for (let x = 6; x < 38; x++) {
@@ -71,27 +74,68 @@ export function agac(tur = 'mese', tohum = 1) {
   });
 }
 
-export function cam(tohum = 1) {
-  const W = 30, H = 52, renk = ['#173a2e', '#22513a', '#2f6a45', '#418653', '#5aa365'];
-  return yan(3, W, H, (t, ox, kare) => {
-    const kay = [0, -1, 1][kare];
-    for (let y = 44; y < 51; y++) for (let x = 3; x < 27; x++) { const dx = (x + 0.5 - 15) / 11, dy = (y + 0.5 - 47.5) / 3.2; if (dx * dx + dy * dy <= 1) t.koy(ox + x, y, [20, 36, 22, 80]); }
-    const g = new Tuval(W, H); for (let y = 36; y < 48; y++) for (let x = 13; x < 17; x++) g.koy(x, y, x === 13 ? GOVDE[3] : GOVDE[2]); g.kontur(GOVDE[0]); t.bas(g, ox, 0);
-    const c = new Tuval(W, H);
-    const kat = [[4, 14, 7], [12, 20, 10], [20, 27, 13], [28, 34, 14]];   // [ust, alt, yari genislik]
-    kat.forEach(([ust, alt, yg]) => {
-      for (let y = ust; y <= alt; y++) {
-        const g2 = Math.round(((y - ust) / (alt - ust)) * yg) + 1;
-        for (let x = 15 - g2; x <= 15 + g2 - 1; x++) {
-          const isik = 0.6 - (x - 15) / yg * 0.4 - (y - ust) / (alt - ust) * 0.5 + (hash(x, y, tohum) < 0.15 ? 0.15 : 0);
-          c.koy(x, y, isik > 0.75 ? renk[4] : isik > 0.45 ? renk[3] : isik > 0.15 ? renk[2] : renk[1]);
-        }
-      }
-    });
-    c.kontur(renk[0]);
-    for (let y = 0; y < H; y++) { const k = y < 16 ? kay : 0; for (let x = 0; x < W; x++) { const p = c.al(x, y); if (p) t.koy(ox + x + k, y, p); } }
+// ---------------------------------------------------------------------------
+// CAM: ust uste sarkik dal katlari. Her katin alt kenari disli, ustu isikli; alttaki kata
+// ustteki katin golgesi duser. Kasabanin cami, kesilen cam (tree_pine), buyuk cam
+// (bolgeNesne.js) ve orman sinirinin camlari (sinir.js camTepe) ayni piksel kuralini kullanir.
+// ---------------------------------------------------------------------------
+/** Cam yapragi, koyudan aciga; 0 kontur. */
+export const CAM_YAPRAK = ['#14332c', '#1d4a38', '#2a6144', '#3b7a50', '#549462', '#7bb37a'];
+const CAM_DIS = [0, 1.2, 2.4];                                                   // dal ucu, yani, arasi: alt kenar kac px kisalir
+/**
+ * Cam tepesinin piksel kurali -> (x, y) => CAM_YAPRAK sirasi 1..5, bos pikselde 0.
+ *   kat  [[ust, alt, yari genislik], ...] EN ALT kattan tepeye (sonraki onun ustune biner)
+ *   cx   govde ortasi (x). Doku x'ten okunur: 0'dan buyuk tut, dislerin yeri kaymasin.
+ */
+export function camTepesi(kat, cx, tohum = 1) {
+  const altKenar = (x, i) => {
+    const [, alt, yg] = kat[i], dis = Math.abs(((x + i * 2 + tohum) % 5) - 2);
+    return alt + Math.abs((x - cx + 0.5) / yg) * 1.5 - CAM_DIS[dis] - (hash(x, i, tohum) < 0.3 ? 1 : 0);
+  };
+  const icinde = (x, y, i) => {
+    const [ust, alt, yg] = kat[i];
+    if (y < ust || y > alt + 2 || y > altKenar(x, i)) return false;
+    return Math.abs(x + 0.5 - cx) <= Math.pow(Math.min(1, (y - ust) / (alt - ust)), 1.15) * yg + 0.8;
+  };
+  /** (x, y) i. katin hemen altinda, onun golgesinde mi? */
+  const golgede = (x, y, i) => {
+    const [, alt, yg] = kat[i], k = y - alt;
+    return k >= 0 && k < 3 && Math.abs(x + 0.5 - cx) / yg < 0.95 && hash(x, y, 9) < 0.85 - k * 0.2;
+  };
+  return (x, y) => {
+    let i = kat.length - 1; while (i >= 0 && !icinde(x, y, i)) i--;
+    if (i < 0) return 0;
+    for (let j = i + 1; j < kat.length; j++) if (golgede(x, y, j)) return 1;
+    const [ust, alt, yg] = kat[i], dx = x + 0.5 - cx;
+    let v = 3.1 - (dx / yg) * 1.3 - ((y - ust) / (alt - ust)) * 1.1;              // sol ust parlak
+    if ((((x + (dx > 0 ? -y : y)) % 4) + 4) % 4 === 0) v += 0.7;                   // egik igne dallari
+    if (hash(x, y, tohum + i) < 0.12) v += 0.6;
+    if (y >= altKenar(x, i) - 1) v = Math.min(v, 1.4);                            // katin alt kenari koyu
+    return Math.max(1, Math.min(5, Math.round(v)));
+  };
+}
+/** Agac govdesi (kontursuz): dibe dogru iki satirda genisler, sol kenari isikli. */
+export function govdeBoya(t, cx, ust, alt, yari, renk = GOVDE) {
+  for (let y = ust; y <= alt; y++) {
+    const h = yari + (y > alt - 2 ? 1 : 0) + (y > alt - 1 ? 1 : 0);
+    for (let x = cx - h; x <= cx + h; x++) t.koy(x, y, hash(x, y >> 1, 7) < 0.14 || x === cx + h ? renk[1] : x === cx - h ? renk[3] : renk[2]);
+  }
+}
+/** 3 kareli cam agaci. govde [ust, alt, yari]; yer: golge elipsi [cy, rx, ry]; esik: sallanan tepenin alt satiri. */
+export function camAgaci({ W, H, kat, govde, yer, esik }, tohum = 1) {
+  const cx = W / 2, renkSirasi = camTepesi(kat, cx, tohum), g = new Tuval(W, H), c = new Tuval(W, H);
+  govdeBoya(g, cx, ...govde); g.kontur(GOVDE[0]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = renkSirasi(x, y); if (r) c.koy(x, y, CAM_YAPRAK[r]); }
+  c.kontur(CAM_YAPRAK[0]);
+  return seritKur(3, W, H, (t, ox, kare) => {
+    golge(t, cx, ...yer, 80, ox);
+    t.bas(g, ox, 0);
+    sallaBas(t, c, ox, [0, -1, 1][kare], esik);
   });
 }
+export const cam = (tohum = 1) => camAgaci({
+  W: 30, H: 52, kat: [[27, 41, 12.6], [20, 33, 11], [13, 26, 9], [7, 19, 7], [1, 12, 5]], govde: [37, 47, 1], yer: [47.5, 11, 3.2], esik: 17,
+}, tohum);
 
 // ---------------------------------------------------------------------------
 // KULUBE: kiremit cati, siva duvar, kiris, isikli pencere, kapi, baca, cicek kutusu
@@ -177,7 +221,7 @@ export function cali(meyve = true) {
 // SUSLER (3 kare ruzgar): ot, cigdem, safran, papatya, saz, nilufer, tas, mantar, cit
 // ---------------------------------------------------------------------------
 export function ot() {
-  return yan(3, 9, 8, (t, ox, k) => {
+  return seritKur(3, 9, 8, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     const yap = [[1, 7, -1], [3, 7, 0], [4, 6, 0], [5, 7, 1], [7, 7, 1]];
     yap.forEach(([x, y0, yon], i) => {
@@ -190,7 +234,7 @@ export function ot() {
   });
 }
 function cicek(yaprak, orta) {
-  return yan(3, 7, 10, (t, ox, k) => {
+  return seritKur(3, 7, 10, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     for (let j = 0; j < 6; j++) t.koy(ox + 3 + (j > 3 ? egim : 0), 9 - j, j < 2 ? '#3f7a3c' : '#5a9a48');
     t.koy(ox + 2, 7, '#5a9a48'); t.koy(ox + 1, 6, '#74b65a');                       // yaprak
@@ -203,7 +247,7 @@ export const cigdem = () => cicek(['#5d4a86', '#8f6fc9', '#b9a0ec'], '#e9a93f');
 export const safran = () => cicek(['#c9741f', '#e9a93f', '#f6cf6a'], '#d0524a');
 export const papatya = () => cicek(['#e8e4d8', '#ffffff', '#f4f0e4'], '#f6c84a');
 export function saz() {
-  return yan(3, 9, 16, (t, ox, k) => {
+  return seritKur(3, 9, 16, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     [[2, 13, 0], [4, 15, 1], [6, 11, 0]].forEach(([x, boy, kamis]) => {
       for (let j = 0; j < boy; j++) t.koy(ox + x + (j > boy - 5 ? egim : 0), 15 - j, j > boy - 3 ? '#8fbf5a' : '#4f8c3f');
@@ -314,7 +358,7 @@ export function cakil(tohum = 1) {
 }
 // sudaki basamak tasi: islak alt kenar + 2 karelik kopuk halkasi
 export function basamak() {
-  return yan(2, 16, 10, (t, ox, k) => {
+  return seritKur(2, 16, 10, (t, ox, k) => {
     for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) {
       const dx = (x + 0.5 - 8) / 7.6, dy = (y + 0.5 - 5.6) / 4.2, d = dx * dx + dy * dy;
       if (d <= 1 && d > 0.6 && hash(x, y, 80 + k) < 0.6) t.koy(ox + x, y, d > 0.8 ? [220, 244, 251, 210] : [154, 213, 239, 220]);
@@ -334,14 +378,15 @@ export function basamak() {
 // ---------------------------------------------------------------------------
 // AGACLAR: ortak tepe boyacisi (meseyle ayni yontem) + huş, söğüt, devrik kütük, kütük
 // ---------------------------------------------------------------------------
-function tepe(W, H, tumsek, renk, tohum) {
+/** Tumsekli tepe (konturlu Tuval). tumsek [[cx, cy, rx, ry], ...] arkadan one; kararma: tepeden dibe ton kaybi. */
+export function tepe(W, H, tumsek, renk, tohum, { kararma = 0.35 } = {}) {
   const c = new Tuval(W, H), kim = new Int8Array(W * H).fill(-1);
   const ust = Math.min(...tumsek.map((p) => p[1] - p[3])), alt = Math.max(...tumsek.map((p) => p[1] + p[3]));
   tumsek.forEach((p, i) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (elipsIc(x, y, p)) kim[y * W + x] = i; });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = kim[y * W + x]; if (i < 0) continue;
     const [cx, cy, rx, ry] = tumsek[i], dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
-    let v = 0.62 - dx * 0.32 - dy * 0.55 - (y - ust) / (alt - ust) * 0.35;
+    let v = 0.62 - dx * 0.32 - dy * 0.55 - (y - ust) / (alt - ust) * kararma;
     if (hash(x, y, tohum) < 0.18) v += 0.12; else if (hash(x, y, tohum + 3) < 0.12) v -= 0.12;
     v += (x + y) % 2 ? 0.06 : -0.06;
     c.koy(x, y, v > 0.92 ? renk[5] : v > 0.7 ? renk[4] : v > 0.45 ? renk[3] : v > 0.2 ? renk[2] : renk[1]);
@@ -354,13 +399,14 @@ function tepe(W, H, tumsek, renk, tohum) {
   c.kontur(renk[0]);
   return c;
 }
-const sallaBas = (t, c, ox, kay, esik) => { for (let y = 0; y < c.h; y++) { const k = y < esik ? kay : 0; for (let x = 0; x < c.w; x++) { const p = c.al(x, y); if (p) t.koy(ox + x + k, y, p); } } };
+/** Tepeyi basar; esigin ustundeki satirlar kay piksel yana kayar (ruzgar). */
+export const sallaBas = (t, c, ox, kay, esik) => { for (let y = 0; y < c.h; y++) { const k = y < esik ? kay : 0; for (let x = 0; x < c.w; x++) { const p = c.al(x, y); if (p) t.koy(ox + x + k, y, p); } } };
 
 const HUS = ['#2c4a26', '#3f6a2e', '#5a8c3a', '#7aae4a', '#9fcc62', '#c4e488'];
 export function hus(tohum = 1) {
   const W = 32, H = 58;
   const c = tepe(W, H, [[16, 17, 10, 9], [9, 21, 6, 5.5], [23, 20, 7, 6], [12, 11, 6, 5], [20, 10, 6, 5], [16, 25, 7, 4], [16, 6, 5, 4]], HUS, tohum);
-  return yan(3, W, H, (t, ox, kare) => {
+  return seritKur(3, W, H, (t, ox, kare) => {
     golge(t, 16, 53.5, 11, 3, 80, ox);
     const g = new Tuval(W, H);
     for (let y = 22; y < 55; y++) {
@@ -407,7 +453,7 @@ export function sogut(tohum = 1) {
     }
     d.koy(Math.max(solX + 1, Math.min(sagX - 1, x + Math.round(egim * 2))), y0 + L, SOGUT[1]);
   };
-  return yan(3, W, H, (t, ox, kare) => {
+  return seritKur(3, W, H, (t, ox, kare) => {
     golge(t, 32, 64.5, 27, 4.5, 80, ox);
     const g = new Tuval(W, H);
     for (let y = 32; y < 64; y++) {
@@ -554,7 +600,7 @@ export function camasir() {
     { x0: 44, w: 3, h: 7, R: ['#a8402f', '#d8664c', '#ee8a6c'], tur: 'corap' },
     { x0: 49, w: 7, h: 10, R: ['#c48a2a', '#e9b949', '#f6d77a'], tur: 'havlu' },
   ];
-  return yan(3, W, H, (t, ox, kare) => {
+  return seritKur(3, W, H, (t, ox, kare) => {
     const egim = [0, -1, 1][kare];
     golge(t, 3.5, 30.5, 3, 1.2, 80, ox); golge(t, 58.5, 30.5, 3, 1.2, 80, ox);
     const d = new Tuval(W, H);
@@ -638,7 +684,7 @@ export function fener() {
 // ---------------------------------------------------------------------------
 export function uzunOt(tohum = 1) {
   const R = ['#24502c', '#3f7a3c', '#5a9a48', '#84c460', '#c4ec8e'];
-  return yan(3, 20, 18, (t, ox, k) => {
+  return seritKur(3, 20, 18, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     for (let i = 0; i < 22; i++) {
       const x = 2 + Math.floor(hash(i, 1, tohum + 20) * 16), boy = 9 + Math.floor(hash(i, 2, tohum + 21) * 8), yon = (hash(i, 3, tohum + 22) - 0.5) * 2;
@@ -651,7 +697,7 @@ export function uzunOt(tohum = 1) {
   });
 }
 export function karahindiba(beyaz = true) {
-  return yan(3, 7, 12, (t, ox, k) => {
+  return seritKur(3, 7, 12, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     for (let j = 0; j < 7; j++) t.koy(ox + 3 + (j > 4 ? egim : 0), 11 - j, j < 2 ? '#3f7a3c' : '#5a9a48');
     t.koy(ox + 2, 10, '#5a9a48'); t.koy(ox + 1, 9, '#74b65a'); t.koy(ox + 4, 10, '#74b65a');

@@ -27,7 +27,7 @@
  */
 import { Tuval, hash, gurultu, hex } from './firca.js';
 import { PAL, cim } from './arazi.js';
-import { TAS, YOSUN, AHSAP } from './nesne.js';
+import { TAS, YOSUN, AHSAP, CAM_YAPRAK, camTepesi } from './nesne.js';
 import { SINIR, IC_OLASILIK, sinirId, sinirTuru } from './sinirDuzen.js';
 import { CIM_OLASILIK } from './zeminDuzen.js';
 import { TILE_COLORS } from '../../shared/tiles.js';
@@ -37,12 +37,11 @@ const TASMA = SINIR.karoH - K;         // 32: hucrenin ustundeki tasma alani
 
 /* ------------------------------------------------------------------ paletler */
 const MESE = ['#22472c', '#335f35', '#477d3d', '#5f9c48', '#80bd5c', '#a6da7c'];   // nesne.js agac('mese') yapragi
-const CAM = ['#173a2e', '#22513a', '#2f6a45', '#418653', '#5aa365'];              // nesne.js cam()
 const GOVDE = AHSAP.slice(0, 4);                                                   // nesne.js agac govdesi
 const KARANLIK = '#16291c';                                                         // ormanin karanlik ici (taslak)
 const GOLGE = [18, 34, 22];
 const koyu = (renk, c) => renk.map((h) => { const [r, g, b] = hex(h); return [Math.round(r * c), Math.round(g * c), Math.round(b * c), 255]; });
-const KANOPI = koyu(MESE, 0.74), ARKA = koyu(MESE, 0.84), ARKA_CAM = koyu(CAM, 0.9), SONUK_GOVDE = koyu(GOVDE, 0.5);
+const KANOPI = koyu(MESE, 0.74), ARKA = koyu(MESE, 0.84), ARKA_CAM = koyu(CAM_YAPRAK, 0.9), SONUK_GOVDE = koyu(GOVDE, 0.5);
 
 /* --------------------------------------------------------------------- alan */
 /**
@@ -129,23 +128,13 @@ function tepe(ax, ay, tumsek, renk, { tohum = 1, elma = [] } = {}) {
   };
 }
 
-/** Cam tepesi: ust uste ucgen katlar (nesne.js cam()); kat = [[ust, alt, yariGenislik], ...] capaya gore. */
+/** Cam tepesi: nesne.js cam agacinin piksel kurali (sarkik disli dallar); kat = [[ust, alt, yariGenislik], ...] capaya gore, alttan uste. */
 function camTepe(ax, ay, kat, renk, tohum = 5) {
-  const kim = (px, py) => {
-    const x = px - ax, y = py - ay;
-    for (let i = kat.length - 1; i >= 0; i--) {
-      const [u, a, yg] = kat[i]; if (y < u || y > a) continue;
-      const g = Math.round(((y - u) / (a - u)) * yg) + 1;
-      if (x >= -g && x <= g - 1) return i;
-    }
-    return -1;
-  };
+  const orta = K, sira = camTepesi(kat, orta, tohum), kim = (px, py) => sira(px - ax + orta, py - ay);
   return (px, py) => {
-    const i = kim(px, py);
-    if (i < 0) return KOMSU4.some(([a, b]) => kim(px + a, py + b) >= 0) ? renk[0] : null;
-    const [u, a, yg] = kat[i], x = px - ax, y = py - ay;
-    const v = 0.6 - ((x + 0.5) / yg) * 0.4 - ((y - u) / (a - u)) * 0.5 + (hash(x, y, tohum) < 0.15 ? 0.15 : 0);
-    return v > 0.75 ? renk[4] : v > 0.45 ? renk[3] : v > 0.15 ? renk[2] : renk[1];
+    const r = kim(px, py);
+    if (r) return renk[r];
+    return KOMSU4.some(([a, b]) => kim(px + a, py + b)) ? renk[0] : null;
   };
 }
 
@@ -190,7 +179,7 @@ const KOSE_TEPE = [[0, 0, 9.5, 7], [-5, 2, 5, 4.5], [5, 1.5, 5, 4.5], [-1, -4.5,
 const IC_TEPE = [
   { x: 7, y: 7, tumsek: [[0, 0, 5.5, 5], [-3, 1, 3, 3], [3, 0.5, 3, 3], [-1, -3, 4, 3]] },
   { x: 6, y: 8, tumsek: [[0, 0, 5, 4.5], [-2, -2.5, 3.5, 3], [2.5, 1, 3, 2.5]] },
-  { x: 7, y: 9, cam: [[-10, -5, 3], [-7, -1, 4], [-4, 3, 5]] },
+  { x: 7, y: 9, cam: [[-3, 4, 5], [-6, 0, 4], [-9, -4, 2.4]] },
 ];
 // On sira agaci (dikey kenarda; iki komsu cizer): tepe zeminden ~38 px yukarida biter.
 const ON_TEPE = [[0, -24, 11, 10], [-6, -21, 6, 6], [6, -22, 6, 6], [-4, -31, 6, 5.5], [4, -32, 6, 5.5], [0, -35, 5, 4], [0, -16, 7, 4]];
@@ -198,7 +187,7 @@ const ON_ELMA = [[-6, -28], [4, -25], [-2, -19], [6, -32]];
 // Arka tepe (hucre ortasinda, on siranin arkasinda; cesite gore)
 const ARKA_TEPE = [
   (ay) => tepe(8, ay, [[0, -27, 7, 6.5], [-3, -32, 4.5, 4], [3, -33, 4, 4], [0, -36, 3.5, 3]], ARKA, { tohum: 331 }),
-  (ay) => camTepe(8, ay - 14, [[-26, -18, 3], [-21, -12, 5], [-16, -5, 6]], ARKA_CAM, 337),
+  (ay) => camTepe(8, ay - 14, [[-16, -5, 6], [-21, -12, 5], [-26, -18, 3]], ARKA_CAM, 337),
   (ay) => { const t = tepe(8, ay, [[0, -23, 6.5, 6], [-3, -27, 4, 4], [3, -28, 4, 3.5]], ARKA, { tohum: 341 }); const g = govde(8, ay, ay - 18, { yari: 1, renk: SONUK_GOVDE }); return (px, py) => t(px, py) || g(px, py); },
 ];
 
@@ -213,7 +202,7 @@ function ormanKatman(bit, cesit) {
   });
   if (kac >= 2 && !ayakli) {
     const t = IC_TEPE[cesit];
-    katman.push({ z: t.y, ciz: t.cam ? camTepe(t.x, t.y, t.cam, koyu(CAM, 0.85), 313) : tepe(t.x, t.y, t.tumsek, KANOPI, { tohum: 317 + cesit }) });
+    katman.push({ z: t.y, ciz: t.cam ? camTepe(t.x, t.y, t.cam, koyu(CAM_YAPRAK, 0.95), 313) : tepe(t.x, t.y, t.tumsek, KANOPI, { tohum: 317 + cesit }) });
   }
   if (ayakli) {
     // on sira: kuzeyi orman olan dikey kenarda agac (komsu karo ayni agaci cizer)

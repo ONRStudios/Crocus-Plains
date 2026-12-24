@@ -52,6 +52,8 @@
     "gen:zemin:force": "node tools/gen-meadow-zemin.js --force",
     "gen:bolge-zemin": "node tools/gen-bolge-zemin.js",
     "gen:bolge-zemin:force": "node tools/gen-bolge-zemin.js --force",
+    "gen:bolge-nesne": "node tools/gen-bolge-nesne.js",
+    "gen:bolge-nesne:force": "node tools/gen-bolge-nesne.js --force",
     "gen:sinir": "node tools/gen-sinir-zemin.js",
     "gen:sinir:force": "node tools/gen-sinir-zemin.js --force",
     "gen:sinir-deneme": "node tools/gen-sinir-deneme.js",

@@ -167,6 +167,7 @@ const IC_YUZEY = new Set(['ic_ocak', 'ic_pencere']);                    // EMIT 
 export const OZELLIK_TIPI = {
   kare: 'int', kareMs: 'int', derinlik: 'int', isikY: 'int', kapiX: 'int', kapiY: 'int', bacaX: 'int', bacaY: 'int',
   soluk: 'bool', egilir: 'bool', uzunOt: 'bool', yuzey: 'bool', yer: 'bool', yurunur: 'bool',
+  ari: 'bool', cekirge: 'bool',                                            // buyuk bolge (bolgeNesneSeti.js)
 };
 
 function ozellikler(ad, W, H, kare) {

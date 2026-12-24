@@ -156,7 +156,7 @@ const dosyalar = [TSJ,...ts.tiles.map((t) => resim(t))];
 const mtimeOnce = dosyalar.map((r) => fs.statSync(abs(r)).mtimeMs);
 const cikti = execSync('node tools/gen-meadow-nesne.js', { cwd: ROOT, encoding: 'utf8' });
 const mtimeAyni = dosyalar.every((r, i) => fs.statSync(abs(r)).mtimeMs === mtimeOnce[i]);
-ok('3.10 --force olmadan yazmaz', cikti.includes('atlandi') && mtimeAyni);
+ok('3.10 --force olmadan yazmaz', cikti.includes('atlandı') && mtimeAyni);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
