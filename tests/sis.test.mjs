@@ -5,7 +5,7 @@
  *   4.2 eski kayitli maske ayni sahnede aynen cozulur
  *   4.3 768 x 672, hucre 8: 96 x 84, maske <= 1400 karakter
  *   4.4 acilan hucreler 40 x 22 karoluk dikdortgende (tasma en cok bir hucre)
- *   4.5 bozuk sis: icerik denetiminde Turkce hata
+ *   4.5 bozuk sis (sayi degil, ya da acilan alan hucrenin yarisindan dar): icerik denetiminde Turkce hata
  *   4.6 haritaOlcegi
  */
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog, sisOlcusu } from '../shared/fog.js';
@@ -103,10 +103,17 @@ for (const [ad, sis] of [
   ok(`4.5b bozuk sis (${ad}) Turkce hata`, h.length > 0 && h.every((m) => /sahne "ova".*"sis.*tam sayı olmalı/.test(m)), JSON.stringify(h));
 }
 
+// Hucrenin merkezi oyuncudan en cok yarim hucre uzaktadir: daha dar bir alan bulundugu hucreyi bile acmayabilir
+ok('4.5c genis ve yuksek hucrenin yarisi kadar olabilir', [{ hucre: 8, genis: 4, yuksek: 4 }, { hucre: 7, genis: 4, yuksek: 4 }, { hucre: 1, genis: 1, yuksek: 1 }].every((s) => denetle(s).length === 0));
+for (const [ad, sis, enAz] of [['genis', { hucre: 8, genis: 3, yuksek: 11 }, 4], ['yuksek', { hucre: 8, genis: 20, yuksek: 3 }, 4], ['tek hucre', { hucre: 7, genis: 3, yuksek: 3 }, 4]]) {
+  const h = denetle(sis);
+  ok(`4.5d yarim hucreden dar sis (${ad}) Turkce hata`, h.length === 1 && /sahne "ova".*"sis.*"genis" ve "yuksek" en az "hucre" değerinin yarısı/.test(h[0]) && h[0].includes(`(${enAz})`), JSON.stringify(h));
+}
+
 /* 4.6 - panel tuvali 384 x 384 (client/index.html) */
 ok('4.6a 768 x 672 panele sigar', haritaOlcegi(768, 672, 384, 384) === 0.5);
-ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128], [96, 64], [24, 18], [512, 512]]
-  .every(([w, h]) => haritaOlcegi(w, h, 384, 384) === Math.min(384 / w, 384 / h)));
+ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128, 3], [96, 64, 4], [24, 18, 16], [512, 512, 0.75]]
+  .every(([w, h, olcek]) => haritaOlcegi(w, h, 384, 384) === olcek));
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -7,11 +7,12 @@
  *   6.4  katlar yalniz gecitlerden bagli
  *   6.5  her yol ve patika bastan sona yurunur; kati yalniz kendi gecidinde degistirir
  *   6.6  kumsalin eni degisir
- *   6.7  bugunku Meadowbrook parcasi birebir gelir, kendi dosyasi degismez
+ *   6.7  bugunku Meadowbrook parcasi koselerine kadar ayni gelir, kendi dosyasi degismez
  *   6.8  22 parsel duz, bos acik cim
  *   6.9  uretim belirli; Tiled'da elle degismis dosya ezilmez
  *   6.10 kuzeyde tek ucurum; sinir dis 12 karoda
  *   6.11 kopru, selale ve sig gecit; dosya butcesi; haritada yer adi yok
+ *   6.12 parcadaki el isi sessizce kaybolmaz: nesne ozellikleri gelir, tasinamayan karo ve katman uretimi durdurur
  *   7.1  kasaba: 14 ev, 3 insaat yeri, sur parca parca; her yonden yolsuz girilir
  *   7.2  yolun, patikanin, gecidin ve kopru basinin 2 karo yakini acik; ev ve bahce kapilari yurunur;
  *        varilmayan her kare izin listesinde (adacik, insaat avlusu, cikis, sinir girintisi)
@@ -19,7 +20,7 @@
  *   7.4  bitki yerine uyar (bozkir, kayalik, su, kum)
  *   7.5  kiyi: kabuk, dal, saz
  *   7.6  parsel ve yerlerin cevresi bos
- *   7.7  acilis suresi
+ *   7.7  acilis suresi: haritanin okunmasi, nesneler ve canli dunyanin kurulusu birlikte
  *   7.8  kasabada ust uste binen ev, bahce, cit yok; agac taci da ortmez
  *   7.9  canli katmani: balik ve ordek suda, kus alani karada; parcanin canlilari kaymis yerinde
  */
@@ -29,26 +30,32 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { nesneleriCoz, tabanHucreleri, cizimKutusu, siraAnahtari } from '../shared/nesne.js';
 import { canliSekilleri } from '../shared/canliKatman.js';
 import { tileShadowTable } from '../shared/tiles.js';
+import { zeminTablosu } from '../shared/zeminTuru.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content } from '../server/content/content.js';
 import { zeminKatmanlari } from '../tools/dunya/harita.js';
+import { ZEMIN, zeminId } from '../tools/dunya/zeminDuzen.js';
 import { sizintiBul, isikSizintisiBul } from '../tools/dunya/sizinti.js';
 import { sinirCoz } from '../tools/dunya/sinirDuzen.js';
 import { hash } from '../tools/dunya/firca.js';
+import { bolgeId } from '../tools/dunya/bolgeDuzen.js';
 import { KAPI_YANI } from '../tools/dunya/bolgeNesneSeti.js';
 import { TARIF } from '../tools/bolge/tarif.js';
 import { yolEgrileri, gecitAcikligi, cikisAcikligi } from '../tools/bolge/arazi.js';
-import { parcaCoz } from '../tools/bolge/parca.js';
+import { parcaCoz, TASINAN, TASINMAYAN } from '../tools/bolge/parca.js';
 import { araziHazirla, bolgeKur, ozetHesapla } from '../tools/gen-bolge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
+registerHooks({ resolve: (s, c, sonraki) => (s.startsWith('/shared/') ? { url: pathToFileURL(ROOT + s).href, shortCircuit: true } : sonraki(s, c)) });
+const { CanliDunya } = await import('../client/js/canli/dunya.js');
 const oku = (rel) => JSON.parse(fs.readFileSync(abs(rel), 'utf8'));
 const sha = (veri) => crypto.createHash('sha256').update(veri).digest('hex');
 const REL = 'assets/maps/meadowbrook_ovasi.tmj', PARCA_REL = 'assets/maps/meadowbrook.tmj';
@@ -267,9 +274,21 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   const pmap = new TiledMap(ptmj, PARCA_REL, { tilesetDefs: readTilesetDefs(ptmj, abs(PARCA_REL)) });
   const p = parcaCoz(ptmj, pmap);
   const { parca: P } = TARIF, ilkGid = ptmj.tilesets.find((t) => t.source.endsWith('meadow_zemin.tsj')).firstgid;
-  const yeni = zeminKatmanlari(p.kose, ilkGid);
-  const farkli = Object.keys(yeni).filter((ad) => yeni[ad].join() !== ptmj.layers.find((l) => l.name === ad).data.join());
-  ok('6.7 parcaCoz + zeminKatmanlari parcanin zeminini birebir geri verir', p.kose.length === 49 && p.kose[0].length === 65 && !farkli.length, farkli.join());
+  /** Geri kurulunca tutmayan katmanlar. Tur ve kose biti karsilastirilir, cesit degil: onu Tiled'in fircasi kendi secer. */
+  const tutmayan = (t) => {
+    const m = new TiledMap(t, PARCA_REL, { tilesetDefs: readTilesetDefs(t, abs(PARCA_REL)) }), tablo = zeminTablosu(m), oz = (g) => JSON.stringify(tablo.get(g));
+    return Object.entries(zeminKatmanlari(parcaCoz(t, m).kose, ilkGid)).filter(([ad, d]) => { const asil = t.layers.find((l) => l.name === ad).data; return d.some((g, i) => oz(g) !== oz(asil[i])); }).map(([ad]) => ad).join();
+  };
+  const farkli = tutmayan(ptmj);
+  ok('6.7 parcaCoz + zeminKatmanlari parcanin zeminini koselerine kadar geri verir', p.kose.length === 49 && p.kose[0].length === 65 && !farkli, farkli);
+  /** Ilk yol gecis karosunun kose biti ve cesidi degismis kopya. */
+  const elleYol = (degis) => {
+    const t = structuredClone(ptmj), d = t.layers.find((l) => l.name === 'yol').data, i = d.findIndex((g) => g && (g - ilkGid) % ZEMIN.sutun !== 15), id = d[i] - ilkGid;
+    d[i] = ilkGid + zeminId('yol', ...degis(id % ZEMIN.sutun, Math.floor(id / ZEMIN.sutun) - ZEMIN.satir.yol));
+    return t;
+  };
+  const cesitli = tutmayan(elleYol((bit, cesit) => [bit, (cesit + 1) % ZEMIN.cesit])), koseli = tutmayan(elleYol((bit, cesit) => [bit % 14 + 1, cesit]));
+  ok('6.7 fircanin sectigi baska cesit sayilmaz, komsusuna uymayan kose sayilir', cesitli === farkli && koseli !== farkli, `cesit: ${cesitli || 'tutar'}, kose: ${koseli || 'tutar'}`);
   const fark = [];
   for (let y = 1; y < P.h - 1; y++) for (let x = 1; x < P.w - 1; x++) {
     for (const ad of ['acik_cim', 'yol', 'kum', 'su', 'derin']) {
@@ -410,6 +429,46 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   ok('6.11 haritada yer adi yok', !adlar.length, adlar.join());
   const kaynak = ['tools/gen-bolge.js', ...fs.readdirSync(abs('tools/bolge')).map((f) => `tools/bolge/${f}`)];
   ok('6.11 uretecte Math.random yok', kaynak.every((f) => !fs.readFileSync(abs(f), 'utf8').includes('Math.random')), kaynak.join());
+}
+
+/* ------------------------------------------------------------------ 6.12 */
+{
+  const klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'crocus-parca-'));
+  try {
+    const parcaDosyasi = path.join(klasor, 'parca.tmj'), hedef = path.join(klasor, 'bolge.tmj');
+    /** Parcanin elle degismis kopyasindan bos hedefe uretir. */
+    const uret = (degis) => {
+      const t = oku(PARCA_REL);
+      degis(t, (ad) => t.layers.find((l) => l.name === ad));
+      fs.writeFileSync(parcaDosyasi, JSON.stringify(t));
+      fs.rmSync(hedef, { force: true });
+      const r = spawnSync(process.execPath, [abs('tools/gen-bolge.js'), '--parca', parcaDosyasi, '--hedef', hedef, '--force'], { encoding: 'utf8' });
+      return { durdu: r.status === 1 && !fs.existsSync(hedef), cikti: (/Error: (.*?)\n\s+at /s.exec(r.stderr)?.[1] ?? r.stdout + r.stderr).trim().replace(/\n\s*/g, ' | '), yazilan: r.status === 0 ? JSON.parse(fs.readFileSync(hedef, 'utf8')) : null };
+    };
+    const nesneleri = (t) => t.layers.find((l) => l.name === 'nesneler').objects;
+
+    // Kasabanin ortasindaki ilk nesneye Tiled'dan ozellik verilir
+    const ozellikler = [{ name: 'derinlik', type: 'int', value: 5 }, { name: 'soluk', type: 'bool', value: true }, { name: 'ari', type: 'bool', value: true }];
+    let secilen;
+    const a = uret((t, kat) => { secilen = kat('nesneler').objects.find((o) => o.x > 20 * 16 && o.x < 40 * 16 && o.y > 14 * 16 && o.y < 34 * 16); secilen.properties = ozellikler; });
+    const gelen = a.yazilan ? nesneleri(a.yazilan) : [], ozellikli = gelen.filter((o) => o.properties);
+    ok('6.12 nesneye verilen ozellikler kaymis yerinde gelir, otekilere eklenmez', ozellikli.length === nesneleri(tmj).filter((o) => o.properties).length + 1
+      && ozellikli.some((o) => Math.abs(o.x - secilen.x - TARIF.parca.x * 16) < 0.01 && Math.abs(o.y - secilen.y - TARIF.parca.y * 16) < 0.01 && JSON.stringify(o.properties) === JSON.stringify(ozellikler)), `${ozellikli.length} ozellikli nesne${a.yazilan ? '' : `; ${a.cikti}`}`);
+
+    const bolgeSeti = (t) => { const firstgid = 5000; t.tilesets.push({ firstgid, source: '../tilesets/bolge_zemin.tsj' }); return firstgid; };
+    const b = uret((t, kat) => { const g = bolgeSeti(t); kat('yol').data[20 * 64 + 30] = g + bolgeId('tas_yol', 15, 0); kat('cim').data[21 * 64 + 31] = g + bolgeId('orman_taban', 15, 0); kat('cim').data[21 * 64 + 32] = g + bolgeId('orman_taban', 15, 1); });
+    ok('6.12 baska setin zemin karosu: durur, katmani, kareyi ve karoyu soyler, yazmaz', b.durdu && /büyük bölgeye taşınamıyor/.test(b.cikti)
+      && /"yol" katmanı 30,20: "tas_yol" karosu \(bolge_zemin\)/.test(b.cikti) && /"cim" katmanı 31,21 ve 1 kare daha: "orman_taban" karosu/.test(b.cikti), b.cikti);
+
+    const c = uret((t) => { t.layers.push({ ...t.layers.find((l) => l.name === 'derin'), id: 900, name: 'yukselti', data: new Array(64 * 48).fill(0) }, { id: 901, name: 'notlar', type: 'objectgroup', objects: [], visible: true, opacity: 1, x: 0, y: 0 }); });
+    ok('6.12 taninmayan katman: durur, adini soyler, yazmaz', c.durdu && /"yukselti" katmanı/.test(c.cikti) && /"notlar" katmanı/.test(c.cikti), c.cikti);
+  } finally { fs.rmSync(klasor, { recursive: true, force: true }); }
+
+  // Gelen ve bilerek gelmeyen katmanlar: kod ile belge ayni seyi soyler
+  const belge = fs.readFileSync(abs('docs/CONTENT.md'), 'utf8').split('## 49. ')[1], [, gecen, gecmeyen] = /\*\*geçenler\*\*:(.*?)\*\*Geçmeyenler\*\*:(.*?)\r?\n/s.exec(belge);
+  const yalniz = (metinde, oteki) => (ad) => metinde.includes(`\`${ad}\``) && !oteki.includes(`\`${ad}\``);
+  const eksik = [...TASINAN.filter((ad) => !yalniz(gecen, gecmeyen)(ad)), ...TASINMAYAN.filter((ad) => !yalniz(gecmeyen, gecen)(ad))];
+  ok('6.12 tasinan ve tasinmayan katmanlar CONTENT.md 49 ile ayni', TASINAN.length > 0 && TASINMAYAN.length > 0 && !eksik.length, eksik.join());
 }
 
 /* ==================================================================== GOREV 7 */
@@ -608,9 +667,14 @@ const dogaKare = (x, y) => karo('doga', x, y)?.name || 'cayir';
 
 /* ------------------------------------------------------------------ 7.7 */
 {
-  // Uc olcumun en iyisi: makine baska isle doluyken test oynamasin
-  const sureler = [0, 1, 2].map(() => { const t0 = performance.now(); nesneleriCoz(new TiledMap(tmj, REL, { tileShadows: golgeler, tilesetDefs: readTilesetDefs(tmj, abs(REL)) })); return performance.now() - t0; });
-  ok('7.7 harita en cok 1500 ms icinde okunur', Math.min(...sureler) <= 1500, `${sureler.map((s) => s.toFixed()).join(' / ')} ms, ${nesneler.length} nesne`);
+  // Istemcinin acilista yaptigi isin toplami. Uc olcumun en iyisi: makine baska isle doluyken test oynamasin
+  const ac = () => {
+    const t0 = performance.now(), j = JSON.parse(metin), m = new TiledMap(j, REL, { tileShadows: golgeler, tilesetDefs: readTilesetDefs(j, abs(REL)) });
+    new CanliDunya({ map: m, nesneler: nesneleriCoz(m), tohum: 1 });
+    return performance.now() - t0;
+  };
+  const sureler = [ac(), ac(), ac()];
+  ok('7.7 harita, nesneler ve canli dunya en cok 1500 ms icinde acilir', Math.min(...sureler) <= 1500, `${sureler.map((s) => s.toFixed()).join(' / ')} ms, ${nesneler.length} nesne`);
   // Bir ekranda (40 x 22) en cok kac nesne: kare isi kasabadakini asmasin
   const kova = new Map();
   for (const n of nesneler) { const k = `${Math.floor(n.x / 160)},${Math.floor(n.y / 176)}`; kova.set(k, (kova.get(k) || 0) + 1); }
@@ -644,7 +708,7 @@ const dogaKare = (x, y) => karo('doga', x, y)?.name || 'cayir';
   const ptmj = oku(PARCA_REL), eski = ptmj.layers.find((l) => l.name === 'canli').objects, yeni = katman('canli').objects;
   const ozu = ({ id, x, y, ...o }, dx = 0, dy = 0) => JSON.stringify({ ...o, x: x + dx, y: y + dy }), hepsi = new Set(yeni.map((o) => ozu(o)));
   const gelmeyen = eski.filter((o) => !hepsi.has(ozu(o, PARCA.x * 16, PARCA.y * 16)));
-  ok('7.9 parcanin canlilari kaymis yerinde', eski.length === 9 && !gelmeyen.length, ilk(gelmeyen.map((o) => o.name)));
+  ok('7.9 parcanin canlilari kaymis yerinde', eski.length > 0 && !gelmeyen.length, ilk(gelmeyen.map((o) => o.name)));
   const say = TARIF.goller.map((g) => [s.baliklar.filter((e) => golde(e, g)).length, s.ordekYollari.filter((e) => golde(e, g)).length]);
   const nehirde = s.baliklar.filter((e) => !TARIF.goller.some((g) => golde(e, g)) && !parcada({ x: e.cx, y: e.cy })).length;
   ok('7.9 gol basina 4 balik, 1 ordek yolu; nehirde balik', say.every(([b, o]) => b === 4 && o === 1) && nehirde >= 6, `${JSON.stringify(say)}; nehirde ${nehirde}`);

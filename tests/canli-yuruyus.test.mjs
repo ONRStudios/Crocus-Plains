@@ -55,23 +55,23 @@ const bosListeler = () => ({ suAlti: [], yer: [], sirali: [], hava: [], bulut: [
 const ZEMIN_SET = '../tilesets/meadow_zemin.tsj';
 const zeminDef = oku('assets/tilesets/meadow_zemin.tsj');
 /** Wang takiminin dort kosesi dolu ilk karosu (gid); cim Wang'da yok, tipli tam karo. */
-const tamKaro = (ad) => {
+const tamKaro = (ad, def = zeminDef) => {
   if (ad === 'cim') return zeminDef.tiles.find((t) => (t.type || t.class) === 'cim').id + 1;
-  const ws = zeminDef.wangsets.find((w) => w.name === ad);
+  const ws = def.wangsets.find((w) => w.name === ad);
   return ws.wangtiles.find((w) => [1, 3, 5, 7].every((i) => w.wangid[i] > 0)).tileid + 1;
 };
-function haritaKur(satirlar) {
+function haritaKur(satirlar, set = ZEMIN_SET, def = zeminDef) {
   const W = 8, H = satirlar.length, data = [];
-  for (const s of satirlar) for (let i = 0; i < W; i++) data.push(tamKaro(s));
+  for (const s of satirlar) for (let i = 0; i < W; i++) data.push(tamKaro(s, def));
   const json = {
     type: 'map', width: W, height: H, tilewidth: 16, tileheight: 16,
-    tilesets: [{ firstgid: 1, source: ZEMIN_SET }],
+    tilesets: [{ firstgid: 1, source: set }],
     layers: [
       { name: 'zemin', type: 'tilelayer', width: W, height: H, data },
       { name: 'collision', type: 'tilelayer', width: W, height: H, data: new Array(W * H).fill(0) },
     ],
   };
-  return new TiledMap(json, 'assets/maps/sentetik.tmj', { tilesetDefs: { [ZEMIN_SET]: zeminDef } });
+  return new TiledMap(json, 'assets/maps/sentetik.tmj', { tilesetDefs: { [set]: def } });
 }
 const M = haritaKur(['yol', 'kum', 'su', 'cim']);
 const MT = zeminTablosu(M);
@@ -152,6 +152,14 @@ ok('8.0 sentetik harita: satirlar yol, kum, su, cim; derin ve acik', ayakZemini(
   ok('8.1 yolda tam 7 px\'te bir toz, toz yol disinda yok', tozlar.length === 10 && tozlar.every(yolda) && yedide && yerinde && iki
     && dikeyYolda && cizim && cizilen > 20 && bitti && d.sis.tozlar.tavan === TAVAN.toz,
     `${tozlar.length} toz, 7 px ${yedide}, dikey ${dk.dogan.toz.size}, cizim ${cizim}/${cizilen}`);
+}
+
+/* --- 8.1b: BUYUK BOLGENIN YOLLARI ----------------------------------------------- */
+{
+  const B = haritaKur(['toprak_yol', 'tas_yol'], '../tilesets/bolge_zemin.tsj', oku('assets/tilesets/bolge_zemin.tsj')), BT = zeminTablosu(B);
+  const toz = (satir) => { const d = surucu({ harita: B }); d.yuru(1, 20, ortasi(satir), 90.5, ortasi(satir)); return d.dogan.toz.size; };
+  ok('8.1b toprak yol da yol gibi 7 px\'te bir toz cikarir, tas yol cikarmaz', ayakZemini(B, BT, 40, 8) === 'toprak_yol' && ayakZemini(B, BT, 40, 24) === 'tas_yol'
+    && toz(0) === 10 && toz(1) === 0, `toprak ${toz(0)}, tas ${toz(1)}`);
 }
 
 /* --- 8.2: KUMDA IZ ------------------------------------------------------------ */

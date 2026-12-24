@@ -2611,8 +2611,10 @@ Tasarim: `docs/superpowers/specs/2026-12-04-gorsel-3-dunya-design.md` (bolum 7 v
 Harita `assets/maps/meadowbrook.tmj` (64x48 karo, 16 px). Ilk halini
 `npm run gen:meadowbrook` uretti (tarif `tools/dunya/meadowbrookTarif.js`);
 bundan sonra **kaynak haritanin kendisi**: Tiled'da ac, degistir, kaydet,
-`npm test`. Uretec var olan dosyanin ustune yazmaz (`--force` ister) ve harita
-`devredildi` isaretliyse hic yazmaz (asagida).
+`npm test`. Bu harita büyük bölgenin de ortasıdır: kaydettikten sonra
+`npm run gen:bolge:force` çalıştırmazsanız `npm test` 6.9 satırında kalır (adımlar
+bölüm 49'da, "Kasabayı Tiled'da düzenlemek"). Uretec var olan dosyanin ustune
+yazmaz (`--force` ister) ve harita `devredildi` isaretliyse hic yazmaz (asagida).
 
 ### Katmanlar (alttan uste)
 
@@ -3383,13 +3385,14 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 3. `npm run gen:bolge:force`: değişikliği büyük bölgeye taşır.
 4. `npm test`.
 
-Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler`, `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
+Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
 **Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için küçük haritayı, geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
 
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
 - **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği küçük haritaya ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
+- **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin.
 - **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
 

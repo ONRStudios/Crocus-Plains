@@ -19,6 +19,7 @@
  *   npm run gen:bolge -- --onizleme            onizleme/bolge/uretilen.png (1 karo = 2 px)
  *   npm run gen:bolge -- --pencere x,y,w,h     o pencere oyundaki karolarla (onizleme/bolge/pencere-*.png)
  *   --hedef <yol>                              baska dosyaya yazar (testler icin)
+ *   --parca <yol>                              kasabayi baska dosyadan okur (testler icin)
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
  * ---------------------------------------------------------------------------
@@ -57,8 +58,9 @@ const DOGA_SETI = { [DOGA.orman]: 'orman_taban', [DOGA.bozkir]: 'bozkir', [DOGA.
 const oku = (dosya) => JSON.parse(fs.readFileSync(dosya, 'utf8'));
 const haritaAc = (tmj, rel) => new TiledMap(tmj, rel, { tilesetDefs: readTilesetDefs(tmj, abs(rel)) });
 
-function parcaOku() {
-  const tmj = oku(abs(PARCA_REL)), map = haritaAc(tmj, PARCA_REL);
+/** Karo setleri, dosya baska yerde olsa da PARCA_REL'in klasorune gore bulunur. */
+function parcaOku(dosya = abs(PARCA_REL)) {
+  const tmj = oku(dosya), map = haritaAc(tmj, PARCA_REL);
   return { ...parcaCoz(tmj, map), baslangic: map.findZone('player_start') };
 }
 const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose, canli: parca.canli } });
@@ -119,8 +121,8 @@ export const ozetHesapla = (tmj) => crypto.createHash('sha256')
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir. */
-export function bolgeKur() {
-  const parca = parcaOku(), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H, kose, doga } = arazi, { parca: P } = TARIF;
+export function bolgeKur(parcaDosyasi) {
+  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H, kose, doga } = arazi, { parca: P } = TARIF;
 
   /* --- karo setleri: firstgid = onceki firstgid + (onceki en buyuk id + 1) --- */
   const ilkGid = {}, tilesets = [], karolar = new Map();
@@ -152,10 +154,10 @@ export function bolgeKur() {
   /* --- nesneler --- */
   let sonId = 0;
   const yeniId = () => ++sonId, AYNA = 0x80000000;
-  const nesne = ({ ad, x, y, flipX }) => {
+  const nesne = ({ ad, x, y, flipX, properties }) => {
     const k = karolar.get(ad);
     if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
-    return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '' };
+    return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
   };
   const olcu = (ad) => karolar.get(ad);
   const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu)];
@@ -240,10 +242,10 @@ function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
 /* ------------------------------------------------------------------ komut satiri */
 function calistir(arg) {
   const deger = (ad) => { const i = arg.indexOf(ad); return i >= 0 ? arg[i + 1] : undefined; };
-  const force = arg.includes('--force'), hedef = deger('--hedef') ? path.resolve(deger('--hedef')) : abs(REL), gosterilen = deger('--hedef') ? hedef : REL;
+  const force = arg.includes('--force'), parca = deger('--parca'), hedef = deger('--hedef') ? path.resolve(deger('--hedef')) : abs(REL), gosterilen = deger('--hedef') ? hedef : REL;
 
   if (arg.includes('--onizleme') || arg.includes('--pencere')) {
-    const tmj = bolgeKur(), map = haritaAc(tmj, REL);
+    const tmj = bolgeKur(parca), map = haritaAc(tmj, REL);
     fs.mkdirSync(abs('onizleme/bolge'), { recursive: true });
     const yaz = (ad, png) => { fs.writeFileSync(abs(`onizleme/bolge/${ad}`), png); console.log(`  + onizleme/bolge/${ad}`); };
     if (arg.includes('--onizleme')) yaz('uretilen.png', genelOnizleme(tmj, map));
@@ -266,7 +268,7 @@ function calistir(arg) {
       return 1;
     }
   }
-  const tmj = bolgeKur(), metin = `${JSON.stringify(tmj)}\n`;
+  const tmj = bolgeKur(parca), metin = `${JSON.stringify(tmj)}\n`;
   fs.mkdirSync(path.dirname(hedef), { recursive: true });
   fs.writeFileSync(hedef, metin, 'utf8');
   console.log(`  + yazıldı: ${gosterilen} (${tmj.width} x ${tmj.height} karo, ${(Buffer.byteLength(metin) / 1e6).toFixed(1)} MB)`);

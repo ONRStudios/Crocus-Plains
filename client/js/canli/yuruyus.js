@@ -17,8 +17,8 @@
  * degildir. (Taslaktaki "esigi asinca sifirla" kare hizina bagliydi.)
  *
  * Zemin her dogum noktasinda o noktada okunur (shared/zeminTuru.js): toz
- * yalniz 'yol'da, iz yalniz 'kum'da; su, derin, cim, acik ve harita disi
- * (null) iz ve toz birakmaz. Dogum yalniz gorus kutusunda (kamera + PAY).
+ * yalniz TOZLU turlerde, iz yalniz 'kum'da; su, derin, cim, acik, tas yol ve
+ * harita disi (null) iz ve toz birakmaz. Dogum yalniz gorus kutusunda (kamera + PAY).
  *
  * YERLER koda yazilmaz: egilen ve kirinti veren nesneler Tiled nesne
  * setindeki `egilir` / `uzunOt` ozelliklerinden gelir; egilir izgarasi
@@ -45,6 +45,8 @@ export const IZ_OMUR = 8;
 export const TOZ_OMUR = 0.6;
 
 const KARO = 16;
+/** Toz cikaran zemin turleri: kasabanin yolu ve buyuk bolgenin toprak yolu. */
+const TOZLU = new Set(['yol', 'toprak_yol']);
 /** Kirintinin dusus ivmesi: y = y0 + vy*yas + YERCEKIMI*yas^2 (taslak). */
 const YERCEKIMI = 80;
 
@@ -129,7 +131,7 @@ export class YuruyusEfektleri {
       const gorunur = kutuda(g, x, y);
       if (sT === s) {
         sT += TOZ_ADIM;
-        if (gorunur && ayakZemini(this.map, this.tablo, x, y) === 'yol') this._toz(x, y, t, ux);
+        if (gorunur && TOZLU.has(ayakZemini(this.map, this.tablo, x, y))) this._toz(x, y, t, ux);
       }
       if (sI === s) {
         sI += IZ_ADIM;

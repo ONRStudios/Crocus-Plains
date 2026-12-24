@@ -69,18 +69,27 @@ export function ayakZemini(map, tablo, x, y) {
   return koseTuru(map, tablo, tx, ty, koseBiti(x, y));
 }
 
-/** Hucre basina: 0 kara, 1 su (dort kose su/derin), 2 derin (dort kose derin). */
+/**
+ * Hucre basina: 0 kara, 1 su (dort kose su/derin), 2 derin (dort kose derin).
+ * Koseler yalniz su ya da derin karosu olan hucrede sorulur: buyuk haritanin yarim
+ * milyon hucresinin cogu karadir, hepsini sormak acilisi uzatir.
+ */
 export function suIzgarasi(map, tablo) {
-  const izg = new Uint8Array(map.width * map.height);
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
+  const W = map.width, izg = new Uint8Array(W * map.height), bakildi = new Uint8Array(izg.length);
+  const suGid = new Uint8Array(Math.max(0, ...tablo.keys()) + 1);
+  for (const [gid, { tur }] of tablo) if (tur === 'su' || tur === 'derin') suGid[gid] = 1;
+  for (const L of map.tileLayers) {
+    if (L.aboveEntities) continue;
+    for (let i = 0; i < izg.length; i++) {
+      if (!suGid[L.data[i]] || bakildi[i]) continue;
+      bakildi[i] = 1;
       let su = 0, derin = 0;
       for (const b of [1, 2, 4, 8]) {
-        const t = koseTuru(map, tablo, tx, ty, b);
+        const t = koseTuru(map, tablo, i % W, Math.floor(i / W), b);
         if (t === 'su' || t === 'derin') su++;
         if (t === 'derin') derin++;
       }
-      izg[ty * map.width + tx] = derin === 4 ? 2 : su === 4 ? 1 : 0;
+      izg[i] = derin === 4 ? 2 : su === 4 ? 1 : 0;
     }
   }
   return izg;

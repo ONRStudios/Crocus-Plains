@@ -233,8 +233,11 @@ duragi, yaban domuzu, diken puskurten, gece golgesi) 3. asamada yenilenir.
 - Karo setleri: yan yana gelen karolarin kenari dikissiz; yukselti bit 1-14 dolu.
 - `carpismaOto` degisikligi bugunku haritalarin hicbirinde kare degistirmez
   (`sinir_deneme` haric; onda yalniz on yuz `alcak` olur ve harita yeniden uretilir).
-- Butce: dosya <= 24 MB ham, <= 2 MB gzip (45 bin sus nesnesi); bu bilgisayarda acilis <= 0,6 sn;
-  gece ve gunduz kare isi kasabadakinin 1,3 katini asmaz.
+- Gece ve safak yuz karanligi duzeltmesi bugunku haritalarda da gorunur: yari saydam
+  golgenin cevresindeki acik halka gider, gecis saatlerinde sprite'lar parlamaz.
+- Butce: dosya <= 24 MB ham, <= 2 MB gzip (45 bin sus nesnesi); acilis bu bilgisayarda en cok
+  1,0 sn (2 saniyelik sahne kartinin arkasinda kalir); gece ve gunduz kare isi kasabadakinin
+  1,3 katini asmaz.
 - Tam `npm test`; sonra deneme sunucusunda gunduz ve gece gezi, ekran goruntuleri.
 
 ## 10. Benim verdigim kararlar

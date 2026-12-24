@@ -50,8 +50,12 @@ export function sahneleriAyir(scenesJson, { denemeSahne = '' } = {}) {
     if (s.default && s.kapali) hatalar.push(`data/scenes.json: varsayılan sahne "${s.id}" kapalı olamaz`);
     // Deneme sahnesi acik oyuna sizmasin
     if (s.deneme && !s.kapali) hatalar.push(`data/scenes.json: deneme sahnesi "${s.id}" "kapali": true olmalı`);
+    // Hucre, merkezi acilan alana girince acilir: yarim hucreden dar alan oyuncunun bulundugu hucreyi bile acmayabilir
+    const enAz = Math.ceil(s.sis?.hucre / 2);
     if (s.sis !== undefined && !['hucre', 'genis', 'yuksek'].every((a) => Number.isInteger(s.sis?.[a]) && s.sis[a] > 0)) {
       hatalar.push(`data/scenes.json: sahne "${s.id}" için "sis" alanındaki "hucre", "genis" ve "yuksek" sıfırdan büyük tam sayı olmalı`);
+    } else if (s.sis !== undefined && (s.sis.genis < enAz || s.sis.yuksek < enAz)) {
+      hatalar.push(`data/scenes.json: sahne "${s.id}" için "sis" alanındaki "genis" ve "yuksek" en az "hucre" değerinin yarısı (${enAz}) olmalı`);
     }
   }
   return { tum, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), hatalar };

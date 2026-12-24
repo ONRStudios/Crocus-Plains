@@ -1295,14 +1295,17 @@ export class Renderer {
      * karanligi yoktur, SAYDAMDIR - saydamlik delik acamaz. (Bir ara tek katmana
      * indirilmisti, isigin onunde duran sprite ZIFIRI kalmisti - kullanici bildirdi.)
      * Arkadan one: onde duran sprite arkasindakinin yuzunu EZER, aydinlik oyuncunun
-     * ustunde arkasindaki duvarin karanligi kalmaz. guc < 1: eski maske ile yenisinin karisimi. */
+     * ustunde arkasindaki duvarin karanligi kalmaz. guc < 1: eski maske ile yenisinin karisimi.
+     * Yuz 'lighter' ile TOPLANIR: a alfali piksel cevrenin karanligini D(1 - a)'ya indirir, yuz a * F
+     * ekler; F = D iken sonuc tam D. 'source-over' eklerken kalani bir daha kisar: yari saydam yer
+     * golgesi, soluk agac ve guc < 1 iken her sprite cevresinden aydinlik cikar. */
     lc.globalAlpha = guc;
     let k = 0;
     for (const grup of gruplar) {                 // kat kat, her bant TEK kopya
       const bantlar = kopyalar.slice(k, k += grup.length);
       lc.globalCompositeOperation = 'destination-out';
       for (const b of bantlar) if (b.w && b.h) lc.drawImage(sayfa.sil.cv, b.x, b.sy, b.w, b.h, b.x, b.y, b.w, b.h);
-      lc.globalCompositeOperation = 'source-over';
+      lc.globalCompositeOperation = 'lighter';
       for (const b of bantlar) if (b.w && b.h) lc.drawImage(sayfa.yuz.cv, b.x, b.sy, b.w, b.h, b.x, b.y, b.w, b.h);
     }
     lc.globalCompositeOperation = 'source-over';

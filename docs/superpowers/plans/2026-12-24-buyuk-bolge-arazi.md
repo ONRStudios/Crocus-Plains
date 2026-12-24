@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Dal `buyuk-bolge`, worktree `C:/Users/onura/Desktop/Crocus Plains-gorsel3`. Push/merge YOK. Alt ajan acma.
+- Dal `buyuk-bolge`, bu worktree. Push/merge YOK. Alt ajan acma.
 - Yeni paket yok. `assets/maps/meadowbrook.tmj` ve `assets/tilesets/meadow_zemin.*` DEGISMEZ. `harita:carpisma:force` ve `gen:meadowbrook:force` CALISTIRILMAZ.
 - Cizimde, aracta ve uretecte `Math.random` yok; `hash`/`gurultu`. Ayni girdi ayni baytlari verir.
 - Kod yorumu ASCII Turkce; oyuncuya ve araca giden metin duzgun Turkce. Cizimler yalniz kendi kodumuzdan.

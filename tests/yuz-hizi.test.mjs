@@ -9,7 +9,7 @@
  *   1.x  kirli okuma sayisi sprite sayisiyla ARTMAZ; sprite basina cizim cagrisi sinirli; maskeye kopya
  *        sprite basina degil KAT basina (ekran karti cizim basina da oder)
  *   2.x  goruntu: piksel hesaplayan sahte tuvalde sonuc dogru (siluet deler, serit tasmaz, onde duran
- *        ezer, sayfa buyuse de ayni goruntu)
+ *        ezer, sayfa buyuse de ayni goruntu, yari saydam piksel ve gecis saati cevresinden aydinlik degil)
  *   3.x  yuzey maskeli sprite: kendi isigi perdeyi deler, kalan butun yuzler zemin seridini alir
  *   4.x  cati (maskede kirmizi): seridin ORTALAMASINI duz alir - dikey isik cizgisi yok, ek pahali okuma yok
  */
@@ -38,7 +38,7 @@ Data.lights = { shadows: true, surfaces: { enabled: true } };
 
 /* --- Sahne: W x H isik maskesi; solda karanlik (alfa 0.8), `acik` sutunundan saga aydinlik ------- */
 const RENK = [10, 16, 40], KARANLIK = 0.8;
-/** Sprite'lar: w x h dolu dikdortgen, icinde `delik` sutunu saydam. sx, sy = ayak (alt orta). */
+/** Sprite'lar: w x h dolu dikdortgen, icinde `delik` sutunu saydam; e.alfa verilirse yari saydam. sx, sy = ayak (alt orta). */
 const sprite = (id, sx, sy, w = 8, h = 12, delik = -1) => ({ sx, sy, wx: sx, wy: sy, e: { id, t: ENTITY.PLAYER, w, h, delik } });
 function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc, isiklar, kam = { x: 0, y: 0 } } = {}) {
   const isik = new Tuval(); isik.width = W; isik.height = H; const lc = isik.getContext('2d');
@@ -48,7 +48,7 @@ function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc,
     world: { currentTint: () => RENK, _collisionBoxOf: () => null }, _spriteFileOf: () => dosya, _spriteBoxOf: (e) => ({ w: e.w, h: e.h }),
     tilemap: yuzler.length ? { faceRuns: () => yuzler, drawTileTo(g, tx, ty, dx, dy, cls) { if (cls) { if (tx === 2) { g.fillRect(dx + 6, dy + 6, 4, 4); } return tx === 2; } g.fillStyle = 'rgb(90, 90, 90)'; g.fillRect(dx, dy, 16, 16); return true; } } : null,
     _drawEntity(g, it) {
-      const { w, h, delik } = it.e, x0 = it.sx - w / 2, y0 = it.sy - h; g.fillStyle = 'rgb(200, 120, 60)';
+      const { w, h, delik, alfa = 1 } = it.e, x0 = it.sx - w / 2, y0 = it.sy - h; g.fillStyle = `rgba(200, 120, 60, ${alfa})`;
       for (let x = 0; x < w; x++) if (x !== delik) g.fillRect(x0 + x, y0, 1, h);
       g.fillRect(x0 - 3, y0 + 2, 3, 2);              // kutusundan TASAN cizim (elindeki alet gibi): komsu hucreye sizmamali
     },
@@ -143,6 +143,21 @@ console.log('\n--- 2) goruntu ---');
   // x = 59 karanlik zeminin ustunde, ama ayak seridinin aydinlik payina duser: yuz isigi oradaki perdeyi acar
   const on = [sprite(1, 62, 40, 12, 12)], d = (guc) => ciz(on, { guc }).alfa(59, 35), v = [0, 0.25, 0.5, 0.75, 1].map(d);
   ok('2.11 guc 0 iken maske aynen kalir, 1 iken tam, arada orantili', v[0] === KARANLIK && v[4] < 0.01 && d(undefined) === v[4] && v.every((x, i) => Math.abs(x - KARANLIK * (1 - i / 4)) < 0.02), v.join(' '));
+}
+
+{
+  // Yari saydam piksel (yer golgesi, soluk agac) ve guc < 1: silinen karanlik kadar yuz karanligi geri gelir, cevreden aydinlik kalmaz
+  const yari = (alfa, sx, id = 1) => { const s = sprite(id, sx, 40, 12, 12); s.e.alfa = alfa; return s; };
+  const durumlar = [
+    ['alfa 0.5', (x) => ciz([yari(0.5, x)])], ['alfa 0.25', (x) => ciz([yari(0.25, x)])],
+    ['ust uste iki yari saydam', (x) => ciz([yari(0.5, x), yari(0.5, x + 2, 2)])], ['opak, guc 0.5', (x) => ciz([yari(1, x)], { guc: 0.5 })],
+  ];
+  for (const [ad, sahne] of durumlar) {
+    const { alfa, isik } = sahne(30), i = (35 * 120 + 31) * 4;
+    ok(`2.12 ${ad}: karanlik zeminde cevresi kadar karanlik, perdenin renginde`, Math.abs(alfa(31, 35) - KARANLIK) < 0.002 && RENK.every((v, n) => Math.abs(isik.px[i + n] - v / 255 * KARANLIK) < 0.002), `${alfa(31, 35)}, cevre ${KARANLIK}`);
+  }
+  ok('2.13 Isikli zeminde ayni dort durum aydinlik kalir', durumlar.every(([, sahne]) => sahne(90).alfa(91, 35) < 1e-6), durumlar.map(([, sahne]) => sahne(90).alfa(91, 35)).join(' '));
+  ok('2.14 Sonda maskenin kipi source-over', ciz([yari(0.5, 30)]).R.lightCtx.globalCompositeOperation === 'source-over');
 }
 
 console.log('\n--- 3) yuzey maskeli sprite ---');

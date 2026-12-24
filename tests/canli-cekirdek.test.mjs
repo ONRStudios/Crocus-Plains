@@ -197,6 +197,25 @@ ok('2.11 su izgarasi: su hucresi carpismada kati (kopru ve basamak tasi altinda 
 ok('2.11b izgara boyutu harita kadar, kara hucresi 0',
   su.length === mb.width * mb.height && su.some((v) => v === 0));
 
+/* --- 2.11c: SU IZGARASI BUTUN HARITALARDA KABA YOLLA AYNI ------------------------ */
+for (const ad of ['meadowbrook', 'sinir_deneme', 'meadowbrook_ovasi']) {
+  const yol = path.join(ROOT, `assets/maps/${ad}.tmj`), j = JSON.parse(fs.readFileSync(yol, 'utf8'));
+  const m = new TiledMap(j, `assets/maps/${ad}.tmj`, { tilesetDefs: readTilesetDefs(j, yol) }), t = zeminTablosu(m);
+  let sorgu = 0;
+  const sayan = new Map(t); sayan.get = (g) => { sorgu++; return t.get(g); };
+  const izgara = suIzgarasi(m, sayan);
+  // Kaba yol: her karonun dort ceyregi tek tek sorulur
+  let fark = 0, sulu = 0;
+  for (let i = 0; i < izgara.length; i++) {
+    const x = (i % m.width) * 16, y = Math.floor(i / m.width) * 16;
+    const dort = [[4, 4], [12, 4], [4, 12], [12, 12]].map(([a, b]) => ayakZemini(m, t, x + a, y + b));
+    if (izgara[i] !== (dort.every((q) => q === 'derin') ? 2 : dort.every((q) => q === 'su' || q === 'derin') ? 1 : 0)) fark++;
+    if (['su', 'derin'].some((k) => m.layer(k)?.data[i])) sulu++;
+  }
+  ok(`2.11c ${ad}: su izgarasi kaba yolla birebir ayni`, izgara.length === m.width * m.height && fark === 0 && (sulu > 0) === izgara.some((v) => v > 0), `${fark} fark, ${sulu} sulu karo`);
+  ok(`2.11d ${ad}: susuz karonun zemini sorulmaz (buyuk haritada acilis suresi)`, sorgu <= sulu * 4 * m.tileLayers.length, `${sorgu} sorgu, ${sulu} sulu karo`);
+}
+
 /* --- 2.12 / 2.13: HATA AYIKLAMA KANCALARI ------------------------------------ */
 const { CanliDunya } = await import(pathToFileURL(`${ROOT}/client/js/canli/dunya.js`).href);
 const { nesneleriCoz } = await import(pathToFileURL(`${ROOT}/shared/nesne.js`).href);
