@@ -21,6 +21,7 @@
  */
 import { hash } from '/shared/nesne.js';
 import { TAVAN, Havuz, zamanla, kutuda, aralik, sec } from './zaman.js';
+import { KaynakIzgara, buyukHarita } from './izgara.js';
 
 const YAPRAK_RENK = ['yaprak_t', 'yaprak_y', 'yaprak_h'];
 const YAPRAK_ARA = 0.3;
@@ -30,6 +31,12 @@ const BULUT_W = 140;
 const BULUT_H = 64;
 /** Bulut basina dusen dunya alani (px2). */
 const BULUT_ALAN = 160000;
+/**
+ * Buyuk haritada tekrar eden bulut dokusu (px): icinde TAVAN.bulut golge.
+ * Siklik kasabadaki gibi: 5 golge / ((1024 + 180) x 768 px'lik yol).
+ */
+const DOKU_EN = 1480;
+const DOKU_BOY = 1000;
 
 /** Bu kaynak (nesne tanimi + durum) yaprak dokebilir mi? Tukenmis kutuk dokmez. */
 export const agacKaynagiMi = (def, durum) => def?.sallan === 'agac' && durum !== 'empty';
@@ -41,21 +48,22 @@ const parcacik = (ad, x0, y0, t0, omur, faz) => ({
 
 /**
  * Gorus kutusundaki kaynaklardan rastgele birini `cikti`ya yazar (nesne
- * kaynaklari A: { x, y (tac ortasi), w, tac }; entity agaclari B: { x, y
- * (ayak), w, h }; kutu = (x, y - h*0.6, w*0.6)). Iki turda sayar ve secer:
- * dizi/nesne uretmez. Kaynak yoksa false.
+ * kaynaklarinin izgarasi A: { x, y (tac ortasi), w, tac }; entity agaclari B:
+ * { x, y (ayak), w, h }; kutu = (x, y - h*0.6, w*0.6)). Iki turda sayar ve
+ * secer: dizi/nesne uretmez. Kaynak yoksa false.
  */
 function gorunenSec(rng, g, A, B, cikti) {
-  let n = 0;
-  for (let i = 0; i < A.length; i++) if (kutuda(g, A[i].x, A[i].y)) n++;
+  const na = A.say(g);
+  let n = na;
   for (let i = 0; i < B.length; i++) if (kutuda(g, B[i].x, B[i].y - B[i].h * 0.6)) n++;
   if (n === 0) return false;
   let k = Math.floor(rng() * n);
-  for (let i = 0; i < A.length; i++) {
-    if (!kutuda(g, A[i].x, A[i].y) || k-- !== 0) continue;
-    cikti.x = A[i].x; cikti.y = A[i].y; cikti.w = A[i].w; cikti.tac = A[i].tac;
+  if (k < na) {
+    const s = A.bul(g, k);
+    cikti.x = s.x; cikti.y = s.y; cikti.w = s.w; cikti.tac = s.tac;
     return true;
   }
+  k -= na;
   for (let i = 0; i < B.length; i++) {
     if (!kutuda(g, B[i].x, B[i].y - B[i].h * 0.6) || k-- !== 0) continue;
     cikti.x = B[i].x; cikti.y = B[i].y - B[i].h * 0.6; cikti.w = B[i].w * 0.6; cikti.tac = false;
@@ -65,6 +73,8 @@ function gorunenSec(rng, g, A, B, cikti) {
 }
 
 const BOS = [];
+/** `a`nin [bas, bas + boy) araligina dusen kopyasi. */
+const sar = (a, bas, boy) => bas + ((((a - bas) % boy) + boy) % boy);
 
 /* ==========================================================================
  * YAPRAKLAR - agac tacindan 0.3 sn'de bir (tek saat) gorustekilerden rastgele
@@ -85,6 +95,7 @@ export class Yapraklar {
       const c = n.props?.canli;
       if (c === 'yaprak' || c === 'tac') this.kaynaklar.push({ x: n.x, y: n.y - n.h * 0.6, w: n.w * 0.6, tac: c === 'tac' });
     }
+    this._izgara = new KaynakIzgara(this.kaynaklar);
   }
 
   adim(tSn, b) {
@@ -95,7 +106,7 @@ export class Yapraklar {
 
   _dogum(t) {
     const r = this.rng, b = this._b, k = this._k;
-    if (!gorunenSec(r, b.gorus, this.kaynaklar, b.agaclar || BOS, k)) return;
+    if (!gorunenSec(r, b.gorus, this._izgara, b.agaclar || BOS, k)) return;
     const p = parcacik(k.tac ? 'tac' : sec(r, YAPRAK_RENK),
       k.x + (r() - 0.5) * k.w, k.y + (r() - 0.5) * 8, t, aralik(r, 3.2, 4.4), r() * 6);
     p.dusus = aralik(r, 9, 15);
@@ -131,7 +142,8 @@ export class Tohumlar {
     this._dogur = (t) => this._dogum(t);
     // dogum noktasi (n.x, n.y - n.h + 2) kurulusta bir kez
     this.kaynaklar = [];
-    for (const n of nesneler) if (n.props?.canli === 'tohum') this.kaynaklar.push({ x: n.x, yd: n.y - n.h + 2 });
+    for (const n of nesneler) if (n.props?.canli === 'tohum') this.kaynaklar.push({ x: n.x, y: n.y - n.h + 2 });
+    this._izgara = new KaynakIzgara(this.kaynaklar);
   }
 
   adim(tSn, b) {
@@ -141,16 +153,10 @@ export class Tohumlar {
   }
 
   _dogum(t) {
-    const r = this.rng, g = this._g, K = this.kaynaklar;
-    let n = 0;
-    for (let i = 0; i < K.length; i++) if (kutuda(g, K[i].x, K[i].yd)) n++;
+    const r = this.rng, g = this._g, n = this._izgara.say(g);
     if (n === 0) return;
-    let k = Math.floor(r() * n), s = null;
-    for (let i = 0; i < K.length; i++) {
-      if (!kutuda(g, K[i].x, K[i].yd)) continue;
-      if (k-- === 0) { s = K[i]; break; }
-    }
-    this.havuz.ekle(parcacik('tohum', s.x, s.yd, t, aralik(r, 7, 10), r() * 6));
+    const s = this._izgara.bul(g, Math.floor(r() * n));
+    this.havuz.ekle(parcacik('tohum', s.x, s.y, t, aralik(r, 7, 10), r() * 6));
   }
 
   topla(L, tSn, b) {
@@ -174,17 +180,22 @@ export class Tohumlar {
  * TAVAN.bulut) bulut golgesi; her biri sabit bir y bandinda saga kayar,
  * kenarda sarar. Durum yok: konum t'nin fonksiyonu. Yalniz disarida.
  * `genislik`/`yukseklik` = bulutlarin dolastigi alan (dunya px).
+ *
+ * Buyuk haritada ayni golgeler DOKU_EN x DOKU_BOY'luk bir doku olur; her golge
+ * gorusun oldugu tekrarda cizilir. Dunyadaki yeri kameraya bagli degildir:
+ * yalniz gorus disindayken oteki tekrara gecer.
  * ========================================================================== */
 export class Bulutlar {
   constructor({ genislik, yukseklik }) {
     this.genislik = genislik;
+    this._buyuk = buyukHarita({ pixelWidth: genislik, pixelHeight: yukseklik });
     const sayi = Math.min(TAVAN.bulut, Math.max(2, Math.round(genislik * yukseklik / BULUT_ALAN)));
     this.bulutlar = [];
     for (let i = 0; i < sayi; i++) {
       this.bulutlar.push({
-        y: (i + hash(i, 21)) / sayi * yukseklik - 32,
+        y: (i + hash(i, 21)) / sayi * (this._buyuk ? DOKU_BOY : yukseklik) - 32,
         hiz: 4 + hash(i, 22),
-        ofs: hash(i, 23) * (genislik + 180),
+        ofs: hash(i, 23) * (this._buyuk ? DOKU_EN : genislik + 180),
         p: { ad: 'bulut', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 },
       });
     }
@@ -195,10 +206,17 @@ export class Bulutlar {
   topla(L, tSn, b) {
     if (!b.ortam?.disari) return;
     const g = b.gorus, B = this.bulutlar, W = this.genislik;
+    // gorus dokudan genisse tekrar gorus kadar buyur: ekranda bir golge bir kez
+    const en = Math.max(DOKU_EN, g.x1 - g.x0 + BULUT_W), boy = Math.max(DOKU_BOY, g.y1 - g.y0 + BULUT_H);
     for (let i = 0; i < B.length; i++) {
       const c = B[i], p = c.p;
-      p.x = ((tSn * c.hiz + c.ofs) % (W + BULUT_W + 40)) - BULUT_W - 20;
-      p.y = c.y;
+      if (this._buyuk) {
+        p.x = sar(tSn * c.hiz + c.ofs, g.x0 - BULUT_W, en);
+        p.y = sar(c.y, g.y0 - BULUT_H, boy);
+      } else {
+        p.x = ((tSn * c.hiz + c.ofs) % (W + BULUT_W + 40)) - BULUT_W - 20;
+        p.y = c.y;
+      }
       if (p.x + BULUT_W < g.x0 || p.x > g.x1 || p.y + BULUT_H < g.y0 || p.y > g.y1) continue;
       p.sira = p.y;
       L.bulut.push(p);
@@ -230,18 +248,19 @@ export class Dumanlar {
         ofs: hash(Math.floor(hash(n.id, 31) * 65536), 17) * DUMAN_ARA,
       });
     }
+    this._izgara = new KaynakIzgara(this.bacalar);
+    this._t = 0;
+    this._tut = (c) => {
+      this._c = c;
+      if (this.saat[c.anahtar] === undefined) this.saat[c.anahtar] = this._t - c.ofs;
+      zamanla(this.saat, c.anahtar, DUMAN_ARA, this._t, this._dogur);
+    };
   }
 
   adim(tSn, b) {
     this.havuz.temizle(tSn);
-    const g = b.gorus, C = this.bacalar;
-    for (let i = 0; i < C.length; i++) {
-      const c = C[i];
-      if (!kutuda(g, c.x, c.y)) continue;
-      this._c = c;
-      if (this.saat[c.anahtar] === undefined) this.saat[c.anahtar] = tSn - c.ofs;
-      zamanla(this.saat, c.anahtar, DUMAN_ARA, tSn, this._dogur);
-    }
+    this._t = tSn;
+    this._izgara.gez(b.gorus, this._tut);
   }
 
   topla(L, tSn, b) {

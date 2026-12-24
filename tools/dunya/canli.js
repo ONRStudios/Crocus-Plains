@@ -156,6 +156,27 @@ const yusufcuk = () => {
     ? ['...........', '..WWw.WWw..', '.hbBbBbBbbb', '..WWw.WWw..', '...........']
     : ['...ww.ww...', '...Ww.Ww...', '.hbBbBbBbbb', '...Ww.Ww...', '...ww.ww...'], R, ox, 0));
 };
+// ari: uc sari halka arasinda koyu bant, saydam kanat (kare 0 yukarida, kare 1 geride)
+const ari = () => {
+  const R = { k: INK, y: '#ffd23e', Y: '#e89a1c', w: [236, 246, 255, 150], W: [255, 255, 255, 215] };
+  return yan(2, 5, 5, (t, ox, k) => t.izgara(k
+    ? ['.....', '..WWw', 'kykyk', '.YkY.', '.....']
+    : ['..wW.', '.wWw.', 'kykyk', '.YkY.', '.....'], R, ox, 0));
+};
+// ugur bocegi: parlak kirmizi sirt, siyah bas ve benek; ucarken kabuk iki yana kalkar, alttan kanat cikar
+const ugur = () => {
+  const R = { k: INK, r: '#d92b1f', R: '#ff6b52', d: '#a01a1c', w: [236, 246, 255, 170] };
+  return yan(2, 5, 4, (t, ox, k) => t.izgara(k
+    ? ['Rr.rR', 'rkkkr', 'wwkww', 'w.k.w']
+    : ['.Rrr.', 'krkrr', 'krrkd', '.k.k.'], R, ox, 0));
+};
+// cekirge: sari yesil govde, dizi yukarida uzun arka bacak; ziplarken bacak geriye uzanir
+const cekirge = () => {
+  const R = { g: '#8fbf2f', G: '#d9ea5c', d: '#2f5a1e', e: INK };
+  return yan(2, 7, 5, (t, ox, k) => t.izgara(k
+    ? ['d......', '.dGGg..', 'eGGggdd', '.gg.d.d', '......d']
+    : ['d...d..', '.d.dgd.', 'eGGdGgd', 'gggggdd', '.d.d..d'], R, ox, 0));
+};
 const kurbaga = () => {
   const R = { g: '#5aa848', G: '#7cc45e', W: '#f4f1e8', p: INK, L: '#bfe08a', d: '#3f7a3c' };
   const K = [
@@ -295,7 +316,7 @@ export const CANLI_CIZIMLERI = {
   kelebek_t: () => kelebek(['#f2a541', '#ffd166']),
   kelebek_m: () => kelebek(['#b9a0ec', '#ede6ff']),
   kelebek_b: () => kelebek(['#f4f1e8', '#ffffff']),
-  yusufcuk,
+  yusufcuk, ari, ugur, cekirge,
   yaprak_t: () => yaprak(['#d98a3a', '#f2b45a']),
   yaprak_y: () => yaprak(['#5f9c48', '#8cc95f']),
   yaprak_h: () => yaprak(['#c9b24a', '#ecd977']),

@@ -15,22 +15,43 @@
  * Sicak dongu: kare basina dizi/nesne uretilmez. Parcacik yalniz doguminda
  * yaratilir ve kendisi Parca'dir (x0/y0 dogum yeri, x/y o anki cizim yeri);
  * kalici canli (balik, ordek, kurbaga, isilti) kendi Parca'sini gunceller.
+ *
+ * Buyuk haritada (izgara.js) haritaya konan her balik, ordek yolu, dere ve
+ * nilufer obegi yasar; sayi tavani ekran basinadir, goruse uzak canli uyur.
  * ---------------------------------------------------------------------------
  */
 import { hash } from '/shared/nesne.js';
 import { cizgiNoktasi } from '/shared/canliKatman.js';
 import { zamanla, Havuz, TAVAN, TELAFI_SN, kutuda, aralik, tohumluRng } from './zaman.js';
+import { KaynakIzgara, Kumeler, Kadro, buyukHarita } from './izgara.js';
 
 const KARO = 16;
 /** Kurbaganin bir niluferden otekine ziplamasi (sn). */
 const ZIPLA_SN = 0.6;
 /** Ayni grupta sayilan niluferlerin en uzak baglantisi (px). */
 const NILUFER_BAG = 64;
+/** Buyuk haritada kurbaga en cok bu kadar uzaktaki nilufere ziplar (px): uzun obegi bir hamlede asmaz. */
+const ZIPLA_PX = 96;
+/** Akinti zerresi dogum araligi (sn) ve bu araligin olcusu olan dere boyu (px; kasabanin deresi). */
+const AKINTI_ARA = 0.06;
+const AKINTI_BOY = 410;
 /** Yavrular anneden bu kadar radyan geride yuzer. */
 const GECIKME = [0, 0.34, 0.6];
 
 /** Kalici Parca (kurulusta bir kez). */
 const yeniParca = (ad) => ({ ad, kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 });
+
+/** Noktalarin sinir kutusu, `pay` px genis. */
+function sinirKutusu(noktalar, pay = 0) {
+  const k = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const n of noktalar) {
+    k.x0 = Math.min(k.x0, n.x - pay); k.y0 = Math.min(k.y0, n.y - pay);
+    k.x1 = Math.max(k.x1, n.x + pay); k.y1 = Math.max(k.y1, n.y + pay);
+  }
+  return k;
+}
+/** Elips uzerinde yuzenin sinir kutusu. */
+const elipsKutusu = (e) => ({ x0: e.cx - e.rx, y0: e.cy - e.ry, x1: e.cx + e.rx, y1: e.cy + e.ry });
 
 /* ==========================================================================
  * DALGACIKLAR - gorunen su hucrelerinde kisa omurlu yuzey kirisikligi.
@@ -122,8 +143,12 @@ export class Dalgaciklar {
 
 /* ==========================================================================
  * ISILTILAR - su hucrelerinin bir kismi (hash'e gore, belirli) ara ara parlar.
- * Rastgele akis yok: her istemcide ayni hucre ayni anda parlar.
+ * Rastgele akis yok: her istemcide ayni hucre ayni anda parlar. Buyuk haritada
+ * su ekrani doldurur: parlama basinda yer bulamayan nokta o turu atlar
+ * (tavan ekranin ust satirlarina yigilmaz).
  * ========================================================================== */
+const ISILTI_BAS = 0.15;       // parlamanin bu payina kadar yer alinabilir
+
 export class Isiltilar {
   constructor({ map, su }) {
     const en = map.width;
@@ -135,38 +160,45 @@ export class Isiltilar {
       const x = tx * KARO + KARO / 2, y = ty * KARO + KARO / 2;
       this.noktalar.push({ ad: 'isilti', kare: 0, x, y, ayna: false, alfa: 1, sira: y, faz: hash(ty, tx) * 3 });
     }
+    this._buyuk = buyukHarita(map);
+    this._izgara = new KaynakIzgara(this.noktalar);
+    this._kadro = new Kadro(TAVAN.isilti, this.noktalar);
+    this._t = 0;
+    this._bak = (p) => {
+      const f = (this._t * 0.9 + p.faz) % 3;
+      if (f >= 1 || (this._buyuk && !p.kadroda && f > ISILTI_BAS)) return;
+      p.kare = Math.floor(f * 4);
+      this._kadro.aday(p);
+      if (!this._buyuk) p.kadroda = false;              // kasabada her kare bastan: ilk `tavan` nokta
+    };
   }
 
   adim() {}
 
   topla(L, tSn, b) {
-    const N = this.noktalar;
-    let n = 0;
-    for (let i = 0; i < N.length && n < TAVAN.isilti; i++) {
-      const p = N[i];
-      if (!kutuda(b.gorus, p.x, p.y)) continue;
-      const f = (tSn * 0.9 + p.faz) % 3;
-      if (f >= 1) continue;
-      p.kare = Math.floor(f * 4);
-      L.suAlti.push(p);
-      n++;
-    }
+    this._t = tSn;
+    this._kadro.basla();
+    this._izgara.gez(b.gorus, this._bak);
+    const S = this._kadro.sec(tSn);
+    for (let i = 0; i < S.length; i++) L.suAlti.push(S[i]);
   }
 }
 
 /* ==========================================================================
  * AKINTILAR - dere cizgisi boyunca akan su zerreleri.
  * Dogum yalniz cizginin kutusu gorusle kesisirken; cizginin sonunu gecen
- * zerre silinir (havuz omru = min(omur, sona varis suresi)).
+ * zerre silinir (havuz omru = min(omur, sona varis suresi)). Buyuk haritada
+ * dere ekranlarca uzayabilir: zerre yalniz gorunen parcasinda dogar, siklik
+ * kasabanin deresindeki gibidir.
  * ========================================================================== */
 export class Akintilar {
-  constructor({ dereler, rng }) {
+  constructor({ dereler, map = null, rng }) {
     this.dereler = dereler;
     this.rng = rng;
-    this.kutular = dereler.map((c) => {
-      const xs = c.noktalar.map((q) => q.x), ys = c.noktalar.map((q) => q.y);
-      return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-    });
+    this._buyuk = buyukHarita(map);
+    this.kutular = dereler.map((c) => sinirKutusu(c.noktalar));
+    /** Derenin zerre dogan parcasi [bas, son] (px, cizgi boyunca). */
+    this._bas = 0; this._son = 0;
     this.saat = {};
     this.havuz = new Havuz(TAVAN.akinti);
     this._n = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -179,15 +211,40 @@ export class Akintilar {
     for (let i = 0; i < this.dereler.length; i++) {
       const k = this.kutular[i];
       if (k.x1 < g.x0 || k.x0 > g.x1 || k.y1 < g.y0 || k.y0 > g.y1) continue;
-      this._i = i;
-      zamanla(this.saat, i, 0.06, tSn, this._dogur);
+      const c = this.dereler[i];
+      let ara = AKINTI_ARA;
+      this._i = i; this._bas = 0; this._son = c.boy;
+      if (this._buyuk) {
+        this._gorunenParca(c, g);
+        if (!(this._son > this._bas)) continue;
+        ara = AKINTI_ARA * Math.min(c.boy, AKINTI_BOY) / (this._son - this._bas);
+      }
+      zamanla(this.saat, i, ara, tSn, this._dogur);
     }
     this.havuz.temizle(tSn);
   }
 
+  /** Cizginin gorus kutusuna giren ilk ve son noktasi -> _bas, _son. */
+  _gorunenParca(c, g) {
+    let bas = Infinity, son = -Infinity;
+    for (let i = 1; i < c.noktalar.length; i++) {
+      const a = c.noktalar[i - 1], q = c.noktalar[i], dx = q.x - a.x, dy = q.y - a.y;
+      let u0 = 0, u1 = 1;                               // parcanin kutu icindeki [u0, u1] payi
+      if (dx) { const p = (g.x0 - a.x) / dx, r = (g.x1 - a.x) / dx; u0 = Math.max(u0, Math.min(p, r)); u1 = Math.min(u1, Math.max(p, r)); }
+      else if (a.x < g.x0 || a.x > g.x1) continue;
+      if (dy) { const p = (g.y0 - a.y) / dy, r = (g.y1 - a.y) / dy; u0 = Math.max(u0, Math.min(p, r)); u1 = Math.min(u1, Math.max(p, r)); }
+      else if (a.y < g.y0 || a.y > g.y1) continue;
+      if (u0 >= u1) continue;
+      const boy = c.birikim[i] - c.birikim[i - 1];
+      bas = Math.min(bas, c.birikim[i - 1] + boy * u0);
+      son = Math.max(son, c.birikim[i - 1] + boy * u1);
+    }
+    this._bas = bas; this._son = son;
+  }
+
   _dogum(td) {
     const c = this.dereler[this._i], r = this.rng;
-    const d = r() * c.boy;
+    const d = this._bas + r() * (this._son - this._bas);
     const ofs = aralik(r, -6, 6);
     const omur = aralik(r, 1.1, 2.2);
     const hiz = aralik(r, 14, 20);
@@ -217,16 +274,20 @@ export class Akintilar {
  * fonksiyonu (durum yok).
  * ========================================================================== */
 export class Baliklar {
-  constructor({ baliklar }) {
-    this.baliklar = baliklar.slice(0, TAVAN.balik);
-    this.parcalar = this.baliklar.map(() => yeniParca('balik'));
+  constructor({ baliklar, map = null }) {
+    this.baliklar = buyukHarita(map) ? baliklar : baliklar.slice(0, TAVAN.balik);
+    const yuzen = this.baliklar.map((f, i) => ({ f, i, p: yeniParca('balik'), ...elipsKutusu(f) }));
+    this._kumeler = new Kumeler(yuzen, map);
+    this._kadro = new Kadro(TAVAN.balik, yuzen);
   }
 
   adim() {}
 
   topla(L, tSn, b) {
-    for (let i = 0; i < this.baliklar.length; i++) {
-      const f = this.baliklar[i], p = this.parcalar[i];
+    const Y = this._kumeler.guncelle(b.gorus), K = this._kadro;
+    K.basla();
+    for (let n = 0; n < Y.length; n++) {
+      const { f, i, p } = Y[n];
       const a = f.faz + tSn * f.hiz + Math.sin(tSn * 0.7 + i) * 0.15;
       p.x = f.cx + f.rx * Math.cos(a);
       p.y = f.cy + f.ry * Math.sin(a);
@@ -234,34 +295,46 @@ export class Baliklar {
       if (!kutuda(b.gorus, p.x, p.y)) continue;
       p.kare = Math.floor(tSn * 5 + i) % 2;
       p.ayna = -Math.sin(a) * f.hiz > 0;      // cizim sola bakar; saga giderken aynalanir
-      L.suAlti.push(p);
+      K.aday(Y[n]);
+    }
+    const S = K.sec(tSn);
+    for (let n = 0; n < S.length; n++) {
+      S[n].p.alfa = K.guc(S[n], tSn);
+      L.suAlti.push(S[n].p);
     }
   }
 }
 
 /* ==========================================================================
  * ORDEKLER - anne + 2 yavru ayni elipste, arkasinda dumen suyu.
- * Dumen `zamanla` ile: dogum anindaki anne konumundan.
+ * Dumen `zamanla` ile: dogum anindaki anne konumundan. Sayi tavani aile
+ * basinadir (yarim aile cizilmez); cizilmeyen ailenin dumeni de olmaz.
  * ========================================================================== */
 export class Ordekler {
-  constructor({ ordekYollari, suIzi }) {
-    this.yollar = ordekYollari.slice(0, Math.floor(TAVAN.ordek / GECIKME.length));
+  constructor({ ordekYollari, map = null, suIzi }) {
+    const tavan = Math.floor(TAVAN.ordek / GECIKME.length);
+    this.yollar = buyukHarita(map) ? ordekYollari : ordekYollari.slice(0, tavan);
     this.suIzi = suIzi;
-    this.aileler = this.yollar.map(() => GECIKME.map((_, i) => yeniParca(i ? 'yavru' : 'ordek')));
-    this.saat = {};
-    this._j = 0;
+    this.aileler = this.yollar.map((yol) => ({
+      yol, saat: {}, parcalar: GECIKME.map((_, i) => yeniParca(i ? 'yavru' : 'ordek')), ...elipsKutusu(yol),
+    }));
+    this._kumeler = new Kumeler(this.aileler, map);
+    this._kadro = new Kadro(tavan, this.aileler);
+    this._yol = null;
     this._dogur = (td) => this._dumen(td);
   }
 
-  adim(tSn) {
-    for (let j = 0; j < this.yollar.length; j++) {
-      this._j = j;
-      zamanla(this.saat, j, 0.45, tSn, this._dogur);
+  adim(tSn, b) {
+    const Y = this._kumeler.guncelle(b.gorus);
+    for (let j = 0; j < Y.length; j++) {
+      if (this._kumeler.buyuk && !Y[j].kadroda) continue;
+      this._yol = Y[j].yol;
+      zamanla(Y[j].saat, 'dumen', 0.45, tSn, this._dogur);
     }
   }
 
   _dumen(td) {
-    const o = this.yollar[this._j];
+    const o = this._yol;
     const a = td * o.hiz;
     const x = o.cx + o.rx * Math.cos(a), y = o.cy + o.ry * Math.sin(a);
     const ayna = -Math.sin(a) * o.hiz > 0;
@@ -269,18 +342,29 @@ export class Ordekler {
   }
 
   topla(L, tSn, b) {
-    for (let j = 0; j < this.yollar.length; j++) {
-      const o = this.yollar[j], aile = this.aileler[j], yon = Math.sign(o.hiz);
-      for (let i = 0; i < aile.length; i++) {
-        const p = aile[i];
+    const Y = this._kumeler.yakin, K = this._kadro;
+    K.basla();
+    for (let j = 0; j < Y.length; j++) {
+      const o = Y[j].yol, P = Y[j].parcalar, yon = Math.sign(o.hiz);
+      let gorunur = false;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i];
         const a = tSn * o.hiz - GECIKME[i] * yon;
         p.x = o.cx + o.rx * Math.cos(a);
         p.y = o.cy + o.ry * Math.sin(a);
         p.sira = p.y;
-        if (!kutuda(b.gorus, p.x, p.y)) continue;
         p.kare = Math.floor(tSn * 2 + i) % 2;
         p.ayna = -Math.sin(a) * o.hiz > 0;
-        L.sirali.push(p);
+        if (kutuda(b.gorus, p.x, p.y)) gorunur = true;
+      }
+      if (gorunur) K.aday(Y[j]);
+    }
+    const S = K.sec(tSn);
+    for (let j = 0; j < S.length; j++) {
+      const P = S[j].parcalar, guc = K.guc(S[j], tSn);
+      for (let i = 0; i < P.length; i++) {
+        P[i].alfa = guc;
+        if (kutuda(b.gorus, P[i].x, P[i].y)) L.sirali.push(P[i]);
       }
     }
   }
@@ -309,37 +393,42 @@ function bagliGruplar(noktalar, esik) {
 
 /* ==========================================================================
  * KURBAGALAR - nilufer grubu basina bir kurbaga. Oturur, goz kirpar; grubunda
- * baska nilufer varsa 5-10 sn'de bir ona ziplar, inince su izi birakir.
+ * baska nilufer varsa 5-10 sn'de bir ona ziplar, inince su izi birakir. Buyuk
+ * haritada her grubun kurbagasi var ve yalniz ZIPLA_PX icindeki nilufere ziplar.
  * Durum olay zamaninda ilerler (kare hizindan bagimsiz); her kurbaganin
  * kendi rastgele akisi var.
  * ========================================================================== */
 export class Kurbagalar {
-  constructor({ nesneler = [], suIzi, rng }) {
+  constructor({ nesneler = [], map = null, suIzi, rng }) {
     this.suIzi = suIzi;
+    const buyuk = buyukHarita(map);
     const otur = nesneler.filter((n) => n.props?.canli === 'nilufer')
-      .map((n) => ({ x: n.x, y: n.y - n.h / 2 + 1 }));
-    this.kurbagalar = bagliGruplar(otur, NILUFER_BAG).slice(0, TAVAN.kurbaga).map((grup) => {
-      const r = tohumluRng((rng() * 2 ** 32) >>> 0);
+      .map((n) => ({ x: n.x, y: n.y - n.h / 2 + 1, komsu: [] }));
+    const gruplar = bagliGruplar(otur, NILUFER_BAG);
+    this.kurbagalar = (buyuk ? gruplar : gruplar.slice(0, TAVAN.kurbaga)).map((grup) => {
+      for (const a of grup) a.komsu = grup.filter((c) => c !== a && (!buyuk || Math.hypot(a.x - c.x, a.y - c.y) <= ZIPLA_PX));
+      const r = tohumluRng((rng() * 2 ** 32) >>> 0), nil = grup[Math.floor(r() * grup.length)];
       return {
-        grup, rng: r, nil: Math.floor(r() * grup.length), from: 0,
+        ...sinirKutusu(grup, 10), rng: r, nil, from: nil,
         durum: 'otur', t0: 0, sonra: NaN, p: yeniParca('kurbaga'),
       };
     });
+    this._kumeler = new Kumeler(this.kurbagalar, map);
+    this._kadro = new Kadro(TAVAN.kurbaga, this.kurbagalar);
   }
 
-  adim(tSn) {
-    const K = this.kurbagalar;
-    for (let j = 0; j < K.length; j++) {
-      const k = K[j];
-      if (Number.isNaN(k.sonra)) k.sonra = tSn + aralik(k.rng, 5, 10);
+  adim(tSn, b) {
+    const Y = this._kumeler.guncelle(b.gorus);
+    for (let j = 0; j < Y.length; j++) {
+      const k = Y[j];
+      // ilk adimda ve uyaninca: bulundugu niluferde oturur
+      if (k.uyandi) { k.durum = 'otur'; k.sonra = tSn + aralik(k.rng, 5, 10); }
       for (;;) {
         if (k.durum === 'otur') {
-          if (k.grup.length < 2 || tSn < k.sonra) break;
+          if (!k.nil.komsu.length || tSn < k.sonra) break;
           // ziplama `sonra` aninda baslar: gruptaki BASKA bir nilufer (tek cekilis)
           k.from = k.nil;
-          let n = Math.floor(k.rng() * (k.grup.length - 1));
-          if (n >= k.from) n++;
-          k.nil = n;
+          k.nil = k.from.komsu[Math.floor(k.rng() * k.from.komsu.length)];
           k.durum = 'zipla';
           k.t0 = k.sonra;
         } else {
@@ -347,7 +436,7 @@ export class Kurbagalar {
           if (tSn < tInis) break;
           k.durum = 'otur';
           k.sonra = tInis + aralik(k.rng, 5, 10);
-          const h = k.grup[k.nil];
+          const h = k.nil;
           if (tInis >= tSn - TELAFI_SN) this.suIzi(h.x, h.y + 2, tInis);
         }
       }
@@ -355,24 +444,30 @@ export class Kurbagalar {
   }
 
   topla(L, tSn, b) {
-    const K = this.kurbagalar;
-    for (let j = 0; j < K.length; j++) {
-      const k = K[j], p = k.p;
+    const Y = this._kumeler.yakin, K = this._kadro;
+    K.basla();
+    for (let j = 0; j < Y.length; j++) {
+      const k = Y[j], p = k.p;
       if (k.durum === 'otur') {
-        const h = k.grup[k.nil];
+        const h = k.nil;
         p.x = h.x;
         p.y = h.y;
         p.sira = h.y;
         p.kare = (tSn % 2.6) < 0.35 ? 1 : 0;
       } else {
-        const q = Math.min(1, (tSn - k.t0) / ZIPLA_SN), a = k.grup[k.from], h = k.grup[k.nil];
+        const q = Math.min(1, (tSn - k.t0) / ZIPLA_SN), a = k.from, h = k.nil;
         const zemin = a.y + (h.y - a.y) * q;
         p.x = a.x + (h.x - a.x) * q;
         p.y = zemin - Math.sin(Math.PI * q) * 9;
         p.sira = zemin;
         p.kare = 2;
       }
-      if (kutuda(b.gorus, p.x, p.y)) L.sirali.push(p);
+      if (kutuda(b.gorus, p.x, p.y)) K.aday(k);
+    }
+    const S = K.sec(tSn);
+    for (let j = 0; j < S.length; j++) {
+      S[j].p.alfa = K.guc(S[j], tSn);
+      L.sirali.push(S[j].p);
     }
   }
 }

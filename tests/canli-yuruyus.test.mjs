@@ -445,11 +445,11 @@ ok('8.11 renderer: nesne kareleri egikKare\'ye bakar, yuruyenler oyuncu + NPC', 
   const k = [{ id: 'ben', x: cicek.x - 3, y: cicek.y - 20 }];
   let t = T0;
   for (let i = 0; i <= 40; i++) { t = T0 + i / 60; k[0].y = cicek.y - 20 + i * (HIZ / 60); dunya.adim(t, kam, DISARI, k, []); }
-  const son = dunya.sistemler.at(-1);
+  const son = dunya.sistemler[14];                         // ardindan yalniz bocekler gelir (canli-bocek 5.15)
   // cicek yuruyenin saginda: saga (2) yatar; aynali 3 kareli resimde kare aynalanir (1)
   const beklenen = cicek.flipX && cicek.kare >= 3 ? 1 : 2;
-  ok('8.12 canli dunya: yuruyus efektleri en sonda (eski akislar aynen), egikKare devreder', son instanceof YuruyusEfektleri
-    && dunya.sistemler.slice(0, -1).map(ad).join(',') === eski && dunya.egikKare(cicek, t) === beklenen && dunya.egikKare(cicek, t + 1) === -1
+  ok('8.12 canli dunya: yuruyus efektleri eski sistemlerin ardinda (eski akislar aynen), egikKare devreder', son instanceof YuruyusEfektleri
+    && dunya.sistemler.slice(0, 14).map(ad).join(',') === eski && dunya.egikKare(cicek, t) === beklenen && dunya.egikKare(cicek, t + 1) === -1
     && dunya.egikKare(nesneler.find((n) => n !== cicek && !n.props?.egilir), t) === -1,
     `cicek ${cicek.dosya} (${cicek.x}, ${cicek.y}), kare ${dunya.egikKare(cicek, t)}`);
 }

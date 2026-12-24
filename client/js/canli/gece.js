@@ -22,6 +22,7 @@
  */
 import { SURFACE } from '/shared/surface.js';
 import { TAVAN, Havuz, zamanla, kutuda, aralik } from './zaman.js';
+import { KaynakIzgara } from './izgara.js';
 
 /** Ambiyans bu esigin altindaysa (disarida) ates bocegi vakti. */
 export const ATES_ESIGI = 0.35;
@@ -133,6 +134,7 @@ export class AtesBocekleri {
       const p = n.props;
       if (p?.canli === 'yusufcuk' || p?.uzunOt === true) this.kaynaklar.push({ x: n.x, y: n.y });
     }
+    this._izgara = new KaynakIzgara(this.kaynaklar);
   }
 
   adim(tSn, b) {
@@ -147,15 +149,9 @@ export class AtesBocekleri {
   }
 
   _dogum(t) {
-    const r = this.rng, g = this._g, K = this.kaynaklar;
-    let n = 0;
-    for (let i = 0; i < K.length; i++) if (kutuda(g, K[i].x, K[i].y)) n++;
+    const r = this.rng, g = this._g, n = this._izgara.say(g);
     if (n === 0) return;
-    let k = Math.floor(r() * n), s = null;
-    for (let i = 0; i < K.length; i++) {
-      if (!kutuda(g, K[i].x, K[i].y)) continue;
-      if (k-- === 0) { s = K[i]; break; }
-    }
+    const s = this._izgara.bul(g, Math.floor(r() * n));
     const x0 = s.x + (r() - 0.5) * 24, y0 = s.y - 4 - r() * 14;
     this.havuz.ekle({
       ad: 'ates', kare: 0, x: x0, y: y0, ayna: false, alfa: 0, sira: y0,

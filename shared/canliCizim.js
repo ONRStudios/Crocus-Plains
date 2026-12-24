@@ -20,6 +20,9 @@ export const CANLI_CIZIM = {
   kelebek_m:    { w: 7, h: 5, kare: 2, ox: 3, oy: 2 },
   kelebek_b:    { w: 7, h: 5, kare: 2, ox: 3, oy: 2 },
   yusufcuk:     { w: 11, h: 5, kare: 2, ox: 5, oy: 2 },
+  ari:          { w: 5, h: 5, kare: 2, ox: 2, oy: 2 },
+  ugur:         { w: 5, h: 4, kare: 2, ox: 2, oy: 4 },   // 0 yurur, 1 kanat acik
+  cekirge:      { w: 7, h: 5, kare: 2, ox: 3, oy: 5 },   // 0 oturur, 1 ziplar
   yaprak_t:     { w: 5, h: 5, kare: 4, ox: 2, oy: 2 },
   yaprak_y:     { w: 5, h: 5, kare: 4, ox: 2, oy: 2 },
   yaprak_h:     { w: 5, h: 5, kare: 4, ox: 2, oy: 2 },

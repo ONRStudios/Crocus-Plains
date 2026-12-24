@@ -39,7 +39,7 @@ import { PAY as CANLI_PAY } from '../canli/zaman.js';
 const AGAC_AYAK_PAY = 64;
 const AGAC_TAC_PAY = 256;
 import { HAVUZ_DY, emitKumeleri, geceGucu, parlamaAlfa, titreme } from '../canli/gece.js';
-import { Yagis, simsekParcalari } from '../canli/yagis.js';
+import { YAGIS, Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
 import { Onbellek } from './onbellek.js';
@@ -189,7 +189,7 @@ export class Renderer {
     /** Hata ayiklama: render'a eklenen zaman kaymasi (ms); ileri() artirir. */
     this.zamanOfs = 0;
     /** Canli dunyanin ortami: kalici nesne, her karede yerinde yazilir. */
-    this._canliOrtam = { disari: true, ambiyans: 1 };
+    this._canliOrtam = { disari: true, ambiyans: 1, yagis: false };
     /** Canli dunyaya verilen yuruyenler: kalici dizi ve { id, x, y } nesneleri. */
     this._yuruyenDizi = [];
     this._yuruyenNesne = [];
@@ -337,6 +337,7 @@ export class Renderer {
      * bocegi cikarmaz. */
     this._canliOrtam.disari = !this.world.indoor;
     this._canliOrtam.ambiyans = this.world.ambiyansIsigi();
+    this._canliOrtam.yagis = YAGIS[this.world.weather] !== undefined;   // ari ve ugur bocegi yagmurda gezmez
     this.canli?.adim(timeMs / 1000, this.cam, this._canliOrtam, this._yuruyenleriTopla(), this._agaclariTopla());
     const CL = this.canli ? this.canli.listeler : null;
 

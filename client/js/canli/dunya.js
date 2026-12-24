@@ -11,12 +11,15 @@
  *   Sistem   = { adim(tSn, b), topla(L, tSn, b) } - once butun sistemler
  *              ilerler (biri digerine dogum yazabilir: ordek -> su izi), sonra
  *              hepsi toplar.
- *   KareBaglami b = { gorus: {x0,y0,x1,y1}, ortam: { disari, ambiyans },
- *              yuruyenler, agaclar } - yuruyenler: Yuruyenler kayitlari
- *              (yuruyen.js; renderer'in verdigi oyuncu + NPC konumlarindan)
+ *   KareBaglami b = { gorus: {x0,y0,x1,y1}, ortam: { disari, ambiyans, yagis },
+ *              yuruyenler, agaclar } - yagis: yagmur ya da firtina var;
+ *              yuruyenler: Yuruyenler kayitlari (yuruyen.js; renderer'in
+ *              verdigi oyuncu + NPC konumlarindan)
  *
  * Canlilar yalniz bu istemcidedir: sunucuya bir sey gitmez, oyuncular arasinda
  * esitlenmez. Sistem i'nin rastgele akisi tohumluRng(tohum + i * 7919).
+ * Eni ya da boyu 1024 px'i asan haritada kare isi yalniz gorusun cevresine
+ * baglidir (izgara.js).
  * ---------------------------------------------------------------------------
  */
 import { canliSekilleri } from '/shared/canliKatman.js';
@@ -28,6 +31,7 @@ import { Yapraklar, Tohumlar, Bulutlar, Dumanlar } from './hava.js';
 import { AtesBocekleri } from './gece.js';
 import { Yuruyenler } from './yuruyen.js';
 import { YuruyusEfektleri } from './yuruyus.js';
+import { Arilar, UgurBocekleri, Cekirgeler } from './bocek.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
 export const CANLI = 'canli';
@@ -52,15 +56,15 @@ export class CanliDunya {
     /** Yuruyus efektleri: nesnelerin egik karesini de o bilir (egikKare). */
     this._yuruyus = new YuruyusEfektleri({ map, tablo, nesneler, rng: akis(14) });
     this.sistemler = [
-      new Baliklar({ baliklar: sekil.baliklar }),
-      new Akintilar({ dereler: sekil.dereler, rng: akis(1) }),
+      new Baliklar({ baliklar: sekil.baliklar, map }),
+      new Akintilar({ dereler: sekil.dereler, map, rng: akis(1) }),
       dalgalar,
       new Isiltilar({ map, su }),
-      new Ordekler({ ordekYollari: sekil.ordekYollari, suIzi }),
-      new Kurbagalar({ nesneler, suIzi, rng: akis(5) }),
+      new Ordekler({ ordekYollari: sekil.ordekYollari, map, suIzi }),
+      new Kurbagalar({ nesneler, map, suIzi, rng: akis(5) }),
       new Serceler({ kusAlanlari: sekil.kusAlanlari, map, rng: akis(6) }),
-      new Kelebekler({ nesneler }),
-      new Yusufcuklar({ nesneler, rng: akis(8) }),
+      new Kelebekler({ nesneler, map }),
+      new Yusufcuklar({ nesneler, map, rng: akis(8) }),
       // Hava canlilari en SONDA (ayni nedenle): bulut golgesi dunya alaninca sayili
       new Yapraklar({ nesneler, rng: akis(9) }),
       new Tohumlar({ nesneler, rng: akis(10) }),
@@ -68,8 +72,12 @@ export class CanliDunya {
       new Dumanlar({ nesneler, rng: akis(12) }),
       // Gece en SONDA: ates bocekleri yalniz disarida ve gunun karanliginda dogar
       new AtesBocekleri({ nesneler, rng: akis(13) }),
-      // Yuruyus efektleri en SONDA: toz, iz, kirinti ve egilme yuruyen takibinden
+      // Yuruyus efektleri: toz, iz, kirinti ve egilme yuruyen takibinden
       this._yuruyus,
+      // Bocekler en SONDA: eski sistemlerin akisi ve cizim sirasi degismez
+      new Arilar({ nesneler, map, rng: akis(15) }),
+      new UgurBocekleri({ nesneler, map, rng: akis(16) }),
+      new Cekirgeler({ nesneler, map, rng: akis(17) }),
     ];
 
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */
