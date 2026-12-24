@@ -219,6 +219,14 @@ verilmemis kapilar hata degil, "olu gecit" uyarisidir.
 - Gorus alani disindaki entity cizilmez
 - Isik katmani ayri bir canvas'ta, yalnizca `light < 0.98` iken
 
+**Buyuk bolge.** `meadowbrook_ovasi` (768x672 karo) elle cizilmez: `tools/gen-bolge.js`
+onu sayilardan (`tools/bolge/tarif.js`), arazi, kasaba ve bitki kurallarindan
+(`tools/bolge/`) ve Tiled'da duzenlenen kucuk Meadowbrook haritasindan kurar; ayni girdi
+ayni dosyayi verir. Istemcide canlilarin (balik, kus, bocek) kare isi harita boyuyla
+artmaz: 1024 pikselden buyuk haritada canlilar 1024 piksellik hucrelerde secilir
+(`client/js/canli/izgara.js`), yalniz goruse yakin olanlar ilerler, sayi tavani ekran
+basinadir. Duzenleme kurallari: `docs/CONTENT.md` bolum 49.
+
 ---
 
 ## 7. Veritabani

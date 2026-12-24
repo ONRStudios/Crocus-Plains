@@ -2720,10 +2720,11 @@ yerleri istemci koduna yazılmaz. Dört ad vardır, `Name` alanına aynen yaz:
   yönü belirler. Yoksa ördek 0.13, balık 0.35 (yönü nesne kimliğinden).
 - `sayi` (int): `kus_alani` için kuş sayısı, yoksa 3.
 - Yalnızca ilk `ordek_yolu` kullanılır; sonrakiler sessizce yok sayılır
-  (ördekler tek bir yolda döner).
+  (ördekler tek bir yolda döner). Büyük haritada hepsi kullanılır.
 - Üst sınırlar: oyunda en çok 8 balık ve 16 serçe olur. Fazla `balik` elipsi
   ya da `kus_alani` `sayi` toplamı bu sınırı aşarsa fazlası çizilmez, uyarı da
-  verilmez.
+  verilmez. Eni ya da boyu 1024 pikseli aşan büyük haritada (bölüm 49) bu
+  sınırlar harita başına değil, **ekran başınadır**.
 - Elipsin döndürmesi (rotation) yok sayılır: şekil her zaman eksenlere paralel
   alınır; yolu çevirmek için elipsi döndürme, genişlik ve yüksekliğini değiştir.
 - Elips ve çizgiyi suyun içine çiz; kuş alanını yürünür çimene koy,
@@ -3342,3 +3343,85 @@ node tools/gen-sinir-zemin.js --onizleme    # onizleme/sinir/firca-onizleme.png:
 ```
 
 Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyanmış haritalar bozulmaz. Düzeni değiştirirseniz bütün `sinir` katmanları yeniden boyanmalıdır.
+
+## 49. Büyük bölge: Meadowbrook ovası
+
+`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası ise Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasındadır. Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`.
+
+### Bölgede ne nerede
+
+Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). Yer adları yalnız burada ve `tarif.js` içinde durur; oyuna ve M haritasına ad ya da numara yazılmaz.
+
+| Yer | Yaklaşık karo | Not |
+|---|---|---|
+| Kasaba (parça) | 546,112 - 609,159 | `meadowbrook.tmj` buraya birebir oturur |
+| Kasabanın dış mahalleleri | 486-673, 95-176 | 14 ev, üç inşaat yeri, güney kapısı 584,174 |
+| Kuzey gölü, güney gölü | 99,130 ve 264,282 | güneydekinde adacık var |
+| Nehrin ayrıldığı yer | 436,432 | kollar güneye ve doğuya gider |
+| Orman | kuzey gölünün çevresi ve doğusu, doğu kenarı, nehrin ayrıldığı yer | gövdelerin arasından yürünür |
+| Bozkır | batı kenarı, güneybatı, doğu çıkışının çevresi | kuru ot, akasya |
+| Kayalık | kuzeybatı, kasabanın kuzeyi, güneydoğu | kaya öbekleri |
+| Çıkışlar | kuzey 354, batı 345, doğu 433 | bariyerle kapalı |
+
+Zemin katları (kuzey düzlüğü, göl ormanı, ova, güney) alçak taş duvarlarla ayrılır; 12 geçitten (rampa, merdiven, eşik) çıkılıp inilir.
+
+### Üretmek ve bakmak
+
+```
+npm run gen:bolge                              # dosya yoksa yazar, varsa dokunmaz
+npm run gen:bolge:force                        # yeniden üretir
+npm run gen:bolge -- --onizleme                # bütün bölge küçük resim: onizleme/bolge/uretilen.png
+npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karolarla
+```
+
+40x22 karo, oyuncunun bir ekranda gördüğü kadardır. `--pencere` birden çok kez yazılabilir ve haritayı değiştirmez. Aynı tarif her zaman aynı dosyayı verir; tarifi, parçayı ya da üreticiyi değiştirip `gen:bolge:force` çalıştırmazsanız `npm test` "commitli dosya guncel" satırında kalır.
+
+### Kasabayı Tiled'da düzenlemek
+
+1. `assets/maps/meadowbrook.tmj` haritasını açın, düzenleyin, kaydedin (bölüm 42).
+2. `npm run harita:carpisma:force`: küçük haritanın kendi çarpışması.
+3. `npm run gen:bolge:force`: değişikliği büyük bölgeye taşır.
+4. `npm test`.
+
+Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler`, `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
+
+Üretici şu durumlarda durur ve hiçbir şey yazmaz:
+
+- **Büyük haritayı Tiled'da değiştirdiyseniz.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Büyük haritayı elle düzenlemek serbesttir, ama o andan sonra tarif ve küçük harita ona işlemez. Yeniden üretmek için önce dosyayı başka yere taşıyın. `ozet` özelliğini elle değiştirmeyin.
+- **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin.
+- **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
+
+Sık değişen sayılar `tarif.js` içindedir: `kasaba` (evler, sur parçaları, inşaat yerleri), `cicekTarlalari`, `aycicegiObekleri`, `canli`. Geri kalan bitkileri `tools/bolge/bitki.js` dağıtır. Ayçiçeğini az tutun: uzun bitkilerin her biri gece ayrıca çizilir.
+
+### Bölgeyi oyunda açmak
+
+Sahne normal oyunda **kapalıdır** (`data/scenes.json`: `"kapali": true, "deneme": true`). Ayrı bir deneme sunucusunda açın; kendi oyununuza ve `crocus.sqlite`'a dokunmaz:
+
+```powershell
+$env:DENEME_SAHNE='meadowbrook_ovasi'; $env:PORT='8096'; $env:HOST='127.0.0.1'; $env:DB_FILE='data/db/dunya-deneme.sqlite'; npm start
+```
+
+Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer. İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
+
+### Yükselti fırçası
+
+`yukselti` katmanı `yukselti_zemin` setiyle boyanır; üç takımı var: çim, kuru ve kaya. Zeminin türüne uyanı seçin.
+
+- **Dolu köşe yüksek taraftır.** Yüksekte kalacak alanın tamamını boyayın; duvar, boyanan alanın kenarında çıkar. Yüksek taraf kuzeydeyse oyuncu taş yüzü görür, güneydeyse yalnız üst kenarı.
+- **Düzlüğün içi yürünür.** Dört köşesi dolu karo saydamdır ve engel değildir. Yalnız kenar karoları yürünmez; güneye bakan yüzde bir üstteki kare de yürünmez, çünkü taş yüz oraya taşar. Duvar alçaktır: ışığı kesmez.
+- Geçit için duvarda boşluk bırakıp yerine `rampa4`, `rampa5`, `merdiven_tas` ya da `esik` nesnesini koyun. Sonra `npm run harita:carpisma:force`.
+
+### Girintili sınırda ışık sızması
+
+Sınır bandını (bölüm 48) girintili boyarken **yan yana iki sütunun dolu köşeleri en az 2 köşe satırı boyunca üst üste gelsin**. Bant bir sütundan ötekine bundan fazla kayarsa araya ışığı geçiren kareler düşer ve gece fener ışığı sınırın arkasına sızar. Yan bantlarda aynı kural satırlar için geçerlidir. Üretici bu kurala kendisi uyar; elle boyarken siz gözetin.
+
+### Böcekler: `ari` ve `cekirge`
+
+Böceklerin yeri haritaya yazılmaz, bitkilerden çıkar. İkisi de karonun (istenirse tek bir nesnenin) `bool` özelliğidir:
+
+| Özellik | Ne olur | Hangi bitkilerde |
+|---|---|---|
+| `ari` | gündüz, kuru havada arılar bu çiçekleri dolaşır | gelincik, lavanta, kantaron, ayçiçeği |
+| `cekirge` | oyuncu yaklaşınca ottan çekirge zıplar | kuru ot |
+
+Uğur böceği özellik istemez: `papatya` dibinde yaşar. Yeni bir çiçeğe arı gelsin istiyorsanız karosuna `ari` ekleyin (`tools/dunya/bolgeNesneSeti.js`). Her bitkide böcek olmaz; hangisinde olacağı nesnenin kimliğinden seçilir ve ekrandaki sayı sınırlıdır.

@@ -452,12 +452,25 @@ function kilitKur(tarif, { kose, yukselti, sinir }) {
   return kilit;
 }
 
+/** Kati nesne konmayacak kareler: cizilmis yola 2 kareden, patikanin (kesik yeri dahil) ortasina 2.7 karodan yakin. */
+function yolYakinKur({ W, H }, kose, patikaTam) {
+  const M = W + 1, yakin = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * M + x;
+    if (Math.min(patikaTam[i], patikaTam[i + 1], patikaTam[i + M], patikaTam[i + M + 1]) < 2.7) yakin[y * W + x] = 1;
+    if (![kose[y][x], kose[y][x + 1], kose[y + 1][x], kose[y + 1][x + 1]].some((c) => c === 'p' || c === 't')) continue;
+    for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b <= 4 && x + a >= 0 && x + a < W && y + b >= 0 && y + b < H) yakin[(y + b) * W + x + a] = 1;
+  }
+  return yakin;
+}
+
 /* ------------------------------------------------------------------ hepsi */
 /**
  * Araziyi kurar. tarif: TARIF, `parca.kose` (parcaCoz'un kose harfleri) eklenmis halde.
  * @returns {{ W: number, H: number, kose: string[][], doga: Uint8Array, kat: Uint8Array[],
- *   yukselti: Int16Array, sinir: Int16Array, kilit: Uint8Array, yolUzak: Float32Array, suUzak: Float32Array }}
+ *   yukselti: Int16Array, sinir: Int16Array, kilit: Uint8Array, yolYakin: Uint8Array, yolUzak: Float32Array, suUzak: Float32Array }}
  *   kat: tarif.katlar sirasinda kose maskeleri; yukselti ve sinir: kare basina yerel karo id'si (yok: -1);
+ *   yolYakin: kati nesne konmayacak kareler (yolYakinKur);
  *   yolUzak: yola ya da patikaya (kesik yeri dahil), suUzak: suya uzaklik (kose basina; en cok ~16, sonrasi 99)
  */
 export function araziKur(tarif) {
@@ -468,5 +481,5 @@ export function araziKur(tarif) {
   const sinir = Int16Array.from(kareler, (k) => (k ? sinirId(k.set, k.bit, k.cesit) : -1));
   const yukselti = yukseltiKur(tarif, kat, doga, Uint8Array.from(kareler, (k) => k?.bit ?? 0));
   const yolUzak = m.yol.map((v, i) => Math.min(v, m.tas[i], m.patikaTam[i] - 1));
-  return { W, H, kose, doga, kat, yukselti, sinir, kilit: kilitKur(tarif, { kose, yukselti, sinir }), yolUzak, suUzak };
+  return { W, H, kose, doga, kat, yukselti, sinir, kilit: kilitKur(tarif, { kose, yukselti, sinir }), yolYakin: yolYakinKur(tarif, kose, m.patikaTam), yolUzak, suUzak };
 }

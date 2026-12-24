@@ -9,7 +9,9 @@
  *               meadowbrook.tmj'den birebir gelir (o dosya YALNIZ OKUNUR)
  *   yukselti  : kat duvarlari; gecit ve selalede karo yok, nesnesi var
  *   sinir     : kuzeyde ucurum, yanlarda orman ya da kaya; uc cikis bariyerle kapali
- *   nesneler  : parcanin nesneleri, gecitler, selaleler, kopruler, cikislar
+ *   nesneler  : parcanin nesneleri, gecitler, selaleler, kopruler, cikislar; kasabanin
+ *               geri kalani (bolge/kasaba.js) ve bitki ortusu (bolge/bitki.js)
+ *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
  *   npm run gen:bolge                          dosya yoksa yazar
@@ -37,6 +39,9 @@ import { KOPRU_BASI_YERI } from './dunya/bolgeNesneSeti.js';
 import { TARIF } from './bolge/tarif.js';
 import { araziKur, gecitAcikligi, cikisAcikligi, DOGA } from './bolge/arazi.js';
 import { parcaCoz } from './bolge/parca.js';
+import { kasabaNesneleri } from './bolge/kasaba.js';
+import { bitkiNesneleri } from './bolge/bitki.js';
+import { canliKatmani } from './bolge/canli.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -56,7 +61,7 @@ function parcaOku() {
   const tmj = oku(abs(PARCA_REL)), map = haritaAc(tmj, PARCA_REL);
   return { ...parcaCoz(tmj, map), baslangic: map.findZone('player_start') };
 }
-const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose } });
+const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose, canli: parca.canli } });
 
 /** Bolgenin arazisi (araziKur ciktisi): testler ve olcumler icin. */
 export const araziHazirla = () => araziKur(parcaliTarif(parcaOku()));
@@ -93,6 +98,19 @@ function yapiNesneleri() {
   return liste;
 }
 
+/**
+ * Bitkilerin kilidi: arazinin kilidi (1) ve konmus nesnelerin resimleri (2: agac tepesi de ortmez).
+ * olcu(ad) -> { w, h } px. Evin onunde kapiya gelinecek uc satir da kapanir.
+ */
+function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
+  const cikis = kilit.slice();
+  for (const { ad, x, y } of nesneler) {
+    const { w, h } = olcu(ad), on = ad === 'kulube' ? 3 : 0;
+    for (let b = Math.max(0, Math.floor(y - h / K)); b < Math.min(H, Math.ceil(y) + on); b++) for (let a = Math.max(0, Math.floor(x - w / 2 / K)); a < Math.min(W, Math.ceil(x + w / 2 / K)); a++) cikis[b * W + a] = 2;
+  }
+  return cikis;
+}
+
 /* ------------------------------------------------------------------ harita */
 /** Icerigin ozeti (sha256); `ozet` ozelliginin kendisi haric. */
 export const ozetHesapla = (tmj) => crypto.createHash('sha256')
@@ -102,7 +120,7 @@ const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bo
 
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir. */
 export function bolgeKur() {
-  const parca = parcaOku(), arazi = araziKur(parcaliTarif(parca)), { W, H, kose, doga } = arazi, { parca: P } = TARIF;
+  const parca = parcaOku(), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H, kose, doga } = arazi, { parca: P } = TARIF;
 
   /* --- karo setleri: firstgid = onceki firstgid + (onceki en buyuk id + 1) --- */
   const ilkGid = {}, tilesets = [], karolar = new Map();
@@ -139,7 +157,9 @@ export function bolgeKur() {
     if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
     return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '' };
   };
-  const nesneler = [...parcaNesneleri(parca), ...yapiNesneleri()].map(nesne);
+  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif)];
+  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, kurulu, (ad) => karolar.get(ad)));
+  const nesneler = [...kurulu, ...bitkiler].map(nesne);
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
   const [gx, gy] = [Math.min(...xs), Math.min(...ys)];
   const zon = (name, kind, ek) => ({ id: yeniId(), name, type: 'zone', point: false, width: 0, height: 0, rotation: 0, visible: true, ...ek, properties: [ozellik('kind', kind)] });
@@ -147,6 +167,8 @@ export function bolgeKur() {
     zon('player_start', 'player_start', { point: true, x: parca.baslangic.x + P.x * K, y: parca.baslangic.y + P.y * K }),
     zon('kasaba', 'safe', { x: gx * K, y: gy * K, width: (Math.max(...xs) - gx) * K, height: (Math.max(...ys) - gy) * K }),
   ];
+
+  const canlilar = canliKatmani(arazi, tarif).map((o) => ({ id: yeniId(), ...o }));
 
   /* --- katmanlar --- */
   let katmanNo = 0;
@@ -164,7 +186,7 @@ export function bolgeKur() {
       karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', dogaVeri), karo('yol', zemin.yol), karo('tas_yol', tas),
       karo('kum', zemin.kum), karo('su', zemin.su), karo('derin', zemin.derin),
       karo('yukselti', yerel(arazi.yukselti, 'yukselti_zemin')), karo('sinir', yerel(arazi.sinir, 'sinir_zemin')),
-      grup('nesneler', nesneler), grup('spawns', []), grup('canli', []), grup('zones', zonlar), grup('lights', []),
+      grup('nesneler', nesneler), grup('spawns', []), grup('canli', canlilar), grup('zones', zonlar), grup('lights', []),
       karo('collision_elle', bos(), carpisma()), karo('collision_oto', bos(), carpisma()),
     ],
   };
