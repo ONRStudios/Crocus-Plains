@@ -52,6 +52,7 @@ const CEVRIMDISI = [
   ['meadow-zemin', 'zemin karo seti - Wang takimlari, tam dolu karolar, kiyi dalgasi'],
   ['uzun-karo', 'uzun karo - Tiled gibi alta hizali, ust chunk a tasar'],
   ['sinir-cizim', 'sinir fircalari - karo seti, wang, uzun karo, renk'],
+  ['bolge-zemin', 'bolge zeminleri ve yukselti karolari - duzen, wang, dikis, renk'],
   ['sinir', 'sinir dekoru - carpisma, isik, harita rengi ve sizinti testi'],
   ['meadow-nesne', 'nesne seti - her karonun resmi, kare sayisi, ozellikler, kalici kimlikler'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],

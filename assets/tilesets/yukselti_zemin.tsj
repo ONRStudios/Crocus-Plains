@@ -1,0 +1,2366 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "yukselti_zemin",
+  "image": "yukselti_zemin.png",
+  "imagewidth": 256,
+  "imageheight": 432,
+  "tilewidth": 16,
+  "tileheight": 48,
+  "columns": 16,
+  "tilecount": 144,
+  "margin": 0,
+  "spacing": 0,
+  "properties": [
+    {
+      "name": "yuzey",
+      "type": "bool",
+      "value": false
+    }
+  ],
+  "tiles": [
+    {
+      "id": 1,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 2,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 3,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 4,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 5,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 6,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 7,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 8,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 9,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 10,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 11,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 12,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 13,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 14,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 15,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 17,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 18,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 19,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 20,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 21,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 22,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 23,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 24,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 25,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 26,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 27,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 28,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 29,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 30,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 31,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 33,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 34,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 35,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 36,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 37,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 38,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 39,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 40,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 41,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 42,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 43,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 44,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 45,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 46,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 47,
+      "type": "yukselti_cim"
+    },
+    {
+      "id": 49,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 50,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 51,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 52,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 53,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 54,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 55,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 56,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 57,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 58,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 59,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 60,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 61,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 62,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 63,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 65,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 66,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 67,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 68,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 69,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 70,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 71,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 72,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 73,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 74,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 75,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 76,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 77,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 78,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 79,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 81,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 82,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 83,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 84,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 85,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 86,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 87,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 88,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 89,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 90,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 91,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 92,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 93,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 94,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 95,
+      "type": "yukselti_kuru"
+    },
+    {
+      "id": 97,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 98,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 99,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 100,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 101,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 102,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 103,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 104,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 105,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 106,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 107,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 108,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 109,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 110,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 111,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 113,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 114,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 115,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 116,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 117,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 118,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 119,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 120,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 121,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 122,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 123,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 124,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 125,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 126,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 127,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 129,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 130,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 131,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 132,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 133,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 134,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 135,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 136,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 137,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 138,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 139,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 140,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 141,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 142,
+      "type": "yukselti_kaya"
+    },
+    {
+      "id": 143,
+      "type": "yukselti_kaya"
+    }
+  ],
+  "wangsets": [
+    {
+      "name": "cim",
+      "type": "corner",
+      "tile": 3,
+      "colors": [
+        {
+          "name": "cim",
+          "color": "#786552",
+          "probability": 1,
+          "tile": 3
+        }
+      ],
+      "wangtiles": [
+        {
+          "tileid": 1,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 2,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 3,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 4,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 5,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 6,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 7,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 8,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 9,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 10,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 11,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 12,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 13,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 14,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 15,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 17,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 18,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 19,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 20,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 21,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 22,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 23,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 24,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 25,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 26,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 27,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 28,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 29,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 30,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 31,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 33,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 34,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 35,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 36,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 37,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 38,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 39,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 40,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 41,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 42,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 43,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 44,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 45,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 46,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 47,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kuru",
+      "type": "corner",
+      "tile": 51,
+      "colors": [
+        {
+          "name": "kuru",
+          "color": "#98836a",
+          "probability": 1,
+          "tile": 51
+        }
+      ],
+      "wangtiles": [
+        {
+          "tileid": 49,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 50,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 51,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 52,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 53,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 54,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 55,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 56,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 57,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 58,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 59,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 60,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 61,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 62,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 63,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 65,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 66,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 67,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 68,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 69,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 70,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 71,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 72,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 73,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 74,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 75,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 76,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 77,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 78,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 79,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 81,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 82,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 83,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 84,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 85,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 86,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 87,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 88,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 89,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 90,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 91,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 92,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 93,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 94,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 95,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kaya",
+      "type": "corner",
+      "tile": 99,
+      "colors": [
+        {
+          "name": "kaya",
+          "color": "#847a72",
+          "probability": 1,
+          "tile": 99
+        }
+      ],
+      "wangtiles": [
+        {
+          "tileid": 97,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 98,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 99,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 100,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 101,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 102,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 103,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 104,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 105,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 106,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 107,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 108,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 109,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 110,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 111,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 113,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 114,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 115,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 116,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 117,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 118,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 119,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 120,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 121,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 122,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 123,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 124,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 125,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 126,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 127,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 129,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 130,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 131,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 132,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 133,
+          "wangid": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 134,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 135,
+          "wangid": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 136,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 137,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 138,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 139,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 140,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 141,
+          "wangid": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "tileid": 142,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "tileid": 143,
+          "wangid": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -111,6 +111,9 @@ export const TILE_COLORS = {
   duvar_kenar: [33, 26, 29],
   // Sinir fircalari (sinir_zemin; orman koyu yesil, ucurum gri, kaya koyu gri)
   sinir_orman: [38, 74, 44], sinir_ucurum: [110, 108, 122], sinir_kaya: [84, 82, 96],
+  // Buyuk bolge zeminleri (bolge_zemin) ve yukselti duvari (yukselti_zemin)
+  orman_taban: [76, 135, 67], bozkir: [185, 167, 88], kayalik: [161, 152, 136], toprak_yol: [195, 154, 102], tas_yol: [162, 154, 144],
+  yukselti_cim: [120, 101, 82], yukselti_kuru: [152, 131, 106], yukselti_kaya: [132, 122, 114],
 };
 
 /** Kati nesnelerin (bina, cit, duvar) taban rengi - bolge haritasi ve onizleme. */

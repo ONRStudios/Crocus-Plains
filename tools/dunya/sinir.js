@@ -50,7 +50,7 @@ const KANOPI = koyu(MESE, 0.74), ARKA = koyu(MESE, 0.84), ARKA_CAM = koyu(CAM, 0
  * P(px, py): piksel merkezi sinir mi (hucre disinda bilineer kenarda sabitlenir).
  * B(x, y): gurultusuz bilineer deger (parca yerlestirmek icin).
  */
-function alanKur(bit, cesit, { kaba, genlik, tohum, vGenlik = 0, vKaba = 4 }) {
+export function alanKur(bit, cesit, { kaba, genlik, tohum, vGenlik = 0, vKaba = 4 }) {
   const k = [bit & 1, (bit >> 1) & 1, (bit >> 2) & 1, (bit >> 3) & 1];
   const B = (x, y) => {
     const u = Math.min(1, Math.max(0, x / K)), v = Math.min(1, Math.max(0, y / K));
@@ -68,7 +68,7 @@ function alanKur(bit, cesit, { kaba, genlik, tohum, vGenlik = 0, vKaba = 4 }) {
 }
 
 /** Her sutunda sinirin guneye bakan son satiri (hucre icinde biten), yoksa -1. */
-function sinirSatirlari(P) {
+export function sinirSatirlari(P) {
   return Array.from({ length: K }, (_, x) => {
     for (let y = K - 2; y >= 0; y--) if (P(x, y) && !P(x, y + 1)) return y;
     return -1;
@@ -79,7 +79,7 @@ function sinirSatirlari(P) {
  * basamagi ince bir "cubuk" yuz cizmesin). Karo kenarina degen parca kalir, eger o
  * kenar kuzeyi sinir olan kenarsa (komsu karoda devam ediyor demektir).
  */
-function yuzSutunlari(s, k) {
+export function yuzSutunlari(s, k) {
   const sol = k[0] && !k[2], sag = k[1] && !k[3], out = s.slice();
   for (let x = 0; x < K;) {
     if (s[x] < 0) { x++; continue; }
@@ -162,14 +162,14 @@ function govde(ax, ay, ust, { yari = 2, renk = GOVDE, tohum = 7 } = {}) {
 }
 
 /** Tumsekli kaya (nesne.js kaya() isik kurali): sol-ust isik, dama, alt koyu, yosun sapka, kontur. */
-function kayaParca(ax, ay, par, { yosun = true, tohum = 61, altKes = Infinity } = {}) {
+export function kayaParca(ax, ay, par, { yosun = true, tohum = 61, altKes = Infinity, tas = TAS } = {}) {
   const ic = (px, py) => py + 0.5 - ay <= altKes && par.some(([dx, dy, rx, ry]) => elipsIci(px, py, ax + dx, ay + dy, rx, ry));
   const { x0, x1, y0, y1 } = kutu(ax, ay, par);
   const cx = (x0 + x1) / 2 - 1.5, cy = (y0 + y1) / 2 - 1, rx = (x1 - x0) / 2 + 1, ry = (y1 - y0) / 2 + 1;
   const ustSatir = (px) => { for (let y = Math.floor(y0) - 1; y <= Math.ceil(y1); y++) if (ic(px, y)) return y; return Infinity; };
   return (px, py) => {
     if (px < x0 - 2 || px > x1 + 1 || py < y0 - 2 || py > y1 + 1) return null;
-    if (!ic(px, py)) return KOMSU4.some(([a, b]) => ic(px + a, py + b)) ? TAS[0] : null;
+    if (!ic(px, py)) return KOMSU4.some(([a, b]) => ic(px + a, py + b)) ? tas[0] : null;
     const gx = px - ax, gy = py - ay;
     if (yosun) {
       const j = py - ustSatir(px);
@@ -179,7 +179,7 @@ function kayaParca(ax, ay, par, { yosun = true, tohum = 61, altKes = Infinity } 
     const nx = (px + 0.5 - cx) / rx, ny = (py + 0.5 - cy) / ry;
     let v = 0.62 - nx * 0.38 - ny * 0.5 + ((gx + gy) & 1 ? 0.05 : -0.05) + (hash(gx, gy, tohum) < 0.1 ? 0.08 : 0);
     if (!ic(px, py + 1)) v -= 0.25;
-    return v > 0.95 ? TAS[5] : v > 0.72 ? TAS[4] : v > 0.48 ? TAS[3] : v > 0.24 ? TAS[2] : TAS[1];
+    return v > 0.95 ? tas[5] : v > 0.72 ? tas[4] : v > 0.48 ? tas[3] : v > 0.24 ? tas[2] : tas[1];
   };
 }
 
@@ -446,9 +446,9 @@ export function sinirResmi() {
 
 /* -------------------------------------------------------------------- tsj */
 /* Yuzey maskesi yok: yukleyici 404 yoklamasin diye acikca bildirilir (meadow_zemin gibi). */
-const YUZEYSIZ = [{ name: 'yuzey', type: 'bool', value: false }];
-const renkHex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
-const wangId = (bit) => [0, bit & 2 ? 1 : 0, 0, bit & 8 ? 1 : 0, 0, bit & 4 ? 1 : 0, 0, bit & 1 ? 1 : 0];
+export const YUZEYSIZ = [{ name: 'yuzey', type: 'bool', value: false }];
+export const renkHex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+export const wangId = (bit) => [0, bit & 2 ? 1 : 0, 0, bit & 8 ? 1 : 0, 0, bit & 4 ? 1 : 0, 0, bit & 1 ? 1 : 0];
 
 /** Tiled tileset JSON'u (meadow_zemin bicimi). Karo 16 x 48: Tiled hucrenin altina hizalar. */
 export function sinirTsj(resim) {
