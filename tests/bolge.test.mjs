@@ -137,8 +137,8 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
     ok(`6.3 ${ad}: bariyer yol genisligince kapatir`, c.kareler.length >= TARIF.cikislar[i].gen && !acik.length, ilk(acik));
     const yakin = (tur) => nesneler.filter((n) => n.ad === tur && Math.abs(n.x / 16 - c.on.x) < 9 && Math.abs(n.y / 16 - c.on.y) < 9).length;
     ok(`6.3 ${ad}: bariyer ve tabela`, yakin('bariyer') >= 3 && yakin('tabela') === 1, `${yakin('bariyer')} bariyer, ${yakin('tabela')} tabela`);
-    const yolSatiri = c.kareler.filter(([x, yy]) => bitOf('yol', x, yy) || bitOf('tas_yol', x, yy)).length;
-    ok(`6.3 ${ad}: yol bariyerin altindan kenara surer`, yolSatiri >= 4, `${yolSatiri}`);
+    const yolsuz = [...c.kareler, ...c.arka].filter(([x, yy]) => !bitOf('yol', x, yy) && !bitOf('tas_yol', x, yy));
+    ok(`6.3 ${ad}: yol bariyerin altindan kenara surer`, c.arka.length > 0 && !yolsuz.length, ilk(yolsuz));
   }
 }
 
@@ -174,6 +174,15 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   }
   ok('6.4 her gecit tek basina kapaninca yani sizmaz', !sizan.length, ilk(sizan));
 
+  // Yan kenar: iki komsu kose sutunu arasinda alt alta giden sinir. Tek satirlik basamak on yuzun kivrimidir
+  const kisa = [], boylar = [];
+  for (let x = 0; x < W; x++) for (let y = 0, n = 0; y <= H + 1; y++) {
+    if (y <= H && seviyeKose[y * M + x] !== seviyeKose[y * M + x + 1]) { n++; continue; }
+    if (n > 1) { boylar.push(n); if (n < 3) kisa.push(`${x},${y - n}`); }
+    n = 0;
+  }
+  ok('6.4 duvarin yan kenari en az 3 satir', boylar.length > 60 && !kisa.length, `${boylar.length} yan kenar, en kisa ${Math.min(...boylar)}; ${ilk(kisa)}`);
+
   let duvar = 0;
   const suda = [];
   for (let i = 0; i < W * H; i++) if (veri.yukselti[i]) { duvar++; if (bitOf('derin', i % W, Math.floor(i / W))) suda.push(`${i % W},${Math.floor(i / W)}`); }
@@ -186,12 +195,12 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   const bariyer = new Set(TARIF.cikislar.flatMap((c) => { const a = cikisAcikligi(TARIF, c); return [...a.kareler, ...a.arka].map(([x, y]) => y * W + x); }));
   let nokta = 0;
   for (const e of yolEgrileri(TARIF)) {
-    let onceki = null, kesilen = 0;
+    let onceki = null;
     for (const [x, y] of e.noktalar) {
       const tx = Math.floor(x), ty = Math.floor(y);
       if (!icinde(tx, ty) || bariyer.has(ty * W + tx)) continue;
       nokta++;
-      if (!yurunur(tx, ty)) kesilen++, kapanan.push(`${e.ad} ${tx},${ty}`);
+      if (!yurunur(tx, ty)) kapanan.push(`${e.ad} ${tx},${ty}`);
       const k = kati(tx, ty);
       if (k < 0) continue;
       if (onceki && onceki.k !== k && !gecitler.some((g) => g.yol === e.ad && Math.hypot((g.yuksek.x + g.alcak.x) / 2 - tx, (g.yuksek.y + g.alcak.y) / 2 - ty) < 6)) yanlis.push(`${e.ad} ${tx},${ty} ${onceki.k}->${k}`);
@@ -259,9 +268,15 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
     if (yol && yol.tileset.def.name !== 'meadow_zemin') fark.push(`yol seti ${x},${y}`);
   }
   ok('6.7 buyuk haritada kasabanin ic zemini ayni (kenar bir karo haric)', !fark.length, ilk(fark));
-  const binalar = p.nesneler.filter((n) => n.ad.startsWith('bina_'));
-  const tasinan = binalar.filter((n) => nesneler.some((q) => q.ad === n.ad && q.x === (P.x + n.x) * 16 && q.y === (P.y + n.y) * 16));
-  ok('6.7 on bina yerinde, kaymis', binalar.length === 10 && tasinan.length === 10, `${tasinan.length}`);
+  // Parcanin her nesnesi kaymis yerinde, ayni yonde: yalniz bariyer, devrik ve kenardaki seyreltilen agaclar eksik olabilir
+  const AGAC = ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'hus', 'hus2', 'sogut'];
+  const kenarda = (n) => n.x < 8 || n.x > P.w - 11 || n.y < 6 || n.y > P.h - 7;
+  const buyukte = new Set(nesneler.map((n) => `${n.ad} ${n.x} ${n.y} ${n.flipX}`));
+  const kayip = p.nesneler.filter((n) => !buyukte.has(`${n.ad} ${(P.x + n.x) * 16} ${(P.y + n.y) * 16} ${n.flipX}`));
+  const beklenmeyen = kayip.filter((n) => n.ad !== 'bariyer' && n.ad !== 'devrik' && !(AGAC.includes(n.ad) && kenarda(n)));
+  const kenarAgaci = p.nesneler.filter((n) => AGAC.includes(n.ad) && kenarda(n)).length, seyrelen = kayip.filter((n) => AGAC.includes(n.ad)).length;
+  ok('6.7 parcanin butun nesneleri kaymis yerinde (bariyer, devrik ve seyreltilen kenar agaclari haric)', p.nesneler.length > 700 && !beklenmeyen.length, `${p.nesneler.length} nesne, ${kayip.length} gelmedi; ${ilk(beklenmeyen.map((n) => `${n.ad} ${n.x},${n.y}`))}`);
+  ok('6.7 eski harita kenarindaki agac siralarinin cogu gelmez', seyrelen > kenarAgaci / 2 && seyrelen < kenarAgaci, `${seyrelen}/${kenarAgaci}`);
   const pbas = pmap.findZone('player_start');
   ok('6.7 baslangic meydanda (parcadaki yeri + kayma)', bas.x === pbas.x + P.x * 16 && bas.y === pbas.y + P.y * 16, `${bas.x},${bas.y}`);
   const engel = nesneler.filter((n) => ['bariyer', 'devrik'].includes(n.ad) && n.x > (P.x - 2) * 16 && n.x < (P.x + P.w + 2) * 16 && n.y > P.y * 16 && n.y < (P.y + P.h + 2) * 16);
@@ -280,6 +295,21 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
     }
   }
   ok('6.8 22 parsel 20 x 20 duz acik cim, yurunur, yolsuz', TARIF.parseller.length === 22 && !bozuk.length, ilk(bozuk));
+}
+
+/* ------------------------------------------------------------------ 6.8b */
+{
+  // Acik cim lekelerinin kenari cetvelle cizilmis gibi durmaz (parsel ve kasaba parcasi haric)
+  const { parca: P } = TARIF, disi = (x, y) => !(x >= P.x && x <= P.x + P.w && y >= P.y && y <= P.y + P.h) && !TARIF.parseller.some(([a, b]) => x >= a && x <= a + 20 && y >= b && y <= b + 20);
+  const uzun = [];
+  let kenar = 0;
+  for (const dik of [true, false]) for (let i = 0; i < (dik ? W : H); i++) for (let j = 0, n = 0, yon = ''; j <= (dik ? H : W) + 1; j++) {
+    const [x, y, a, b] = dik ? [i, j, i + 1, j] : [j, i, j, i + 1], c = (arazi.kose[y]?.[x] ?? '') + (arazi.kose[b]?.[a] ?? '');
+    const k = (c === 'ag' || c === 'ga') && disi(x, y) && disi(a, b) ? c : '';
+    if (k !== yon) { if (yon && n > 7) uzun.push(`${dik ? 'dik' : 'yatay'} ${x},${y} ${n}`); n = 0; yon = k; }
+    if (k) { n++; kenar++; }
+  }
+  ok('6.8 acik cim lekesinin duz kenari en cok 7 kose', kenar > 10000 && !uzun.length, ilk(uzun));
 }
 
 /* ------------------------------------------------------------------ 6.9 */
@@ -352,6 +382,10 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   ok('6.11 kopruler iki kiyiyi baglar, altindan su gecer', !kuru.length, ilk(kuru));
   const [gx, gy] = TARIF.sigGecit.map(Math.round);
   ok('6.11 sig gecit yurunur, iki yaninda su', varilir(gx, gy) && !yurunur(gx, gy - 7) && !yurunur(gx, gy + 7));
+  // Yikik kopru: iki kiyi yurunur ama yakinindan karsiya gecilmez
+  const [yx, yy] = TARIF.yikikKopru.map(Math.round), kiyi = (yon) => { let y = yy; while (!yurunur(yx, y)) y += yon; return y; };
+  const [ku, gu] = [kiyi(-1), kiyi(1)], karsi = yayil(yx, ku, { kutu: { x0: yx - 40, y0: yy - 40, x1: yx + 40, y1: yy + 40 } });
+  ok('6.11 yikik kopruden gecilmez: iki kiyi var, 40 karo cevrede gecit yok', !yurunur(yx, yy) && yy - ku < 12 && gu - yy < 12 && !karsi[gu * W + yx], `${yx},${ku} ve ${yx},${gu}`);
   const acikKalan = [];
   for (let i = 0; i < W * H; i++) if (!arazi.kilit[i] && (veri.yukselti[i] || veri.sinir[i] || veri.yol[i] || veri.tas_yol[i])) acikKalan.push(`${i % W},${Math.floor(i / W)}`);
   for (const [x, y] of [...TARIF.parseller.map(([a, b]) => [a + 10, b + 10]), ...gecitler.flatMap((g) => g.kareler), ...TARIF.kopruler.map((k) => [k.x + 5, k.y])]) if (!arazi.kilit[y * W + x]) acikKalan.push(`${x},${y}`);

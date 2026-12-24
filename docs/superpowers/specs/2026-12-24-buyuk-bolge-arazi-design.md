@@ -109,8 +109,8 @@ ve koy yolu yukseltisi, 1 kasaba duzlugu ve bati bozkiri, 0 guneydogu (vadi, neh
 iki kolu). Resim: `onizleme/bolge/taslak/kat-haritasi.png`. Kasabanin kuzeyinde
 3 ile 1 dogrudan komsudur; duvar yine tek boy cizilir (teras istenmiyor).
 
-Kat siniri gurultuyle hafif kivrilir, ama iki yerde duzdur: yan kenarlar (en az 6
-satir ayni sutun) ve her gecidin iki yani (2'ser karo).
+Kat siniri gurultuyle hafif kivrilir, ama iki yerde duzdur: yan kenarlar (en az 3
+satir ayni sutun; tek satirlik basamak yan kenar degil, on yuzun kivrimidir) ve her gecidin iki yani (2'ser karo).
 
 **12 gecit**, elle yazilmis liste (yol, karo, yuz):
 

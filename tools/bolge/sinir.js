@@ -19,7 +19,8 @@
 import { gurultu } from '../dunya/firca.js';
 import { sinirHucresi } from '../dunya/sinir.js';
 
-const gur = (x, y, kafes, tohum) => gurultu(x, y, 1536, kafes, tohum);
+/** Haritada tekrar etmeyen gurultu [0, 1); kafes: leke boyu (karo). arazi.js de bunu kullanir. */
+export const gur = (x, y, kafes, tohum) => gurultu(x, y, 1536, kafes, tohum);
 const sikistir = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Kenar boyunca bandin fircasi: yakin cevrenin cogunlugu; her parca en az 14 kose. */

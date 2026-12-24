@@ -87,14 +87,14 @@ export const TARIF = {
   /** Genis kopru: yurunen 9 x 3 karonun ORTA karosu. */
   kopruler: [[185, 74], [130, 222], [373, 355]].map(([x, y]) => ({ x, y })),
   sigGecit: karo([626, 1196]),
-  yikikKopru: karo([964, 1072]),
+  yikikKopru: karo([964, 1072]),                                          // gecilmez (tests/bolge.test.mjs 6.11)
 
   /* ---------------------------------------------------------------- kumsal */
   /** Adli kumsallar: [x, y, yaricap, merkezde eklenen en]. Taban ve gurultu arazi.js'te. */
   kumsallar: [[58, 70, 26, 6], [140, 150, 22, 7], [90, 178, 20, 5], [214, 205, 26, 7], [300, 206, 24, 6], [262, 232, 30, 8], [318, 170, 20, 5], [150, 215, 18, 4], [432, 440, 18, 5], [330, 520, 26, 5], [560, 455, 26, 5], [300, 600, 24, 5]],
 
   /* ---------------------------------------------------------------- katlar */
-  /** Kat bolgeleri (cokgen); sira KAT_NO ile ayni. Ic ice: 3 kuzey, 2 gol ormani ve koy yukseltisi, 1 ova, disi 0. */
+  /** Kat bolgeleri (cokgen); araziKur'un `kat` maskeleri bu sirada. Ic ice: 3 kuzey, 2 gol ormani ve koy yukseltisi, 1 ova, disi 0. */
   katlar: [
     { ad: 'kuzey', seviye: 3, sinir: foto(...KUZEY_CIZGISI, ...KUZEY_KOSE) },
     { ad: 'gol', seviye: 2, sinir: foto(...GOL_CIZGISI, ...KUZEY_CIZGISI.slice(BIRLESME), ...KUZEY_KOSE) },

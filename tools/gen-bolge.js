@@ -62,6 +62,9 @@ const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parc
 export const araziHazirla = () => araziKur(parcaliTarif(parcaOku()));
 
 /* ------------------------------------------------------------------ nesneler */
+/** meadow_nesne setindeki agaclarin hepsi (tam ad: `camasir` ipi de "cam" ile baslar). */
+const AGACLAR = ['agac_mese', 'agac_mese2', 'agac_pembe', 'cam', 'hus', 'hus2', 'sogut'];
+
 /**
  * Parcanin buyuk haritaya gelen nesneleri. Gelmeyenler: kapali yollarin bariyer ve
  * kutukleri (yollar artik acik) ve eski harita kenarini tutan agac siralarinin cogu.
@@ -71,7 +74,7 @@ function parcaNesneleri(parca) {
   return parca.nesneler.filter((n) => {
     if (n.ad === 'bariyer' || n.ad === 'devrik') return false;
     const kenarda = n.x < 8 || n.x > w - 11 || n.y < 6 || n.y > h - 7;
-    return !(kenarda && /^(agac|cam|mese|hus)/.test(n.ad) && hash(Math.round(n.x * K), Math.round(n.y * K), 91) > 0.2);
+    return !(kenarda && AGACLAR.includes(n.ad) && hash(Math.round(n.x * K), Math.round(n.y * K), 91) > 0.2);
   }).map((n) => ({ ...n, x: n.x + px, y: n.y + py }));
 }
 

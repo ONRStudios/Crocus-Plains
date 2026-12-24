@@ -18,12 +18,9 @@
 import { hash, gurultu } from '../dunya/firca.js';
 import { yukseltiId } from '../dunya/bolgeDuzen.js';
 import { sinirId } from '../dunya/sinirDuzen.js';
-import { sinirKur } from './sinir.js';
+import { gur, sinirKur } from './sinir.js';
 
 export const DOGA = { cayir: 0, orman: 1, bozkir: 2, kayalik: 3 };
-
-/** Haritada tekrar etmeyen gurultu [0, 1); kafes: leke boyu (karo). */
-export const gur = (x, y, kafes, tohum) => gurultu(x, y, 1536, kafes, tohum);
 
 /* ------------------------------------------------------------------ geometri */
 /** Nokta cokgenin icinde mi. */
@@ -221,15 +218,19 @@ const parselde = (tarif, x, y, pay = 0) => tarif.parseller.some(([a, b]) => x >=
 /**
  * Acik cim lekesi. Parcanin cevresinde onun kendi gurultusu surer (tools/dunya/meadowbrookTarif.js:
  * gurultu(x, y, 64, 8, 17) > 0.58) ve 24 karoda bolgeninkine doner: parcanin kenari belli olmaz.
- * Bolgeninki daha seyrek ve kivrimli: buyuk duzlukte kafesin kareleri goze batmasin.
- * Parselin cevresinde leke yok: duz kare okunsun.
+ * Bolgeninki DONDURULMUS kafestedir: deger gurultusunun kenari kafes cizgisi boyunca uzar, donuk
+ * kafeste bu egik bir kiyi olur, duz bir kenar degil. Iki ince kat kenari ayrica tirtiklar.
+ * Parsele yaklasirken leke seyrelir, iki kose kala biter: duz kare okunsun.
  */
 function acikCim(tarif, x, y) {
-  if (parselde(tarif, x, y, 3)) return false;
-  const { parca: p } = tarif, t = Math.min(1, parcayaUzaklik(tarif, x, y) / 24);
+  const parsel = Math.min(...tarif.parseller.map(([a, b]) => Math.max(a - x, x - a - tarif.parselBoy, b - y, y - b - tarif.parselBoy)));
+  if (parsel <= 2) return false;
+  const { parca: p } = tarif, d = parcayaUzaklik(tarif, x, y), t = Math.min(1, d / 24);
   const kasaba = t < 1 ? gurultu(x - p.x, y - p.y, 64, 8, 17) : 0;
-  const a = x + (gur(x, y, 9, 18) - 0.5) * 14, b = y + (gur(x, y, 9, 19) - 0.5) * 14;
-  return kasaba * (1 - t) + (gur(a, b, 14, 17) * 0.75 + gur(x, y, 5, 20) * 0.25) * t > 0.58 + 0.01 * t;
+  const u = x * 0.8 + y * 0.6, v = y * 0.8 - x * 0.6;
+  const bolge = gur(u, v, 13, 17) * 0.72 + gur(v, u, 5, 18) * 0.28;
+  const tirtik = (gur(u, v, 2.4, 19) - 0.5) * 0.16 * Math.min(1, d / 4);
+  return kasaba * (1 - t) + bolge * t + tirtik > 0.58 + Math.max(0, 9 - parsel) * 0.03;
 }
 
 /* ------------------------------------------------------------------ kose harfleri */
@@ -264,6 +265,7 @@ function koseHarfleri(tarif, m) {
   };
   const kose = Array.from({ length: H + 1 }, (_, y) => Array.from({ length: W + 1 }, (_, x) => harf(x, y)));
   kirintiSil(tarif, kose);
+  duzKenarKir(tarif, kose);
   return { kose, suUzak };
 }
 
@@ -280,6 +282,34 @@ function kirintiSil(tarif, kose) {
     }
     if (leke.length < 14 && leke.every(([c, d]) => parcayaUzaklik(tarif, c, d) > 0)) for (const [c, d] of leke) kose[d][c] = acikCim(tarif, c, d) ? 'a' : 'g';
   }
+}
+
+/** Acik cim ile cim arasinda 7 koseden uzun duz kenar kalmaz: ortasindan 2-3 koselik centik alinir. Parca ve parsel haric. */
+function duzKenarKir(tarif, kose) {
+  const { W, H } = tarif, EN_UZUN = 7;
+  const serbest = (x, y) => parcayaUzaklik(tarif, x, y) > 0 && !parselde(tarif, x, y);
+  // dik: x ile x + 1 arasindaki kenar, y boyunca; degilse y ile y + 1 arasindaki, x boyunca
+  const tara = (dik) => {
+    let kirilan = 0;
+    const harf = (i, j) => (dik ? kose[j]?.[i] : kose[i]?.[j]), yaz = (i, j) => { if (dik) kose[j][i] = 'g'; else kose[i][j] = 'g'; };
+    const acikYan = (i, j) => {                             // kenarin acik cim tarafi: i, i + 1 ya da -1 (kenar yok)
+      const c = harf(i, j), d = harf(i + 1, j);
+      if (!(c === 'a' && d === 'g') && !(c === 'g' && d === 'a')) return -1;
+      return (dik ? serbest(i, j) && serbest(i + 1, j) : serbest(j, i) && serbest(j, i + 1)) ? (c === 'a' ? i : i + 1) : -1;
+    };
+    for (let i = 0; i < (dik ? W : H); i++) for (let j = 0, bas = 0, yan = -1; j <= (dik ? H : W) + 1; j++) {
+      const y = acikYan(i, j);
+      if (y === yan) continue;
+      if (yan >= 0 && j - bas > EN_UZUN) {
+        const orta = Math.round((bas + j) / 2 + (hash(i, bas, 92) - 0.5) * 2);
+        for (let k = 0; k < (hash(i, bas, 93) < 0.5 ? 2 : 3); k++) yaz(yan, orta - 1 + k);
+        kirilan++;
+      }
+      bas = j; yan = y;
+    }
+    return kirilan;
+  };
+  for (let tur = 0; tur < 8 && tara(true) + tara(false); tur++);
 }
 
 /* ------------------------------------------------------------------ doga */
@@ -304,6 +334,40 @@ function dogaKur(tarif) {
 
 /* ------------------------------------------------------------------ katlar */
 /**
+ * Iki satirlik basamagi bir ya da uc satira cevirir: duvarin yan kenari en az 3 satirdir, tek satirlik
+ * basamak ise yan kenar degil, on yuzun kivrimi. Bir kosenin sutunundaki sinir (alttan: son dolu satir,
+ * ustten: ilk dolu satir) ayni kaldigi surece bir "basamak"tir; basamak butunuyle bir satir kayar.
+ * sabit: gecit ve selalenin sutunlari (kaymaz).
+ */
+function ikiSatirDuzelt(m, W, H, sabit) {
+  const M = W + 1;
+  for (const alt of [true, false]) {
+    const sinir = Int16Array.from({ length: M }, (_, x) => {
+      if (alt) { for (let y = H; y >= 0; y--) if (m[y * M + x]) return y; } else for (let y = 0; y <= H; y++) if (m[y * M + x]) return y;
+      return -1;
+    });
+    const iki = (x) => x >= 0 && x < W && sinir[x] > 0 && sinir[x + 1] > 0 && Math.abs(sinir[x + 1] - sinir[x]) === 2;
+    /** x'in basamagini `fark` kadar kaydirir; sabit sutuna degerse ya da ucunda yeni bir ikilik dogarsa vazgecer. */
+    const kaydir = (x, fark) => {
+      const v = sinir[x];
+      let a = x, b = x;
+      while (a > 0 && sinir[a - 1] === v) a--;
+      while (b < W && sinir[b + 1] === v) b++;
+      for (let i = a; i <= b; i++) if (sabit[i]) return false;
+      sinir.fill(v + fark, a, b + 1);
+      if (iki(a - 1) || iki(b)) { sinir.fill(v, a, b + 1); return false; }
+      const satir = fark > 0 === alt ? v + (alt ? 1 : -1) : v;                 // dolan ya da bosalan satir
+      m.fill(fark > 0 === alt ? 1 : 0, satir * M + a, satir * M + b + 1);
+      return true;
+    };
+    for (let x = 0; x < W; x++) if (iki(x)) {
+      const yon = Math.sign(sinir[x + 1] - sinir[x]);
+      kaydir(x + 1, -yon) || kaydir(x + 1, yon) || kaydir(x, yon) || kaydir(x, -yon);
+    }
+  }
+}
+
+/**
  * Kat maskeleri. Sinir dort karoluk basamaklarla kivrilir (gurultu yalniz dikey kaydirir: yan kenar duz iner);
  * gecidin ve selalenin iki yaninda 2'ser karo duzdur.
  */
@@ -313,15 +377,17 @@ function katMaskeleri(tarif) {
     ...tarif.gecitler.map((g) => ({ ...g, yari: Math.ceil(g.gen / 2) + 2 })),
     ...tarif.selaleler.map((s) => ({ ...s, yuz: 'guney', yari: 6 })),
   ];
-  return tarif.katlar.map((k, no) => {
+  const maskeler = [];
+  for (const [no, k] of tarif.katlar.entries()) {
     const m = new Uint8Array(M * (H + 1)), bolge = cokgenIci(k.sinir);
+    // 'gol' siniri katBirlesme'den doguda 'kuzey' siniridir: ayni kivrim, tek duvar (son duzeltmelerden sonra da)
+    const kuzeyeUydur = () => { const x = Math.ceil(tarif.katBirlesme / 4) * 4; if (k.ad === 'gol') for (let y = 0; y <= H; y++) m.set(maskeler[0].subarray(y * M + x, (y + 1) * M), y * M + x); };
     for (let x = 0; x <= W; x += 4) {
       const q = x + 2;
-      // 'gol' siniri katBirlesme'den doguda 'kuzey' siniridir: ayni kivrim, tek duvar
-      const tohum = k.ad === 'gol' && x >= tarif.katBirlesme ? 0 : no;
-      const kay = Math.round((gur(q, 40 + tohum * 90, 14, 31) - 0.5) * 5);
+      const kay = Math.round((gur(q, 40 + no * 90, 14, 31) - 0.5) * 5);
       for (let y = 0; y <= H; y++) if (bolge(q, y + 0.01 - kay)) m.fill(1, y * M + x, y * M + Math.min(x + 3, W) + 1);
     }
+    kuzeyeUydur();
     // Egik sinirda 3-5 satirlik basamaklar ikiser birlesir: yan kenar kisa testere disi degil, duvar okunsun
     for (let x = 4; x + 3 <= W; x += 8) for (let y = 0, bas = 0; y <= H; y++) {
       if (m[y * M + x] !== m[y * M + x - 1]) continue;
@@ -334,8 +400,13 @@ function katMaskeleri(tarif) {
     }
     // Duzlugun ucunda dort kosenin artigi kalmasin: tek koselik cikinti komsusuna uyar
     for (let y = 0; y <= H; y++) for (let x = 1; x < W; x++) { const i = y * M + x; if (m[i - 1] === m[i + 1]) m[i] = m[i - 1]; }
-    return m;
-  });
+    const sabit = new Uint8Array(W + 1);
+    for (const d of duraklar) if (d.kat === k.ad) { const pay = d.yuz === 'dogu' ? 9 : d.yari; sabit.fill(1, d.x - pay, d.x + pay + 1); }
+    ikiSatirDuzelt(m, W, H, sabit);
+    kuzeyeUydur();
+    maskeler.push(m);
+  }
+  return maskeler;
 }
 
 /** Yukselti duvari: kare basina yukselti_zemin yerel id'si, yoksa -1. sinirBit: karenin sinir biti. */
