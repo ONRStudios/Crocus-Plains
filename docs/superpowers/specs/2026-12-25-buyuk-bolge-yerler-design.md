@@ -45,7 +45,8 @@ ayri set Tiled'da yer parcalarini tek paletten sectirir ve eski kimliklere dokun
 Koordinat: yerin MERKEZI, karo. (*) isaretliler 1. asamadaki yerinden kaydi; nedeni 9'da.
 Taslak goruntuleri: `onizleme/bolge/yerler/yerler-1..6.png`; kurulus tablosu
 `onizleme/bolge/yerler/yerler.mjs` (nesne, ayak kaymasi, toprak elipsleri). Taslak
-tablo ilk surumun kaynagidir; birkac karoluk kaydirma yapanindir.
+tablo ilk surumun kaynagidir; birkac karoluk kaydirma yapanindir. `denet.mjs` taslagi yol
+kuralina (7) ve pencereye karsi denetler, su an temizdir.
 
 | No | Yer | Merkez | Ne var |
 |---|---|---|---|
@@ -53,7 +54,7 @@ tablo ilk surumun kaynagidir; birkac karoluk kaydirma yapanindir.
 | 2 | Kamp | 219,321 | iki bez cadir, YANAN ates, oturak kutukler, fener |
 | 3 | Terk edilmis kule | 465,406 | tepesi yikik yuvarlak tas kule, sarmasik, moloz |
 | 4 | Degirmen | 602,475 | kanatlari DONEN yel degirmeni, bugday, saman yiginlari |
-| 5 | Yikik kopru | 531,481 * | iki yakada kalan iki uc, ortasi yok |
+| 5 | Yikik kopru | 531,483 * | iki yakada kalan iki uc, ortasi yok |
 | 6 | Eski ev kalintisi | 22,219 | yikik duvarlar, ocak, ot burumus doseme |
 | 7 | Ari kovanlari | 727,89 | hasir ve ahsap bes kovan, lavanta tarlasinin icinde |
 | 8 | Eski iskelet | 97,477 | dev hayvan iskeleti, patikanin batisinda |
@@ -64,14 +65,14 @@ tablo ilk surumun kaynagidir; birkac karoluk kaydirma yapanindir.
 | 13 | Oduncu kulubesi | 401,63 | tomruk kulube (bacasi tuter), istifler, kesik kutukler |
 | 14 | Tas cember | 29,103 | dikilitaslar, altindan gecilen kapi tasi, ortada sunak |
 | 15 | Sinir tasi | 303,26 | cigdem armali tas, bank, fener |
-| 16 | Devrilmis araba | 103,303 | patikada yan yatmis araba, dokulen elmalar |
+| 16 | Devrilmis araba | 103,303 | patikanin hemen kuzeyinde yan yatmis araba; yuku yolun iki yanina sacilmis |
 | 17 | Kurumus kuyu | 143,429 | cati diregi kirik kuyu, kirik cit, kuru agac |
 | 18 | Kuru agac, kargalar | 45,569 | dalinda uc karga (yalniz yandan) |
 | 19 | Coban agili | 343,219 | citle cevrili agil, saz catili siginak, yemlikler (koyun 3. asama) |
 | 20 | Yaban cicegi tarlasi | 418,288 | cicek tarlasinda pembe agac, tas bank, kovan |
 | 21 | At arabasi duragi | 580,262 * | tas yolun kenarinda sundurma, yol levhasi, yemlik, kuyu |
 | 22 | Korkuluklu tarla | 676,274 * | citli bugday tarlasi, korkuluk, balkabagi |
-| 23 | Eski mezarlik | 720,372 | demir cit, kemerli kapi, mezar taslari, anit mezar |
+| 23 | Eski mezarlik | 719,372 * | demir cit, kemerli kapi, mezar taslari, anit mezar |
 | 24 | Sig gecit | 300,565 * | kum gecidi gosteren kirmizi bezli direkler, basamak taslari |
 | 25 | Ormandaki yikik ev | 422,506 | catisi cokmus, icinden agac cikmis kulube |
 | 26 | Demir damari | 614,594 | pas damarli kayalar, terk edilmis maden arabasi |
@@ -85,14 +86,17 @@ tablo ilk surumun kaynagidir; birkac karoluk kaydirma yapanindir.
 
 ## 5. Cizimler
 
-Taslak kod ve goruntuler hazir: `onizleme/bolge/yerler/*.mjs` ve `tas.png, yikinti.png,
+Taslaklar git'te DEGIL (`onizleme/` yok sayilir), yalniz bu calisma klasorundedir: ilk is
+onlari `tools/` altina tasimaktir. Hazir olanlar: `onizleme/bolge/yerler/*.mjs` ve `tas.png, yikinti.png,
 ahsap.png, kemik.png, doga.png`. Uygulamada `tools/dunya/yer/` altina ayni bes konuya
 bolunerek tasinir (+ `ortak.js`), tablo `tools/dunya/yerNesneSeti.js`, yazici
 `tools/gen-yer-nesne.js` (`npm run gen:yer-nesne[:force]`), set
 `assets/tilesets/yer_nesne.tsj`. Taslaktaki `kopruB`/`kopruD` (dogu-bati) tasinmaz.
 
 Set kurallari 1. asamadakiyle ayni: isik sol ustten, 1 px koyu kontur, dama gecis,
-`Math.random` yok, kalici kimlik, resim kenarinda kesik piksel yok.
+`Math.random` yok, kalici kimlik, resim kenarinda kesik piksel yok (yan yana dizilen ray,
+iskele, demir cit, bugday, doseme ve kopru haric). Bazi taslaklar bugun kenarda kesiliyor
+(magara, maden, kargali agac, kule...): tuvalleri genisletilir.
 
 **Ozellikler**
 - Uzun yapilar (kule, degirmen, kulubeler, siginak, durak, anit mezar, harabe arkasi,
@@ -139,9 +143,10 @@ disina tasmaz (test).
 | `kum` | `meadow_zemin` kum fircasi | gelir |
 | `nesneler` | meadow_nesne, bolge_nesne, yer_nesne parcalari | gelir |
 
-- `yol` ve `kum` yalniz KARAYI degistirir. Su, tas yol, kat duvari ya da sinir uzerine
-  boyanan kare ve pencere disinda ayagi olan nesne uretimi durdurur; ileti dosyayi,
-  katmani ve kareyi soyler (kasaba parcasindaki gibi). Taninmayan katman da durdurur.
+- `yol` ve `kum` yalniz KARAYI degistirir; denetim KOSE basinadir. Boyanan kose su, kat duvari
+  ya da sinirdaysa uretim durur; tas yola denk gelen kose hata degildir, tas ustte kalir
+  (bugun de toprak tasin altina girer). Pencere disinda ayagi olan nesne ve taninmayan
+  katman da durdurur. Ileti dosyayi, katmani ve kareyi soyler (kasaba parcasindaki gibi).
 - Boyanmamis kare araziyi oldugu gibi birakir.
 
 **Ilk surum:** `npm run gen:yerler`, `tools/bolge/yerTarif.js` tablosundan (taslaktaki
@@ -150,7 +155,9 @@ katmanlarina HICBIR kosulda dokunmaz; yalniz `altlik_*` katmanlarini guncel araz
 tazeler. `--force` yoktur. Ilk surume donmek isteyen dosyayi tasir ve komutu calistirir.
 
 **Buyuk haritaya:** `gen-bolge.js` 33 dosyayi okur (`SETLER`'in sonuna `yer_nesne` eklenir).
-Sira: arazi -> yerlerin topragi koselere islenir -> kasaba, yapilar, yer nesneleri -> bitkiler.
+Yerlerin topragi `araziKur`'un ICINDE, `kilit` ve `yolYakin` hesaplanmadan once koselere
+islenir (sonra islenirse agac yeni topragin dibine duser). Altlik ve su/duvar denetimi icin
+arazi yersiz de kurulabilir. Nesne sirasi: kasaba, yapilar, yer nesneleri, bitkiler.
 - Yer nesnelerinin resim alani bitkilere kapanir (kasabadaki `nesneKilidi`), acilan
   topraga bitki gelmez. Merkez cevresindeki 7,9 karoluk bosluk (`YER_BOSLUK`) kalir.
 - Oduncu kulubesinin bacasi evler gibi `bacaX/bacaY` ile tuter.
@@ -171,7 +178,11 @@ katmanlar, yeni yer ekleme, "altlik neden kilitli".
   gorunen hicbir sey degismez; degisen ortak kod yalniz hale rengi ve yarasa sistemidir.
 - Oyuncuya ve arac kullanana yazilan metin duzgun Turkce; kod yorumu ASCII Turkce.
 - `npm test` yesil; adacik disinda 32 yere kasabadan yurunur; yikik kopru gecilmez, sig
-  gecit gecilir; kati nesne yola konmaz.
+  gecit gecilir.
+- **Yol acikligi:** yer nesnesinin kati karesi, tarifteki hicbir yol egrisine 1 karodan yakin
+  olmaz (patika boydan boya acik kalir). Yerin KENDI actigi toprak yol sayilmaz. Bitkilerin
+  bugunku daha genis payi (2 karo) degismez.
+- Ekrandaki nesne sayisi mevcut test sinirinda (330) kalir; taslakta en kalabalik ekran ~321.
 - Kare maliyeti: 1. asamadaki olcum yoluyla (`onizleme/bolge/olcum/`), kamp, degirmen,
   tarla ve mezarlikta gunduz ve gece, ayni sayfada yer nesneleri acik/kapali A/B: en cok
   1,3 kat. Bolgenin acilisi mevcut test sinirinda kalir.
@@ -186,15 +197,20 @@ katmanlar, yeni yer ekleme, "altlik neden kilitli".
 - `gen:yerler`: elle degismis dosyanin uc katmani bayt bayt ayni kalir, altlik tazelenir.
 - Buyuk harita: her yer nesnesi kaymis yerinde; yerin kapisina/onune varilir; iskelede
   yurunur; kapi tasinin ve mezarlik kapisinin altindan gecilir; harabenin icine girilir.
-- "Yere varilir" testi (6.2) artik merkez karesine degil, merkeze en cok 4 karo uzaktaki
-  acik bir kareye bakar (merkezde kule durabilir).
+- Bugunku bolge testlerinin bazisi "yerler bos" varsayar. Bitki, kasaba ve arazi icin AYNEN
+  kalirlar; yalniz yer nesneleri ve yer topragi istisna olur, onlara kendi kurallari yazilir:
+  7.6 (merkez cevresi bos), 7.2 (yola uzaklik -> yol acikligi kurali), 7.1 (fener yalniz sokak
+  boyunda), 7.4 (suda yalniz nilufer -> iskele, kopru ucu, sandal), 6.11 (her yol karesi
+  arazide kayitli -> yerin topragi da).
+- "Yere varilir" testi (6.2) merkez karesine degil, merkeze en cok 6 karo uzaktaki acik bir
+  kareye bakar (merkezde kule ya da nehir olabilir).
 - Yarasa: gunduz, yagmur ve ic mekanda yok; tavan sayilari; kaynak ekrandan cikinca temizlenir.
 
 ## 9. Benim kararlarim (kullanici isterse degisir)
 
 1. **Tasinan yerler.** Magara kuzey ucurumunun dibine (eskisi acik cayirdaydi), yikik kopru
    ve sig gecit nehrin ustune, iskele ve sandal kiyiya, durak tas yolun kenarina, mese ve
-   tarla yolun ustunden yanina. Yanlissa: `tarif.js`'te bir sayi.
+   tarla yolun ustunden yanina, mezarlik kapisi patikanin ucuna. Yanlissa: `tarif.js`'te bir sayi.
 2. **Icine girilemeyen agizlar.** Magara ve maden karanlik birer agiz; ic haritalari bu
    asamalardan sonra ayri is.
 3. **Kamplarda ates yaniyor ama kimse yok.** Gece siginagi olsun diye; insani 3. asamada.
