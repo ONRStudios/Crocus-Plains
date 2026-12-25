@@ -552,9 +552,9 @@ console.log('=== BOCEKLER VE BUYUK HARITA ===\n');
 {
   const R = fs.readFileSync(path.join(ROOT, 'client/js/render/renderer.js'), 'utf8');
   const d = new CanliDunya({ map: mb, nesneler: mbNesneler, tohum: 7 });
-  const son3 = d.sistemler.slice(-3).map((s) => s.constructor.name).join();
+  const son4 = d.sistemler.slice(-4).map((s) => s.constructor.name).join();
   ok('5.15 yeni sistemler listenin sonunda; renderer yagisi canli dunyaya soyler',
-    son3 === 'Arilar,UgurBocekleri,Cekirgeler' && /this\._canliOrtam\.yagis = /.test(R) && TAVAN.ari === 14 && TAVAN.ugur === 6 && TAVAN.cekirge === 10, son3);
+    son4 === 'Arilar,UgurBocekleri,Cekirgeler,Yarasalar' && /this\._canliOrtam\.yagis = /.test(R) && TAVAN.ari === 14 && TAVAN.ugur === 6 && TAVAN.cekirge === 10, son4);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
