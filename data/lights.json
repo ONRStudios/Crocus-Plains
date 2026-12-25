@@ -32,7 +32,8 @@
     { "id": "firepit", "name": "Ateş Çukuru",  "radius": 132, "color": "#ff9a3c", "weatherProof": false },
     { "id": "lantern", "name": "Fener",        "radius": 110, "color": "#ffd9a0", "weatherProof": true },
     { "id": "window",  "name": "Işıklı Pencere","radius": 72, "color": "#ffe0a8", "weatherProof": true },
-    { "id": "arcane",  "name": "Büyülü Işık",  "radius": 110, "color": "#a8c8ff", "weatherProof": true }
+    { "id": "arcane",  "name": "Büyülü Işık",  "radius": 110, "color": "#a8c8ff", "weatherProof": true },
+    { "id": "cigdem",  "name": "Çiğdem Işığı",  "radius": 64, "color": "#c9b2ff", "weatherProof": true }
   ],
 
   "defaultType": "torch",
