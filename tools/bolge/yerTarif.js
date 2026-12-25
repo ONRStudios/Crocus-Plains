@@ -179,7 +179,7 @@ export const YER_TARIFI = {
     dosya: 'coban-agili',
     yol: [[0, 2.6, 5.4, 2.8], [0, 7.4, 1.4, 2]],
     nesne: [
-      ['agil_siginagi', 0, 0], ...sira('cit', -7.5, -3.5, -0.4), ...sira('cit', 3.5, 7.5, -0.4),
+      ['agil_siginagi', 0, 0], ...sira('cit', -7.5, -2.5, -0.4), ...sira('cit', 2.5, 7.5, -0.4),
       ...dik('cit_dik', -8.4, 0.6, 6.6), ...dik('cit_dik', 8.4, 0.6, 6.6), ...sira('cit', -7.5, -1.5, 6.6), ...sira('cit', 1.5, 7.5, 6.6),
       ['yemlik', -4.8, 3.4], ['yemlik', 4.6, 4.2], ['saman_yigini', 11, 1], ['saman_yigini', 12.6, 2.2], ['kuyu', -11, 3],
     ],
@@ -217,8 +217,8 @@ export const YER_TARIFI = {
     yol: [[0, -4, 1.5, 3], [0, 0.6, 1.5, 3], [-3, 2.6, 3.4, 1.4]],
     nesne: [
       ['anit_mezar', -5, 1.4], ...kapi(MEZAR_KAPI_PARCALARI, 0, -4.2),
-      ...sira('demir_cit', -8, -4, -4.4, 2), ['demir_cit2', -2.9, -4.4], ...sira('demir_cit', 4, 8, -4.4, 2), ['demir_cit', 2.9, -4.4],
-      ...dik('demir_cit_dik', -9.2, -2.8, 5.2, 2), ...dik('demir_cit_dik', 9.2, -2.8, 5.2, 2), ...sira(['demir_cit', 'demir_cit', 'demir_cit2'], -8, 8, 6.8, 2),
+      ...sira('demir_cit', -8, -4, -4.3, 2), ['demir_cit2', -2.9, -4.3], ...sira('demir_cit', 4, 8, -4.3, 2), ['demir_cit', 2.9, -4.3],
+      ...dik('demir_cit_dik', -9.5, -1.8, 6.2, 2), ...dik('demir_cit_dik', 9.5, -1.8, 6.2, 2), ...sira(['demir_cit', 'demir_cit', 'demir_cit2'], -8, 8, 6.8, 2),
       ['mezar_tasi', 3.4, -0.8], ['mezar_tasi2', 5.6, -0.6], ['mezar_tasi4', 7.6, -0.8], ['mezar_tasi3', 3.4, 2.2], ['mezar_tasi', 5.6, 2.4], ['mezar_tasi2', 7.6, 2.2],
       ['mezar_tasi4', 1.4, 5.2], ['mezar_tasi', 4.4, 5.4], ['mezar_tasi3', 6.8, 5.2],
       ['kuru_agac', -7.4, 5.8], ['cigdem', 4.2, -0.4], ['cigdem', 6.4, 2.8], ['fener', 2, -2.8],

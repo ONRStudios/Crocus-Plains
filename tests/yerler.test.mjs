@@ -8,6 +8,7 @@
  *   3.5 bozuk dosya: yerleriOku butun sorunlari tek hatada sayar
  *   3.6 Tiled set sirasini degistirse de karolar set ADIYLA cozulur ve tazelenir
  *   3.7 el emegi: arac kullanicinin katmanlarina dokunmaz; --force yok; bozuk dosya oldugu gibi kalir
+ *   3.8 cevrili yerler: coban agilina ve mezarliga yalniz kapisindan girilir (ilk surum)
  *
  * Bozuk ve elle degismis kopyalar gecici klasorde kurulur; assets/ altina yazilmaz.
  */
@@ -24,6 +25,7 @@ import { YER_W, YER_H, yerKosesi, yerDosyasi, yerCoz, yerleriOku } from '../tool
 import { araziHazirla, SETLER, yapiNesneleri } from '../tools/gen-bolge.js';
 import { bolgeId } from '../tools/dunya/bolgeDuzen.js';
 import { zeminId } from '../tools/dunya/zeminDuzen.js';
+import { parseTaban, tabanHucreleri } from '../shared/nesne.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -339,6 +341,32 @@ try {
     ok('3.7 ikinci kosu hicbir dosyaya dokunmaz', izler() === once && !/[~+] /.test(k2.stdout) && (k2.stdout.match(/- değişmedi: /g) || []).length === 29, `${(k2.stdout.match(/ {2}! /g) || []).length} dosya okunamadi`);
     const k3 = kos(klasor, '--force');
     ok('3.7 --force yok: cikis 1, ne yapilacagini soyler, dosyaya dokunmaz', k3.status === 1 && /bu aracın --force seçeneği yok; ilk sürümü istiyorsanız dosyayı başka yere taşıyın/.test(k3.stdout + k3.stderr) && izler() === once, (k3.stdout + k3.stderr).trim());
+  }
+
+  /* ---------------------------------------------------------------- 3.8 */
+  {
+    const ozellikler = new Map(['meadow_nesne', 'bolge_nesne', 'yer_nesne'].flatMap((set) => JSON.parse(fs.readFileSync(abs(`assets/tilesets/${set}.tsj`), 'utf8')).tiles
+      .map((k) => [`${set}:${k.id}`, Object.fromEntries((k.properties ?? []).map((q) => [q.name, q.value]))])));
+    /** Nesnelerin kati kareleri, oyunun kurali: 'x,y' (penceredeki kare). */
+    const katiKareler = (tmj) => new Set(katman(tmj, 'nesneler').objects.flatMap((o) => {
+      const { taban, yurunur } = ozellikler.get(karoAdi(tmj.tilesets, o.gid));
+      return yurunur ? [] : tabanHucreleri({ x: o.x + o.width / 2, y: o.y, flipX: o.gid >= AYNA, tabanPx: parseTaban(taban) });
+    }).map(String));
+    /** Pencerenin kosesinden (0,0) yuruyerek varilan kareler. */
+    const varilan = (kati) => {
+      const gorulen = new Set(['0,0']), sira = [[0, 0]];
+      for (const [x, y] of sira) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (a < 0 || b < 0 || a >= YER_W || b >= YER_H || kati.has(`${a},${b}`) || gorulen.has(`${a},${b}`)) continue;
+        gorulen.add(`${a},${b}`); sira.push([a, b]);
+      }
+      return gorulen;
+    };
+    // ic: cevrenin tam ortasinda bos bir kare; kapi: girisin acik kareleri
+    for (const [no, ad, ic, kapi] of [[19, 'coban agili', '20,19', ['19,22', '20,22']], [23, 'mezarlik', '20,17', ['19,11', '20,11']]]) {
+      const kati = katiKareler(ilkler.get(no)), acik = varilan(kati), kapali = varilan(new Set([...kati, ...kapi]));
+      ok(`3.8 ${ad}: kapisi acik, iceri girilir`, !kapi.some((k) => kati.has(k)) && !kati.has(ic) && acik.has(ic));
+      ok(`3.8 ${ad}: kapisindan baska yerden girilmez`, !kapali.has(ic), kapali.has(ic) ? 'citte bosluk var' : '');
+    }
   }
 } finally { fs.rmSync(gecici, { recursive: true, force: true }); }
 
