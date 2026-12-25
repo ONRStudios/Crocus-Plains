@@ -48,9 +48,10 @@ import { hash } from '../tools/dunya/firca.js';
 import { bolgeId } from '../tools/dunya/bolgeDuzen.js';
 import { KAPI_YANI } from '../tools/dunya/bolgeNesneSeti.js';
 import { TARIF } from '../tools/bolge/tarif.js';
+import { YER_TARIFI } from '../tools/bolge/yerTarif.js';
 import { yolEgrileri, gecitAcikligi, cikisAcikligi } from '../tools/bolge/arazi.js';
 import { parcaCoz, TASINAN, TASINMAYAN } from '../tools/bolge/parca.js';
-import { araziHazirla, bolgeKur, ozetHesapla } from '../tools/gen-bolge.js';
+import { araziHazirla, bolgeKur, ozetHesapla, yerNesneleri } from '../tools/gen-bolge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -479,7 +480,10 @@ const parcada = (n, pay = 0) => n.x / 16 >= PARCA.x - pay && n.x / 16 <= PARCA.x
 /** Task 6'nin yapilari (kopru, gecit, cikis): yolun ustunde ya da yaninda durmak isleri. */
 const cikisOnleri = TARIF.cikislar.map((c) => cikisAcikligi(TARIF, c).on);
 const yapi = (n) => /^(kopru|selale|merdiven|rampa|esik)/.test(n.ad) || (['bariyer', 'devrik', 'tabela'].includes(n.ad) && cikisOnleri.some((o) => Math.abs(n.x / 16 - o.x) < 9 && Math.abs(n.y / 16 - o.y) < 9));
-const yeniler = nesneler.filter((n) => !parcada(n, 0.5) && !yapi(n));       // parcanin dibindeki agaclarin ayagi kenardan bir kac piksel tasar
+/** 33 yerin nesneleri (elle duzenlenen yer haritalarindan): kurallari tests/bolge-yerler.test.mjs'te. Ad ve ayak noktasi, px. */
+const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * 16} ${n.y * 16}`)), yerden = (n) => yerdeki.has(`${n.ad} ${n.x} ${n.y}`);
+/** Bitkiler ve kasabanin parca disindaki nesneleri. */
+const yeniler = nesneler.filter((n) => !parcada(n, 0.5) && !yapi(n) && !yerden(n));       // parcanin dibindeki agaclarin ayagi kenardan bir kac piksel tasar
 const kareOf = (n) => [Math.floor(n.x / 16), Math.floor((n.y - 4) / 16)];      // ayagin durdugu kare
 const SINIR_KASABA = TARIF.kasaba.sinir;
 const kasabada = (x, y) => { let c = false; for (let i = 0, j = SINIR_KASABA.length - 1; i < SINIR_KASABA.length; j = i++) { const [a, b] = SINIR_KASABA[i], [e, f] = SINIR_KASABA[j]; if ((b > y) !== (f > y) && x < (e - a) * (y - b) / (f - b) + a) c = !c; } return c; };
@@ -627,7 +631,10 @@ const dogaKare = (x, y) => karo('doga', x, y)?.name || 'cayir';
   }
   ok('7.3 cicek tarlalari: en az 20 ayri obek (12 x 12 karoda ayni turden 15), her turden var', Object.values(obek).reduce((a, b) => a + b) >= 20 && Object.values(obek).every((n) => n >= 1), JSON.stringify(obek));
   const ari = nesneler.filter((n) => n.props.ari).length, cekirge = nesneler.filter((n) => n.props.cekirge).length;
-  const ciliz = TARIF.cicekTarlalari.filter(([x, y, r, ad]) => nesneler.filter((n) => (ad === 'karisik' ? TURLER.includes(n.ad) : n.ad === ad) && Math.hypot(n.x / 16 - x, n.y / 16 - y) < r).length < r * 2);
+  const tarlada = (liste, [x, y, r, ad]) => liste.filter((n) => (ad === 'karisik' ? TURLER.includes(n.ad) : n.ad === ad) && Math.hypot(n.x / 16 - x, n.y / 16 - y) < r).length;
+  // Tarlanin icindeki yer kendi cicegini de koyar (adacikta hemen hepsini). Kullanici onlari Tiled'da silmis ya da tasimissa eksik sayilmaz
+  const ilkSurum = TARIF.yerler.flatMap((q) => YER_TARIFI[q.no].nesne.map(([ad, dx, dy]) => ({ ad, x: (q.x + dx) * 16, y: (q.y + dy) * 16 }))), simdiki = nesneler.filter(yerden);
+  const ciliz = TARIF.cicekTarlalari.filter((t) => tarlada(nesneler, t) + Math.max(0, tarlada(ilkSurum, t) - tarlada(simdiki, t)) < t[2] * 2);
   ok('7.3 tarifteki her adli tarlada kendi cicegi bol', !ciliz.length, ilk(ciliz.map(String)));
   ok('7.3 bocek kaynaklari: ari ciceklerde, cekirge kuru otta', ari > 1500 && cekirge > 500, `${ari} ari cicegi, ${cekirge} kuru ot`);
   ok('7.3 aycicegi seyrek (nesne basina gece gecisi)', (() => { const l = nesneler.filter((n) => n.ad === 'aycicegi'); return l.length >= 10 && l.length <= 200 && l.every((a) => l.filter((b) => Math.abs(a.x - b.x) < 320 && Math.abs(a.y - b.y) < 176).length <= 12); })(), `${nesneler.filter((n) => n.ad === 'aycicegi').length}`);

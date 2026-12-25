@@ -3348,11 +3348,11 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ## 49. Büyük bölge: Meadowbrook ovası
 
-`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası ise Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasındadır. Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`.
+`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 33 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md` ve `2026-12-25-buyuk-bolge-yerler-design.md`.
 
 ### Bölgede ne nerede
 
-Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). Yer adları yalnız burada ve `tarif.js` içinde durur; oyuna ve M haritasına ad ya da numara yazılmaz.
+Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). 33 yerin listesi bölüm 50'dedir. Yer adları yalnız bu belgede, `tarif.js` içinde ve küçük haritaların dosya adlarında durur; oyuna ve M haritasına ad ya da numara yazılmaz.
 
 | Yer | Yaklaşık karo | Not |
 |---|---|---|
@@ -3376,7 +3376,7 @@ npm run gen:bolge -- --onizleme                # bütün bölge küçük resim: 
 npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karolarla
 ```
 
-40x22 karo, oyuncunun bir ekranda gördüğü kadardır. `--pencere` birden çok kez yazılabilir ve haritayı değiştirmez. Aynı tarif her zaman aynı dosyayı verir; tarifi, parçayı ya da üreticiyi değiştirip `gen:bolge:force` çalıştırmazsanız `npm test` "commitli dosya guncel" satırında kalır.
+40x22 karo, oyuncunun bir ekranda gördüğü kadardır. `--pencere` birden çok kez yazılabilir ve haritayı değiştirmez. Aynı tarif her zaman aynı dosyayı verir; tarifi, parçayı, bir yer haritasını ya da üreticiyi değiştirip `gen:bolge:force` çalıştırmazsanız `npm test` "commitli dosya guncel" satırında kalır.
 
 ### Kasabayı Tiled'da düzenlemek
 
@@ -3387,12 +3387,13 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 
 Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
-**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için küçük haritayı, geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
+**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 33 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
 
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
-- **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği küçük haritaya ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
+- **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği kasabanın haritasına, o yerin haritasına ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
 - **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin.
+- **33 yerin haritalarından biri eksik ya da sorunluysa.** Dosyayı, katmanı ve kareyi yazar; iletiler ve çözümleri bölüm 50'dedir.
 - **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
 
@@ -3434,3 +3435,179 @@ Böceklerin yeri haritaya yazılmaz, bitkilerden çıkar. İkisi de karonun (ist
 | `cekirge` | oyuncu yaklaşınca ottan çekirge zıplar | kuru ot |
 
 Uğur böceği özellik istemez: `papatya` dibinde yaşar. Yeni bir çiçeğe arı gelsin istiyorsanız karosuna `ari` ekleyin (`tools/dunya/bolgeNesneSeti.js`). Her bitkide böcek olmaz; hangisinde olacağı nesnenin kimliğinden seçilir ve ekrandaki sayı sınırlıdır.
+
+## 50. Yerler: 33 küçük harita
+
+Büyük bölgenin (bölüm 49) dışarıdaki 33 yeri `assets/maps/yer/` klasöründe birer küçük Tiled haritasıdır. Bir yeri değiştirmek için **o küçük haritayı** düzenlersiniz; bir komut hepsini büyük haritaya taşır. Tasarım: `docs/superpowers/specs/2026-12-25-buyuk-bolge-yerler-design.md`.
+
+### Hangi dosya nerede
+
+Merkez, büyük haritadaki karodur.
+
+| No | Dosya | Merkez | Ne var |
+|---|---|---|---|
+| 1 | `01-magara.tmj` | 149,17 | mağara ağzı, uyarı levhası, kemikler; gece yarasa çıkar |
+| 2 | `02-kamp.tmj` | 219,321 | iki çadır, yanan ateş, fener, oturak kütükler |
+| 3 | `03-kule.tmj` | 465,406 | tepesi yıkık kule, moloz |
+| 4 | `04-degirmen.tmj` | 602,475 | yel değirmeni, çitli buğday tarlası |
+| 5 | `05-yikik-kopru.tmj` | 531,483 | nehrin iki kıyısında kalan köprü uçları; geçilmez |
+| 6 | `06-eski-ev.tmj` | 22,219 | içine girilen ev harabesi, içinde büyümüş meşe |
+| 7 | `07-ari-kovanlari.tmj` | 727,89 | beş kovan, çit, lavanta |
+| 8 | `08-iskelet.tmj` | 97,477 | dev iskelet |
+| 9 | `09-kafatasi.tmj` | 166,601 | dev kafatası |
+| 10 | `10-dev-mese.tmj` | 203,145 | dev meşe, altında taş bank |
+| 11 | `11-iskele.tmj` | 144,134 | üstünde yürünen iskele, sandal, balık askısı, fener |
+| 12 | `12-maden.tmj` | 560,38 | maden ağzı (ışıklı), ray, maden arabası |
+| 13 | `13-oduncu.tmj` | 401,63 | oduncu kulübesi, tomruk istifleri, fener |
+| 14 | `14-tas-cember.tmj` | 29,103 | dikili taşlar, taş kapı, ortada sunak |
+| 15 | `15-sinir-tasi.tmj` | 303,26 | sınır taşı, fener, bank |
+| 16 | `16-devrik-araba.tmj` | 103,303 | devrilmiş at arabası, saçılmış fıçılar |
+| 17 | `17-kuru-kuyu.tmj` | 143,429 | kurumuş kuyu, kırık çit |
+| 18 | `18-kargali-agac.tmj` | 45,569 | kargaların konduğu kuru ağaç |
+| 19 | `19-coban-agili.tmj` | 343,219 | çitli ağıl, sığınak, yemlikler, kuyu |
+| 20 | `20-cicek-tarlasi.tmj` | 418,288 | pembe ağaç, bank, kovan; çevresi çiçek |
+| 21 | `21-araba-duragi.tmj` | 580,262 | at arabası durağı (ışıklı), yol levhası, kuyu |
+| 22 | `22-korkuluklu-tarla.tmj` | 676,274 | çitli buğday tarlası, korkuluk, balkabakları |
+| 23 | `23-mezarlik.tmj` | 719,372 | demir çitli mezarlık, anıt mezar, fener; tek kapıdan girilir |
+| 24 | `24-sig-gecit.tmj` | 300,565 | nehri geçiren basamak taşları, işaret direkleri |
+| 25 | `25-yikik-kulube.tmj` | 422,506 | ormanda çökmüş kulübe, kuru kuyu |
+| 26 | `26-demir-damari.tmj` | 614,594 | demir damarlı kayalar, maden arabası |
+| 27 | `27-adacik.tmj` | 276,278 | çiğdem tutan heykel (ışıklı), bank, söğüt; yürüyerek varılmaz |
+| 28 | `28-mezar-tasi.tmj` | 391,631 | taşa saplı kılıç, gelincikler |
+| 29 | `29-yarasali-kovuk.tmj` | 735,612 | kaya kovuğu; gece yarasa çıkar |
+| 30 | `30-eski-bostan.tmj` | 27,432 | yabani bostan, kırık çitler, korkuluk |
+| 31 | `31-avci-kampi.tmj` | 343,429 | deri çadır, yanan ateş, deri germeler |
+| 32 | `32-devrik-agac.tmj` | 409,437 | devrilmiş dev ağaç |
+| 33 | `33-sandal.tmj` | 170,256 | kıyıya vurmuş delik sandal |
+
+Her küçük harita 40x28 karodur; yerin merkezi soldan 20., üstten 16. karodur. Büyük haritadaki karoyu bulmak için merkezden 20 ve 16 çıkarıp Tiled'da gördüğünüz kareyi ekleyin: kulenin haritasında 10,5 karesi büyük haritada 465-20+10, 406-16+5, yani 455,395 karesidir.
+
+### Bir yeri değiştirmek
+
+1. Tiled'da dosyayı açın, örneğin `assets/maps/yer/03-kule.tmj`.
+2. Düzenleyin: `nesneler` katmanında nesneleri taşıyın, silin, ekleyin; `yol` ve `kum` katmanlarında zemini boyayın.
+3. Kaydedin.
+4. `npm run gen:bolge:force`: bütün yerleri büyük haritaya taşır.
+5. `npm test`.
+
+Sonucu oyunu açmadan görmek için o yerin resmini çizdirin. İlk iki sayı merkezin 20 eksiği ve 16 eksiğidir; kule için:
+
+```
+npm run gen:bolge -- --pencere 445,390,40,28
+```
+
+Resim `onizleme/bolge/` klasörüne yazılır. Bu komut küçük haritanın son halini okur ama büyük haritayı değiştirmez; önce bakıp sonra 4. adımı yapabilirsiniz.
+
+Küçük haritada otlar ve ağaçlar görünmez: onları üretici dağıtır. Nesnenizin resminin altına ve açtığınız toprağa bitki koymaz, yer değişince çevredeki bitkiler kendiliğinden yeniden yerleşir. Bir ağacı tam bir noktada istiyorsanız `nesneler` katmanına kendiniz koyun.
+
+### Katmanlar
+
+| Katman | Ne konur | Büyük haritaya geçer mi |
+|---|---|---|
+| `yol` | açılan toprak: `bolge_zemin` setinin `toprak_yol` fırçası | evet |
+| `kum` | `meadow_zemin` setinin `kum` fırçası | evet |
+| `nesneler` | `meadow_nesne`, `bolge_nesne` ve `yer_nesne` setlerinin nesneleri | evet |
+| `altlik_...` (11 katman) | çevredeki gerçek arazi: çim, yol, su, duvar, köprü... | hayır, yalnız görmek için |
+
+**Altlık neden kilitli?** `altlik_` ile başlayan katmanlar büyük haritanın o köşesinin kopyasıdır; yeri nereye koyduğunuzu görün diye oradadır. İçini `npm run gen:yerler` yazar. Kilidini açıp boyarsanız boyadığınız karo büyük haritaya gelmez ve sonraki tazelemede **silinir**. Nehri, yolu ya da duvarı değiştirmek için `tarif.js` dosyasını değiştirin (bölüm 49).
+
+Bilinmesi gerekenler:
+
+- **Nesnenin ayağı** resminin alt ortasıdır (bölüm 42, "Nesne koymak"). Ayak 40x28 karonun içinde kalmalıdır; resim dışarı taşabilir.
+- Nesneyi yatay aynalayabilirsiniz (X). Döndürmek, baş aşağı çevirmek ve büyütüp küçültmek olmaz.
+- **Gizlemek silmek değildir.** Gözünü kapattığınız bir katman ya da nesne büyük haritaya yine gelir. İstemediğiniz nesneyi silin.
+- Nesneye Tiled'da verdiğiniz ad ve saydamlık taşınmaz. Özellikler (Custom Properties) taşınır.
+- Aynı kareye hem `yol` hem `kum` boyarsanız kum üstte kalır. Taş yolun üstüne boyanan toprak ve kum görünmez, taş kalır.
+- Toprağı var olan bir yola bağlamak için boyayı o yolun üstüne kadar sürün; arada çim şeridi kalmaz.
+- **Altlığa nesne koymayın.** `altlik_nesneler` katmanına konan nesne büyük haritaya gelmez, iki araç da bunu söyler. Bir istisna sessizdir: üreticinin kendi nesneleriyle aynı adı taşıyanlar (`tabela`, `devrik`, `bariyer`, köprü, rampa, merdiven...) üreticinin sayılır, uyarı verilmeden sonraki tazelemede silinir. Tabelayı da `nesneler` katmanına koyun.
+
+### Üretici durursa
+
+`npm run gen:bolge:force` bir yerde sorun bulursa hiçbir şey yazmaz; bütün dosyalardaki sorunları birden sayar. Satırdaki iki sayı, Tiled'ın alt çubuğunda gördüğünüz karedir:
+
+```
+! yer haritaları büyük bölgeye taşınamıyor:
+  yer/11-iskele.tmj "yol" katmanı 4,9 ve 3 kare daha: suyun üstü boyanamaz; bu kareyi silin
+```
+
+| İletide geçen | Ne yapmalı |
+|---|---|
+| `dosya yok` | `npm run gen:yerler` ilk sürümünü yazar |
+| `dosya bozuk, okunamadı` / `Tiled haritası değil` | sağlam bir kopyasını geri koyun ya da dosyayı başka yere taşıyıp `npm run gen:yerler` çalıştırın |
+| `harita sonsuz (infinite)` | Map > Map Properties > Infinite kutusunu kapatın |
+| `harita 40 x 28 karo olmalı` | Map > Resize Map ile ölçüyü geri verin |
+| `Tile Layer Format: CSV yapın` | Map > Map Properties > Tile Layer Format: CSV |
+| `katmanı bir grup, içi okunmaz` | katmanları gruptan çıkarın |
+| `katmanı tanınmıyor` | kendi eklediğiniz katmanı silin, içindekileri `yol`, `kum` ya da `nesneler` katmanına taşıyın |
+| `katmanı iki kez var` | ikisini tek katmanda birleştirin |
+| `katmanı kaydırılmış` | katmanın Horizontal Offset ve Vertical Offset değerlerini 0 yapın |
+| `buraya konmayan karo` | o kareyi silin, katmanın kendi fırçasıyla boyayın (yukarıdaki tablo) |
+| `çevrilmiş ya da aynalanmış karo` | kareyi silip fırçayla yeniden boyayın |
+| `suyun`, `kat duvarının`, `bölge sınırının üstü boyanamaz` | o kareyi silin |
+| `kıyıda kum kalmalı` | toprağı sudan bir kare uzakta bitirin |
+| `pencerenin dışında` | nesneyi 40x28 karonun içine çekin |
+| `boyu değişmiş` | nesneyi silip setten yeniden koyun |
+| `döndürülmüş ya da baş aşağı çevrilmiş` | Rotation değerini 0 yapın ya da nesneyi yeniden koyun |
+| `karo olmayan nesne` | dikdörtgeni, noktayı ya da yazıyı silin |
+| `şablon nesnesi okunamaz` | sağ tıklayıp Detach seçin |
+| `altlık katmanına konmuş nesne` | nesneyi `nesneler` katmanına taşıyın |
+
+### `npm test` kalırsa
+
+Nesne silmek, taşımak ya da eklemek testi bırakmaz. Şunlar bırakır:
+
+| Satır | Anlamı | Ne yapmalı |
+|---|---|---|
+| `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |
+| `4.2` | bir nesne yolun ya da patikanın ortasını kapatıyor; satırda yerin numarası, nesne ve kare yazar | nesneyi yoldan en az bir karo uzağa alın |
+| `4.3` | bir binanın önüne ya da ağıl, tarla, mezarlık gibi bir yerin içine meydandan yürünemiyor | önünü ya da girişi açın |
+| `4.5 isik duvar karesinde degil` | fener duvarın içinde, ışığı görünmez | feneri duvardan uzaklaştırın |
+| `4.6 ... kapali cep` | nesnelerin arasında girilemeyen bir boşluk kaldı | aralarını açın ya da boşluğu kapatın |
+| `7.7 bir ekranda en cok 330 nesne` | o ekran çok kalabalık, oyunu yavaşlatır | birkaç nesne silin |
+| `3.1 ... hicbiri bos degil` | bir yerde hiç nesne kalmadı | en az bir nesne bırakın |
+| `3.1 ... altligi guncel` | arazi değişti, küçük haritalar eskisini gösteriyor | `npm run gen:yerler` |
+
+### İlk sürüme dönmek
+
+Dosyayı `assets/maps/yer/` klasöründen başka bir yere taşıyın, sonra:
+
+```
+npm run gen:yerler
+npm run gen:bolge:force
+```
+
+İlk komut eksik dosyayı ilk kurulduğu haliyle yeniden yazar. **Var olan bir dosyayı hiçbir zaman ilk haline döndürmez**; bunun için bir `--force` seçeneği de yoktur, emeğiniz yanlışlıkla silinmez.
+
+### Arazi değişince
+
+`tarif.js` içindeki yolları, nehri, katları ya da kasabanın haritasını değiştirdiyseniz küçük haritaların altlığı eski kalır. `npm run gen:yerler` yalnız altlığı tazeler, sizin `yol`, `kum` ve `nesneler` katmanlarınıza dokunmaz. Tiled o sırada açıksa sorunca haritayı yeniden yükleyin. Ardından `npm run gen:bolge:force`: yeni nehir bir nesnenizin ya da boyanızın üstünden geçiyorsa yukarıdaki iletilerden biri ya da `npm test` söyler.
+
+### Yeni bir yer eklemek
+
+1. `tools/bolge/tarif.js` içindeki `YERLER` listesinin **sonuna** bir satır ekleyin: `['Yeni yer', 0, 0],`. Numarası sıradaki sayıdır (34). Araya eklemeyin: sonrakilerin numarası kayar, dosyalar başka yerlere oturur.
+2. Hemen üstteki `KAYAN_YERLER` listesine merkezini karo olarak yazın: `34: [250, 400]`. (`YERLER` içindeki iki sayı ilk elle çizilen haritanın pikselidir; `KAYAN_YERLER` onu ezer.) Merkez, bölgenin kenarından soldan ve sağdan 20, üstten 16, alttan 12 karodan yakın olmasın.
+3. `tools/bolge/yerTarif.js` listesinin sonuna ilk kuruluşunu yazın. `dosya` dosya adının sonudur; nesnelerin sayıları merkezden karo olarak sağa ve aşağıdır:
+
+   ```js
+   34: { dosya: 'yeni-yer', yol: [[0, 2, 3, 1.5]], nesne: [['kuyu', 0, 0], ['bank', 3, 1]] },
+   ```
+
+4. `npm run gen:yerler`, `34-yeni-yer.tmj` dosyasını yazar. Bundan sonra Tiled'da düzenlersiniz.
+5. `npm run gen:bolge:force`.
+
+`tests/yerler.test.mjs` ve `tests/bolge.test.mjs` yerleri 33 diye sayar, `tests/bolge-yerler.test.mjs` de yeni dosyanın adını bu bölümün tablosunda arar. Yeni yer eklenince `npm test` bu sayılar ve tablo güncellenene kadar kalır.
+
+### Gece ışığı ve yarasa
+
+Işık haritaya ayrıca yazılmaz, nesnenin kendisinden çıkar. Işıklı nesneyi koymanız yeter; `lights` katmanı gerekmez.
+
+| Nesne | Işık | Yağmurda |
+|---|---|---|
+| `kamp_atesi` | ateş | menzili kısalır |
+| `fener`, `maden_agzi`, `araba_duragi` | fener | değişmez |
+| `adak_heykeli` | küçük, mor çiğdem ışığı | değişmez |
+
+- Başka bir nesne de ışık versin istiyorsanız ona Tiled'da `isik` (string) özelliği verin; değeri `data/lights.json` içindeki türlerden biridir (`lantern`, `firepit`, `torch`...). `isikY` (int) ışığı ayağın o kadar piksel üstüne taşır. Işık katı duvarın içinde kalırsa görünmez.
+- `yel_degirmeni` ve `oduncu_kulubesi` pencereleri gece parlar ama çevreyi aydınlatmaz.
+- **Yarasa:** `canli` (string) özelliği `yarasa` olan nesneden gece, yağış yokken yarasa çıkar. `magara_agzi` ve `yarasa_kovugu` böyledir; başka bir nesneye de verebilirsiniz.
+- **Arı:** kovanlar ve çiçekler `ari` özelliğini setten alır (bölüm 49, "Böcekler").

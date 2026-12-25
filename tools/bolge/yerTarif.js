@@ -249,12 +249,13 @@ export const YER_TARIFI = {
       ['cakil1', 0.4, 1.4], ['cakil2', -1.4, 2.2], ['maden_arabasi', 7.4, 1.6],
     ],
   },
-  // Goldeki adacik: cigdem tutan heykel, onunde yarim halka cicek, bank, sogut, delik sandal
+  // Goldeki adacik: cigdem tutan heykel, onunde ic ice iki yarim halka cicek, bank, sogut, delik sandal
   27: {
     dosya: 'adacik',
     nesne: [
       ['adak_heykeli', 0, 0], ['tas_bank', -3, 1.4], ['sogut', 4.2, 0.6],
-      ...halka(['cigdem', 'safran', 'cigdem'], 9, 2, 1.1, 0.2, 0, 0.5).filter(([, , dy]) => dy > 0.2), ['sandal_delik', -6.6, 2.2],
+      ...halka(['cigdem', 'safran', 'cigdem'], 9, 2, 1.1, 0.2, 0, 0.5).filter(([, , dy]) => dy > 0.2),
+      ...halka(['cigdem', 'safran', 'cigdem'], 24, 4, 2.4, 0, 0, 0.8).filter(([, , dy]) => dy > 1.5), ['sandal_delik', -6.6, 2.2],
     ],
   },
   // Tasa saplanmis kilic, gelincikler

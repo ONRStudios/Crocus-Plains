@@ -2,15 +2,16 @@
  * tools/gen-bolge.js
  * ---------------------------------------------------------------------------
  * ILK BUYUK BOLGE: assets/maps/meadowbrook_ovasi.tmj (768 x 672 karo).
- * Sayilar tools/bolge/tarif.js'te, arazi kurallari arazi.js ve sinir.js'te; bu
- * dosya parcayi okur, Tiled JSON'unu kurar ve yazar:
+ * Sayilar tools/bolge/tarif.js'te, arazi kurallari arazi.js ve sinir.js'te; bu dosya
+ * kasaba parcasini ve 33 yerin haritasini okur, Tiled JSON'unu kurar ve yazar:
  *
  *   zemin     : kose harflerinden Wang karolari (bolge/katman.js); kasabanin zemini assets/maps/
- *               meadowbrook.tmj'den birebir gelir (o dosya YALNIZ OKUNUR)
+ *               meadowbrook.tmj'den birebir gelir (o dosya YALNIZ OKUNUR); yerlerin acilan
+ *               topragi ve kumu assets/maps/yer/*.tmj'den (bolge/yer.js; onlar da yalniz okunur)
  *   yukselti  : kat duvarlari; gecit ve selalede karo yok, nesnesi var
  *   sinir     : kuzeyde ucurum, yanlarda orman ya da kaya; uc cikis bariyerle kapali
  *   nesneler  : parcanin nesneleri, gecitler, selaleler, kopruler, cikislar; kasabanin
- *               geri kalani (bolge/kasaba.js) ve bitki ortusu (bolge/bitki.js)
+ *               geri kalani (bolge/kasaba.js), yerlerin nesneleri ve bitki ortusu (bolge/bitki.js)
  *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
@@ -20,8 +21,10 @@
  *   npm run gen:bolge -- --pencere x,y,w,h     o pencere oyundaki karolarla (onizleme/bolge/pencere-*.png)
  *   --hedef <yol>                              baska dosyaya yazar (testler icin)
  *   --parca <yol>                              kasabayi baska dosyadan okur (testler icin)
+ *   --yerler <klasor>                          yer haritalarini baska klasorden okur (testler icin)
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
+ * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi: sorun soylenir, hicbir sey yazilmaz.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -39,6 +42,7 @@ import { TARIF } from './bolge/tarif.js';
 import { araziKur, yapiNesneleri } from './bolge/arazi.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { parcaCoz } from './bolge/parca.js';
+import { yerleriOku } from './bolge/yer.js';
 import { kasabaNesneleri } from './bolge/kasaba.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
 import { canliKatmani } from './bolge/canli.js';
@@ -48,11 +52,11 @@ export { yapiNesneleri };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
 const REL = 'assets/maps/meadowbrook_ovasi.tmj';
-const PARCA_REL = 'assets/maps/meadowbrook.tmj';
+const PARCA_REL = 'assets/maps/meadowbrook.tmj', YER_REL = 'assets/maps/yer';
 const K = 16;
 
 /** Buyuyen setler (nesne) sonda: yeni nesne eklenince zemin gid'leri kaymaz. */
-export const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne'];
+export const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne', 'yer_nesne'];
 
 /* ------------------------------------------------------------------ girdiler */
 const oku = (dosya) => JSON.parse(fs.readFileSync(dosya, 'utf8'));
@@ -66,10 +70,28 @@ function parcaOku(dosya = abs(PARCA_REL)) {
 const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose, canli: parca.canli } });
 
 /**
- * Bolgenin arazisi (araziKur ciktisi). yersiz: 33 yerin topragi islenmeden; yer haritalarinin
- * altligi ve denetimi bunu ister. Yer topragi buyuk haritaya henuz islenmiyor: iki hal ayni.
+ * Yerleriyle birlikte arazi. Yerler yalin araziye gore denetlenir, topraklari kilit hesaplanmadan
+ * koselere islenir: agac ve kaya acilan topragin dibine dusmez.
+ * @returns {{ arazi: object, yerNesne: object[] }} arazi: araziKur ciktisi; yerNesne: yer.js yerleriOku nesneleri
  */
-export const araziHazirla = ({ yersiz = false } = {}) => araziKur(parcaliTarif(parcaOku()));
+function yerliArazi(tarif, yerKlasoru = abs(YER_REL)) {
+  let yerNesne;
+  const arazi = araziKur(tarif, (yalin) => {
+    const { toprak, nesneler } = yerleriOku(yerKlasoru, yalin);
+    for (const { x, y, harf } of toprak) yalin.kose[y][x] = harf;
+    yerNesne = nesneler;
+  });
+  return { arazi, yerNesne };
+}
+
+/**
+ * Bolgenin arazisi (araziKur ciktisi), yerlerin topragiyla. yersiz: o toprak islenmeden; yer
+ * haritalarinin altligi ve denetimi bunu ister.
+ */
+export const araziHazirla = ({ yersiz = false } = {}) => { const tarif = parcaliTarif(parcaOku()); return yersiz ? araziKur(tarif) : yerliArazi(tarif).arazi; };
+
+/** Yerlerin nesneleri, buyuk haritadaki yerleriyle: [{ no, ad, x, y, flipX, properties? }], x ve y ayak noktasi, KARO. */
+export const yerNesneleri = (klasor) => yerliArazi(parcaliTarif(parcaOku()), klasor).yerNesne;
 
 /* ------------------------------------------------------------------ nesneler */
 /** meadow_nesne setindeki agaclarin hepsi (tam ad: `camasir` ipi de "cam" ile baslar). */
@@ -108,9 +130,9 @@ export const ozetHesapla = (tmj) => crypto.createHash('sha256')
 
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
-/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir. */
-export function bolgeKur(parcaDosyasi) {
-  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H } = arazi, { parca: P } = TARIF;
+/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda hata atar. */
+export function bolgeKur(parcaDosyasi, yerKlasoru) {
+  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
 
   const { tilesets, ilkGid, karolar } = setleriOku(SETLER), zemin = zeminVerileri(arazi, ilkGid, P);
 
@@ -123,7 +145,7 @@ export function bolgeKur(parcaDosyasi) {
     return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
   };
   const olcu = (ad) => karolar.get(ad);
-  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu)];
+  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu), ...yerNesne];
   const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, kurulu, olcu));
   const nesneler = [...kurulu, ...bitkiler].map(nesne);
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
@@ -205,10 +227,10 @@ function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
 /* ------------------------------------------------------------------ komut satiri */
 function calistir(arg) {
   const deger = (ad) => { const i = arg.indexOf(ad); return i >= 0 ? arg[i + 1] : undefined; };
-  const force = arg.includes('--force'), parca = deger('--parca'), hedef = deger('--hedef') ? path.resolve(deger('--hedef')) : abs(REL), gosterilen = deger('--hedef') ? hedef : REL;
+  const force = arg.includes('--force'), parca = deger('--parca'), yerler = deger('--yerler'), hedef = deger('--hedef') ? path.resolve(deger('--hedef')) : abs(REL), gosterilen = deger('--hedef') ? hedef : REL;
 
   if (arg.includes('--onizleme') || arg.includes('--pencere')) {
-    const tmj = bolgeKur(parca), map = haritaAc(tmj, REL);
+    const tmj = bolgeKur(parca, yerler), map = haritaAc(tmj, REL);
     fs.mkdirSync(abs('onizleme/bolge'), { recursive: true });
     const yaz = (ad, png) => { fs.writeFileSync(abs(`onizleme/bolge/${ad}`), png); console.log(`  + onizleme/bolge/${ad}`); };
     if (arg.includes('--onizleme')) yaz('uretilen.png', genelOnizleme(tmj, map));
@@ -231,11 +253,18 @@ function calistir(arg) {
       return 1;
     }
   }
-  const tmj = bolgeKur(parca), metin = `${JSON.stringify(tmj)}\n`;
+  const tmj = bolgeKur(parca, yerler), metin = `${JSON.stringify(tmj)}\n`;
   fs.mkdirSync(path.dirname(hedef), { recursive: true });
   fs.writeFileSync(hedef, metin, 'utf8');
   console.log(`  + yazıldı: ${gosterilen} (${tmj.width} x ${tmj.height} karo, ${(Buffer.byteLength(metin) / 1e6).toFixed(1)} MB)`);
   return 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = calistir(process.argv.slice(2));
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { process.exitCode = calistir(process.argv.slice(2)); } catch (e) {
+    // Girdinin sorunlarini duz Error soyler: araci kullanana yalniz iletisi gerek. Kod hatasi (TypeError...) oldugu gibi duser
+    if (e.constructor !== Error) throw e;
+    console.log(`  ! ${e.message}`);
+    process.exitCode = 1;
+  }
+}
