@@ -467,19 +467,22 @@ function yolYakinKur({ W, H }, kose, patikaTam) {
 /* ------------------------------------------------------------------ hepsi */
 /**
  * Araziyi kurar. tarif: TARIF, `parca.kose` (parcaCoz'un kose harfleri) eklenmis halde.
+ * toprakIsle({ W, H, kose, sinir, yukselti }): istege bagli; kose harflerini yerinde degistirir.
+ * kilit ve yolYakin ondan SONRA hesaplanir: yeni acilan topraga bitki konmaz.
  * @returns {{ W: number, H: number, kose: string[][], doga: Uint8Array, kat: Uint8Array[],
  *   yukselti: Int16Array, sinir: Int16Array, kilit: Uint8Array, yolYakin: Uint8Array, yolUzak: Float32Array, suUzak: Float32Array }}
  *   kat: tarif.katlar sirasinda kose maskeleri; yukselti ve sinir: kare basina yerel karo id'si (yok: -1);
  *   yolYakin: kati nesne konmayacak kareler (yolYakinKur);
  *   yolUzak: yola ya da patikaya (kesik yeri dahil), suUzak: suya uzaklik (kose basina; en cok ~16, sonrasi 99)
  */
-export function araziKur(tarif) {
+export function araziKur(tarif, toprakIsle) {
   const { W, H } = tarif, m = mesafeler(tarif);
   const { kose, suUzak } = koseHarfleri(tarif, m);
   const doga = dogaKur(tarif), kat = katMaskeleri(tarif);
   const kareler = sinirKur(tarif, kose, doga, tarif.cikislar.map((c) => cikisAcikligi(tarif, c).koseler));
   const sinir = Int16Array.from(kareler, (k) => (k ? sinirId(k.set, k.bit, k.cesit) : -1));
   const yukselti = yukseltiKur(tarif, kat, doga, Uint8Array.from(kareler, (k) => k?.bit ?? 0));
+  toprakIsle?.({ W, H, kose, sinir, yukselti });
   const yolUzak = m.yol.map((v, i) => Math.min(v, m.tas[i], m.patikaTam[i] - 1));
   return { W, H, kose, doga, kat, yukselti, sinir, kilit: kilitKur(tarif, { kose, yukselti, sinir }), yolYakin: yolYakinKur(tarif, kose, m.patikaTam), yolUzak, suUzak };
 }

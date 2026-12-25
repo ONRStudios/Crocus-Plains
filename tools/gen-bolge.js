@@ -5,7 +5,7 @@
  * Sayilar tools/bolge/tarif.js'te, arazi kurallari arazi.js ve sinir.js'te; bu
  * dosya parcayi okur, Tiled JSON'unu kurar ve yazar:
  *
- *   zemin     : kose harflerinden Wang karolari; kasabanin zemini assets/maps/
+ *   zemin     : kose harflerinden Wang karolari (bolge/katman.js); kasabanin zemini assets/maps/
  *               meadowbrook.tmj'den birebir gelir (o dosya YALNIZ OKUNUR)
  *   yukselti  : kat duvarlari; gecit ve selalede karo yok, nesnesi var
  *   sinir     : kuzeyde ucurum, yanlarda orman ya da kaya; uc cikis bariyerle kapali
@@ -34,11 +34,11 @@ import { tileColor } from '../shared/tiles.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { decodePNG, encodePNG } from './png.js';
 import { hash } from './dunya/firca.js';
-import { zeminKatmanlari, koseBiti, carpismaOto } from './dunya/harita.js';
-import { bolgeId } from './dunya/bolgeDuzen.js';
+import { carpismaOto } from './dunya/harita.js';
 import { KOPRU_BASI_YERI } from './dunya/bolgeNesneSeti.js';
 import { TARIF } from './bolge/tarif.js';
-import { araziKur, gecitAcikligi, cikisAcikligi, DOGA } from './bolge/arazi.js';
+import { araziKur, gecitAcikligi, cikisAcikligi } from './bolge/arazi.js';
+import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { parcaCoz } from './bolge/parca.js';
 import { kasabaNesneleri } from './bolge/kasaba.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
@@ -51,8 +51,7 @@ const PARCA_REL = 'assets/maps/meadowbrook.tmj';
 const K = 16;
 
 /** Buyuyen setler (nesne) sonda: yeni nesne eklenince zemin gid'leri kaymaz. */
-const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne'];
-const DOGA_SETI = { [DOGA.orman]: 'orman_taban', [DOGA.bozkir]: 'bozkir', [DOGA.kayalik]: 'kayalik' };
+export const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne'];
 
 /* ------------------------------------------------------------------ girdiler */
 const oku = (dosya) => JSON.parse(fs.readFileSync(dosya, 'utf8'));
@@ -65,8 +64,11 @@ function parcaOku(dosya = abs(PARCA_REL)) {
 }
 const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose, canli: parca.canli } });
 
-/** Bolgenin arazisi (araziKur ciktisi): testler ve olcumler icin. */
-export const araziHazirla = () => araziKur(parcaliTarif(parcaOku()));
+/**
+ * Bolgenin arazisi (araziKur ciktisi). yersiz: 33 yerin topragi islenmeden; yer haritalarinin
+ * altligi ve denetimi bunu ister. Yer topragi buyuk haritaya henuz islenmiyor: iki hal ayni.
+ */
+export const araziHazirla = ({ yersiz = false } = {}) => araziKur(parcaliTarif(parcaOku()));
 
 /* ------------------------------------------------------------------ nesneler */
 /** meadow_nesne setindeki agaclarin hepsi (tam ad: `camasir` ipi de "cam" ile baslar). */
@@ -86,7 +88,7 @@ function parcaNesneleri(parca) {
 }
 
 /** Gecit, selale, kopru ve cikis nesneleri: { ad, x, y } ayak noktasi, KARO. */
-function yapiNesneleri() {
+export function yapiNesneleri() {
   const liste = TARIF.gecitler.map((g) => ({ ad: g.nesne, ...gecitAcikligi(g).ayak }));
   for (const s of [TARIF.dogus, ...TARIF.selaleler]) liste.push({ ad: 'selale', x: s.x, y: s.y + 2.7 });
   for (const k of TARIF.kopruler) {
@@ -122,34 +124,9 @@ const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bo
 
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir. */
 export function bolgeKur(parcaDosyasi) {
-  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H, kose, doga } = arazi, { parca: P } = TARIF;
+  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), arazi = araziKur(tarif), { W, H } = arazi, { parca: P } = TARIF;
 
-  /* --- karo setleri: firstgid = onceki firstgid + (onceki en buyuk id + 1) --- */
-  const ilkGid = {}, tilesets = [], karolar = new Map();
-  let siradaki = 1;
-  for (const ad of SETLER) {
-    const def = oku(abs(`assets/tilesets/${ad}.tsj`));
-    ilkGid[ad] = siradaki;
-    tilesets.push({ firstgid: siradaki, source: `../tilesets/${ad}.tsj` });
-    if (ad.endsWith('_nesne')) for (const t of def.tiles) karolar.set(t.type, { gid: siradaki + t.id, w: t.width ?? t.imagewidth, h: t.height ?? t.imageheight });
-    siradaki += Math.max(def.tilecount - 1, ...(def.tiles || []).map((t) => t.id)) + 1;
-  }
-
-  /* --- zemin --- */
-  const zemin = zeminKatmanlari(kose, ilkGid.meadow_zemin);
-  const cesit = (x, y) => Math.floor(hash(x, y, 77) * 3);
-  const bolge = (set, bit, x, y) => (bit ? ilkGid.bolge_zemin + bolgeId(set, bit, cesit(x, y)) : 0);
-  const dogaVeri = [], tas = [], dogaKose = Array.from({ length: H + 1 }, (_, y) => doga.subarray(y * (W + 1), (y + 1) * (W + 1)));
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.max(dogaKose[y][x], dogaKose[y][x + 1], dogaKose[y + 1][x], dogaKose[y + 1][x + 1]);
-    dogaVeri.push(d ? bolge(DOGA_SETI[d], koseBiti(dogaKose, x, y, (v) => v === d), x, y) : 0);
-    tas.push(bolge('tas_yol', koseBiti(kose, x, y, (c) => c === 't'), x, y));
-    // Parcanin disindaki yol cim sacaksiz karodur; tas yola degdigi karede altina kadar surer (arada cim seridi kalmaz)
-    if (x >= P.x && x < P.x + P.w && y >= P.y && y < P.y + P.h) continue;
-    const toprak = koseBiti(kose, x, y, (c) => c === 'p');
-    zemin.yol[y * W + x] = toprak ? bolge('toprak_yol', koseBiti(kose, x, y, (c) => c === 'p' || c === 't'), x, y) : 0;
-  }
-  const yerel = (dizi, set) => Array.from(dizi, (id) => (id < 0 ? 0 : ilkGid[set] + id));
+  const { tilesets, ilkGid, karolar } = setleriOku(SETLER), zemin = zeminVerileri(arazi, ilkGid, P);
 
   /* --- nesneler --- */
   let sonId = 0;
@@ -186,9 +163,9 @@ export function bolgeKur(parcaDosyasi) {
     properties: [ozellik('ambient', 'meadow'), ozellik('displayName', 'Meadowbrook'), ozellik('ozet', ''), ozellik('sceneId', 'meadowbrook_ovasi'), ozellik('uretec', 'bolge-v1')],
     tilesets,
     layers: [
-      karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', dogaVeri), karo('yol', zemin.yol), karo('tas_yol', tas),
+      karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', zemin.doga), karo('yol', zemin.yol), karo('tas_yol', zemin.tas_yol),
       karo('kum', zemin.kum), karo('su', zemin.su), karo('derin', zemin.derin),
-      karo('yukselti', yerel(arazi.yukselti, 'yukselti_zemin')), karo('sinir', yerel(arazi.sinir, 'sinir_zemin')),
+      karo('yukselti', zemin.yukselti), karo('sinir', zemin.sinir),
       grup('nesneler', nesneler), grup('spawns', []), grup('canli', canlilar), grup('zones', zonlar), grup('lights', []),
       karo('collision_elle', bos(), carpisma()), karo('collision_oto', bos(), carpisma()),
     ],
