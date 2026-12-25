@@ -27,7 +27,13 @@ const BIRLESME = 12;                            // KUZEY_CIZGISI'nin bu noktasin
 /* ------------------------------------------------------------------ kasaba */
 const PARCA = { x: 546, y: 112, w: 64, h: 48 }; // bugunku Meadowbrook'un sol ustu ve boyu
 
-/** Yer adlari YALNIZ burada durur: haritaya ve M paneline yazilmaz. */
+/**
+ * Cizimdeki noktasindan kayan yerler: no -> merkez, KARO. Magara kuzey ucurumunun dibine, yikik kopru
+ * ve sig gecit nehrin ustune, iskele ve sandal kiyiya, durak tas yolun kenarina, mese ve tarla yolun
+ * ustunden yanina, mezarligin kapisi patikanin ucuna.
+ */
+const KAYAN_YERLER = { 1: [149, 17], 5: [531, 483], 10: [203, 145], 11: [144, 134], 21: [580, 262], 22: [676, 274], 23: [719, 372], 24: [300, 565], 33: [170, 256] };
+/** Yer adlari YALNIZ burada durur: haritaya ve M paneline yazilmaz. Merkezler tam sayi karo. */
 const YERLER = [
   ['Mağara', 405, 418], ['Kamp', 510, 838], ['Terk edilmiş kule', 868, 962], ['Değirmen', 1068, 1062],
   ['Yıkık köprü', 990, 1048], ['Eski ev kalıntısı', 222, 690], ['Arı kovanları', 1250, 500], ['Eski iskelet', 332, 1066],
@@ -38,7 +44,7 @@ const YERLER = [
   ['Ormandaki yıkık ev', 806, 1108], ['Demir damarı', 1086, 1236], ['Göldeki adacık', 592, 776], ['Yalnız mezar taşı', 760, 1290],
   ['Yarasalı kovuk', 1262, 1262], ['Eski çit ve bostan', 230, 1000], ['Avcı kampı', 690, 995], ['Devrilmiş dev ağaç', 786, 1008],
   ['Kıyıya vurmuş sandal', 446, 735],
-].map(([ad, x, y], i) => { const [a, b] = karo([x, y]); return { no: i + 1, ad, x: Math.round(a), y: Math.round(b) }; });
+].map(([ad, x, y], i) => { const [a, b] = KAYAN_YERLER[i + 1] ?? karo([x, y]); return { no: i + 1, ad, x: Math.round(a), y: Math.round(b) }; });
 
 export const TARIF = {
   W: 768, H: 672,
@@ -51,7 +57,7 @@ export const TARIF = {
    * 'tas' ayri karo, 'patika' kesik kesik (kesik yeri de yurunur, engel konmaz).
    */
   yollar: [
-    { ad: 'bati_yolu', tur: 'toprak', yari: 1.7, noktalar: foto([868, 540], [835, 522], [790, 519], [745, 506], [715, 482], [650, 475], [560, 486], [500, 492], [462, 478], [425, 452], [408, 428]) },
+    { ad: 'bati_yolu', tur: 'toprak', yari: 1.7, noktalar: foto([868, 540], [835, 522], [790, 519], [745, 506], [715, 482], [650, 475], [560, 486], [500, 492], [462, 478], [425, 452], [408, 428], [407, 393]) },
     { ad: 'dag_yolu', tur: 'toprak', yari: 1.7, noktalar: foto([650, 475], [664, 430], [698, 388], [718, 345], [728, 285], [732, 205]) },
     { ad: 'koy_yolu', tur: 'toprak', yari: 1.7, noktalar: foto([512, 492], [555, 530], [568, 575], [545, 620], [470, 660], [420, 680], [380, 695], [320, 725], [293, 746], [308, 790], [290, 840], [245, 862], [175, 878]) },
     { ad: 'vadi_yolu', tur: 'tas', yari: 2.2, noktalar: foto([1041, 622], [1048, 680], [1022, 760], [1020, 830], [1050, 895], [1110, 945], [1240, 990], [1335, 1008]) },

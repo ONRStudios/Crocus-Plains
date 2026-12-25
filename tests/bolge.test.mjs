@@ -133,8 +133,10 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
   ok('6.2 on iki gecidin iki yani', gecitler.length === 12 && !eksik.length, ilk(eksik));
   const cikis = TARIF.cikislar.map((c) => cikisAcikligi(TARIF, c)).filter((c) => !varilir(c.on.x, c.on.y));
   ok('6.2 uc cikisin onu', TARIF.cikislar.length === 3 && !cikis.length, ilk(cikis.map((c) => `${c.on.x},${c.on.y}`)));
-  const yok = TARIF.yerler.filter((y) => !varilir(y.x, y.y)).map((y) => `${y.no} ${y.ad} ${y.x},${y.y}`);
-  ok('6.2 33 yerin 32sine varilir (adacik haric)', TARIF.yerler.length === 33 && yok.length === 1 && yok[0].startsWith('27 '), ilk(yok));
+  // Merkezin kendisi dolu olabilir (kule, nehir): en cok 6 karo uzakta varilan bir kare yeter
+  const cevresi = (y) => { for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (Math.hypot(a, b) <= 6 && varilir(y.x + a, y.y + b)) return true; return false; };
+  const yok = TARIF.yerler.filter((y) => !cevresi(y)).map((y) => `${y.no} ${y.ad} ${y.x},${y.y}`);
+  ok('6.2 33 yerin 32sine en cok 6 karo yaklasilir (adacik haric)', TARIF.yerler.length === 33 && yok.length === 1 && yok[0].startsWith('27 '), ilk(yok));
 }
 
 /* ------------------------------------------------------------------ 6.3 */
