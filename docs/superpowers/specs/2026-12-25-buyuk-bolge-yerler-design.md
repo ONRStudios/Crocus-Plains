@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-25 - Dal: `bolge-yerler` (main d4abb23 ustunde) - Proje boyu, tam tasarim.
 Cerceve ve 1. asama: `2026-12-24-buyuk-bolge-arazi-design.md`. Calistirma: alt ajanlar.
-Durum: ONAY BEKLIYOR.
+Durum: ONAYLANDI (kullanici, 2026-12-25: "evet uygun plana gec alt ajanlarla basla").
 
 ## 1. Amac ve neden
 
