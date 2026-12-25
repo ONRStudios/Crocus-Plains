@@ -3554,18 +3554,26 @@ Bilinmesi gerekenler:
 
 ### `npm test` kalırsa
 
-Nesne silmek, taşımak ya da eklemek testi bırakmaz. Şunlar bırakır:
+Nesne silmek, taşımak ya da eklemek tek başına testi bırakmaz; kasabadakinin aynısı bir ev, bahçe ya da çit koymak da bırakmaz. Şunlar bırakır:
 
 | Satır | Anlamı | Ne yapmalı |
 |---|---|---|
-| `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |
-| `4.2` | bir nesne yolun ya da patikanın ortasını kapatıyor; satırda yerin numarası, nesne ve kare yazar | nesneyi yoldan en az bir karo uzağa alın |
+| `4.1 ... harita eski` ve `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |
+| `4.2`, çoğu zaman `6.5 her yol ve patika bastan sona yurunur` ile birlikte | bir nesne yolun ya da patikanın ortasını kapatıyor; 4.2 satırında yerin numarası, nesne ve büyük haritadaki kare yazar | nesneyi yoldan en az bir karo uzağa alın |
 | `4.3` | bir binanın önüne ya da ağıl, tarla, mezarlık gibi bir yerin içine meydandan yürünemiyor | önünü ya da girişi açın |
+| `4.4` | iskelenin bir tahtasına ya da yıkık köprünün ucuna kıyıdan yürünemiyor | tahtaları kıyıya kadar uzatın, önünü açın |
+| `4.5 ... kendi turunde isik verir` | bir nesnenin `isik` özelliğinde yanlış değer var; satırda nesne, yazdığınız değer ve geçerli türler yazar (`isik "fener", boyle bir tur yok`) | geçerli türlerden birini yazın, örneğin `lantern` |
 | `4.5 isik duvar karesinde degil` | fener duvarın içinde, ışığı görünmez | feneri duvardan uzaklaştırın |
-| `4.6 ... kapali cep` | nesnelerin arasında girilemeyen bir boşluk kaldı | aralarını açın ya da boşluğu kapatın |
+| `4.6 ... kapali cep`, `7.2 ... kapali cep` ile birlikte | nesnelerin arasında girilemeyen bir boşluk kaldı; 4.6 satırı yanındaki nesneyi yazar | aralarını açın ya da boşluğu kapatın |
+| `7.3 aycicegi seyrek` | bir ekranda 12'den çok ayçiçeği var; her biri gece ayrıca çizilir | birkaçını silin ya da başka çiçek koyun |
 | `7.7 bir ekranda en cok 330 nesne` | o ekran çok kalabalık, oyunu yavaşlatır | birkaç nesne silin |
+| `7.9 ... kus alani, acik cimende` | kuşların konduğu alan nesneyle ya da kumla doldu | alanı açın ya da `tarif.js` içindeki `kusAlani` sayılarını değiştirin |
+| `3.1 dosya adlari` | `assets/maps/yer/` klasöründe eksik ya da fazladan dosya var | fazlayı başka klasöre taşıyın (aşağıda) |
 | `3.1 ... hicbiri bos degil` | bir yerde hiç nesne kalmadı | en az bir nesne bırakın |
-| `3.1 ... altligi guncel` | arazi değişti, küçük haritalar eskisini gösteriyor | `npm run gen:yerler` |
+| `3.1 ... altligi guncel` | arazi değişti ya da altlık elle boyandı | `npm run gen:yerler` (altlığa elle boyadığınız silinir) |
+| `3.1 el degmemis dosyalar ...` | `yerTarif.js` ya da arazi değişti, hiç dokunmadığınız bir yer eski ilk sürümde kaldı | satırdaki dosyaları başka klasöre taşıyın, `npm run gen:yerler`, sonra `npm run gen:bolge:force` |
+
+**Yedekleri bu klasörde tutmayın.** `assets/maps/yer/` içinde yalnız 33 harita durur; `03-kule-yedek.tmj` gibi fazladan bir dosya `npm test`'i 3.1 satırında bırakır. Yedeği başka bir klasöre koyun.
 
 ### İlk sürüme dönmek
 
@@ -3585,7 +3593,7 @@ npm run gen:bolge:force
 ### Yeni bir yer eklemek
 
 1. `tools/bolge/tarif.js` içindeki `YERLER` listesinin **sonuna** bir satır ekleyin: `['Yeni yer', 0, 0],`. Numarası sıradaki sayıdır (34). Araya eklemeyin: sonrakilerin numarası kayar, dosyalar başka yerlere oturur.
-2. Hemen üstteki `KAYAN_YERLER` listesine merkezini karo olarak yazın: `34: [250, 400]`. (`YERLER` içindeki iki sayı ilk elle çizilen haritanın pikselidir; `KAYAN_YERLER` onu ezer.) Merkez, bölgenin kenarından soldan ve sağdan 20, üstten 16, alttan 12 karodan yakın olmasın.
+2. Hemen üstteki `KAYAN_YERLER` listesine merkezini karo olarak yazın: `34: [250, 400]`. (`YERLER` içindeki iki sayı ilk elle çizilen haritanın pikselidir; `KAYAN_YERLER` onu ezer.) Merkez, bölgenin kenarına soldan ve sağdan 20, üstten 16, alttan 12 karodan yakın olmasın. Yerin 40x28 karoluk penceresi başka bir yerin penceresine, kasabaya (485,94 - 673,176) ya da oyuncu parsellerine (`tarif.js` içindeki `parseller`, her biri 20x20 karo) **binmesin**: iki pencere üst üste gelirse aynı yeri iki dosya değiştirir.
 3. `tools/bolge/yerTarif.js` listesinin sonuna ilk kuruluşunu yazın. `dosya` dosya adının sonudur; nesnelerin sayıları merkezden karo olarak sağa ve aşağıdır:
 
    ```js

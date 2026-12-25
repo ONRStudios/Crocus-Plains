@@ -39,7 +39,7 @@ const REL = 'assets/maps/yer';
 const K = 16;
 
 /* ------------------------------------------------------------------ ilk surum */
-const { ilkGid, tilesets, karolar } = setleriOku([...new Set([...SETLER, 'yer_nesne'])], '../../tilesets');
+const { ilkGid, tilesets, karolar } = setleriOku(SETLER, '../../tilesets');
 
 /** Buyuk haritadaki H*W dizinin o yerin penceresine dusen parcasi. */
 const pencere = (veri, { x, y }) => Array.from({ length: YER_W * YER_H }, (_, i) => veri[(y + Math.floor(i / YER_W)) * TARIF.W + x + (i % YER_W)]);

@@ -1,13 +1,16 @@
 /**
  * YERLER BUYUK HARITADA - tools/gen-bolge.js, assets/maps/yer/*.tmj -> assets/maps/meadowbrook_ovasi.tmj. Sunucu gerekmez.
  *
- *   4.1 her yer dosyasinin her nesnesi kaymis yerinde, ayni yon, ozellik ve sirayla; topragin her kosesi yol
+ *   4.1 her yer dosyasinin her nesnesi kaymis yerinde, ayni yon, ozellik ve sirayla; topragin her kosesi yol. Harita
+ *       eskiyse tek satir soylenir ve durulur
  *   4.2 yol acikligi: yerin kati nesnesi hicbir yolun ortasina 1 karodan yakin degil
- *   4.3 meydandan varilir: binalarin onu, harabenin, agilin, tarlanin ve mezarligin ici, sunak, iki kapinin alti
+ *   4.3 meydandan varilir (adacik haric): binalarin onu, harabenin, agilin, tarlanin ve mezarligin ici, sunak, iki
+ *       kapinin alti
  *   4.4 iskele su ustunde yurunur, yani yurunmez; yikik koprunun uclari yurunur, arasi yurunmez
  *   4.5 yer dosyalarindaki her isikli nesne haritada isik verir; isik duvar karesinde degil
  *   4.6 bitki yer nesnesinin ustune gelmez, acilan toprakta bitmez; yer nesneleri kapali cep birakmaz
- *   4.7 arac: eksik ya da bozuk yer dosyasi uretimi durdurur; dosyadaki degisiklik haritaya gelir
+ *   4.7 arac: eksik ya da bozuk yer dosyasi uretimi durdurur; dosyadaki degisiklik haritaya gelir, yeni topragin
+ *       yanindaki agac kalkar
  *   4.8 CONTENT.md 50: 33 dosya ve katmanlar
  *
  * Yer dosyalari Tiled'da ELLE duzenlenir. Bu yuzden nesneler ADIYLA aranir ve kontrol yalniz dosyada olanlar icin
@@ -69,17 +72,27 @@ const dosyalar = TARIF.yerler.map((yer) => {
     const bit = g ? bitOf(m, [g], 0) : 0;
     for (let k = 0; k < 4; k++) if (bit & (1 << k)) boya.set(`${kx + (i % YER_W) + (k & 1)},${ky + Math.floor(i / YER_W) + (k >> 1)}`, ad);
   });
-  return { no: yer.no, kx, ky, nesneler: nesneleri(t, m, kx * 16, ky * 16), boya };
+  return { no: yer.no, kx, ky, nesneler: nesneleri(t, m, kx * 16, ky * 16), boya, katmanlar: t.layers.map((l) => l.name) };
 });
 const dosyadaki = dosyalar.flatMap(({ no, nesneler }) => nesneler.map((q) => ({ no, ...q })));
 
-/* Yerlerin nesneleri buyuk haritada tek parca durur: once kasaba ve yapilar, sonra yerler, en sonda bitkiler. */
-const bas = buyuk.findIndex((q) => q.oz === dosyadaki[0].oz), son = bas < 0 ? buyuk.length : bas + dosyadaki.length;
-/** Yerlerin buyuk haritadaki nesneleri: { no, n }. */
-const yerinkiler = bas < 0 ? [] : buyuk.slice(bas, son).map(({ n }, i) => ({ no: dosyadaki[i].no, n }));
-const bitkiler = buyuk.slice(son).map((q) => q.n);
-const olan = (...adlar) => yerinkiler.filter((q) => adlar.includes(q.n.ad));
 const yeri = ({ no, n }) => `${no} ${n.ad} ${(n.x / 16).toFixed(1)},${(n.y / 16).toFixed(1)}`;
+
+/* ------------------------------------------------------------------ 4.1 nesneler */
+/* Yerlerin nesneleri buyuk haritada tek parca durur: once kasaba ve yapilar, sonra yerler, en sonda bitkiler. */
+const bas = buyuk.findIndex((q) => q.oz === dosyadaki[0]?.oz), son = bas + dosyadaki.length;
+{
+  const uyar = bas >= 0 && dosyadaki.every((q, i) => buyuk[bas + i]?.oz === q.oz), hepsi = new Set(buyuk.map((q) => q.oz)), eksik = dosyadaki.filter((q) => !hepsi.has(q.oz)).map(yeri);
+  ok('4.1 yer dosyalarindaki her nesne buyuk haritada: kaymis yerinde, yonu, ozellikleri ve sirasiyla', uyar, uyar ? `${dosyadaki.length} nesne`
+    : `harita eski: npm run gen:bolge:force (${eksik.length ? `haritada olmayan, yerin kendi karosuyla ${ilk(eksik)}` : 'dosyadan silinen nesne haritada duruyor'})`);
+  // Asagidakiler yerleri haritada arar: eski haritada hepsi yanlis yeri soylerdi
+  if (!uyar) { console.log(`\n${pass}/${pass + fail} gecti`); process.exit(1); }
+}
+/** Yerlerin buyuk haritadaki nesneleri: { no, n }. */
+const yerinkiler = buyuk.slice(bas, son).map(({ n }, i) => ({ no: dosyadaki[i].no, n }));
+const bitkiler = buyuk.slice(son).map((q) => q.n);
+/** Varilmasi gereken yerlerdeki nesneler, adiyla. Adacik haric: oraya hic yurunmez. */
+const olan = (...adlar) => yerinkiler.filter((q) => adlar.includes(q.n.ad) && q.no !== TARIF.adacikNo);
 
 /* ------------------------------------------------------------------ yurunurluk */
 const yurunur = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !map.collision[y * W + x];
@@ -101,10 +114,8 @@ const katiKareler = (n) => (n.props.yurunur ? [] : tabanHucreleri(n));
 /** Kati nesnenin dibinde, varis fonksiyonunun kabul ettigi bir kare var mi. */
 const yaninda = (n, varis) => katiKareler(n).some(([x, y]) => DORT.some(([a, b]) => varis(x + a, y + b)));
 
-/* ------------------------------------------------------------------ 4.1 */
+/* ------------------------------------------------------------------ 4.1 gerisi */
 {
-  const eksik = dosyadaki.filter((q, i) => buyuk[bas + i]?.oz !== q.oz).map((q) => `${yeri(q)} (yerin kendi karosu)`);
-  ok('4.1 yer dosyalarindaki her nesne buyuk haritada: kaymis yerinde, yonu, ozellikleri ve sirasiyla', bas >= 0 && !eksik.length, `${dosyadaki.length} nesne; eksik ${ilk(eksik)}`);
   const YER_ADLARI = new Set(oku('assets/tilesets/yer_nesne.tsj').tiles.map((t) => t.type)), yerSeti = (liste) => liste.filter(({ n }) => YER_ADLARI.has(n.ad)).length;
   ok('4.1 yer_nesne sayisi dosyalardakiyle esit (fazlasi, iki kez geleni yok)', yerSeti(buyuk) === yerSeti(dosyadaki), `${yerSeti(buyuk)} / ${yerSeti(dosyadaki)}`);
   const KURULU = /^(kulube|kopru_genis|merdiven|rampa|esik|selale|sur_)/;
@@ -131,7 +142,7 @@ const yaninda = (n, varis) => katiKareler(n).some(([x, y]) => DORT.some(([a, b])
     const p = noktalar.find((q) => Math.hypot(Math.max(x - q.x, 0, q.x - x - 1), Math.max(y - q.y, 0, q.y - y - 1)) < 1);
     if (p) { yakin.push(`${no} ${n.ad} ${x},${y} -> ${p.ad}`); break; }
   }
-  ok('4.2 yerin kati nesnesi yolun ve patikanin ortasina 1 karodan yakin degil', yerinkiler.length > 0 && noktalar.length > 4000 && !yakin.length, ilk(yakin));
+  ok('4.2 yerin kati nesnesi yolun ve patikanin ortasina 1 karodan yakin degil', noktalar.length > 4000 && !yakin.length, ilk(yakin));
 }
 
 /* ------------------------------------------------------------------ 4.3 */
@@ -141,7 +152,7 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
   /** Dosyalarda olan nesneler icin; hicbiri yoksa kontrol gecer ve oyle soylenir. */
   const hepsi = (ad, liste, kosul) => {
     const kalan = liste.filter((q) => !kosul(q.n));
-    ok(`4.3 ${ad}`, yerinkiler.length > 0 && !kalan.length, liste.length ? `${liste.length} nesne; varilmayan ${ilk(kalan.map(yeri))}` : 'dosyalarda yok');
+    ok(`4.3 ${ad}`, !kalan.length, liste.length ? `${liste.length} nesne; varilmayan ${ilk(kalan.map(yeri))}` : 'dosyalarda yok');
   };
   // Binanin onu: ayagin bir alt satirinda ortadaki uc karodan biri (onune fici koymak hata degildir)
   hepsi('binalarin onune varilir', olan('yikik_kule', 'yel_degirmeni', 'oduncu_kulubesi', 'agil_siginagi', 'araba_duragi', 'magara_agzi', 'maden_agzi', 'yarasa_kovugu', 'yikik_kulube', 'anit_mezar'),
@@ -159,7 +170,7 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
   const elDegmemis = YER_TARIFI[23].nesne.filter(([ad]) => CIT.test(ad)).every(([ad, dx, dy]) => citler.some((n) => n.ad === ad && Math.abs(n.x - (m.x + dx) * 16) <= 1 && Math.abs(n.y - (m.y + dy) * 16) <= 1));
   const kapali = yayil(bx, by, new Set(citler.filter((n) => n.ad === 'mezar_kapi_kemer').flatMap(kapiKareleri).map(String)));
   const sizan = elDegmemis ? icinde(23, ...MEZAR).filter((q) => yaninda(q.n, kapali)) : [];
-  ok('4.3 mezarligin kapisi kapaninca icine varilmaz', yerinkiler.length > 0 && !sizan.length, elDegmemis ? ilk(sizan.map(yeri)) : 'cit elle degismis, bakilmadi');
+  ok('4.3 mezarligin kapisi kapaninca icine varilmaz', !sizan.length, elDegmemis ? ilk(sizan.map(yeri)) : 'cit elle degismis, bakilmadi');
 }
 
 /* ------------------------------------------------------------------ 4.4 */
@@ -172,12 +183,12 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
     for (const [x, y] of kareler) { if (!varilir(x, y)) kuru.push(`${yeri(q)}: ${x},${y}`); if (suda(x, y)) ustunde++; }
     for (const x of new Set(kareler.map(([a]) => a))) for (const y of [Math.min(...ys) - 1, Math.max(...ys) + 1]) if (suda(x, y) && !tahta.has(`${x},${y}`) && yurunur(x, y)) islak.push(`${x},${y}`);
   }
-  ok('4.4 iskelenin her tahtasina varilir, altinda su var', yerinkiler.length > 0 && !kuru.length && (!iskeleler.length || ustunde > 0), `${iskeleler.length} parca, su ustunde ${ustunde} kare; ${ilk(kuru)}`);
-  ok('4.4 iskelenin iki yanindaki su yurunmez', yerinkiler.length > 0 && !islak.length, ilk(islak));
+  ok('4.4 iskelenin her tahtasina varilir, altinda su var', !kuru.length && (!iskeleler.length || ustunde > 0), `${iskeleler.length} parca, su ustunde ${ustunde} kare; ${ilk(kuru)}`);
+  ok('4.4 iskelenin iki yanindaki su yurunmez', !islak.length, ilk(islak));
 
   const uclar = olan('yikik_kopru_k', 'yikik_kopru_g'), kopuk = uclar.filter((q) => !tabanHucreleri(q.n).every(([x, y]) => varilir(x, y))).map(yeri);
-  ok('4.4 yikik koprunun saglam tahtalarina kendi kiyisindan varilir', yerinkiler.length > 0 && !kopuk.length, ilk(kopuk));
-  const [k, g] = ['yikik_kopru_k', 'yikik_kopru_g'].map((ad) => olan(ad)[0]?.n);
+  ok('4.4 yikik koprunun saglam tahtalarina kendi kiyisindan varilir', !kopuk.length, ilk(kopuk));
+  const kuzey = olan('yikik_kopru_k')[0], k = kuzey?.n, g = olan('yikik_kopru_g').find((q) => q.no === kuzey?.no)?.n;
   if (k && g) {
     const satir = (n, f) => f(...tabanHucreleri(n).map(([, y]) => y)), sutun = [...new Set([k, g].flatMap((n) => tabanHucreleri(n).map(([x]) => x)))];
     let kapali = 0, enUzun = 0;                               // ust uste, hicbir sutunu yurunmeyen satirlar (kiyinin kumu tahtanin onune tasabilir)
@@ -188,17 +199,17 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
 
 /* ------------------------------------------------------------------ 4.5 */
 {
-  const isiklar = new Map(lightsFromMap(map, oku('data/lights.json')).map((l) => [l.id, l])), say = {}, isiksiz = [], yutulan = [];
-  const isikli = dosyadaki.map((q, i) => ({ no: q.no, tur: q.n.isik, n: yerinkiler[i]?.n })).filter((q) => q.tur);
+  const veri = oku('data/lights.json'), TURLER = veri.types.map((t) => t.id), isiklar = new Map(lightsFromMap(map, veri).map((l) => [l.id, l])), say = {}, isiksiz = [], yutulan = [];
+  const isikli = dosyadaki.map((q, i) => ({ no: q.no, tur: q.n.isik, n: yerinkiler[i].n })).filter((q) => q.tur);
   for (const { no, tur, n } of isikli) {
     const l = isiklar.get(n?.id);
-    if (!l || l.kind !== tur || l.x !== n.x || l.y !== n.y - n.isikY) { isiksiz.push(`${no} ${tur}`); continue; }
+    if (!l || l.kind !== tur || l.x !== n.x || l.y !== n.y - n.isikY) { isiksiz.push(`${yeri({ no, n })}: isik "${tur}"${TURLER.includes(tur) ? '' : `, boyle bir tur yok (${TURLER.join(', ')})`}`); continue; }
     say[tur] = (say[tur] || 0) + 1;
     const x = Math.floor(l.x / 16), y = Math.floor(l.y / 16), g = katman('collision_oto').data[y * W + x];
     if (g && map.tileInfo(g).name === 'duvar') yutulan.push(`${yeri({ no, n })}: ${x},${y}`);
   }
   ok('4.5 yer dosyalarindaki her isikli nesne haritada kendi turunde isik verir', !isiksiz.length, `${JSON.stringify(say)}; ${ilk(isiksiz)}`);
-  ok('4.5 isik duvar karesinde degil (duvar isigi yutar)', yerinkiler.length > 0 && !yutulan.length, ilk(yutulan));
+  ok('4.5 isik duvar karesinde degil (duvar isigi yutar)', !yutulan.length, ilk(yutulan));
 }
 
 /* ------------------------------------------------------------------ 4.6 */
@@ -222,8 +233,8 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
     const b = Math.floor((n.y - 1) / 16);
     if (!/^cakil/.test(n.ad) && [[x, b], [x + 1, b], [x, b + 1], [x + 1, b + 1]].some(([c, d]) => acilan.has(`${c},${d}`))) topraktaki.push(`${n.ad} ${x},${b}`);
   }
-  ok('4.6 hicbir bitkinin ayagi yer nesnesinin resminde degil', yerinkiler.length > 0 && !ustunde.length, ilk(ustunde));
-  ok('4.6 yer nesnesinin tabanina binen bitki yok', yerinkiler.length > 0 && !binen.length, ilk(binen));
+  ok('4.6 hicbir bitkinin ayagi yer nesnesinin resminde degil', !ustunde.length, ilk(ustunde));
+  ok('4.6 yer nesnesinin tabanina binen bitki yok', !binen.length, ilk(binen));
   ok('4.6 yerin actigi toprakta bitki bitmez (yol cakili haric)', acilan.size > 0 && !topraktaki.length, ilk(topraktaki));
 
   // Cep: yer nesnesine degen, yurunen ama varilmayan kareler. Adacik butunuyle ulasilmazdir
@@ -236,7 +247,7 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
     for (let d = 0; d < H; d++) for (let c = 0; c < W; c++) if (cep(c, d)) { gorulen.add(`${c},${d}`); n++; }
     cepler.push(`${yeri(q)} yaninda ${k} (${n} kare)`);
   }
-  ok('4.6 yer nesneleri kapali cep birakmaz (adacik haric)', yerinkiler.length > 0 && !cepler.length, ilk(cepler));
+  ok('4.6 yer nesneleri kapali cep birakmaz (adacik haric)', !cepler.length, ilk(cepler));
 }
 
 /* ------------------------------------------------------------------ 4.7 */
@@ -252,7 +263,7 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
       if (eski) fs.writeFileSync(hedef, eski); else fs.rmSync(hedef, { force: true });
       const r = spawnSync(process.execPath, [abs('tools/gen-bolge.js'), '--yerler', yerKlasoru, '--hedef', hedef, '--force'], { encoding: 'utf8' });
       const yazilan = fs.existsSync(hedef) ? fs.readFileSync(hedef, 'utf8') : null;
-      return { durdu: r.status === 1 && yazilan === (eski ?? null), cikti: (r.stdout + r.stderr).trim(), tmj: r.status === 0 && yazilan ? JSON.parse(yazilan) : null };
+      return { durdu: r.status === 1 && yazilan === (eski ?? null), cikti: (r.stdout + r.stderr).trim(), yazilan, tmj: r.status === 0 && yazilan ? JSON.parse(yazilan) : null };
     };
     const eksik = uret(() => fs.rmSync(dosya(9)), metin);
     ok('4.7 eksik yer dosyasi: cikis 1, dosyayi ve ne yapilacagini soyler, eski harita kalir', eksik.durdu && /yer\/09-kafatasi\.tmj: dosya yok.*npm run gen:yerler/.test(eksik.cikti), eksik.cikti.slice(0, 400));
@@ -260,24 +271,30 @@ const kapiKareleri = (n) => { const o = n.x / 16, y = Math.ceil(n.y / 16) - 1; r
     const yabanci = uret((ac) => ac(3, (t) => { t.layers.push({ id: 900, name: 'notlar', type: 'objectgroup', objects: [], visible: true, opacity: 1, x: 0, y: 0 }); }));
     ok('4.7 yabanci katman: cikis 1, dosyayi ve katmani soyler, yazmaz', yabanci.durdu && /yer\/03-kule\.tmj "notlar" katmanı tanınmıyor/.test(yabanci.cikti), yabanci.cikti.slice(0, 400));
 
-    // Kulenin haritasinda bir nesne bir karo kayar ve ozellik alir; el degmemis bir yere toprak boyanir
-    const yer = TARIF.yerler[2], [kx, ky] = [yer.x - 20, yer.y - 16], OZELLIK = [{ name: 'ari', type: 'bool', value: true }];
-    let tasinan, boyanan;
-    const elle = uret((ac) => ac(yer.no, (t, kat) => {
-      tasinan = kat('nesneler').objects.find((o) => o.x > 32 && o.x + o.width < YER_W * 16 - 32);
-      tasinan.x += 16; tasinan.properties = OZELLIK;
-      // Butun komsulari yalin cim olan ilk kare
-      const dolu = (i) => t.layers.some((l) => l.data?.[i] && !['altlik_cim', 'altlik_acik_cim', 'altlik_doga'].includes(l.name));
-      for (let y = 4; y < YER_H - 4 && !boyanan; y++) for (let x = 4; x < YER_W - 4 && !boyanan; x++) if ([-1, 0, 1].every((b) => [-1, 0, 1].every((a) => !dolu((y + b) * YER_W + x + a)))) boyanan = [x, y];
-      kat('yol').data[boyanan[1] * YER_W + boyanan[0]] = t.tilesets.find((s) => s.source.includes('bolge_zemin')).firstgid + bolgeId('toprak_yol', 15, 0);
-    }));
-    const m = elle.tmj && haritaAc(elle.tmj, REL), gelen = m ? nesneleri(elle.tmj, m) : [], ayak = { x: tasinan.x + tasinan.width / 2 + kx * 16, y: tasinan.y + ky * 16 };
-    const burada = gelen.filter(({ n }) => n.x === ayak.x && n.y === ayak.y && n.w === tasinan.width && n.h === tasinan.height);
-    ok('4.7 dosyada tasinan nesne ciktida yeni yerinde, ozelligiyle; eskisi kalmaz', burada.length === 1 && burada[0].oz.endsWith(`${JSON.stringify(OZELLIK)}]`)
-      && !gelen.some(({ n }) => n.ad === burada[0].n.ad && n.x === ayak.x - 16 && n.y === ayak.y), burada.length ? burada[0].oz : elle.cikti.slice(0, 400));
-    const [ax, ay] = [kx + boyanan[0], ky + boyanan[1]], yolda = m ? bitOf(m, elle.tmj.layers.find((l) => l.name === 'yol').data, ay * W + ax) : 0;
-    const dibinde = gelen.slice(m ? gelen.length - 10000 : 0).filter(({ n }) => tabanHucreleri(n).some(([x, y]) => Math.hypot(x - ax, y - ay) <= 2)).map(({ n }) => n.ad);
-    ok('4.7 dosyada boyanan toprak ciktida yol; agac, kaya dibine dusmez', yolda === 15 && !dibinde.length, `${ax},${ay}; ${ilk(dibinde)}`);
+    // Bugun kati bir bitkinin iki karo yanina toprak boyanir: karesi topraga degmez, onu yalniz yol kilidi kaldirir.
+    // Aranan yer bugunku haritadan bulunur, dosyalarda ne oldugu fark etmez
+    const YALIN = ['yol', 'tas_yol', 'kum', 'su', 'derin', 'yukselti', 'sinir'].map((ad) => katman(ad).data), YAN = [-1, 0, 1];
+    const acik = (x, y) => YAN.every((b) => YAN.every((a) => YALIN.every((veri) => !veri[(y + b) * W + x + a])));
+    const katiBitkiler = bitkiler.map((n) => katiKareler(n)).filter((k) => k.length === 1).map(([k]) => k);
+    let hedefYer, boyanan;
+    for (const yer of TARIF.yerler.filter((_, i) => ['yol', 'nesneler'].every((ad) => dosyalar[i].katmanlar.includes(ad)))) for (const [x, y] of hedefYer ? [] : katiBitkiler) for (const [a, b] of DORT) {
+      const [X, Y] = [x + a * 2, y + b * 2], [p, q] = [X - yer.x + 20, Y - yer.y + 16];
+      if (!hedefYer && p > 0 && q > 0 && p < YER_W - 1 && q < YER_H - 1 && acik(X, Y)) { hedefYer = yer; boyanan = [X, Y]; }
+    }
+    const [kx, ky] = [hedefYer.x - 20, hedefYer.y - 16], dibinde = (liste) => liste.filter((n) => katiKareler(n).some(([x, y]) => Math.hypot(x - boyanan[0], y - boyanan[1]) <= 2)).map((n) => n.ad);
+    // Testin kendi ficisi, yerin ortasinda: orada bitki yok, kilidi baska bir seyi kaldirmaz
+    const OZELLIK = [{ name: 'deneme', type: 'string', value: 'testin ficisi' }], fici = oku('assets/tilesets/meadow_nesne.tsj').tiles.find((t) => t.type === 'fici');
+    const setGid = (t, set) => t.tilesets.find((s) => s.source.includes(`${set}.`)).firstgid;
+    const ficili = (ac, x, boya) => ac(hedefYer.no, (t, kat) => {
+      kat('nesneler').objects.push({ id: t.nextobjectid++, gid: setGid(t, 'meadow_nesne') + fici.id, x: x * 16 - fici.imagewidth / 2, y: 16 * 16, width: fici.imagewidth, height: fici.imageheight, rotation: 0, visible: true, name: '', type: '', properties: OZELLIK });
+      if (boya) kat('yol').data[(boyanan[1] - ky) * YER_W + boyanan[0] - kx] = setGid(t, 'bolge_zemin') + bolgeId('toprak_yol', 15, 0);
+    });
+    const ficileri = (r) => (r.tmj ? nesneleri(r.tmj, haritaAc(r.tmj, REL)).filter(({ n }) => n.props.deneme) : []), yerinde = (l, x) => l.length === 1 && l[0].oz === JSON.stringify(['fici', (kx + x) * 16, (ky + 16) * 16, false, OZELLIK]);
+    const once = uret((ac) => ficili(ac, 18)), sonra = uret((ac) => ficili(ac, 22, true), once.yazilan), [ilki, ikincisi] = [ficileri(once), ficileri(sonra)];
+    ok('4.7 dosyaya eklenen nesne ciktida yerinde, ozelligiyle; tasininca yeni yerinde, eskisi kalmaz', yerinde(ilki, 18) && yerinde(ikincisi, 22), `yer ${hedefYer.no}; ${ilki.map((q) => q.oz)} -> ${ikincisi.map((q) => q.oz)}${sonra.tmj ? '' : sonra.cikti.slice(0, 400)}`);
+    const m = sonra.tmj && haritaAc(sonra.tmj, REL), yolda = m ? bitOf(m, sonra.tmj.layers.find((l) => l.name === 'yol').data, boyanan[1] * W + boyanan[0]) : 0;
+    const onceki = dibinde(bitkiler), kalan = m ? dibinde(nesneleriCoz(m).slice(son + 1)) : [];
+    ok('4.7 dosyada boyanan toprak ciktida yol; iki karo yanindaki agac, kaya kalkar', yolda === 15 && onceki.length > 0 && !kalan.length, `${boyanan}; once ${onceki}, sonra ${ilk(kalan)}`);
   } finally { fs.rmSync(klasor, { recursive: true, force: true }); }
 }
 

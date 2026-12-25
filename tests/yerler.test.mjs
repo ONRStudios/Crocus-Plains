@@ -143,9 +143,9 @@ try {
       if (Object.keys(t).join() !== Object.keys(taze).join()) elle++;
       else if (ayri(KULLANICININ).length) tablodanAyri.push(yerDosyasi(y.no));
     }
-    ok('3.1 commitli dosyalarin altligi guncel', !altligiEski.length, altligiEski.length ? `arazi degismis, npm run gen:yerler kosun: ${altligiEski.join(', ')}` : '');
+    ok('3.1 commitli dosyalarin altligi guncel', !altligiEski.length, altligiEski.length ? `arazi degismis ya da altlik katmani elle boyanmis; ikisinde de npm run gen:yerler altligi yeniler (elle boyanan silinir): ${altligiEski.join(', ')}` : '');
     ok('3.1 el degmemis dosyalar yerTarif.js tablosuyla ayni', !tablodanAyri.length, tablodanAyri.length
-      ? `tablo degismis ama bu dosyalar eski kurulusta; baska yere tasiyip npm run gen:yerler kosun: ${tablodanAyri.join(', ')}` : `${commitli.length - elle} dosya; ${elle} dosya Tiled'dan gecmis`);
+      ? `yerTarif.js tablosu ya da arazi degismis, bu dosyalar eski ilk surumde; baska klasore tasiyip npm run gen:yerler, sonra npm run gen:bolge:force kosun: ${tablodanAyri.join(', ')}` : `${commitli.length - elle} dosya; ${elle} dosya Tiled'dan gecmis`);
   }
 
   /* ---------------------------------------------------------------- 3.2 */
