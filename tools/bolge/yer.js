@@ -8,10 +8,17 @@
  *   kum       meadow_zemin "kum" karolari; ikisi de yalniz KARAYI degistirir, kose kose
  *   nesneler  meadow_nesne, bolge_nesne ve yer_nesne parcalari
  *
- * altlik_* katmanlari cevredeki gercek araziyi gosterir: okunmaz, gen-yerler.js tazeler.
+ * Bu katmanlardaki her karo ve nesne ya tasinir ya da dosyasi, katmani ve karesiyle bir "sorun"
+ * satiridir (kare: Tiled'in alt cubugunda gorunen sayilar). Iki istisna: tas yola boyanan toprak
+ * ve kum (tas ustte kalir), ayni koseye hem toprak hem kum (kum ustte kalir). Nesnenin karosu,
+ * ayagi, yatay aynasi ve ozellikleri tasinir; adi, gorunurlugu ve saydamligi tasinmaz.
+ * Taninmayan, gruplanmis, iki kez konmus ya da kaydirilmis katman da sorundur.
  *
- * El isi SESSIZCE KAYBOLMAZ: buyuk haritaya gelemeyecek her sey dosyasi, katmani ve
- * karesiyle bir "sorun" satiridir. Kare, Tiled'in alt cubugunda gorunen sayilardir.
+ * altlik_* katmanlari cevredeki gercek araziyi gosterir, gen-yerler.js'indir ve tasinmaz. Oraya
+ * konmus NESNE sorundur; uretecin yapilariyla (gecit, kopru, tabela, devrik...) ayni ADLI olan
+ * yapinin kendisi sayilir. Oraya boyanmis KARO burada gorulmez, tazelemede silinir; kaydirilmis
+ * altlik da orada yerine oturur.
+ *
  * Karolar gid'e gore degil set ADINA gore cozulur: Tiled kaydederken gid'leri degistirebilir.
  * ---------------------------------------------------------------------------
  */
@@ -19,6 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOLGE, bolgeId } from '../dunya/bolgeDuzen.js';
 import { ZEMIN, zeminId } from '../dunya/zeminDuzen.js';
+import { yapiNesneleri } from './arazi.js';
 import { setleriOku } from './katman.js';
 import { TARIF } from './tarif.js';
 import { YER_TARIFI } from './yerTarif.js';
@@ -39,7 +47,11 @@ const BOYA = {
   yol: { harf: 'p', set: 'bolge_zemin', tur: 'toprak_yol', ilk: bolgeId('toprak_yol', 0, 0), adet: BOLGE.cesit * BOLGE.sutun },
   kum: { harf: 's', set: 'meadow_zemin', tur: 'kum', ilk: zeminId('kum', 0, 0), adet: ZEMIN.cesit * ZEMIN.sutun },
 };
-const TASINAN = [...Object.keys(BOYA), 'nesneler'];
+/** Dosyanin katmanlari, alttan uste: buyuk haritanin sirasi; boyanan yol ve kum kendi altliginin hemen ustunde. */
+export const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler'];
+export const altlikMi = (ad) => ad.startsWith('altlik_');
+const TASINAN = KATMANLAR.filter((ad) => !altlikMi(ad));
+const katmanTuru = (ad) => (ad.endsWith('nesneler') ? 'objectgroup' : 'tilelayer');
 
 /* ------------------------------------------------------------------ gid */
 export const AYNA = 0x80000000;
@@ -92,15 +104,31 @@ const nesneKarosu = ({ set, id }) => {
   return nesneKarolari.get(`${set}:${id}`);
 };
 
-/** Taninmayan ya da iki kez konmus katmanlar. */
+/** Karo-nesnenin ayagi (alt ortasi), penceredeki karo; ve o ayagin karesi, Tiled'in gosterdigi gibi. */
+const ayakYeri = (o) => ({ x: (o.x + (o.width ?? 0) / 2) / K, y: o.y / K });
+const nesneYeri = (katman, o) => { const { x, y } = ayakYeri(o); return `"${katman}" katmanı ${Math.floor(x)},${Math.ceil(y) - 1}`; };
+
+let yapiAdlari = null;
+/**
+ * altlik_nesneler'e konmus kullanici nesneleri (dosya adi olmadan). Uretecin yapilari YERIYLE degil
+ * ADIYLA taninir: arazi degisince eski yerinde kalan gecit el emegi degildir, tazelenir.
+ */
+export function altlikNesneSorunlari(tmj) {
+  yapiAdlari ??= new Set(yapiNesneleri().map((n) => n.ad));
+  const coz = gidCozucu(tmj.tilesets), yapiMi = (o) => { const k = coz(o.gid); return !!k && yapiAdlari.has(nesneKarosu(k)?.ad); };
+  return tmj.layers.filter((l) => l.name === 'altlik_nesneler' && l.type === 'objectgroup').flatMap((l) => l.objects.filter((o) => !yapiMi(o)))
+    .map((o) => `${nesneYeri('altlik_nesneler', o)}: altlık katmanına konmuş nesne, büyük haritaya gelmez; "nesneler" katmanına taşıyın (nesne no ${o.id})`);
+}
+
+/** Taninmayan, iki kez konmus ya da kaydirilmis katmanlar. */
 function katmanSorunlari(layers) {
   const gorulen = new Set();
-  return layers.flatMap(({ name = '', type }) => {
-    if (name.startsWith('altlik_')) return [];
-    if (!TASINAN.includes(name) || type !== (name === 'nesneler' ? 'objectgroup' : 'tilelayer')) return [`"${name}" katmanı tanınmıyor, büyük haritaya gelmez; taşınan katmanlar: ${TASINAN.join(', ')}`];
+  return layers.flatMap(({ name = '', type, offsetx, offsety }) => {
+    if (!KATMANLAR.includes(name) || type !== katmanTuru(name)) return [`"${name}" katmanı tanınmıyor, büyük haritaya gelmez; taşınan katmanlar: ${TASINAN.join(', ')}`];
     if (gorulen.has(name)) return [`"${name}" katmanı iki kez var; tek katmanda birleştirin`];
     gorulen.add(name);
-    return [];
+    // Kaydirilmis altligi gen-yerler yerine oturtur
+    return !altlikMi(name) && (offsetx || offsety) ? [`"${name}" katmanı kaydırılmış; Tiled'da katmanın Horizontal/Vertical Offset değerlerini 0 yapın`] : [];
   });
 }
 
@@ -118,7 +146,7 @@ export function yerCoz(tmj, yer, arazi) {
   if (bicim.length) return { toprak: [], nesneler: [], sorunlar: bicim.map((s) => `${dosya}: ${s}`) };
 
   const { W, H, kose, yukselti, sinir } = arazi, { x: kx, y: ky } = yerKosesi(yer), coz = gidCozucu(tmj.tilesets);
-  const sorunlar = katmanSorunlari(tmj.layers).map((s) => `${dosya} ${s}`);
+  const sorunlar = [...katmanSorunlari(tmj.layers), ...altlikNesneSorunlari(tmj)].map((s) => `${dosya} ${s}`);
   const katman = (ad, type) => tmj.layers.find((l) => l.name === ad && l.type === type);
 
   /* --- boya: ayni sorunun kareleri tek satirda toplanir --- */
@@ -151,8 +179,8 @@ export function yerCoz(tmj, yer, arazi) {
   /* --- nesneler --- */
   const nesneler = [];
   for (const o of katman('nesneler', 'objectgroup')?.objects ?? []) {
-    const x = (o.x + (o.width ?? 0) / 2) / K, y = o.y / K;     // ayak: karo-nesnenin alt ortasi
-    const sorun = (ne) => sorunlar.push(`${dosya} "nesneler" katmanı ${Math.floor(x)},${Math.ceil(y) - 1}: ${ne} (nesne no ${o.id})`);
+    const { x, y } = ayakYeri(o), sorun = (ne) => sorunlar.push(`${dosya} ${nesneYeri('nesneler', o)}: ${ne} (nesne no ${o.id})`);
+    if (o.template) { sorun("şablon nesnesi okunamaz; Tiled'da sağ tıklayıp Detach ile şablondan ayırın"); continue; }
     if (!o.gid) { sorun('karo olmayan nesne (dikdörtgen, nokta, yazı); silin'); continue; }
     const k = coz(o.gid), karo = k && nesneKarosu(k);
     if (!karo) { sorun(`buraya konmayan karo (${k ? `${k.set}, no ${k.id}` : 'karo seti yok'}); yalnız ${NESNE_SETLERI.join(', ')} nesneleri konur`); continue; }

@@ -35,14 +35,15 @@ import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { decodePNG, encodePNG } from './png.js';
 import { hash } from './dunya/firca.js';
 import { carpismaOto } from './dunya/harita.js';
-import { KOPRU_BASI_YERI } from './dunya/bolgeNesneSeti.js';
 import { TARIF } from './bolge/tarif.js';
-import { araziKur, gecitAcikligi, cikisAcikligi } from './bolge/arazi.js';
+import { araziKur, yapiNesneleri } from './bolge/arazi.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { parcaCoz } from './bolge/parca.js';
 import { kasabaNesneleri } from './bolge/kasaba.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
 import { canliKatmani } from './bolge/canli.js';
+
+export { yapiNesneleri };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -85,21 +86,6 @@ function parcaNesneleri(parca) {
     const kenarda = n.x < 8 || n.x > w - 11 || n.y < 6 || n.y > h - 7;
     return !(kenarda && AGACLAR.includes(n.ad) && hash(Math.round(n.x * K), Math.round(n.y * K), 91) > 0.2);
   }).map((n) => ({ ...n, x: n.x + px, y: n.y + py }));
-}
-
-/** Gecit, selale, kopru ve cikis nesneleri: { ad, x, y } ayak noktasi, KARO. */
-export function yapiNesneleri() {
-  const liste = TARIF.gecitler.map((g) => ({ ad: g.nesne, ...gecitAcikligi(g).ayak }));
-  for (const s of [TARIF.dogus, ...TARIF.selaleler]) liste.push({ ad: 'selale', x: s.x, y: s.y + 2.7 });
-  for (const k of TARIF.kopruler) {
-    const x = k.x + 0.5, y = k.y + 3;                      // ayak karo cizgisinde: yurunen satirlar y-1, y, y+1
-    liste.push({ ad: 'kopru_genis_arka', x, y }, { ad: 'kopru_genis_on', x, y }, ...KOPRU_BASI_YERI.map(([dx, dy]) => ({ ad: 'kopru_basi', x: x + dx / K, y: y + dy / K })));
-  }
-  for (const c of TARIF.cikislar) {
-    const a = cikisAcikligi(TARIF, c);
-    liste.push(...a.engeller, { ad: 'tabela', ...a.tabela });
-  }
-  return liste;
 }
 
 /**

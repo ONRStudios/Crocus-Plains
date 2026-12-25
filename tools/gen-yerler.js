@@ -5,14 +5,20 @@
  *
  *   dosya YOKSA   ilk surumu tools/bolge/yerTarif.js tablosundan yazilir
  *   dosya VARSA   yalniz altlik_* katmanlari (cevredeki gercek arazi; kilitli, yalniz gormek
- *                 icin) guncel araziyle tazelenir. yol, kum, nesneler ve kullanicinin ekledigi
- *                 her sey oldugu gibi kalir; altlik da guncelse dosyaya hic dokunulmaz
+ *                 icin) guncel araziyle tazelenir ve hangilerinin degistigi soylenir. yol, kum,
+ *                 nesneler ve taninmayan katmanlar oldugu gibi kalir; altlik da guncelse dosyaya
+ *                 hic dokunulmaz
+ *
+ * Altligin ICI bu aracindir: altlik_* katmanina elle boyanan karo tazelemede SILINIR (katmanin adi
+ * soylenir). altlik_nesneler'e nesne konmussa silinmez: dosyaya dokunulmaz, nesne soylenir, cikis 1.
+ * Yalniz uretecin yapilariyla ayni adli nesne (gecit, kopru, tabela, devrik...) yapi sayilir ve
+ * altlikla birlikte yenilenir.
  *
  *   npm run gen:yerler
  *   --hedef <klasor>   baska klasorde calisir (testler icin)
  *
- * --force YOKTUR: yerler elle duzenlenir, hicbir kosul onlarin ustune yazdirmaz. Yazma tek
- * adimdir (yan dosyaya yaz, adini degistir): yarida kesilirse eski dosya saglam kalir.
+ * --force YOKTUR: hicbir kosul var olan dosyayi ilk surumune dondurmez. Yazma tek adimdir
+ * (yan dosyaya yaz, adini degistir): yarida kesilirse eski dosya saglam kalir.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -24,16 +30,13 @@ import { bolgeId } from './dunya/bolgeDuzen.js';
 import { TARIF } from './bolge/tarif.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { YER_TARIFI } from './bolge/yerTarif.js';
-import { YER_W, YER_H, AYNA, yerKosesi, yerDosyasi, yerOku, gidCozucu, setAdi } from './bolge/yer.js';
-import { araziHazirla, yapiNesneleri, SETLER } from './gen-bolge.js';
+import { yapiNesneleri } from './bolge/arazi.js';
+import { YER_W, YER_H, AYNA, KATMANLAR, altlikMi, yerKosesi, yerDosyasi, yerOku, altlikNesneSorunlari, gidCozucu, setAdi } from './bolge/yer.js';
+import { araziHazirla, SETLER } from './gen-bolge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REL = 'assets/maps/yer';
 const K = 16;
-
-/** Alttan uste katmanlar: buyuk haritanin sirasi; boyanan yol ve kum kendi altliginin hemen ustunde. */
-const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler'];
-const altlikMi = (ad) => ad.startsWith('altlik_');
 
 /* ------------------------------------------------------------------ ilk surum */
 const { ilkGid, tilesets, karolar } = setleriOku([...new Set([...SETLER, 'yer_nesne'])], '../../tilesets');
@@ -114,29 +117,27 @@ function gidCevirici(tmj) {
 
 const nesneOzu = (liste) => JSON.stringify(liste.map(({ gid, x, y, width, height }) => [gid, x, y, width, height]));
 
-/** tmj'nin altlik_* katmanlarini `taze`ninkilerle esitler (tmj yerinde degisir). Bir sey degistiyse true. */
+/** tmj'nin altlik_* katmanlarini `taze`ninkilerle esitler (tmj yerinde degisir). @returns {string[]} degisen katmanlar */
 function altligiTazele(tmj, taze) {
   const cevir = gidCevirici(tmj), kimlik = (l) => l.map((o) => ({ ...o, id: tmj.nextobjectid++ }));
-  const setSayisi = tmj.tilesets.length;
-  let degisti = false, onceki = -1;                            // onceki: siradaki bir ustteki katmanin yeri
+  const degisen = [];
+  let onceki = -1;                                           // onceki: siradaki bir ustteki katmanin yeri
   for (const t of taze.layers) {
     let yer = tmj.layers.findIndex((l) => l.name === t.name && l.type === t.type);
     if (altlikMi(t.name)) {
-      const data = t.data?.map(cevir), objects = t.objects?.map((o) => ({ ...o, gid: cevir(o.gid) }));
-      if (yer < 0) {
+      const setSayisi = tmj.tilesets.length, data = t.data?.map(cevir), objects = t.objects?.map((o) => ({ ...o, gid: cevir(o.gid) })), eksik = yer < 0;
+      if (eksik) {
         yer = onceki + 1;
         tmj.layers.splice(yer, 0, { ...t, id: tmj.nextlayerid++, ...(data ? { data } : { objects: kimlik(objects) }) });
-        degisti = true;
       }
-      const l = tmj.layers[yer];
-      if (data ? data.some((g, i) => g !== l.data[i]) : nesneOzu(objects) !== nesneOzu(l.objects)) {
-        if (data) l.data = data; else l.objects = kimlik(objects);
-        degisti = true;
-      }
+      const l = tmj.layers[yer], ayni = data ? data.every((g, i) => g === l.data[i]) : nesneOzu(objects) === nesneOzu(l.objects);
+      if (!ayni) { if (data) l.data = data; else l.objects = kimlik(objects); }
+      if (eksik || !ayni || l.offsetx || l.offsety || tmj.tilesets.length !== setSayisi) degisen.push(t.name);
+      delete l.offsetx; delete l.offsety;                     // Tiled 0 kaydirmayi yazmaz
     }
     if (yer >= 0) onceki = yer;
   }
-  return degisti || tmj.tilesets.length !== setSayisi;
+  return degisen;
 }
 
 /* ------------------------------------------------------------------ komut satiri */
@@ -165,11 +166,13 @@ function calistir(arg) {
   let cikis = 0;
   for (const yer of TARIF.yerler) {
     const dosya = path.join(klasor, yerDosyasi(yer.no)), soyle = (ne) => console.log(`  ${ne}: ${goster(yer.no)}`);
-    const { tmj, yok, sorunlar } = yerOku(klasor, yer.no);
+    const { tmj, yok, sorunlar } = yerOku(klasor, yer.no), engel = tmj ? altlikNesneSorunlari(tmj) : sorunlar;
     try {
-      if (!tmj && !yok) throw new Error(sorunlar.join('; '));
+      if (engel.length && !yok) throw new Error(engel.join('; '));
       const taze = haritaKur(yer, arazi, zemin);
-      if (yok) { yaz(dosya, taze); soyle('+ yazıldı'); } else if (altligiTazele(tmj, taze)) { yaz(dosya, tmj); soyle('~ altlık tazelendi'); } else soyle('- değişmedi');
+      if (yok) { yaz(dosya, taze); soyle('+ yazıldı'); continue; }
+      const degisen = altligiTazele(tmj, taze);
+      if (degisen.length) { yaz(dosya, tmj); soyle(`~ altlık tazelendi (${degisen.join(', ')})`); } else soyle('- değişmedi');
     } catch (e) { console.log(`  ! ${goster(yer.no)}: ${e.message} (dosyaya dokunulmadı)`); cikis = 1; }
   }
   return cikis;

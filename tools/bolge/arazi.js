@@ -18,9 +18,12 @@
 import { hash, gurultu } from '../dunya/firca.js';
 import { yukseltiId } from '../dunya/bolgeDuzen.js';
 import { sinirId } from '../dunya/sinirDuzen.js';
+import { KOPRU_BASI_YERI } from '../dunya/bolgeNesneSeti.js';
 import { gur, sinirKur } from './sinir.js';
+import { TARIF } from './tarif.js';
 
 export const DOGA = { cayir: 0, orman: 1, bozkir: 2, kayalik: 3 };
+const K = 16;                                              // karo, px
 
 /* ------------------------------------------------------------------ geometri */
 /** Nokta cokgenin icinde mi. */
@@ -119,6 +122,21 @@ export function cikisAcikligi(tarif, c) {
     koseler: { x0: bati ? 0 : W - tarif.sinir.enCok, x1: bati ? tarif.sinir.enCok : W, y0: bas, y1: bas + c.gen },
     engeller: dizi.map((y, i) => (i % 2 ? { ad: 'devrik', x: x + (i % 4 === 1 ? 1 : bati ? 0.5 : 1.5), y: y + 0.81 } : { ad: 'bariyer', x: x + 1, y: y + ayakPayi })), tabela: { x: bati ? t + 1.5 : W - t - 1.5, y: bas - 0.3 },
   };
+}
+
+/** Gecit, selale, kopru ve cikis nesneleri: { ad, x, y } ayak noktasi, KARO. */
+export function yapiNesneleri(tarif = TARIF) {
+  const liste = tarif.gecitler.map((g) => ({ ad: g.nesne, ...gecitAcikligi(g).ayak }));
+  for (const s of [tarif.dogus, ...tarif.selaleler]) liste.push({ ad: 'selale', x: s.x, y: s.y + 2.7 });
+  for (const k of tarif.kopruler) {
+    const x = k.x + 0.5, y = k.y + 3;                      // ayak karo cizgisinde: yurunen satirlar y-1, y, y+1
+    liste.push({ ad: 'kopru_genis_arka', x, y }, { ad: 'kopru_genis_on', x, y }, ...KOPRU_BASI_YERI.map(([dx, dy]) => ({ ad: 'kopru_basi', x: x + dx / K, y: y + dy / K })));
+  }
+  for (const c of tarif.cikislar) {
+    const a = cikisAcikligi(tarif, c);
+    liste.push(...a.engeller, { ad: 'tabela', ...a.tabela });
+  }
+  return liste;
 }
 
 /* ------------------------------------------------------------------ yol ve nehir egrileri */

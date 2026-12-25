@@ -4,10 +4,11 @@
  *   3.1 33 dosya: adlar, olcu, katman sirasi, kilit, Tiled'in istedigi alanlar; hepsi sorunsuz cozulur; dosyalar guncel
  *   3.2 pencereler bolgenin icinde; birbirine, kasabaya ve parsellere binmez
  *   3.3 tablodaki her nesne yerinde, kapilar parca parca; toprak yalniz cimi acar
- *   3.4 bozuk boya ve nesne: her biri dosyasi, katmani ve karesiyle soylenir
+ *   3.4 bozuk boya, nesne ve katman (kaydirilmis, altliga konmus): her biri dosyasi, katmani ve karesiyle soylenir
  *   3.5 bozuk dosya: yerleriOku butun sorunlari tek hatada sayar
  *   3.6 Tiled set sirasini degistirse de karolar set ADIYLA cozulur ve tazelenir
- *   3.7 el emegi: arac kullanicinin katmanlarina dokunmaz; --force yok; bozuk dosya oldugu gibi kalir
+ *   3.7 el emegi: arac kullanicinin katmanlarina dokunmaz, tazeledigi katmanlari adiyla soyler; altliga nesne konmus
+ *       ya da bozuk dosya oldugu gibi kalir; --force yok
  *   3.8 cevrili yerler: coban agilina ve mezarliga yalniz kapisindan girilir (ilk surum)
  *
  * Bozuk ve elle degismis kopyalar gecici klasorde kurulur; assets/ altina yazilmaz.
@@ -77,9 +78,15 @@ function altlikFarki(tmj, yer) {
   for (const n of yapilar) {
     if (n.x < kx || n.x > kx + YER_W || n.y <= ky || n.y > ky + YER_H) continue;
     const k = karolar.get(n.ad);
-    if (!katman(tmj, 'altlik_nesneler').objects.some((o) => karoAdi(tmj.tilesets, o.gid) === `${k.set}:${k.id}` && Math.abs(o.x + k.w / 2 - (n.x - kx) * 16) < 1 && Math.abs(o.y - (n.y - ky) * 16) < 1)) return `altlik_nesneler: ${n.ad} yok`;
+    if (!(katman(tmj, 'altlik_nesneler')?.objects ?? []).some((o) => karoAdi(tmj.tilesets, o.gid) === `${k.set}:${k.id}` && Math.abs(o.x + k.w / 2 - (n.x - kx) * 16) < 1 && Math.abs(o.y - (n.y - ky) * 16) < 1)) return `altlik_nesneler: ${n.ad} yok`;
   }
   return '';
+}
+/** Katmanin anlami: yeri, karolari ve nesneleri set adi + yerel id ile. Dosyanin gid'leri, kimlikleri ve bicimi sayilmaz. */
+function anlam(tmj, ad) {
+  const l = katman(tmj, ad), bellek = new Map();
+  const karo = (gid) => { if (!bellek.has(gid)) bellek.set(gid, `${karoAdi(tmj.tilesets, gid)} ${Math.floor(gid / (MASKE + 1))}`); return bellek.get(gid); };
+  return JSON.stringify([l?.offsetx || 0, l?.offsety || 0, l?.data?.map(karo) ?? l?.objects?.map((o) => [karo(o.gid ?? 0), o.x, o.y, o.width, o.height]) ?? 'yok']);
 }
 const kullanici = (tmj) => JSON.stringify(KULLANICININ.map((ad) => katman(tmj, ad)));
 
@@ -121,17 +128,24 @@ try {
       if (c.sorunlar.length || !c.nesneler.length || c.nesneler.some((n) => n.no !== y.no)) sorunlu.push(`${y.no}: ${c.sorunlar.join('; ') || 'nesne yok'}`);
     }
     ok('3.1 commitli 33 dosya sorunsuz cozulur, hicbiri bos degil', !sorunlu.length, `${adet} nesne; ${ilk(sorunlu, 12)}`);
-    // Tiled kaydederken alanlari siralar: sirasi degismis dosya artik kullanicinin elindedir, yalniz altligi guncel olmali
-    const eski = [];
-    let elle = 0, ayni = 0;
-    for (const y of yerler) {
-      if (!commitli.includes(yerDosyasi(y.no))) { eski.push(`${y.no} dosya yok`); continue; }
-      const metin = fs.readFileSync(path.join(KLASOR, yerDosyasi(y.no)), 'utf8'), t = JSON.parse(metin);
-      if (Object.keys(t).join() !== Object.keys(ilkler.get(y.no)).join()) { elle++; if (altlikFarki(t, y)) eski.push(`${y.no} ${altlikFarki(t, y)}`); }
-      else if (metin !== fs.readFileSync(path.join(ilkKlasor, yerDosyasi(y.no)), 'utf8')) eski.push(`${y.no}`);
-      else ayni++;
+    const ikinci = path.join(gecici, 'ikinci'), r2 = kos(ikinci), bayt = (klasor, f) => (fs.existsSync(path.join(klasor, f)) ? fs.readFileSync(path.join(klasor, f), 'latin1') : null);
+    const oynak = ADLAR.filter((f) => bayt(ikinci, f) === null || bayt(ikinci, f) !== bayt(ilkKlasor, f));
+    ok('3.1 iki temiz kosu bayt bayt ayni', r2.status === 0 && !oynak.length, ilk(oynak));
+    // Commitli dosyalar baytla degil ANLAMLA karsilastirilir: bir set buyuyunce gid'ler, altlik tazelenince kimlikler
+    // degisir ama harita degismez. Tiled kaydederken alanlari siralar: sirasi degismis dosya artik kullanicinin
+    // elindedir, onda yalniz altliga bakilir
+    const altligiEski = [], tablodanAyri = [];
+    let elle = 0;
+    for (const y of yerler.filter((q) => commitli.includes(yerDosyasi(q.no)))) {
+      const t = oku(KLASOR, y), taze = ilkler.get(y.no), ayri = (adlar) => adlar.filter((ad) => anlam(t, ad) !== anlam(taze, ad));
+      const eski = ayri(KATMANLAR.filter((ad) => !KULLANICININ.includes(ad)));
+      if (eski.length) altligiEski.push(`${yerDosyasi(y.no)} (${eski.join(', ')})`);
+      if (Object.keys(t).join() !== Object.keys(taze).join()) elle++;
+      else if (ayri(KULLANICININ).length) tablodanAyri.push(yerDosyasi(y.no));
     }
-    ok('3.1 commitli dosyalar guncel (npm run gen:yerler)', !eski.length, `${ayni} dosya ilk surumle bayt bayt ayni, ${elle} dosya Tiled'dan gecmis; ${ilk(eski)}`);
+    ok('3.1 commitli dosyalarin altligi guncel', !altligiEski.length, altligiEski.length ? `arazi degismis, npm run gen:yerler kosun: ${altligiEski.join(', ')}` : '');
+    ok('3.1 el degmemis dosyalar yerTarif.js tablosuyla ayni', !tablodanAyri.length, tablodanAyri.length
+      ? `tablo degismis ama bu dosyalar eski kurulusta; baska yere tasiyip npm run gen:yerler kosun: ${tablodanAyri.join(', ')}` : `${commitli.length - elle} dosya; ${elle} dosya Tiled'dan gecmis`);
   }
 
   /* ---------------------------------------------------------------- 3.2 */
@@ -221,6 +235,25 @@ try {
     tekSorun('bas asagi nesne', ayak, nesneli((o) => { o.gid += 0x40000000; }), 'nesneler', /"yikik_kule".*döndürülmüş/);
     tekSorun('gid siz dikdortgen', { yer: kule, x: 10, y: 5 }, nesneli((o, t) => { katman(t, 'nesneler').objects.push({ id: 9999, name: '', type: '', x: 160, y: 96, width: 0, height: 0, rotation: 0, visible: true }); }), 'nesneler', /karo olmayan/);
     tekSorun('zemin karosu nesne olarak', { yer: kule, x: 10, y: 5 }, nesneli((o, t) => { katman(t, 'nesneler').objects.push({ id: 9999, gid: gidOf(t, 'meadow_zemin', 0), name: '', type: '', x: 160, y: 96, width: 16, height: 16, rotation: 0, visible: true }); }), 'nesneler', /yalnız meadow_nesne, bolge_nesne, yer_nesne/);
+    const EK = { id: 9999, name: '', type: '', x: 160, y: 96, width: 16, height: 16, rotation: 0, visible: true };
+    tekSorun('sablon nesnesi: silin denmez', { yer: kule, x: 10, y: 5 }, nesneli((o, t) => { katman(t, 'nesneler').objects.push({ id: 9999, template: 'fener.tx', x: 160, y: 96 }); }), 'nesneler', /: (?!.*silin).*Detach.*şablondan ayırın/);
+    const ALTLIKTA = /altlık katmanına konmuş nesne, büyük haritaya gelmez; "nesneler" katmanına taşıyın/;
+    tekSorun('altliga konmus nesne', { yer: kule, x: 10, y: 5 }, nesneli((o, t) => { katman(t, 'altlik_nesneler').objects.push({ ...EK, gid: gidOf(t, 'yer_nesne', 0) }); }), 'altlik_nesneler', ALTLIKTA);
+    tekSorun('altliga konmus dikdortgen', { yer: kule, x: 10, y: 5 }, nesneli((o, t) => { katman(t, 'altlik_nesneler').objects.push(EK); }), 'altlik_nesneler', ALTLIKTA);
+
+    /** Katmanin butunu icin tek sorun (karesiz). */
+    const katmanSorunu = (ad, degis, bas) => {
+      const { sorunlar } = yerCoz(nesneli((o, t) => degis(t)), kule, arazi);
+      ok(`3.4 ${ad}`, sorunlar.length === 1 && sorunlar[0].startsWith(`yer/${yerDosyasi(3)} ${bas}`), sorunlar.join(' | ') || 'sorun yok');
+    };
+    const KAYDI = "katmanı kaydırılmış; Tiled'da katmanın Horizontal/Vertical Offset değerlerini 0 yapın";
+    katmanSorunu('kaydirilmis nesneler', (t) => { katman(t, 'nesneler').offsetx = 64; }, `"nesneler" ${KAYDI}`);
+    katmanSorunu('kaydirilmis yol', (t) => { katman(t, 'yol').offsety = 32; }, `"yol" ${KAYDI}`);
+    katmanSorunu('kaydirilmis kum', (t) => { Object.assign(katman(t, 'kum'), { offsetx: 0, offsety: -0.5 }); }, `"kum" ${KAYDI}`);
+    katmanSorunu('bilinmeyen altlik katmani', (t) => { t.layers.push({ ...katman(t, 'altlik_su'), id: 90, name: 'altlik_agac' }); }, '"altlik_agac" katmanı tanınmıyor');
+    katmanSorunu('iki kez konmus altlik katmani', (t) => { t.layers.push({ ...katman(t, 'altlik_su'), id: 90 }); }, '"altlik_su" katmanı iki kez var');
+    const sifirli = yerCoz(nesneli((o, t) => { for (const l of t.layers) Object.assign(l, { offsetx: 0, offsety: 0 }); }), kule, arazi).sorunlar;
+    ok('3.4 sifir kaydirma sorun degil', !sifirli.length, sifirli.join(' | '));
 
     const ikili = boyali(su, ['yol', YOL]);
     ikili.layers.push({ id: 90, name: 'notlar', type: 'objectgroup', objects: [] });
@@ -320,17 +353,40 @@ try {
     const buyumus = structuredClone(ilkler.get(10));
     buyumus.tilesets.find((s) => setAdi(s) === 'yukselti_zemin').firstgid = gidOf(buyumus, 'bolge_zemin', 10);
     yaz(klasor, yerNo(10), buyumus);
+    // 11: altliga nesne konmus (altligi da bozuk); 12: altlik katmanlari kaydirilmis; 31: arazi degismis, gecit eski yerinde kalmis
+    const altlikta = structuredClone(ilkler.get(11));
+    katman(altlikta, 'altlik_nesneler').objects.push({ id: altlikta.nextobjectid++, gid: gidOf(altlikta, 'yer_nesne', 0), x: 160, y: 96, width: 132, height: 92, rotation: 0, visible: true, name: '', type: '' });
+    bozSu(altlikta);
+    yaz(klasor, yerNo(11), altlikta);
+    const kaymis = structuredClone(ilkler.get(12));
+    katman(kaymis, 'altlik_su').offsetx = 32; katman(kaymis, 'altlik_nesneler').offsety = -16;
+    yaz(klasor, yerNo(12), kaymis);
+    const eskiGecit = structuredClone(ilkler.get(31));
+    for (const o of katman(eskiGecit, 'altlik_nesneler').objects) o.x += 48;
+    yaz(klasor, yerNo(31), eskiGecit);
+    // 23: kullanici yukselti setini cikarmis; kendi nesneleri son setin (yer_nesne) yuksek numaralarinda
+    const yuksek = structuredClone(ilkler.get(23));
+    yuksek.tilesets = yuksek.tilesets.filter((s) => setAdi(s) !== 'yukselti_zemin');
+    yaz(klasor, yerNo(23), yuksek);
     const oncekiler = new Map(fs.readdirSync(klasor).map((f) => [f, fs.readFileSync(path.join(klasor, f), 'utf8')]));
     const ayni = (no) => fs.readFileSync(yol(no), 'utf8') === oncekiler.get(yerDosyasi(no));
 
     const k1 = kos(klasor), satir = (no) => k1.stdout.split('\n').find((s) => s.includes(yerDosyasi(no))) ?? '';
     const t1 = oku(klasor, yerNo(1)), t3 = oku(klasor, yerNo(3)), t6 = oku(klasor, yerNo(6));
-    ok('3.6 ters sirali dosyada altlik dogru karolarla tazelenir', /~ altlık tazelendi: /.test(satir(1)) && !altlikFarki(t1, yerNo(1)) && kullanici(t1) === kullanici(ters) && JSON.stringify(t1.tilesets) === JSON.stringify(ters.tilesets), `${satir(1).trim()}; ${altlikFarki(t1, yerNo(1))}`);
-    ok('3.6 eksik set sona eklenir, silinen altlik katmani yerine gelir', !altlikFarki(t6, yerNo(6)) && kullanici(t6) === kullanici(eksikSet) && t6.tilesets.slice(0, eksikSet.tilesets.length).map(setAdi).join() === eksikSet.tilesets.map(setAdi).join()
+    ok('3.6 ters sirali dosyada altlik dogru karolarla tazelenir', /~ altlık tazelendi \(altlik_su\): /.test(satir(1)) && !altlikFarki(t1, yerNo(1)) && kullanici(t1) === kullanici(ters) && JSON.stringify(t1.tilesets) === JSON.stringify(ters.tilesets), `${satir(1).trim()}; ${altlikFarki(t1, yerNo(1))}`);
+    ok('3.6 eksik set sona eklenir, silinen altlik katmani yerine gelir', /~ altlık tazelendi \(altlik_sinir\): /.test(satir(6)) && !altlikFarki(t6, yerNo(6)) && kullanici(t6) === kullanici(eksikSet) && t6.tilesets.slice(0, eksikSet.tilesets.length).map(setAdi).join() === eksikSet.tilesets.map(setAdi).join()
       && t6.tilesets.some((s) => setAdi(s) === 'sinir_zemin') && t6.layers.map((l) => l.name).join() === KATMANLAR.join() && new Set(t6.layers.map((l) => l.id)).size === t6.layers.length && t6.nextlayerid > Math.max(...t6.layers.map((l) => l.id)), `${altlikFarki(t6, yerNo(6))}; ${t6.tilesets.map((s) => `${setAdi(s)} ${s.firstgid}`).join()}`);
+    // gid'ler ayni kalsa da eklenen set onlarin ustune binerse nesneler BASKA nesneye doner: anlam da ayni kalmali
+    const t23 = oku(klasor, yerNo(23)), cozum = (t, no) => JSON.stringify(yerCoz(t, yerNo(no), arazi)), donusen = [1, 3, 6, 12, 23, 31].filter((no) => cozum(oku(klasor, yerNo(no)), no) !== cozum(JSON.parse(oncekiler.get(yerDosyasi(no))), no));
+    ok('3.6 eksik set eklenince altlik duzelir', /~ altlık tazelendi \(altlik_yukselti\): /.test(satir(23)) && !altlikFarki(t23, yerNo(23)) && setAdi(t23.tilesets.at(-1)) === 'yukselti_zemin', `${satir(23).trim()}; ${altlikFarki(t23, yerNo(23))}`);
+    ok('3.6 tazelenen dosyalarin topragi ve nesneleri ayni cozulur', !donusen.length, ilk(donusen));
     ok('3.6 buyumus set: yanlis karo yazilmaz, ne yapilacagi soylenir', /! .*"bolge_zemin" karo seti büyümüş.*Tiled'da/.test(satir(10)) && ayni(10), satir(10).trim());
     ok('3.7 gruplanmis altlik: ikinci kopya eklenmez, ne yapilacagi soylenir', /! .*"altlik_hepsi" katmanı bir grup/.test(satir(9)) && ayni(9), satir(9).trim());
-    ok('3.7 altlik duzelir, uc kullanici katmani ve taninmayan katman aynen kalir', /~ altlık tazelendi: /.test(satir(3)) && !altlikFarki(t3, yerNo(3)) && kullanici(t3) === kullanici(elle) && JSON.stringify(katman(t3, 'notlarım')) === JSON.stringify(katman(elle, 'notlarım')), satir(3).trim());
+    ok('3.7 altlik duzelir, uc kullanici katmani ve taninmayan katman aynen kalir', /~ altlık tazelendi \(altlik_su\): /.test(satir(3)) && !altlikFarki(t3, yerNo(3)) && kullanici(t3) === kullanici(elle) && JSON.stringify(katman(t3, 'notlarım')) === JSON.stringify(katman(elle, 'notlarım')), satir(3).trim());
+    ok('3.7 altliga konmus nesne: dosyaya dokunulmaz, nesne ve ne yapilacagi soylenir', /! .*"altlik_nesneler" katmanı 14,5: altlık katmanına konmuş nesne.*taşıyın.*dokunulmadı/.test(satir(11)) && ayni(11), satir(11).trim());
+    const t12 = oku(klasor, yerNo(12)), t31 = oku(klasor, yerNo(31));
+    ok('3.7 kaydirilmis altlik yerine oturur', /~ altlık tazelendi \(altlik_su, altlik_nesneler\): /.test(satir(12)) && t12.layers.every((l) => !l.offsetx && !l.offsety) && kullanici(t12) === kullanici(kaymis), satir(12).trim());
+    ok('3.7 eski yerinde kalmis gecit el emegi sayilmaz, tazelenir', /~ altlık tazelendi \(altlik_nesneler\): /.test(satir(31)) && katman(t31, 'altlik_nesneler').objects.length > 0 && anlam(t31, 'altlik_nesneler') === anlam(ilkler.get(31), 'altlik_nesneler'), satir(31).trim());
     ok('3.7 altligi guncel dosyaya dokunulmaz (Tiled bicimi de kalir)', /- değişmedi: /.test(satir(2)) && ayni(2) && /- değişmedi: /.test(satir(5)) && ayni(5), satir(2).trim());
     ok('3.7 okunamayan ve boyu yanlis dosya: ! ile soylenir, oldugu gibi kalir, cikis 1', k1.status === 1 && /! /.test(satir(4)) && ayni(4) && /! .*50 x 28/.test(satir(8)) && ayni(8), `${satir(4).trim()} | ${satir(8).trim()}`);
     ok('3.7 silinmis dosyanin ilk surumu yazilir', /\+ yazıldı: /.test(satir(7)) && fs.readFileSync(yol(7), 'utf8') === fs.readFileSync(path.join(ilkKlasor, yerDosyasi(7)), 'utf8'));
@@ -338,7 +394,7 @@ try {
 
     const izler = () => fs.readdirSync(klasor).map((f) => `${f} ${fs.statSync(path.join(klasor, f)).mtimeMs}`).join();
     const once = izler(), k2 = kos(klasor);
-    ok('3.7 ikinci kosu hicbir dosyaya dokunmaz', izler() === once && !/[~+] /.test(k2.stdout) && (k2.stdout.match(/- değişmedi: /g) || []).length === 29, `${(k2.stdout.match(/ {2}! /g) || []).length} dosya okunamadi`);
+    ok('3.7 ikinci kosu hicbir dosyaya dokunmaz', izler() === once && !/[~+] /.test(k2.stdout) && (k2.stdout.match(/- değişmedi: /g) || []).length === 28, `${(k2.stdout.match(/ {2}! /g) || []).length} dosya okunamadi`);
     const k3 = kos(klasor, '--force');
     ok('3.7 --force yok: cikis 1, ne yapilacagini soyler, dosyaya dokunmaz', k3.status === 1 && /bu aracın --force seçeneği yok; ilk sürümü istiyorsanız dosyayı başka yere taşıyın/.test(k3.stdout + k3.stderr) && izler() === once, (k3.stdout + k3.stderr).trim());
   }
