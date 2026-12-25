@@ -124,7 +124,7 @@ const buyukDunya = (tohum = 7) => new CanliDunya({ map: buyuk, nesneler: bNesnel
 const SAYIM = {
   kelebek_t: 'kelebek', kelebek_m: 'kelebek', kelebek_b: 'kelebek', yusufcuk: 'yusufcuk', ari: 'ari', ugur: 'ugur', cekirge: 'cekirge',
   serce: 'serce', balik: 'balik', ordek: 'ordek', yavru: 'ordek', kurbaga: 'kurbaga', isilti: 'isilti', bulut: 'bulut',
-  akinti: 'akinti', yaprak_t: 'yaprak', yaprak_y: 'yaprak', yaprak_h: 'yaprak', tac: 'yaprak', tohum: 'tohum', duman: 'duman', ates: 'ates',
+  akinti: 'akinti', yaprak_t: 'yaprak', yaprak_y: 'yaprak', yaprak_h: 'yaprak', tac: 'yaprak', tohum: 'tohum', duman: 'duman', ates: 'ates', yarasa: 'yarasa',
 };
 /** Yerinde yasayan (dogup olen parcacik olmayan) turler. */
 const KALICI = ['kelebek', 'yusufcuk', 'ari', 'ugur', 'cekirge', 'serce', 'balik', 'ordek', 'kurbaga'];

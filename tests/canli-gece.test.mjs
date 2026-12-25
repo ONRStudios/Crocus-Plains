@@ -379,6 +379,25 @@ const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;
     `${pencere.length} pencere, ${fenerIsik.length} fener, ${ates.length} bocek`);
 }
 
+/* --- 2.1: ISIK TURUNE GORE HALE --------------------------------------------- */
+{
+  const t = 3.21;
+  const hale = (isik) => {
+    const ctx = kayitci(); const s = sahteR(0.1); s.ctx = ctx; s.canli = null;
+    const n = { ...fener, isik };
+    Renderer.prototype._drawParilti.call(s, [{ e: { t: NESNE, id: 'h', n }, sx: 0, sy: 0 }], t * 1000);
+    return ctx.log;
+  };
+  const dogru = [['lantern', 'fener_isik'], ['firepit', 'kor_isik'], ['cigdem', 'cigdem_isik']].every(([isik, ad]) => {
+    const l = hale(isik);
+    return l.length === 1 && l[0].ad === ad && l[0].kip === 'lighter' && yakin(l[0].alfa, titreme(t, fener.faz))
+      && ayniYer(l[0], hedef(ad, fener.x + fenerKume[0].dx, fener.y + fenerKume[0].dy));
+  });
+  const isiksiz = hale('');
+  ok('2.1 hale rengi isik turunden: lantern fener_isik, firepit kor_isik, cigdem cigdem_isik (titreyen); isiksiz pencere_isik',
+    dogru && isiksiz.length === 1 && isiksiz[0].ad === 'pencere_isik' && yakin(isiksiz[0].alfa, 1));
+}
+
 /* --- 7.13: CANLI DUNYA (gercek Meadowbrook) -------------------------------- */
 {
   const dunya = new CanliDunya({ map: mb, nesneler, tohum: 1234 });

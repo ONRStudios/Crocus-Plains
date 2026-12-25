@@ -116,9 +116,17 @@ if (eksikler.length === 0) {
   ok('1.4 toz yol renginden belirgin acik', ortParlak('toz') >= yolParlak + 0.12,
     `toz ${ortParlak('toz').toFixed(2)} yol ${yolParlak.toFixed(2)}`);
   ok('1.5 bulut golgesi soluk ve dithered', enCokAlfa('bulut') <= 64 && kutuSaydamOrani('bulut') >= 0.3);
-  ok('1.6 isik cizimleri yumusak (merkez kenardan belirgin guclu) ve sicak', ISIKLAR.length === 4 && ISIKLAR.every((a) => merkezAlfa(a) >= kenarAlfa(a) + 30) && ISIKLAR.every(sicak),
+  ok('1.6 isik cizimleri yumusak (merkez kenardan belirgin guclu); cigdem disinda sicak', ISIKLAR.length === 6 && ISIKLAR.every((a) => merkezAlfa(a) >= kenarAlfa(a) + 30) && ISIKLAR.filter((a) => a !== 'cigdem_isik').every(sicak),
     ISIKLAR.map((a) => `${a} ${merkezAlfa(a)}/${kenarAlfa(a)}`).join(' '));
   ok('1.6b ates isigi: merkez >= 200, kose 0', merkezAlfa('ates_isik') >= 200 && png('ates_isik').rgba[3] === 0);
+  const alfalar = (ad) => Array.from(png(ad).rgba).filter((_, i) => i % 4 === 3).join();
+  ok('1.6c ates ve cigdem halesi fener halesiyle ayni olcu ve dusus, renkleri turuncu ve mor',
+    ['kor_isik', 'cigdem_isik'].every((a) => T[a]?.w === T.fener_isik.w && T[a].h === T.fener_isik.h && alfalar(a) === alfalar('fener_isik'))
+    && renkVar('kor_isik', hexRgb('#ff9a3c')) && renkVar('cigdem_isik', hexRgb('#c9b2ff')));
+  const yRenk = pikseller('yarasa').filter((c) => parlak(c.r, c.g, c.b) > 0.3);
+  ok('1.6d yarasa 14 x 9, iki kare, koyu konturlu soluk mavi gri',
+    T.yarasa.w === 14 && T.yarasa.h === 9 && T.yarasa.kare === 2 && yRenk.length > 20 && yRenk.every((c) => c.b > c.r)
+    && [0, 1].every((k) => enKoyu('yarasa', k) < 0.2));
   const RENKLER = [
     ['kelebek_t', ['#f2a541', '#ffd166']], ['kelebek_m', ['#b9a0ec', '#ede6ff']], ['kelebek_b', ['#f4f1e8', '#ffffff']],
     ['yaprak_t', ['#d98a3a', '#f2b45a']], ['yaprak_y', ['#5f9c48', '#8cc95f']], ['yaprak_h', ['#c9b24a', '#ecd977']], ['tac', ['#e88fb0', '#fbd9e5']],

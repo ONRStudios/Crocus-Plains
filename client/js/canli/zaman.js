@@ -23,6 +23,7 @@ export const TAVAN = {
   dalgacik: 30, suIzi: 16, akinti: 40, isilti: 12, balik: 8, ordek: 3, kurbaga: 6,
   serce: 16, kelebek: 24, yusufcuk: 8, yaprak: 24, tohum: 12, duman: 18, bulut: 8,
   ates: 26, toz: 40, iz: 140, otParca: 30, ari: 14, ugur: 6, cekirge: 10,
+  yarasa: 12,
 };
 
 /**

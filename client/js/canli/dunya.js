@@ -32,6 +32,7 @@ import { AtesBocekleri } from './gece.js';
 import { Yuruyenler } from './yuruyen.js';
 import { YuruyusEfektleri } from './yuruyus.js';
 import { Arilar, UgurBocekleri, Cekirgeler } from './bocek.js';
+import { Yarasalar } from './yarasa.js';
 
 /** Renderer'in y-sirali cizim listesindeki tur. */
 export const CANLI = 'canli';
@@ -78,6 +79,7 @@ export class CanliDunya {
       new Arilar({ nesneler, map, rng: akis(15) }),
       new UgurBocekleri({ nesneler, map, rng: akis(16) }),
       new Cekirgeler({ nesneler, map, rng: akis(17) }),
+      new Yarasalar({ nesneler, map, rng: akis(18) }),
     ];
 
     /** Yuruyen takibi: serce kacisi ve yuruyus efektleri okur. */

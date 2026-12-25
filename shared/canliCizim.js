@@ -38,6 +38,9 @@ export const CANLI_CIZIM = {
   pencere_isik: { w: 28, h: 20, kare: 1, ox: 14, oy: 10, isik: true },
   fener_isik:   { w: 48, h: 40, kare: 1, ox: 24, oy: 20, isik: true },
   zemin_isik:   { w: 44, h: 16, kare: 1, ox: 22, oy: 8, isik: true },
+  kor_isik:     { w: 48, h: 40, kare: 1, ox: 24, oy: 20, isik: true },  // kamp atesi halesi
+  cigdem_isik:  { w: 48, h: 40, kare: 1, ox: 24, oy: 20, isik: true },  // cicek isigi halesi
+  yarasa:       { w: 14, h: 9, kare: 2, ox: 7, oy: 4 },                 // 0 kanat yukari, 1 asagi
   // Hava (client/js/canli/yagis.js): damla yere yakin ucundan, simsek vurdugu noktadan tutulur
   yagmur_damla: { w: 3, h: 9, kare: 1, ox: 0, oy: 9 },
   firtina_damla: { w: 6, h: 12, kare: 1, ox: 0, oy: 12 },

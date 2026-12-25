@@ -99,7 +99,7 @@ const siraRef = sirali.dizi;
 sirali.temizle(5);
 ok('2.5b temizle yerinde ve sira korunur', sirali.dizi === siraRef && esitJson(sirali.dizi.map((p) => p.omur), [9, 9]));
 
-ok('2.5c TAVAN tablosu', TAVAN.ordek === 3 && TAVAN.iz === 140 && TAVAN.dalgacik === 30 && Object.keys(TAVAN).length === 21);
+ok('2.5c TAVAN tablosu', TAVAN.ordek === 3 && TAVAN.iz === 140 && TAVAN.dalgacik === 30 && TAVAN.yarasa === 12 && Object.keys(TAVAN).length === 22);
 
 ok('2.6 gorus kutusu kamera + pay', esitJson(gorusKutusu({ x: 100, y: 50, w: 320, h: 180 }, 48), { x0: 52, y0: 2, x1: 468, y1: 278 }));
 const hedef = {};

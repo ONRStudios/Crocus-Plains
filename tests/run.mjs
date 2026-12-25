@@ -68,6 +68,7 @@ const CEVRIMDISI = [
   ['canli-kara', 'kara canlilari - yuruyen takibi, serce kacisi ve inisi, kelebek, yusufcuk'],
   ['canli-hava', 'hava canlilari - dusen yaprak, tohum, bulut golgesi, baca dumani'],
   ['canli-gece', 'gece - ates bocegi vakti, EMIT kumeleri, parlama alfasi, isik tuvali sirasi'],
+  ['canli-yarasa', 'yarasalar - magara ve kovuk, vakit, solma, kare hizi, uyuyan kaynak'],
   ['canli-yuruyus', 'yuruyus efektleri - yolda toz, kumda iz, egilme, ot kirintisi, isinlanma, kalabalik'],
   ['canli-bocek', 'bocekler ve buyuk harita - ari, ugur bocegi, cekirge; ekran tavani, uyuyan canlilar, kare isi'],
   ['dunya-harita', 'gosterim haritasi - karolar, nesneler, kiyi ve kopru carpismasi, carpisma araci'],

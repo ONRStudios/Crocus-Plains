@@ -105,6 +105,8 @@ const ATES = 'ates';
 const ATES_E = { t: ATES };
 /** Ates, ayni noktadaki kutugunun hemen ardindan siralanir (px). */
 const ATES_SIRA_PAY = 0.01;
+/** Isikli nesnenin gece halesi (isik turune gore); burada olmayan tur fener halesi. */
+const HALE = { firepit: 'kor_isik', cigdem: 'cigdem_isik' };
 
 /**
  * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
@@ -1066,8 +1068,8 @@ export class Renderer {
 
   /**
    * GECE PARLAMASI - perdeden (_drawLight) SONRA, havadan once. Gorunen
-   * nesnelerin EMIT kumelerine 'lighter' ile hale: fenerin camina titreyen
-   * fener_isik, binanin penceresine pencere_isik. Sonra ates bocekleri
+   * nesnelerin EMIT kumelerine 'lighter' ile hale: isikli nesneye turunun
+   * titreyen halesi (HALE, yoksa fener_isik), binanin penceresine pencere_isik. Sonra ates bocekleri
    * source-over (perdenin ustunde parlak). Gunduz (parlama 0) hic cizilmez.
    */
   _drawParilti(list, timeMs) {
@@ -1080,7 +1082,7 @@ export class Renderer {
       if (e.t !== NESNE) continue;
       const n = e.n, K = this._emitNoktalari(n);
       if (!K || !K.length) continue;
-      P.ad = n.isik ? 'fener_isik' : 'pencere_isik';
+      P.ad = n.isik ? (HALE[n.isik] || 'fener_isik') : 'pencere_isik';
       P.alfa = n.isik ? a * titreme(t, n.faz) : a;
       for (let j = 0; j < K.length; j++) {
         P.x = n.x + (n.flipX ? -K[j].dx : K[j].dx);

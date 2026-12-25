@@ -71,14 +71,24 @@ const pencereIsik = () => {
   }
   return t;
 };
-const fenerIsik = () => {
+/** 48 x 40 hale: fener, kamp atesi ve cicek isigi ayni dususu kullanir. */
+const hale = (renk) => () => {
   const W = 48, H = 40, t = new Tuval(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const r = Math.hypot((x + 0.5 - W / 2) / (W / 2), (y + 0.5 - H / 2) / (H / 2));
     const a = r < 0.28 ? 120 : r < 0.55 ? ((x + y) % 2 ? 80 : 42) : r < 0.8 ? ((x + y) % 2 ? 42 : 0) : r < 1 ? ((x + y) % 4 === 0 ? 30 : 0) : 0;
-    if (a) t.koy(x, y, [255, 190, 100, a]);
+    if (a) t.koy(x, y, [...renk, a]);
   }
   return t;
+};
+// yarasa: soluk mavi gri, koyu konturlu; kare 0 kanat yukari, kare 1 asagi
+const yarasa = () => {
+  const R = { a: '#7e8db0', b: '#a9b6d0', e: INK };
+  const K = [
+    ['..............', '.a..........a.', '.aa..b..b..aa.', '.aaa.bbbb.aaa.', '.aaaaebbeaaaa.', '..a.abbbba.a..', '......bb......', '..............', '..............'],
+    ['..............', '..............', '.....b..b.....', '.....bbbb.....', '...aaebbeaa...', '.aaaabbbbaaaa.', '.aa.a.bb.a.aa.', '.a..........a.', '..............'],
+  ];
+  return yan(2, 14, 9, (t, ox, k) => { const c = new Tuval(14, 9); c.izgara(K[k], R, 0, 0); c.kontur(INK); t.bas(c, ox, 0); });
 };
 const zeminIsik = () => {
   const W = 44, H = 16, t = new Tuval(W, H);
@@ -327,7 +337,10 @@ export const CANLI_CIZIMLERI = {
   ates,
   ates_isik: atesIsik,
   pencere_isik: pencereIsik,
-  fener_isik: fenerIsik,
+  fener_isik: hale([255, 190, 100]),
+  kor_isik: hale([255, 154, 60]),
+  cigdem_isik: hale([201, 178, 255]),
+  yarasa,
   zemin_isik: zeminIsik,
   yagmur_damla: yagmurDamla,
   firtina_damla: firtinaDamla,
