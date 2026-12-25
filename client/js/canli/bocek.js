@@ -53,9 +53,9 @@ function cevreler(evler, kaynaklar, yaricap) {
  * Ortak govde: uyanik bocekler ilerler, gorunenlerden en cok `tavan` tanesi
  * cizilir. Alt sinif: _basla(k, tSn, b) durumu bastan kurar, _ilerle(k, tSn, b)
  * birikmis olaylari isler, _konum(k, tSn) Parca'yi yazip alfasini dondurur,
- * _ciz(L, k) listeye koyar.
+ * _ciz(L, k) listeye koyar. Yarasalar (yarasa.js) da bu govdeyi kullanir.
  */
-class Bocekler {
+export class Bocekler {
   constructor(bocekler, tavan, map) {
     this._kumeler = new Kumeler(bocekler, map);
     this._kadro = new Kadro(tavan, bocekler);

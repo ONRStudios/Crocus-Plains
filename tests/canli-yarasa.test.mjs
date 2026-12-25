@@ -131,6 +131,32 @@ for (const [ad, ortam] of [['yagis', YAGMUR], ['sabah', GUNDUZ]]) {
     `once ${once}, hemen ${hemen}, 0.6 sn sonra ${sonra}, donuste 0.5 sn'de ${ilkSaniye}, en cok ${Math.max(...sayilar)}`);
 }
 
+/* --- 2.4b: KISA YAGIS ---------------------------------------------------------- */
+{
+  // ayni tohumlu iki kosu: biri kuru, digerine 0.2 sn yagis girip cikar; konumlar aynidir
+  const kuru = surucu(UC.slice(0, 2)), d = surucu(UC.slice(0, 2));
+  let t = 100;
+  const adim = () => { t += 1 / 60; kuru.adim(t); d.adim(t); };
+  for (let k = 0; k < 12 * 60; k++) adim();
+  const izle = [];                       // kare kare: kuru kosunun her yarasasi ve islak kosudaki esi
+  for (let k = 0; k < 42; k++) {
+    d.b.ortam = k >= 1 && k <= 12 ? YAGMUR : GECE;
+    adim();
+    izle.push(new Map(kuru.L.gece.map((p) => [p, { kuru: p.alfa, islak: d.L.gece.find((q) => q.x === p.x && q.y === p.y)?.alfa ?? 0 }])));
+  }
+  // butun pencerede tam alfali (cikis/giris solmasinda olmayan) yarasalar
+  const tam = [...izle[0].keys()].filter((p) => izle.every((s) => s.get(p)?.kuru === 0.8));
+  let adimEnCok = 0, enAz = 1, sonda = 0;
+  for (const p of tam) {
+    let once = 0.8;
+    for (const s of izle) { const a = s.get(p).islak; adimEnCok = Math.max(adimEnCok, Math.abs(a - once)); enAz = Math.min(enAz, a); once = a; }
+    if (Math.abs(once - 0.8) < 1e-9) sonda++;
+  }
+  ok('2.4b 0.2 sn yagis: disaridaki yarasa kaybolmaz, geri belirir, alfa ani atlamaz',
+    tam.length >= 3 && sonda === tam.length && enAz > 0.3 && enAz < 0.6 && adimEnCok <= 0.8 / 60 / 0.5 + 1e-9,
+    `${sonda}/${tam.length} yarasa, en az alfa ${enAz.toFixed(2)}, karede en cok ${adimEnCok.toFixed(3)}`);
+}
+
 /* --- 2.5: KARE HIZI ------------------------------------------------------------ */
 {
   const olc = (fps) => {

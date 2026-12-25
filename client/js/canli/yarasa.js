@@ -7,8 +7,9 @@
  * YERLER koda yazilmaz: kaynaklar `canli: yarasa` ozellikli nesnelerdir.
  * Yarasa yalniz `gece` listesine girer (perdenin ustunde); `delik` acmaz.
  *
- * Yagis ya da gun isigi gelince disaridaki yarasa SOLMA_SN'de solar; vakit
- * gelince her biri ayri bir bekleyisten sonra cikar.
+ * Yagis ya da gun isigi gelince disaridaki yarasa SOLMA_SN'de solar; solma
+ * bitmeden vakit donerse kaldigi alfadan geri belirir. Iceridekiler vakit
+ * gelince ayri birer bekleyisten sonra cikar.
  *
  * Kare hizindan bagimsizlik: durumlar KENDI olay zamanlarinda ilerler, her
  * yarasanin kendi tohumlu rastgele akisi var; konum cikis zamanindan itibaren
@@ -16,9 +17,9 @@
  * (izgara.js, Kumeler).
  * ---------------------------------------------------------------------------
  */
-import { TAVAN, kutuda, aralik, tohumluRng } from './zaman.js';
-import { Kumeler, Kadro } from './izgara.js';
+import { TAVAN, aralik, tohumluRng } from './zaman.js';
 import { atesVakti } from './gece.js';
+import { Bocekler } from './bocek.js';
 
 export const YARASA_KAYNAK = 6;
 /** Yarasa vakti: ates bocegi vakti ve yagissiz hava. */
@@ -34,7 +35,7 @@ const ZIKZAK_PX = 8;
 
 const yumusak = (q) => (q >= 1 ? 1 : q * q * (3 - 2 * q));
 
-export class Yarasalar {
+export class Yarasalar extends Bocekler {
   constructor({ nesneler = [], map = null, rng }) {
     const yarasalar = [];
     for (const n of nesneler) {
@@ -44,38 +45,49 @@ export class Yarasalar {
         yarasalar.push({
           x0: kx - ERIM, y0: ky - ERIM, x1: kx + ERIM, y1: ky + ERIM, kx, ky,
           rng: tohumluRng((rng() * 2 ** 32) >>> 0),
-          disarida: false, bekle: true, tCikis: 0, bitis: 0, kesildi: Infinity,
+          disarida: false, bekle: true, tCikis: 0, bitis: 0,
+          // vakit solmasi: tSolma aninda gucSolma'dan baslar, yonSolma -1 soner, +1 geri belirir
+          tSolma: 0, gucSolma: 1, yonSolma: 0,
           yari: 0, aci: 0, donus: 0, faz: 0,
           p: { ad: 'yarasa', kare: 0, x: kx, y: ky, ayna: false, alfa: 0, sira: ky },
         });
       }
     }
-    this._kumeler = new Kumeler(yarasalar, map);
-    this._kadro = new Kadro(TAVAN.yarasa, yarasalar);
+    super(yarasalar, TAVAN.yarasa, map);
   }
 
   /** Son adimda uyanik yarasa sayisi. */
   get uyanik() { return this._kumeler.yakin.length; }
 
-  adim(tSn, b) {
-    const Y = this._kumeler.guncelle(b.gorus), vakit = yarasaVakti(b.ortam);
-    for (let i = 0; i < Y.length; i++) {
-      const k = Y[i];
-      if (k.uyandi) { k.disarida = false; k.bekle = true; }
-      this._ilerle(k, tSn, vakit);
-    }
+  _basla(k) {
+    k.disarida = false;
+    k.bekle = true;
   }
 
-  _ilerle(k, tSn, vakit) {
-    const r = k.rng;
+  /** Vakit solmasinin tSn'deki gucu (0..1). */
+  _guc(k, tSn) {
+    const g = k.gucSolma + k.yonSolma * (tSn - k.tSolma) / SOLMA_SN;
+    return g >= 1 ? 1 : g > 0 ? g : 0;
+  }
+
+  /** Solmanin yonunu o anki gucten cevirir: alfa atlamaz. */
+  _cevir(k, tSn, yon) {
+    k.gucSolma = this._guc(k, tSn);
+    k.tSolma = tSn;
+    k.yonSolma = yon;
+  }
+
+  _ilerle(k, tSn, b) {
+    const r = k.rng, vakit = yarasaVakti(b.ortam);
     if (!vakit) {
       if (k.disarida) {
-        if (k.kesildi === Infinity) k.kesildi = tSn;
-        if (tSn - k.kesildi >= SOLMA_SN || tSn >= k.bitis) k.disarida = false;
+        if (k.yonSolma >= 0) this._cevir(k, tSn, -1);
+        if (this._guc(k, tSn) === 0 || tSn >= k.bitis) k.disarida = false;
       }
       if (!k.disarida) k.bekle = true;
       return;
     }
+    if (k.disarida && k.yonSolma < 0) this._cevir(k, tSn, 1);
     if (k.bekle && !k.disarida) {                       // vakit yeni geldi: hepsi ayni anda cikmasin
       k.bekle = false;
       k.bitis = tSn + aralik(r, 0.1, 5);
@@ -84,7 +96,7 @@ export class Yarasalar {
       const te = k.bitis;
       k.disarida = !k.disarida;
       if (!k.disarida) { k.bitis = te + aralik(r, 3, 9); continue; }
-      k.tCikis = te; k.kesildi = Infinity;
+      k.tCikis = te; k.gucSolma = 1; k.yonSolma = 0;
       k.yari = aralik(r, 40, 110);
       k.aci = r() * 2 * Math.PI;
       k.donus = (r() < 0.5 ? -1 : 1) * aralik(r, 55, 85) / k.yari;     // rad/sn: cizgisel hiz 55-85 px/sn
@@ -102,24 +114,8 @@ export class Yarasalar {
     p.y = k.ky + Math.sin(a) * k.yari * e * 0.6 + Math.sin(yas * 6.5 + k.faz * 2) * z;
     p.sira = p.y;
     p.kare = Math.floor(yas * 10 + k.faz) % 2;
-    let alfa = Math.min(1, yas / BELIR_SN, kalan / BELIR_SN);
-    if (k.kesildi !== Infinity) alfa *= 1 - (tSn - k.kesildi) / SOLMA_SN;
-    return alfa * ALFA;
+    return Math.min(1, yas / BELIR_SN, kalan / BELIR_SN) * this._guc(k, tSn) * ALFA;
   }
 
-  topla(L, tSn, b) {
-    const Y = this._kumeler.yakin, K = this._kadro;
-    K.basla();
-    for (let i = 0; i < Y.length; i++) {
-      const k = Y[i], alfa = this._konum(k, tSn);
-      if (!(alfa > 0) || !kutuda(b.gorus, k.p.x, k.p.y)) continue;
-      k.p.alfa = alfa;
-      K.aday(k);
-    }
-    const S = K.sec(tSn);
-    for (let i = 0; i < S.length; i++) {
-      S[i].p.alfa *= K.guc(S[i], tSn);
-      L.gece.push(S[i].p);
-    }
-  }
+  _ciz(L, k) { L.gece.push(k.p); }
 }
