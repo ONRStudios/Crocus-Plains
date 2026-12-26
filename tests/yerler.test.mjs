@@ -36,7 +36,8 @@ const ADLAR = `01-magara 02-kamp 03-kule 04-degirmen 05-yikik-kopru 06-eski-ev 0
   22-korkuluklu-tarla 23-mezarlik 24-sig-gecit 25-yikik-kulube 26-demir-damari 27-adacik 28-mezar-tasi 29-yarasali-kovuk 30-eski-bostan
   31-avci-kampi 32-devrik-agac 33-sandal`.split(/\s+/).map((ad) => `${ad}.tmj`);
 const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler'];
-const YER_SETLERI = [...new Set([...SETLER, 'yer_nesne'])];
+/** Buyuk haritanin setleri, spawn seti haric: yere spawn konmaz. */
+const YER_SETLERI = SETLER.filter((ad) => ad !== 'meadow_spawn');
 const KULLANICININ = ['yol', 'kum', 'nesneler'];
 const AYNA = 0x80000000, MASKE = 0x1fffffff;
 

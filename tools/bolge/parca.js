@@ -18,13 +18,13 @@ const HARF = { acik_cim: 'a', yol: 'p', kum: 's', su: 'w', derin: 'd' };
 const ZEMIN_SETI = 'meadow_zemin';
 
 /** Buyuk haritaya gelen katmanlar. */
-export const TASINAN = [...Object.keys(HARF), 'nesneler', 'canli'];
+export const TASINAN = [...Object.keys(HARF), 'nesneler', 'spawns', 'canli', 'zones', 'stalls', 'buildings'];
 /**
  * BILEREK gelmeyenler (docs/CONTENT.md 49 ayni listeyi anlatir): cim ve collision_oto
- * buyuk haritada yeniden uretilir, zones'tan yalniz player_start gelir (gen-bolge.js),
- * gerisi sonraki asamalarin isidir.
+ * buyuk haritada yeniden uretilir; lights ve collision_elle bugun bos. Gelen spawns
+ * ve zones'tan ayiklananlar: kasabaSpawn.js.
  */
-export const TASINMAYAN = ['cim', 'spawns', 'zones', 'stalls', 'buildings', 'lights', 'collision_elle', 'collision_oto'];
+export const TASINMAYAN = ['cim', 'lights', 'collision_elle', 'collision_oto'];
 
 /** Parcada olup buyuk haritaya gelemeyecek her sey, katmani ve karesiyle. */
 function gelemeyenler(tmj, map) {

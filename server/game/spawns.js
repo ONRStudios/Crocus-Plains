@@ -26,7 +26,9 @@ export const EXTRA_SPAWNS = {
    * tasinir (docs/CONTENT.md bolum 42). Eski 128x128 haritanin ek noktalari
    * (at arabasi duragi, kasaba komuru, kovanlar) o haritayla birlikte kalkti:
    * duragin ve komurun ozellikleri kapali (data/scenes.json kapaliOzellikler).
-   * Buraya yine eklenebilir; ama haritada gorunmez, Tiled'da yer secerken unutma. */
+   * Buraya yine eklenebilir; ama haritada gorunmez, Tiled'da yer secerken unutma.
+   * Deneme sunucusunda bu kimlik BUYUK haritadir (scenes.json "yerine"): buraya
+   * yazilan karo orada baska yere duser. Ikisinde de cikacak sey haritaya konur. */
   meadowbrook: [],
 
   /* KARANLIK ORMAN (BLOK B3 + F)
@@ -115,6 +117,7 @@ export const EXTRA_SPAWNS = {
  * === DISABLED_SPAWNS ===
  * Haritadaki bir spawn'u silmeden KAPATMAK icin obje id'sini buraya yaz.
  * (Obje id'sini Tiled'da objeye tiklayinca gorursun.)
+ * meadowbrook: deneme sunucusunda buyuk haritadir ve numaralari baskadir.
  * ========================================================================== */
 export const DISABLED_OBJECT_IDS = {
   meadowbrook: [],

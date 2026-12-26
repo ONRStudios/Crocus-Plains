@@ -179,6 +179,13 @@ export const TARIF = {
   /** 22 parselin sol ust karosu. */
   parseller: foto([915, 500], [965, 488], [1012, 484], [1065, 484], [1120, 482], [1178, 488], [1205, 532], [1192, 604], [1192, 655], [862, 570], [870, 612], [868, 660], [915, 657], [965, 655], [1010, 651], [1084, 647], [1134, 641], [900, 706], [950, 702], [1000, 696], [1084, 706], [1134, 688])
     .map(([x, y]) => [Math.round(x) - 10, Math.round(y) - 10]),
+  /**
+   * Parsellerin adlari, `parseller` ile ayni sirada. AD KALICI ANAHTARDIR: sahiplik veritabaninda ada
+   * yazilir (server/game/plots.js). Yayindan sonra ad degistirilmez, sira bozulmaz; yeni parsel iki
+   * listenin de SONUNA eklenir. Parselin yeri degisebilir, sahibi onunla gider.
+   */
+  parselAdlari: ['Kuzey 1', 'Kuzey 2', 'Kuzey 3', 'Kuzey 4', 'Kuzey 5', 'Kuzey 6', 'Doğu 1', 'Doğu 2', 'Doğu 3', 'Batı 1', 'Batı 2', 'Batı 3',
+    'Güney 1', 'Güney 2', 'Güney 3', 'Güney 4', 'Güney 5', 'Güney 6', 'Güney 7', 'Güney 8', 'Güney 9', 'Güney 10'],
 
   /* ---------------------------------------------------------------- sinir ve cikislar */
   /**

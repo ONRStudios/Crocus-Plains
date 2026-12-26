@@ -11,7 +11,9 @@
     "               gecitler sessizce atlanir, parsel kira/yikinti saatleri donar.",
     "kapaliOzellikler: yeni haritalar gelene kadar hicbir ACIK sahneye konmayan spawn turleri.",
     "deneme       : true ise deneme haritasi (hep kapali); yalniz DENEME_SAHNE=<id> ile acilan sunucuda",
-    "               yuklenir ve her giris onun baslangicina duser (docs/CONTENT.md bolum 48)."
+    "               yuklenir ve her giris onun baslangicina duser (docs/CONTENT.md bolum 48).",
+    "yerine       : deneme sahnesi acilinca bu ACIK sahnenin yerine gecer: onun kimligiyle yuklenir, eskisi",
+    "               yuklenmez; kapilar, tezgahlar ve kiralar yeni haritada calisir (docs/CONTENT.md bolum 49)."
   ],
   "kapaliOzellikler": ["ore_stone", "ore_copper", "ore_iron", "ore_coal", "glowcap", "fish_spot_river", "fish_spot_swamp", "station_coach", "mob_nightshade", "mob_spitter", "mob_boar"],
   "scenes": [
@@ -180,6 +182,7 @@
       "map": "assets/maps/meadowbrook_ovasi.tmj",
       "kapali": true,
       "deneme": true,
+      "yerine": "meadowbrook",
       "pvp": false,
       "dayLengthMin": 48,
       "ambient": "meadow",

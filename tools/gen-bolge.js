@@ -13,6 +13,9 @@
  *   nesneler  : parcanin nesneleri, gecitler, selaleler, kopruler, cikislar; kasabanin
  *               geri kalani (bolge/kasaba.js), yerlerin nesneleri ve bitki ortusu (bolge/bitki.js)
  *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
+ *   spawns, zones, stalls, buildings : kasabanin insanlari, kapilari, tezgahlari ve kiralik
+ *               binalari (bolge/kasabaSpawn.js)
+ *   plots     : 22 satilik parsel (tarif.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
  *   npm run gen:bolge                          dosya yoksa yazar
@@ -24,7 +27,8 @@
  *   --yerler <klasor>                          yer haritalarini baska klasorden okur (testler icin)
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
- * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi: sorun soylenir, hicbir sey yazilmaz.
+ * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi, bir engelin ustune gelen kasaba
+ * nesnesi: sorun soylenir, hicbir sey yazilmaz.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -44,6 +48,7 @@ import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { parcaCoz } from './bolge/parca.js';
 import { yerleriOku } from './bolge/yer.js';
 import { kasabaNesneleri } from './bolge/kasaba.js';
+import { kasabaTasi, cakisanlar, SPAWN_SETI } from './bolge/kasabaSpawn.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
 import { canliKatmani } from './bolge/canli.js';
 
@@ -55,8 +60,8 @@ const REL = 'assets/maps/meadowbrook_ovasi.tmj';
 const PARCA_REL = 'assets/maps/meadowbrook.tmj', YER_REL = 'assets/maps/yer';
 const K = 16;
 
-/** Buyuyen setler (nesne) sonda: yeni nesne eklenince zemin gid'leri kaymaz. */
-export const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne', 'yer_nesne'];
+/** Buyuyen setler (nesne, spawn) sonda: yeni nesne eklenince zemin gid'leri kaymaz. */
+export const SETLER = ['meadow_zemin', 'bolge_zemin', 'yukselti_zemin', 'sinir_zemin', 'meadow_engel', 'meadow_nesne', 'bolge_nesne', 'yer_nesne', SPAWN_SETI];
 
 /* ------------------------------------------------------------------ girdiler */
 const oku = (dosya) => JSON.parse(fs.readFileSync(dosya, 'utf8'));
@@ -65,7 +70,7 @@ const haritaAc = (tmj, rel) => new TiledMap(tmj, rel, { tilesetDefs: readTileset
 /** Karo setleri, dosya baska yerde olsa da PARCA_REL'in klasorune gore bulunur. */
 function parcaOku(dosya = abs(PARCA_REL)) {
   const tmj = oku(dosya), map = haritaAc(tmj, PARCA_REL);
-  return { ...parcaCoz(tmj, map), baslangic: map.findZone('player_start') };
+  return { ...parcaCoz(tmj, map), baslangic: map.findZone('player_start'), tmj };
 }
 const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parca.kose, canli: parca.canli } });
 
@@ -130,7 +135,7 @@ export const ozetHesapla = (tmj) => crypto.createHash('sha256')
 
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
-/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda hata atar. */
+/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde hata atar. */
 export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
 
@@ -158,6 +163,12 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
 
   const canlilar = canliKatmani(arazi, tarif).map((o) => ({ id: yeniId(), ...o }));
 
+  /* --- kasabanin calisan parcalari ve parseller (numaralari sonda: bitkilerin ruzgar fazi numarasindan gelir) --- */
+  const kasaba = kasabaTasi(parca.tmj, P, ilkGid[SPAWN_SETI]), kimlikli = (liste) => liste.map((o) => ({ ...o, id: yeniId() }));
+  const [spawnlar, kapilar, tezgahlar, binalar] = [kasaba.spawnlar, kasaba.zonlar, kasaba.tezgahlar, kasaba.binalar].map(kimlikli);
+  const boy = TARIF.parselBoy * K;
+  const parseller = TARIF.parseller.map(([x, y], i) => ({ id: yeniId(), name: TARIF.parselAdlari[i], type: 'plot', point: false, x: x * K, y: y * K, width: boy, height: boy, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
+
   /* --- katmanlar --- */
   let katmanNo = 0;
   const karo = (name, data, ek = {}) => ({ id: ++katmanNo, name, type: 'tilelayer', width: W, height: H, x: 0, y: 0, opacity: 1, visible: true, data, ...ek });
@@ -174,13 +185,16 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
       karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', zemin.doga), karo('yol', zemin.yol), karo('tas_yol', zemin.tas_yol),
       karo('kum', zemin.kum), karo('su', zemin.su), karo('derin', zemin.derin),
       karo('yukselti', zemin.yukselti), karo('sinir', zemin.sinir),
-      grup('nesneler', nesneler), grup('spawns', []), grup('canli', canlilar), grup('zones', zonlar), grup('lights', []),
+      grup('nesneler', nesneler), grup('spawns', spawnlar), grup('canli', canlilar), grup('zones', [...zonlar, ...kapilar]),
+      grup('stalls', tezgahlar), grup('buildings', binalar), grup('plots', parseller), grup('lights', []),
       karo('collision_elle', bos(), carpisma()), karo('collision_oto', bos(), carpisma()),
     ],
   };
   tmj.nextlayerid = katmanNo + 1;
   tmj.nextobjectid = sonId + 1;
   tmj.layers.at(-1).data = carpismaOto(tmj, haritaAc(tmj, REL));
+  const sorunlar = [...kasaba.sorunlar, ...cakisanlar(parca.tmj, haritaAc(tmj, REL), P)];
+  if (sorunlar.length) throw new Error(`${PARCA_REL} büyük bölgeye taşınamıyor:\n  ${sorunlar.slice(0, 40).join('\n  ')}`);
   tmj.properties.find((p) => p.name === 'ozet').value = ozetHesapla(tmj);
   return tmj;
 }

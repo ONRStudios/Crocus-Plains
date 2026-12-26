@@ -1,8 +1,10 @@
 /**
  * ILK BUYUK BOLGE (meadowbrook_ovasi, 768 x 672) - tools/gen-bolge.js ciktisi. Sunucu gerekmez.
  *
- *   6.1  olcu, katman sirasi, sahne kaydi; DENEME_SAHNE olmadan yuklenmez
- *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune ve 32 yere yurunur
+ *   6.1  olcu, katman sirasi, sahne kaydi; DENEME_SAHNE olmadan yuklenmez, onunla kasabanin yerine gecer;
+ *        zonlar: baslangic, kasaba siniri, kasabanin kapilari ve giris noktalari
+ *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 32 yere, kasabanin her kapisina, tezgahina,
+ *        kiralik tabelasina, spawn'ina ve 22 parselin her karesine yurunur
  *   6.3  harita kenari ne yuruyerek ne isikla sizar; cikislar bariyerle kapali
  *   6.4  katlar yalniz gecitlerden bagli
  *   6.5  her yol ve patika bastan sona yurunur; kati yalniz kendi gecidinde degistirir
@@ -40,6 +42,7 @@ import { tileShadowTable } from '../shared/tiles.js';
 import { zeminTablosu } from '../shared/zeminTuru.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content } from '../server/content/content.js';
+import { spawnAyak } from '../server/game/spawns.js';
 import { zeminKatmanlari } from '../tools/dunya/harita.js';
 import { ZEMIN, zeminId } from '../tools/dunya/zeminDuzen.js';
 import { sizintiBul, isikSizintisiBul } from '../tools/dunya/sizinti.js';
@@ -59,7 +62,7 @@ const { CanliDunya } = await import('../client/js/canli/dunya.js');
 const oku = (rel) => JSON.parse(fs.readFileSync(abs(rel), 'utf8'));
 const sha = (veri) => crypto.createHash('sha256').update(veri).digest('hex');
 const REL = 'assets/maps/meadowbrook_ovasi.tmj', PARCA_REL = 'assets/maps/meadowbrook.tmj';
-const KATMANLAR = ['cim', 'acik_cim', 'doga', 'yol', 'tas_yol', 'kum', 'su', 'derin', 'yukselti', 'sinir', 'nesneler', 'spawns', 'canli', 'zones', 'lights', 'collision_elle', 'collision_oto'];
+const KATMANLAR = ['cim', 'acik_cim', 'doga', 'yol', 'tas_yol', 'kum', 'su', 'derin', 'yukselti', 'sinir', 'nesneler', 'spawns', 'canli', 'zones', 'stalls', 'buildings', 'plots', 'lights', 'collision_elle', 'collision_oto'];
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, ayrinti = '') => {
@@ -114,16 +117,18 @@ const varilir = (x, y) => icinde(x, y) && meydandan[y * W + x] === 1;
   ok('6.1 768 x 672 karo', tmj.width === 768 && tmj.height === 672 && tmj.tilewidth === 16);
   ok('6.1 katman sirasi', tmj.layers.map((l) => l.name).join() === KATMANLAR.join(), tmj.layers.map((l) => l.name).join());
   const s = oku('data/scenes.json').scenes.find((q) => q.id === 'meadowbrook_ovasi');
-  ok('6.1 sahne kaydi: kapali deneme sahnesi, ad Meadowbrook, sis olcusu', !!s && s.name === 'Meadowbrook' && s.map === REL && s.kapali === true && s.deneme === true
+  ok('6.1 sahne kaydi: kapali deneme sahnesi, kasabanin yerine gecer, ad Meadowbrook, sis olcusu', !!s && s.name === 'Meadowbrook' && s.map === REL && s.kapali === true && s.deneme === true && s.yerine === 'meadowbrook'
     && s.pvp === false && s.dayLengthMin === 48 && s.ambient === 'meadow' && JSON.stringify(s.sis) === '{"hucre":8,"genis":20,"yuksek":11}', JSON.stringify(s));
   const acik = new Content(ROOT, { denemeSahne: 'meadowbrook_ovasi' }), normal = new Content(ROOT);
-  ok('6.1 DENEME_SAHNE verilince yuklenir', acik.denemeSahne === 'meadowbrook_ovasi' && acik.sceneList.some((q) => q.id === 'meadowbrook_ovasi') && !acik.sahneHatalari.length, acik.sahneHatalari.join());
-  ok('6.1 verilmeyince yuklenmez', !normal.sceneList.some((q) => q.id === 'meadowbrook_ovasi') && normal.kapaliSahneler.has('meadowbrook_ovasi'));
+  const haritalar = (c) => c.sceneList.map((q) => q.map);
+  ok('6.1 DENEME_SAHNE verilince kucuk kasabanin yerine yuklenir', acik.denemeSahne === 'meadowbrook' && acik.defaultScene().id === 'meadowbrook' && acik.defaultScene().map === REL && !haritalar(acik).includes(PARCA_REL) && !acik.sahneHatalari.length, acik.sahneHatalari.join());
+  ok('6.1 verilmeyince yuklenmez', !haritalar(normal).includes(REL) && normal.kapaliSahneler.has('meadowbrook_ovasi'));
   for (const f of ['config/dunya-deneme.env', 'config/dunya-deneme-gece.env']) {
     ok(`6.1 ${f}: DENEME_SAHNE`, /^DENEME_SAHNE=meadowbrook_ovasi\r?$/m.test(fs.readFileSync(abs(f), 'utf8')));
   }
-  ok('6.1 gecit yok, tek guvenli bolge kasabanin siniri', !map.portals.length && !map.entries.length
-    && map.zones.filter((z) => z.kind === 'safe').length === 1 && map.zones.length === 2, map.zones.map((z) => z.name).join());
+  const zonAdlari = (kosul) => map.zones.filter(kosul).map((z) => z.name).sort().join(), kasabada = oku(PARCA_REL).layers.find((l) => l.name === 'zones').objects.filter((z) => z.properties.some((p) => p.name === 'kind' && ['door', 'portal', 'entry'].includes(p.value))).map((z) => z.name).sort();
+  ok('6.1 zonlar: baslangic, tek guvenli bolge kasabanin siniri, kasabanin kapilari ve giris noktalari; baska zon yok', zonAdlari((z) => z.kind === 'safe') === 'kasaba' && zonAdlari((z) => z.kind === 'player_start') === 'player_start'
+    && kasabada.length > 0 && zonAdlari((z) => !['safe', 'player_start'].includes(z.kind)) === kasabada.join() && map.portals.length + map.entries.length === kasabada.length && map.portals.every((p) => p.mode === 'use' && p.to.startsWith('indoor_')), map.zones.map((z) => z.name).join());
 }
 
 /* ------------------------------------------------------------------ 6.2 */
@@ -141,6 +146,15 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
   const cevresi = (y) => { for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (Math.hypot(a, b) <= 6 && varilir(y.x + a, y.y + b)) return true; return false; };
   const yok = TARIF.yerler.filter((y) => !cevresi(y)).map((y) => `${y.no} ${y.ad} ${y.x},${y.y}`);
   ok('6.2 33 yerin 32sine en cok 6 karo yaklasilir (adacik haric)', TARIF.yerler.length === 33 && yok.length === 1 && yok[0].startsWith('27 '), ilk(yok));
+  // Kasabanin calisan parcalari: kendi karesine ya da dort komsusundan birine varilir (kucuk haritada meadowbrook 8.9)
+  const parcalar = [
+    ...map.portals.map((p) => ({ ad: p.name, x: p.cx, y: p.cy })), ...map.entries.map((e) => ({ ad: e.name, x: e.x, y: e.y })),
+    ...[...map.objectLayers.stalls, ...map.objectLayers.buildings].map((o) => ({ ad: o.name, x: o.x, y: o.y })), ...map.spawns.map((o) => ({ ad: `${o.kind} #${o.id}`, ...spawnAyak(o) })),
+  ];
+  const uzak = parcalar.filter(({ x, y }) => { const a = Math.floor(x / 16), b = Math.floor((y - 1) / 16); return ![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => varilir(a + i, b + j)); });
+  ok('6.2 kasabanin her kapisina, girisine, tezgahina, kiralik tabelasina ve spawn komsusuna varilir', map.portals.length > 0 && map.entries.length > 0 && map.objectLayers.stalls.length > 0 && map.objectLayers.buildings.length > 0 && map.spawns.length > 0 && !uzak.length, `${parcalar.length} nesne; ${ilk(uzak.map((p) => p.ad))}`);
+  const kopuk = map.objectLayers.plots.filter((p) => { for (let y = p.y / 16; y < (p.y + p.height) / 16; y++) for (let x = p.x / 16; x < (p.x + p.width) / 16; x++) if (!varilir(x, y)) return true; return false; });
+  ok('6.2 22 parselin her karesine varilir', map.objectLayers.plots.length === 22 && !kopuk.length, ilk(kopuk.map((p) => p.name)));
 }
 
 /* ------------------------------------------------------------------ 6.3 */

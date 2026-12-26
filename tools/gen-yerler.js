@@ -31,6 +31,7 @@ import { TARIF } from './bolge/tarif.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { YER_TARIFI } from './bolge/yerTarif.js';
 import { yapiNesneleri } from './bolge/arazi.js';
+import { SPAWN_SETI } from './bolge/kasabaSpawn.js';
 import { YER_W, YER_H, AYNA, KATMANLAR, altlikMi, yerKosesi, yerDosyasi, yerOku, altlikNesneSorunlari, gidCozucu, setAdi } from './bolge/yer.js';
 import { araziHazirla, SETLER } from './gen-bolge.js';
 
@@ -39,7 +40,8 @@ const REL = 'assets/maps/yer';
 const K = 16;
 
 /* ------------------------------------------------------------------ ilk surum */
-const { ilkGid, tilesets, karolar } = setleriOku(SETLER, '../../tilesets');
+/** Yere spawn konmaz (yer.js onu sorun sayar): spawn seti Tiled'in karo listesinde de gorunmesin. */
+const { ilkGid, tilesets, karolar } = setleriOku(SETLER.filter((ad) => ad !== SPAWN_SETI), '../../tilesets');
 
 /** Buyuk haritadaki H*W dizinin o yerin penceresine dusen parcasi. */
 const pencere = (veri, { x, y }) => Array.from({ length: YER_W * YER_H }, (_, i) => veri[(y + Math.floor(i / YER_W)) * TARIF.W + x + (i % YER_W)]);

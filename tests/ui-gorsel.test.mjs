@@ -338,7 +338,8 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
 
 /* --- 9) Veri ve harita metinleri ------------------------------------------- *
  * Oyuncuya gorunen alanlar: data/*.json'da name/text/desc/label/sign/note,
- * .tmj'de label/displayName ozellikleri. Gerisi KIMLIK: ASCII kalmali, yoksa
+ * .tmj'de label/displayName ozellikleri ve parselin adi (tapu masasinda ve
+ * parselin basinda yazar). Gerisi KIMLIK: ASCII kalmali, yoksa
  * kod onu bulamaz (id, item, skill, sprite yolu, kat adi...). "_" ile
  * baslayan anahtarlar gelistirici yorumu - ikisine de girmez. */
 const VERI_GORUNEN = new Set(['name', 'text', 'desc', 'label', 'sign', 'note']);
@@ -354,8 +355,8 @@ const VERI_KALIPLAR = ['Kutugu', 'Mese', 'Hus', 'Kumas', 'Celik', 'Bakir', 'Kili
       else if (/[^\x00-\x7F]/.test(v)) kimlikHatasi.push(`${yer} ${anahtar}=${v}`);
     } else if (Array.isArray(v)) v.forEach((x) => gez(x, anahtar, yer, tmj));
     else if (v && typeof v === 'object') {
-      const tmjOzellik = tmj && TMJ_GORUNEN.has(v.name) && v.type === 'string';
-      for (const [k, x] of Object.entries(v)) gez(x, tmjOzellik && k === 'value' ? '#gorunen' : k, yer, tmj);
+      const tmjOzellik = tmj && TMJ_GORUNEN.has(v.name) && v.type === 'string', parsel = tmj && v.type === 'plot';
+      for (const [k, x] of Object.entries(v)) gez(x, (tmjOzellik && k === 'value') || (parsel && k === 'name') ? '#gorunen' : k, yer, tmj);
     }
   };
   for (const f of fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json'))) {

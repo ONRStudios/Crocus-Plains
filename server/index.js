@@ -143,7 +143,7 @@ try {
   process.exit(1);
 }
 for (const w of content.warnings) console.warn(`[icerik] ${w}`);
-if (content.denemeSahne) console.log(`[deneme] DENEME_SAHNE=${content.denemeSahne}: sahne acik, her giris onun baslangicina`);
+if (content.denemeSahne) console.log(`[deneme] DENEME_SAHNE=${process.env.DENEME_SAHNE}: "${content.denemeSahne}" sahnesi ${content.scenes[content.denemeSahne].map} haritasiyla acik, her giris onun baslangicina`);
 
 syncItemDefs(content.itemList);
 syncRecipeDefs(content.recipeList);

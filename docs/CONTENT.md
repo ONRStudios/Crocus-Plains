@@ -3477,7 +3477,7 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ## 49. Büyük bölge: Meadowbrook ovası
 
-`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 33 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md` ve `2026-12-25-buyuk-bolge-yerler-design.md`.
+`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 33 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`, `2026-12-25-buyuk-bolge-yerler-design.md` ve `2026-12-26-buyuk-bolge-yasam-design.md`.
 
 ### Bölgede ne nerede
 
@@ -3514,17 +3514,28 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 3. `npm run gen:bolge:force`: değişikliği büyük bölgeye taşır.
 4. `npm test`.
 
-Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli` ve başlangıç noktası (`player_start`). **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `spawns`, kapılar ve öbür `zones` nesneleri, `stalls`, `buildings`, `lights`, `collision_elle`; yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
+Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli`, `spawns` (insanlar, istasyonlar, kaynaklar, hayvanlar), `stalls` (tezgahlar), `buildings` (kiralık binalar), `zones` içindeki kapılar, varış noktaları ve başlangıç noktası (`player_start`). Hepsi olduğu gibi gelir, yalnız yerleri kayar. **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `lights`, `collision_elle`; düşman balçıklar (`mob_slime`); kasabanın eski güvenli bölgesi (yerine bütün mahalleleri saran `kasaba` bölgesi geçerlidir); yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
 **Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 33 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
 
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
 - **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği kasabanın haritasına, o yerin haritasına ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
-- **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin.
+- **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin. `spawns` katmanına yalnız `meadow_spawn` karosu, `zones` katmanına yalnız bilinen türde nesne konur.
+- **Kasabanın bir spawn'ı, tezgahı, tabelası, kapısı ya da varış noktası büyük haritanın bir engeline düşüyorsa** (yeni ev, sur, su, kat duvarı). Katmanı, küçük haritadaki kareyi, türü ve büyük haritada orada ne olduğunu yazar: `"spawns" katmanı 60,46: station_well buraya konamaz, büyük haritada 606,158 karesinde su var`. Nesneyi `meadowbrook.tmj` içinde boş bir kareye taşıyın.
 - **33 yerin haritalarından biri eksik ya da sorunluysa.** Dosyayı, katmanı ve kareyi yazar; iletiler ve çözümleri bölüm 50'dedir.
 - **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
+
+### Satılık parseller
+
+Bölgede 22 parsel vardır, hepsi 20x20 karo: `Kuzey 1`-`Kuzey 6`, `Doğu 1`-`Doğu 3`, `Batı 1`-`Batı 3`, `Güney 1`-`Güney 10`. Yerleri `tarif.js` içindeki `parseller` listesinde, adları aynı sırayla `parselAdlari` listesindedir; üretici onları `plots` katmanına yazar.
+
+**Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Yalnız yeri değişen parselin sahibi aynı kalır.
+
+Parselin içinde katı kare, su ve spawn olmaz; `tests/kasaba-spawn.test.mjs` bunu denetler.
+
+### Sık değişen sayılar
 
 Sık değişen sayılar `tarif.js` içindedir: `kasaba` (evler, sur parçaları, inşaat yerleri), `cicekTarlalari`, `aycicegiObekleri`, `canli`. Geri kalan bitkileri `tools/bolge/bitki.js` dağıtır. Ayçiçeğini az tutun: uzun bitkilerin her biri gece ayrıca çizilir.
 
@@ -3536,7 +3547,11 @@ Sahne normal oyunda **kapalıdır** (`data/scenes.json`: `"kapali": true, "denem
 $env:DENEME_SAHNE='meadowbrook_ovasi'; $env:PORT='8096'; $env:HOST='127.0.0.1'; $env:DB_FILE='data/db/dunya-deneme.sqlite'; npm start
 ```
 
-Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer. İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
+Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer.
+
+Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır.
+
+İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
 
 ### Yükselti fırçası
 

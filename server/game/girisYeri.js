@@ -14,7 +14,10 @@
  *
  * Deneme sunucusu (DENEME_SAHNE, bkz. content.js sahneleriAyir): deneme sahnesi
  * yukluyse HER giris onun baslangicina. DENEME_SAHNE olmadan ayni karakter
- * yine 'kapali' yoluyla varsayilan sahneye duser.
+ * yine 'kapali' yoluyla varsayilan sahneye duser. Buyuk harita ise kasabanin
+ * YERINE gecer (scenes.json "yerine"): karakter 'meadowbrook' kimligi ve buyuk
+ * haritanin koordinatiyla kaydedilir, normal oyunda o koordinat kucuk haritanin
+ * disinda kalinca 'disarida' yoluyla kasabanin baslangicina duser.
  * ---------------------------------------------------------------------------
  */
 import { PLAYER_HITBOX, TILE_SIZE } from '../../shared/constants.js';
