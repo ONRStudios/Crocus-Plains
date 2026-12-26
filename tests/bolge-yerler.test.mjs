@@ -1,8 +1,9 @@
 /**
  * YERLER BUYUK HARITADA - tools/gen-bolge.js, assets/maps/yer/*.tmj -> assets/maps/meadowbrook_ovasi.tmj. Sunucu gerekmez.
  *
- *   4.1 her yer dosyasinin her nesnesi kaymis yerinde, ayni yon, ozellik ve sirayla; topragin her kosesi yol. Harita
- *       eskiyse tek satir soylenir ve durulur
+ *   4.1 harita guncel: uretec bugun de ayni dosyayi verir; vermiyorsa tek satir soylenir ve durulur. Sonra, uretecten
+ *       bagimsiz: her yer dosyasinin her nesnesi bir kez, kaymis yerinde, ayni yon, ozellik ve sirayla; topragin her
+ *       kosesi yol
  *   4.2 yol acikligi: yerin kati nesnesi hicbir yolun ortasina 1 karodan yakin degil
  *   4.3 meydandan varilir (adacik haric): binalarin onu, harabenin, agilin, tarlanin ve mezarligin ici, sunak, iki
  *       kapinin alti
@@ -32,6 +33,7 @@ import { TARIF } from '../tools/bolge/tarif.js';
 import { YER_TARIFI } from '../tools/bolge/yerTarif.js';
 import { yolEgrileri } from '../tools/bolge/arazi.js';
 import { yerDosyasi } from '../tools/bolge/yer.js';
+import { bolgeKur } from '../tools/gen-bolge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -44,6 +46,8 @@ const ok = (ad, kosul, ayrinti = '') => {
   if (kosul) { pass++; console.log(`GECTI  ${ad}${ayrinti ? `  (${ayrinti})` : ''}`); }
   else { fail++; console.log(`KALDI  ${ad}  ${ayrinti}`); }
 };
+/** Bundan sonrakiler ancak yanlis yeri soylerdi: burada durulur. */
+const dur = () => { console.log(`\n${pass}/${pass + fail} gecti`); process.exit(1); };
 const ilk = (liste, n = 8) => `${liste.length}${liste.length ? `: ${liste.slice(0, n).join(' | ')}` : ''}`;
 
 console.log('=== YERLER BUYUK HARITADA ===\n');
@@ -61,6 +65,34 @@ const metin = fs.readFileSync(abs(REL), 'utf8'), tmj = JSON.parse(metin), map = 
 const katman = (ad) => tmj.layers.find((l) => l.name === ad);
 const buyukBit = (ad, x, y) => bitOf(map, katman(ad).data, y * W + x);
 const buyuk = nesneleri(tmj, map);
+
+/* ------------------------------------------------------------------ 4.1 harita guncel mi */
+/* Yer dosyasinda ne degisirse degissin (ilk ya da son nesne, boyanan ya da silinen toprak) uretecin ciktisi haritadan
+   ayrilir. Harita guncelken asagida kalan bir 4.1 satiri dosyalarin degil URETECIN hatasidir. */
+{
+  let taze, neden = '';
+  try { taze = bolgeKur(); } catch (e) {
+    if (e.constructor !== Error) throw e;                     // kod hatasi oldugu gibi duser
+    neden = `uretec duruyor, once bunu duzeltin: ${e.message.replace(/\n\s*/g, ' | ')}`;
+  }
+  if (taze && `${JSON.stringify(taze)}\n` !== metin) {
+    // Nerede: yer basina ilk fark, o yerin kendi karosuyla. Nesne listesinde yerler bitkilerden once durur
+    const yeni = nesneleri(taze, haritaAc(taze, REL)), [eskiler, yeniler] = [buyuk, yeni].map((l) => new Set(l.map((q) => q.oz)));
+    const farklar = TARIF.yerler.flatMap((yer) => {
+      const kx = yer.x - 20, ky = yer.y - 16, dosya = yerDosyasi(yer.no);
+      for (const ad of ['yol', 'kum']) {
+        const [a, b] = [katman(ad).data, taze.layers.find((l) => l.name === ad).data];
+        for (let y = 0; y < YER_H; y++) for (let x = 0; x < YER_W; x++) { const i = (ky + y) * W + kx + x; if (a[i] !== b[i]) return [`${dosya} "${ad}" ${x},${y}`]; }
+      }
+      const burada = ({ n }) => n.x >= kx * 16 && n.x <= (kx + YER_W) * 16 && n.y > ky * 16 && n.y <= (ky + YER_H) * 16;
+      const q = buyuk.find((o) => burada(o) && !yeniler.has(o.oz)) ?? yeni.find((o) => burada(o) && !eskiler.has(o.oz));
+      return q ? [`${dosya} ${q.n.ad} ${Math.floor(q.n.x / 16) - kx},${Math.ceil(q.n.y / 16) - 1 - ky}`] : [];
+    });
+    neden = `harita eski: npm run gen:bolge:force (${farklar.length ? `degisen yer ${ilk(farklar)}` : 'yerlerin disinda: tarif, kasaba ya da uretec degismis'})`;
+  }
+  ok('4.1 buyuk harita yer dosyalariyla guncel', !neden, neden);
+  if (neden) dur();
+}
 
 /** Yer dosyalarinda carpisma katmani yok; harita okuyucu olmayinca uyarir. */
 const CARPISMASIZ = { id: 0, name: 'collision', type: 'tilelayer', width: YER_W, height: YER_H, x: 0, y: 0, opacity: 1, visible: false, data: new Array(YER_W * YER_H).fill(0) };
@@ -84,9 +116,8 @@ const bas = buyuk.findIndex((q) => q.oz === dosyadaki[0]?.oz), son = bas + dosya
 {
   const uyar = bas >= 0 && dosyadaki.every((q, i) => buyuk[bas + i]?.oz === q.oz), hepsi = new Set(buyuk.map((q) => q.oz)), eksik = dosyadaki.filter((q) => !hepsi.has(q.oz)).map(yeri);
   ok('4.1 yer dosyalarindaki her nesne buyuk haritada: kaymis yerinde, yonu, ozellikleri ve sirasiyla', uyar, uyar ? `${dosyadaki.length} nesne`
-    : `harita eski: npm run gen:bolge:force (${eksik.length ? `haritada olmayan, yerin kendi karosuyla ${ilk(eksik)}` : 'dosyadan silinen nesne haritada duruyor'})`);
-  // Asagidakiler yerleri haritada arar: eski haritada hepsi yanlis yeri soylerdi
-  if (!uyar) { console.log(`\n${pass}/${pass + fail} gecti`); process.exit(1); }
+    : `uretec yanlis koyuyor; haritada olmayan, yerin kendi karosuyla ${ilk(eksik)}${eksik.length ? '' : ' (sira bozuk ya da araya nesne girmis)'}`);
+  if (!uyar) dur();
 }
 /** Yerlerin buyuk haritadaki nesneleri: { no, n }. */
 const yerinkiler = buyuk.slice(bas, son).map(({ n }, i) => ({ no: dosyadaki[i].no, n }));
@@ -117,7 +148,9 @@ const yaninda = (n, varis) => katiKareler(n).some(([x, y]) => DORT.some(([a, b])
 /* ------------------------------------------------------------------ 4.1 gerisi */
 {
   const YER_ADLARI = new Set(oku('assets/tilesets/yer_nesne.tsj').tiles.map((t) => t.type)), yerSeti = (liste) => liste.filter(({ n }) => YER_ADLARI.has(n.ad)).length;
-  ok('4.1 yer_nesne sayisi dosyalardakiyle esit (fazlasi, iki kez geleni yok)', yerSeti(buyuk) === yerSeti(dosyadaki), `${yerSeti(buyuk)} / ${yerSeti(dosyadaki)}`);
+  const adet = (liste) => { const m = new Map(); for (const { oz } of liste) m.set(oz, (m.get(oz) ?? 0) + 1); return m; }, [haritada, dosyada] = [adet(buyuk), adet(dosyadaki)];
+  const fazla = dosyadaki.filter((q) => haritada.get(q.oz) !== dosyada.get(q.oz)).map(yeri);
+  ok('4.1 yerlerin nesneleri dosyalardaki sayida (fazlasi, iki kez geleni yok)', yerSeti(buyuk) === yerSeti(dosyadaki) && !fazla.length, `yer_nesne ${yerSeti(buyuk)} / ${yerSeti(dosyadaki)}; iki kez gelen ${ilk(fazla)}`);
   const KURULU = /^(kulube|kopru_genis|merdiven|rampa|esik|selale|sur_)/;
   ok('4.1 sira: kasaba ve yapilar yerlerden once, bitkiler sonra', bas > 0 && bitkiler.length > 10000 && !bitkiler.some((n) => KURULU.test(n.ad)), `${bas} once, ${bitkiler.length} bitki`);
   const alanlar = (o) => Object.keys(o).filter((a) => a !== 'properties').join(), ornek = alanlar(katman('nesneler').objects[0]);
@@ -130,7 +163,7 @@ const yaninda = (n, varis) => katiKareler(n).some(([x, y]) => DORT.some(([a, b])
     kose++;
     if (!(buyukBit(ad, x, y) & 1) && !(buyukBit('tas_yol', x, y) & 1)) yolsuz.push(`${no} ${ad} ${k}`);     // karenin sol ust kosesi; tas yol ustte kalir
   }
-  ok('4.1 yer dosyalarinda boyanan her kose buyuk haritada yol ya da kum', !yolsuz.length, `${kose} kose; ${ilk(yolsuz)}`);
+  ok('4.1 yer dosyalarinda boyanan her kose buyuk haritada yol ya da kum', !yolsuz.length, `${kose} kose; ${yolsuz.length ? 'uretec eksik koyuyor: ' : ''}${ilk(yolsuz)}`);
 }
 
 /* ------------------------------------------------------------------ 4.2 */

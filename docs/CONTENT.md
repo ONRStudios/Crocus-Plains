@@ -3558,7 +3558,7 @@ Nesne silmek, taşımak ya da eklemek tek başına testi bırakmaz; kasabadakini
 
 | Satır | Anlamı | Ne yapmalı |
 |---|---|---|
-| `4.1 ... harita eski` ve `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |
+| `4.1 ... harita eski` ve `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski; 4.1 satırında hangi yerin değiştiği yazar | `npm run gen:bolge:force` |
 | `4.2`, çoğu zaman `6.5 her yol ve patika bastan sona yurunur` ile birlikte | bir nesne yolun ya da patikanın ortasını kapatıyor; 4.2 satırında yerin numarası, nesne ve büyük haritadaki kare yazar | nesneyi yoldan en az bir karo uzağa alın |
 | `4.3` | bir binanın önüne ya da ağıl, tarla, mezarlık gibi bir yerin içine meydandan yürünemiyor | önünü ya da girişi açın |
 | `4.4` | iskelenin bir tahtasına ya da yıkık köprünün ucuna kıyıdan yürünemiyor | tahtaları kıyıya kadar uzatın, önünü açın |
