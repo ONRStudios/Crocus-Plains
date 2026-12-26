@@ -8,6 +8,9 @@
     "fee : BLOK D - sehirdeki ORTAK istasyonu kullanma ucreti (akce). Tarif",
     "      baslarken alinir, iptal edilirse geri verilir. Elde yapilan tarifler",
     "      bedava. Arazine kurdugun istasyona 'fee': 0 yazarsan bedava olur.",
+    "interactRange : E menzili = 28 + bu sayi, istasyonun AYAGINDAN (rozet en cok 36 px'te cikar).",
+    "boxRange : onun yerine yazilir; menzil bu sayidir ve carpisma kutusunun EN YAKIN",
+    "        noktasindan olculur. Genis istasyon icin (atli araba): iki ucundan da binilir.",
     "light : gece karanligini delen isik. BLOK E arazi bolgesi icin mesale diregi;",
     "        yaricap KUCUK tutulur - orasi aydinlik degil LOS olmali.",
     "shadow : [] -> isigi kesmez (atli araba: duragin feneri varis yerini aydinlatsin).",
@@ -115,7 +118,7 @@
       "name": "At Arabası İstasyonu",
       "sprite": "resources/coach_station.png",
       "travel": true,
-      "interactRange": 6,
+      "boxRange": 24,
       "collision": {
         "w": 66,
         "h": 12

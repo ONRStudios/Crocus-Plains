@@ -76,10 +76,10 @@ export function atliAraba() {
   });
   // at, ustunde kosum: hamut, sirt kayisi, dizgin; en onde araba oku
   parca(t, (b) => b.izgara(GOVDE, AT, ax, ay));
-  const kayis = (yol, r) => yol.forEach(([x, y], i) => t.koy(ax + x, ay + y, r[i % r.length]));
-  kayis([[27, 5], [26, 6], [26, 7], [28, 7], [29, 8]], [KAYIS[1]]);                         // baslik
+  const kayis = (yol, renk) => yol.forEach(([x, y]) => t.koy(ax + x, ay + y, renk));
+  kayis([[27, 5], [26, 6], [26, 7], [28, 7], [29, 8]], KAYIS[1]);                         // baslik
   t.koy(ax + 28, ay + 8, ALTIN[1]);
-  kayis([[25, 8], [24, 9], [23, 9], [22, 10], [21, 10]], [KAYIS[0]]);                       // boyunda dizgin
+  kayis([[25, 8], [24, 9], [23, 9], [22, 10], [21, 10]], KAYIS[0]);                       // boyunda dizgin
   t.izgara([                                                                              // hamut (boynun dibinde halka)
     'pP....', 'pPq...', 'kpPq..', '.kpPq.', '.kpPq.', '..kPqk', '..kPqk', '..kPqk', '...kPq', '...kPq',
   ], { p: MOR[4], P: MOR[3], q: MOR[1], k: KAYIS[0] }, ax + 18, ay + 9);

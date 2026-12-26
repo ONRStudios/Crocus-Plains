@@ -14,6 +14,7 @@
  *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari ve HUD (2.11)
  *        - gercek Hud, sahte sayfa: ust ortayi orten kutulari ne zaman olcer (2.11d)
  *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
+ *        - istasyon menzili: istemci ve sunucu ayni kural; araba kutusundan, otekiler ayaktan (2.14g, 2.15)
  *   3.x  NPC yakindaki oyuncuya doner (yalniz cizim)
  *        - yon hesabi: ana yonler (3.1), caprazda titremez (3.2)
  *        - gercek render(): doner, birakir (3.3), yaklasinca baslar (3.4), NPC'ler karismaz (3.5)
@@ -629,7 +630,7 @@ function hedefSec({ e = null, kapilar = [], plots = [], slots = [], equip = {}, 
     local: { renderX: () => 100, renderY: () => 100 },
     world: {
       plots, plotAt: ClientWorld.prototype.plotAt, displayName: adi, selfCharacterId: BEN, map: { portals: kapilar }, entities: new Map(),
-      nearestInteractable: (x, y, menzil) => (menzil === 36 ? e : null),
+      nearestInteractable: (x, y, menzil) => (menzil === 36 ? e : null), hedefUzakligi: ClientWorld.prototype.hedefUzakligi,
     },
     hud: { setTarget: (...a) => { bant = a; } },
     panels: { skills: { woodcutting: { level: seviye } }, inventory: { slots, equip }, setNearStation: () => { istasyonBakildi++; } },
@@ -654,6 +655,11 @@ dene('2.14c kapi yakinsa kapi, entity yakinsa entity hedeftir; kapida bant bos',
   const [a, b] = [uzak, dibinde].map((e) => hedefSec({ e, kapilar: [kapi], slots: [{ item: 'axe_copper' }] }));
   return [a.portalTarget === kapi && a.target === null && a.hedef.kimlik === 'k:12' && !a.yazi && b.portalTarget === null && b.target === dibinde && b.hedef.kimlik === 'e:40', `${a.hedef.kimlik}, ${b.hedef.kimlik}`];
 });
+dene('2.14g arabanin ucunda kapidan once araba secilir: uzaklik kutudan olculur', () => {
+  // oyuncu (100, 100) arabanin sol ucuna degiyor (ayaga 38 px, kutuya 5 px); kapi 20 px otede
+  const araba = varlik(ENTITY.STATION, 'station_coach', { rx: 138, ry: 100 }), kapi = { ...KAPI, cx: 100, cy: 80 }, q = hedefSec({ e: araba, kapilar: [kapi] });
+  return [q.target === araba && q.portalTarget === null, q.hedef.kimlik];
+});
 dene('2.14d hedef yokken arazi yazisi bugunku gibi', () => {
   const o = [null, { oid: BEN, o: 'Ayşe' }, { oid: KOMSU, o: 'Mehmet' }, { oid: null, o: '' }].map((p) => hedefSec({ plots: p ? [{ k: 'A-1', x: 0, y: 0, w: 200, h: 200, ...p }] : [] }));
   return [o.every((q) => q.hedef === null && !q.uyari) && o[0].yazi === null && o.slice(1).map((q) => q.yazi).join('|')
@@ -666,6 +672,58 @@ dene('2.14e cizime hedef bilgisi gider; sahne degisirken harita beklenmeden sifi
 dene('2.14f cizimden once HUD\'un ust payi renderer\'a verilir', () => {
   const dongu = kaynagi('loop'), yer = dongu.indexOf('renderer.ustPay = hud.ustPay;');
   return [yer > 0 && yer < dongu.indexOf('renderer.render('), `yer ${yer}`];
+});
+
+console.log('\n--- istasyon menzili ---');
+
+/* Uc yer ayni soruyu sorar: istemci (hedef), sunucu pencereyi acarken ve yolculugu onaylarken.
+ * Uc yerin de GERCEK kodu calisir; oyuncu arabaya gercek carpismayla yurutulur. */
+const { handleInteract } = await istemci('server/game/actions.js');
+const { requestTravel } = await istemci('server/game/travel.js');
+const { Station } = await istemci('server/game/entities.js');
+const { Collider, applyInput } = await istemci('shared/movement.js');
+const { ERR } = await istemci('shared/protocol.js');
+const { PLAYER_HITBOX, TILE_SIZE } = await istemci('shared/constants.js');
+const YOLCULUK = JSON.parse(fs.readFileSync(abs('data/travel.json'), 'utf8'));
+/** Oyuncu (x, y)'de, istasyon (0, 0)'da: [istemci hedef gosterir, sunucu acar, sunucu yolculugu onaylar (duraksa)]. */
+function uzanir(id, x, y) {
+  const def = Data.stations[id], ist = new Station(def, 0, 0), hatalar = [];
+  const scene = { id: 'a', def: { name: 'A' }, entities: new Map([[ist.id, ist]]), content: { recipeList: [], travel: YOLCULUK, item: () => null } };
+  scene.world = { scenes: new Map([['a', scene]]), content: scene.content };
+  const oyuncu = { x, y, coins: 0, inventory: { equip: {} }, session: { send: (tur, m) => { if (m?.code) hatalar.push(m.code); } } };
+  const uzakMi = (yap) => { hatalar.length = 0; yap(); return hatalar.includes(ERR.TOO_FAR); };
+  const dunya = Object.assign(Object.create(ClientWorld.prototype), { selfId: 1, entities: new Map([[40, varlik(ENTITY.STATION, id, { rx: 0, ry: 0 })]]) });
+  const o = [dunya.nearestInteractable(x, y, E.HEDEF_MENZILI) !== null, !uzakMi(() => handleInteract(scene, oyuncu, { targetId: ist.id }))];
+  // akcesi yok: menzil gecerse yolculuk ucretten doner, hicbir sey yazilmaz
+  if (def.travel) o.push(!uzakMi(() => requestTravel(scene.world, scene, oyuncu, { stationId: ist.id, stopId: ist.id })));
+  return o;
+}
+/** (x, y)'den tus yonunde arabaya carpana kadar yurur; durdugu yer. */
+function yuruyup(x, y, tus) {
+  const c = new Collider({ rectBlocked: () => false, isOpaqueTile: () => false }), p = { x, y };
+  c.addBlocker(1, { x: 0, y: 0, ...Data.stations.station_coach.collision });
+  for (let i = 0; i < 200; i++) applyInput(p, { [tus]: true }, 0.05, 40, PLAYER_HITBOX, c);
+  return [p.x, p.y];
+}
+const UC = Data.stations.station_coach.collision.w / 2;
+dene('2.15 atli arabaya her yanindan binilir: iki ucuna, onune, arkasina degerken ve uclarin bir karo guneyinde', () => {
+  const yerler = { sol: yuruyup(-90, -4, 'right'), sag: yuruyup(90, -4, 'left'), on: yuruyup(0, 60, 'up'), arka: yuruyup(0, -60, 'down'),
+    'sol on kose': yuruyup(-UC, 60, 'up'), 'sag arka kose': yuruyup(UC, -60, 'down'), 'solun guneyi': [-UC, TILE_SIZE], 'sagin guneyi': [UC, TILE_SIZE], varis: [0, TILE_SIZE] };
+  const o = Object.entries(yerler).map(([ad, [x, y]]) => [ad, uzanir('station_coach', x, y), `${Math.round(x)},${Math.round(y)}`]);
+  return [Math.abs(yerler.sol[0]) < UC + 7 && Math.abs(yerler.sag[0]) < UC + 7 && o.every(([, q]) => q.join() === 'true,true,true'), o.map(([ad, q, yer]) => `${ad} ${yer} ${q.map(Number).join('')}`).join(', ')];
+});
+dene('2.15b arabanin ucundan iki karo otede kimse uzanmaz; her noktada istemci ve sunucu ayni cevabi verir', () => {
+  const uzak = [[-UC - 32, -4], [UC + 32, -4], [0, 32], [0, -44]].map(([x, y]) => uzanir('station_coach', x, y).map(Number).join('')), ayri = [];
+  for (let y = -60; y <= 60; y += 3) for (let x = -90; x <= 90; x += 3) if (new Set(uzanir('station_coach', x, y)).size !== 1) ayri.push(`${x},${y}`);
+  return [uzak.every((q) => q === '000') && ayri.length === 0, `uzakta ${uzak}; ayrisan ${ayri.length} nokta ${ayri.slice(0, 4).join(' ')}`];
+});
+dene('2.15c oteki istasyonlarin menzili eskisi gibi: istemci ayaktan 36 px, sunucu 28 + interactRange', () => {
+  const idler = Object.keys(Data.stations).filter((id) => id !== 'station_coach'), fark = [];
+  for (const id of idler) for (let y = -66; y <= 66; y += 4) for (let x = -66; x <= 66; x += 4) {
+    const d = Math.hypot(x, y), [istemcide, sunucuda] = uzanir(id, x, y);
+    if (istemcide !== d < 36 || sunucuda !== d <= 28 + (Data.stations[id].interactRange ?? 8)) fark.push(`${id} ${x},${y}`);
+  }
+  return [idler.length >= 8 && fark.length === 0, `${idler.length} istasyon, fark ${fark.length} ${fark.slice(0, 3).join(' | ')}`];
 });
 
 /* ==========================================================================

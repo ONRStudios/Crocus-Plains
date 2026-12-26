@@ -595,11 +595,14 @@ export function parselTabela() {
   return t;
 }
 
-/** Parsel sinir kazigi: ustu verev kesik, basi kirmizi boyali kalin kazik; dibinde ot. */
+/**
+ * Parsel sinir kazigi: ustu baltayla verev kesik (acik oz), koseli govde, boyuna koyu damar, dibi ince. Boya yalniz
+ * bir kusak, damar altindan gorunur: tepesi butun boyali ve yuvarlak olsaydi hap gibi dururdu. Dibinde ot.
+ */
 export function parselKazik() {
-  const W = 8, H = 13, t = new Tuval(W, H);
-  parca(t, (b) => b.izgara(['..KK', 'KKKk', 'kkkd', 'Rrrd', 'Rrrd', 'Rrdd', 'abbc', 'abcc', 'abbc', 'aabc', 'abbc'],
-    { K: KESIK[2], k: KESIK[1], R: '#e8705a', r: '#c0453a', d: '#8e2f2a', a: AHSAP[5], b: AHSAP[4], c: AHSAP[2] }, 2, 1));
-  t.izgara(['g......g', 'Gg.g..Gg'], { g: '#6fb052', G: '#3f7a35' }, 0, H - 2);
+  const W = 8, H = 14, t = new Tuval(W, H);
+  parca(t, (b) => b.izgara(['...KK', '.KKKo', 'KKoKk', 'aDbkc', 'aDbbc', 'RdrrE', 'RdrrE', 'aDbDc', 'abbDc', 'aDbDc', 'aDbbc', '.DbD.'],
+    { K: '#ecd3a4', o: '#c79c63', k: KESIK[1], R: '#e8705a', r: '#c0453a', d: '#8e2f2a', E: '#6a2420', a: AHSAP[5], b: AHSAP[4], c: AHSAP[2], D: AHSAP[2] }, 1, 1));
+  t.izgara(['g......g', 'Gg....gG'], { g: '#6fb052', G: '#3f7a35' }, 0, H - 2);
   return t;
 }

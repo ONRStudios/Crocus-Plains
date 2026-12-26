@@ -766,7 +766,7 @@ function updateTarget() {
 
   // Ikisi de menzildeyse YAKIN OLAN kazanir - E'nin ne yapacagi belirsiz kalmasin
   if (target && portalTarget) {
-    const de = Math.hypot(px - target.rx, py - target.ry);
+    const de = world.hedefUzakligi(px, py, target);
     const dp = Math.hypot(px - portalTarget.cx, py - portalTarget.cy);
     if (dp < de) target = null; else portalTarget = null;
   }

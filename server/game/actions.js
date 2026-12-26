@@ -11,6 +11,7 @@
 import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
 import { gatherDuration, craftDuration, bonusYieldChance, mitigate } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
+import { istasyonUzakligi, istasyonMenzili } from '../../shared/stations.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, PlotObject, MarketStall, RentalSign, stationKeyOf } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
@@ -416,8 +417,10 @@ export function openStation(scene, player, station) {
    * KURULAN yapida oyle bir alan yok - orada 8 varsayiliyor, tipki kapinin
    * ve sandigin kullandigi deger gibi (build.js). Onceden 0 dusuyordu: tezgah
    * istemcide 36 px'den "E ile ac" diye isaretleniyor ama sunucu 28 px'in
-   * disini reddediyordu. Iki taraf ayni mesafeyi konusmali. */
-  if (!inRange(player, station, station.def.interactRange ?? 8)) return fail(player, ERR.TOO_FAR);
+   * disini reddediyordu. Iki taraf ayni mesafeyi konusmali.
+   * "boxRange" yazan istasyonda (atli araba) kural istemciyle ortak: shared/stations.js. */
+  if (istasyonUzakligi(player.x, player.y, station.x, station.y, station.def)
+    > istasyonMenzili(station.def, INTERACT_RANGE + (station.def.interactRange ?? 8))) return fail(player, ERR.TOO_FAR);
 
   // ULASIM DURAGI: uretim istasyonu degil. Menusu tarif degil, sefer gosterir.
   if (station.def.travel) return openTravel(scene.world, scene, player, station);

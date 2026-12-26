@@ -169,6 +169,17 @@ sistemini kullanir — ayri sprite cizmene gerek yok, katman adlarini yaz:
     "options": [{ "text": "Tesekkurler.", "goto": null }] } } }
 ```
 
+**Istasyona ne kadar uzaktan E ile uzanilir?** Iki alandan biri (`data/stations.json`):
+
+| Alan | Menzil | Nereden olculur |
+|---|---|---|
+| `interactRange` | rozet 36 px, sunucu 28 + bu sayi (yazmazsan 8) | istasyonun ayak noktasindan |
+| `boxRange` | bu sayi (atli araba 24) | carpisma kutusunun **en yakin** noktasindan |
+
+Kutusu dar istasyonda `interactRange` yeter. Kutusu 50 px'ten genisse `boxRange` yaz: ucuna degen
+oyuncu ayaga 36 px'ten uzak kalir ve rozet hic cikmaz. Kural `shared/stations.js`'te
+(`istasyonUzakligi`, `istasyonMenzili`); istemci hedefi, `openStation` ve `requestTravel` ayni ikisini sorar.
+
 ---
 
 ## 7. Harita düzenleme (Tiled)
@@ -3153,7 +3164,7 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
 | `fish_spot_empty` | 30x16 | `agac` | yok |
 | `glowcap`, `glowcap_empty` | 26x21, 22x11 | `fener`, `agac` | cizimin icinde (`ayakPay` 2) |
 | `coach_station` | 80x38 | `agac` | cizimin icinde (`stations.json` `shadowBlob: false`) |
-| `plot_sign`, `plot_stake` | 20x23, 8x13 | `agac` | yok |
+| `plot_sign`, `plot_stake` | 20x23, 8x14 | `agac` | yok |
 
 - **Dort maden hem bicimle hem renkle ayrilir:** tas yarik ve acik gri, bakir tepesinde turuncu
   kulce ve yesil pas, komur basik ve kara sivri parcalar, demir uzun ve pas kirmizisi damarli.
@@ -3169,7 +3180,7 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
   gece kararmaz. Toplanmis halinde o renklerden yoktur. Yere isik dusurmez (`lights.json`'da kaydi yok).
 - **Atli araba `station_coach`'un kendisidir,** `araba_duragi` cizimi arkasinda dekordur. Gelen oyuncu
   ayagin tam 16 px guneyinde belirir: carpisma kutusu (66x12) o noktayi kapatmaz. `"shadow": []`
-  duragin fenerini kesmesin diye (bolum 39); at saga bakar.
+  duragin fenerini kesmesin diye (bolum 39); at saga bakar. `boxRange` 24: iki ucundan da binilir (bolum 6).
 - **Parsel tabelasi ve kazigi** dosya adini `data/plots.json` `gorsel` blogundan alir. Tabelada yazi
   yok, tek iri akce var; kiralik tabelasi (anahtar, zincir) ile karismaz.
 

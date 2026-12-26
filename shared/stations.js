@@ -1,7 +1,7 @@
 /**
  * shared/stations.js
  * ---------------------------------------------------------------------------
- * "BU NESNE HANGI URETIM ISTASYONU?" - tek cevap, iki taraf.
+ * "BU NESNE HANGI URETIM ISTASYONU?" - tek cevap, iki taraf. (Altta: E menzili.)
  *
  * Bir tezgahin IKI dogum yeri var ve oyuncu icin ikisi de aynidir:
  *
@@ -48,3 +48,26 @@ export function entityStationKey(e, data) {
   if (e.t === ENTITY.BUILD) return buildableStationKey(data?.buildables?.[e.k], data?.stations);
   return null;
 }
+
+/* ==========================================================================
+ * E MENZILI
+ *
+ * Istemci hedef secerken, sunucu pencereyi acarken (actions.js openStation) ve
+ * yolculugu onaylarken (travel.js requestTravel) asagidaki iki islevi sorar;
+ * ayri ayri olculurse rozet gorunur ama sunucu "uzak" der.
+ *
+ * Uzaklik istasyonun AYAK NOKTASINDAN olculur. Genis istasyonda (atli araba,
+ * 66 px) bu yetmez: ucuna degen oyuncu ayaga 38 px uzaktadir. Tanimda
+ * "boxRange" varsa uzaklik carpisma kutusunun EN YAKIN noktasina olculur ve
+ * menzil o sayidir. Yazmayan istasyon eski kuralinda kalir.
+ * ========================================================================== */
+
+/** Oyuncunun (px, py) ayagi (x, y)'de duran istasyona uzakligi, px. */
+export function istasyonUzakligi(px, py, x, y, def) {
+  const kutu = def?.boxRange ? def.collision : null;       // ayak = kutunun alt kenarinin ortasi
+  if (!kutu) return Math.hypot(px - x, py - y);
+  return Math.hypot(Math.max(0, Math.abs(px - x) - kutu.w / 2), Math.max(0, y - kutu.h - py, py - y));
+}
+
+/** Istasyona E ile uzanilan en buyuk uzaklik, px. ayaktan: boxRange yazmayan istasyonda gecerli menzil. */
+export const istasyonMenzili = (def, ayaktan) => def?.boxRange ?? ayaktan;

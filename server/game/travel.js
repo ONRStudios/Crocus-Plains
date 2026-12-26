@@ -27,7 +27,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INTERACT_RANGE, TILE_SIZE } from '../../shared/constants.js';
-import { dist } from '../../shared/movement.js';
+import { istasyonUzakligi, istasyonMenzili } from '../../shared/stations.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Station } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
@@ -130,7 +130,9 @@ export function requestTravel(world, scene, player, { stationId, stopId }) {
   // 1) Gercekten bir istasyonun yaninda miyiz? (ANTI-CHEAT: uzaktan seyahat yok)
   const from = scene.entities.get(stationId | 0);
   if (!isCoach(from)) return fail(player, ERR.NOT_FOUND);
-  if (dist(player.x, player.y, from.x, from.y) > INTERACT_RANGE + 8) return fail(player, ERR.TOO_FAR);
+  // Menzil, menuyu acan kuralin aynisi (actions.js openStation)
+  if (istasyonUzakligi(player.x, player.y, from.x, from.y, from.def)
+    > istasyonMenzili(from.def, INTERACT_RANGE + 8)) return fail(player, ERR.TOO_FAR);
 
   // 2) Hedef durak var mi?
   const hedef = allStops(world).find((s) => s.station.id === (stopId | 0));

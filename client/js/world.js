@@ -14,6 +14,7 @@ import { ambientLight, ambientTint } from '/shared/formulas.js';
 import { weatherProgress, blendWeather } from '/shared/light.js';
 import { Collider } from '/shared/movement.js';
 import { collisionBoxFor, shadowRectsFor } from '/shared/collision.js';
+import { istasyonUzakligi, istasyonMenzili } from '/shared/stations.js';
 import { Data } from './assets.js';
 
 const BUFFER_MS = 1000;
@@ -295,10 +296,16 @@ export class ClientWorld {
        * sey vaat ederdi. Karar VERIDE (data/buildables.json -> interact),
        * kodda "kind barrier ise" diye varsayilmiyor. */
       if (e.t === ENTITY.BUILD && !Data.buildables[e.k]?.interact) continue;
-      const d = Math.hypot(x - e.rx, y - e.ry);
+      const d = this.hedefUzakligi(x, y, e);
+      if (e.t === ENTITY.STATION && d > istasyonMenzili(Data.stations[e.k], maxDist)) continue;
       if (d < bestD) { best = e; bestD = d; }
     }
     return best;
+  }
+
+  /** E hedefinin uzakligi: ayak noktasina; istasyonda sunucuyla ortak kural (shared/stations.js). */
+  hedefUzakligi(x, y, e) {
+    return e.t === ENTITY.STATION ? istasyonUzakligi(x, y, e.rx, e.ry, Data.stations[e.k]) : Math.hypot(x - e.rx, y - e.ry);
   }
 
   /** En yakin canli mob (saldiri icin). */
