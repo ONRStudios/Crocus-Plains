@@ -75,7 +75,7 @@ export const S2C = {
   TOAST:        'toast',        // { text, kind }
   XP:           'xp',           // { skill, amount, level, levelUp }
   DIALOG:       'dialog',       // { npcId, node }
-  SHOP:         'shop',         // { npcId, buys, sells }
+  SHOP:         'shop',         // { npcId, buys, sells, buysAny? } buysAny: satirlar cantadan kurulur
   TRAVEL:       'travel',       // { stationId, lines[], coins } -> ulasim menusu
   PLOTS:        'plots',        // { sceneId, patch[] } -> bir parselin sahibi degisti
                                 //   (TAM liste ayri mesaj degil, sahne bilgisinin icinde gelir)

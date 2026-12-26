@@ -8,6 +8,7 @@
  */
 import { HP_PER_LEVEL } from './constants.js';
 import { MAX_SKILL_LEVEL, BASE_CARRY_WEIGHT } from './constants.js';
+import { valueMultiplier } from './quality.js';
 
 /* ==========================================================================
  * UGRAS SEVIYESI
@@ -255,8 +256,31 @@ export function ambientTint(t, phases) {
  */
 export const NPC_BUY_RATE = 0.25;
 
-/** NPC alis fiyati - oyuncu pazarinin TABANI, tavani degil. */
-export function npcBuyPrice(itemValue) { return Math.max(1, Math.floor(itemValue * NPC_BUY_RATE)); }
+/**
+ * KADEME CEZASI. Her kademede alis orani bununla carpilir.
+ *
+ * T1 %25, T2 %19, T3 %14... Idare ust kademeyi alir ama ucuza; boylece "hic
+ * satamiyorum" sikintisi kalkar, oyuncu pazarinin degeri korunur.
+ */
+export const NPC_TIER_DECAY = 0.75;
+
+/**
+ * NPC'nin bir esyaya odedigi birim fiyat: deger, kademe ve kalite (BLOK D: usta isi
+ * mal daha cok eder). Satista sunucu, her seyi alan dukkanin satirlarinda istemci
+ * bunu cagirir - yazan fiyat odenen fiyattir.
+ * @param tiers  kalite kademeleri (data/quality.json)
+ * @param q      cantadaki ornegin kalitesi; bos = siradan
+ */
+export function npcBuyPriceOf(def, tiers = [], q = null) {
+  const kademe = NPC_TIER_DECAY ** Math.max(0, (def.tier ?? 1) - 1);
+  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * kademe * valueMultiplier(tiers, q)));
+}
+
+/** Her seyi alan dukkan (buysAnyTier) bunu alir mi? Akce mal degildir, degersiz esyaya para verilmez. */
+export function npcTakesAny(def) { return !!def && def.category !== 'currency' && def.value > 0; }
+
+/** 1. kademe siradan malin alis fiyati - oyuncu pazarinin TABANI, tavani degil. */
+export function npcBuyPrice(itemValue) { return npcBuyPriceOf({ value: itemValue }); }
 /** NPC satis fiyati - oyuncu pazarindan pahali olmali ki oyuncular kazansin. */
 export function npcSellPrice(itemValue) { return Math.max(1, Math.ceil(itemValue * 1.8)); }
 /** Pazar tezgahi komisyonu. */

@@ -213,7 +213,7 @@ const INSANLAR = ['npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', '
   registerHooks({
     resolve: (ad, baglam, sonraki) => (ad.startsWith('/shared/') ? { url: pathToFileURL(abs(ad)).href, shortCircuit: true } : sonraki(ad, baglam)),
   });
-  const istenen = [];
+  const istenen = [], eski = { Image: globalThis.Image, fetch: globalThis.fetch };
   globalThis.Image = class { set src(v) { istenen.push(v.split('?')[0]); setTimeout(() => this.onload(), 0); } };
   const harita = { type: 'map', width: 1, height: 1, tilewidth: 16, tileheight: 16, layers: [{ name: 'collision', type: 'tilelayer', width: 1, height: 1, data: [0] }], tilesets: [{ firstgid: 1, source: '../tilesets/meadow_spawn.tsj' }] };
   globalThis.fetch = async (url) => ({ ok: true, json: async () => (url === '/assets/maps/deneme.tmj' ? harita : oku(url)) });
@@ -221,6 +221,7 @@ const INSANLAR = ['npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', '
   const { Data, loadContentData, buildImageManifest } = await import('../client/js/assets.js');
   await loadTiledMap('/assets/maps/deneme.tmj');
   await loadContentData();
+  Object.assign(globalThis, eski);
   const liste = buildImageManifest({});
   const oyunResmi = spawnTiles.filter((t) => !INSANLAR.includes(t.type)).map((t) => t.image.replace('..', '/assets'));
   const sizan = [...istenen, ...liste].filter((u) => u.includes('npc_onizleme'));

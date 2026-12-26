@@ -16,7 +16,7 @@ import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, PlotObject, MarketStall, RentalSign, stationKeyOf } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
-import { alisListesi } from './shop.js';
+import { sellPriceOf } from './shop.js';
 import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
@@ -358,11 +358,14 @@ export function handleDialog(scene, player, { npcId, option }) {
   if (!opt) { player.dialog = null; player.session.send(S2C.DIALOG, { npcId, node: null }); return true; }
 
   if (opt.action === 'open_shop' && npc.def.shop) {
+    const { sells = [], buys, buysAnyTier } = npc.def.shop;
     // Fiyatlari SUNUCU hesaplar - istemci tahmin etmesin diye alis fiyati da gonderilir
     player.session.send(S2C.SHOP, {
       npcId, npcKind: npc.def.id, name: npc.def.name,
-      sells: npc.def.shop.sells || [],
-      buys: alisListesi(scene.content, npc.def.shop, player.inventory),
+      sells,
+      buys: (buys || []).map((id) => ({ item: id, price: sellPriceOf(scene.content, id) })),
+      // Listesi olmayip her seyi alan dukkan (gezgin tuccar): satirlari istemci cantadan kurar
+      ...(!buys && buysAnyTier && { buysAny: true }),
     });
     player.dialog = null;
     return true;

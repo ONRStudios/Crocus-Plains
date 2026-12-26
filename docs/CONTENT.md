@@ -679,8 +679,8 @@ basilamadigini**.
 | Alan | Anlami |
 |---|---|
 | `sells` | sattigi mal ve fiyati |
-| `buys` | aldigi mallar; "Sat" sekmesi bu listeyi gosterir |
-| `buysAnyTier` | `true`: listesinde olmayani da, ust kademeyi de alir. `buys` hic yazilmazsa "Sat" sekmesi oyuncunun cantasindakileri gosterir (gezgin tuccar) |
+| `buys` | aldigi mallar; "Alınıyor" sekmesi bu listeyi gosterir |
+| `buysAnyTier` | `true`: listesinde olmayani da, ust kademeyi de alir (akce haric). `buys` hic yazilmazsa "Alınıyor" sekmesi o an cantada ne varsa onu gosterir (gezgin tuccar) |
 | `gezici` | `true`: kasabanin disinda yasar. **Oyunda etkisi yok**, sunucu da istemci de okumaz; yalniz testin iki kuralindan muaf tutar: "ayni mali iki dukkan satmaz" ve "her dukkanci bir binanin icindedir" |
 
 **Kasabanin disindaki alti insan** (`gezici`): Oduncu Halil, Madenci Rasim, Çoban Elif,

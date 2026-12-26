@@ -28,8 +28,8 @@ import { dist } from '../../shared/movement.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { Npc } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
-import { valueMultiplier, qualityOf, qualifiedName } from '../../shared/quality.js';
-import { NPC_BUY_RATE } from '../../shared/formulas.js';
+import { qualityOf, qualifiedName } from '../../shared/quality.js';
+import { NPC_BUY_RATE, npcBuyPriceOf, npcTakesAny } from '../../shared/formulas.js';
 
 /**
  * NPC alis carpani ARTIK BURADA TANIMLI DEGIL - shared/formulas.js'te.
@@ -39,15 +39,6 @@ import { NPC_BUY_RATE } from '../../shared/formulas.js';
  * yeniden disa aciliyor ki bu dosyayi okuyanin izini kaybetmesin.
  */
 export { NPC_BUY_RATE };
-
-/**
- * KADEME CEZASI. Her kademede alis orani bununla carpilir.
- *
- * T1 %60, T2 %45, T3 %34, T4 %25... Idare ust kademeyi alir ama ucuza;
- * boylece "hic satamiyorum" sikintisi kalkar, oyuncu pazarinin degeri
- * korunur. Kademe yukseldikce oyuncuya satmak belirgin sekilde karlidir.
- */
-export const NPC_TIER_DECAY = 0.75;
 
 /* Ust sinir shared/constants.js'te: istemci surguyu ayni sayiyla kirpiyor. */
 const MAX_QTY = MAX_TRADE_QTY;
@@ -60,28 +51,11 @@ function fail(player, code) {
 /**
  * Bir NPC'nin oyuncudan alacagi birim fiyat.
  *
- * KALITE FIYATA YANSIR (BLOK D): usta isi mal daha cok eder. Carpan item
- * ORNEGININ kalitesinden gelir; idare yine de tavan degil TABAN kurar.
+ * Hesap shared/formulas.js npcBuyPriceOf'ta; kalite item ORNEGINDEN gelir.
  */
 export function sellPriceOf(content, itemId, meta = null) {
   const def = content.item(itemId);
-  if (!def) return 0;
-  const k = valueMultiplier(content.qualityTiers || [], qualityOf(meta));
-  const kademe = NPC_TIER_DECAY ** Math.max(0, (def.tier ?? 1) - 1);
-  return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * kademe * k));
-}
-
-/**
- * "Sat" sekmesinde gorunecek mallar: [{ item, price }].
- *
- * Dukkanin "buys" listesi varsa odur. Listesi olmayip her seyi alan dukkanda
- * (gezgin tuccar: yalniz buysAnyTier) oyuncunun cantasindakiler gelir; bos
- * liste gitseydi pencere "alinmiyor" der, sunucu alsa da mal satilamazdi.
- */
-export function alisListesi(content, shop, inventory) {
-  const cantadakiler = () => [...new Set(inventory.slots.filter(Boolean).map((s) => s.item))];
-  const mallar = shop.buys || (shop.buysAnyTier ? cantadakiler() : []);
-  return mallar.map((item) => ({ item, price: sellPriceOf(content, item) }));
+  return def ? npcBuyPriceOf(def, content.qualityTiers || [], qualityOf(meta)) : 0;
 }
 
 /** Etkilesim menzilinde, dukkani olan NPC'yi bul. */
@@ -136,15 +110,15 @@ export function sellToNpc(scene, player, { npcId, slot, qty }) {
   if (!s) return fail(player, ERR.NOT_FOUND);
 
   /* NE ALINIR:
-   *   buysAnyTier ise  -> her sey, her kademe (bakkal / genel dukkan)
+   *   buysAnyTier ise  -> her sey, her kademe (bakkal / genel dukkan); akce haric
    *   degilse          -> sadece "buys" listesi (uzman dukkanlar kendi ali)
    *
    * Uzman dukkanin listesi kimligidir: kasap cevher almaz. Ama listesindeki
    * bir esyanin UST KADEMESINI de alir - fiyati kademeye gore duser. */
   const shop = npc.def.shop;
-  if (!shop.buysAnyTier && !(shop.buys || []).includes(s.item)) {
-    return fail(player, ERR.NOT_SOLD);
-  }
+  const alinir = (shop.buys || []).includes(s.item)
+    || (shop.buysAnyTier && npcTakesAny(scene.content.item(s.item)));
+  if (!alinir) return fail(player, ERR.NOT_SOLD);
 
   const n = Math.min(s.qty, Math.max(1, qty | 0));
   const birim = sellPriceOf(scene.content, s.item, s.meta);

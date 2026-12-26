@@ -334,7 +334,7 @@
       "id": "npc_peddler", "name": "Gezgin Tüccar Mirza",
       "layers": ["base_dark", "pants_wool", "boots_leather", "shirt_blue", "back_backpack_leather", "hair_short_black"],
       "facing": "down", "interactRange": 26,
-      "_comment": "\"buys\" yok: \"Sat\" sekmesi oyuncunun cantasindakileri gosterir (server/game/shop.js alisListesi).",
+      "_comment": "\"buys\" yok: \"Alınıyor\" sekmesi oyuncunun cantasini gosterir (client/js/ui/panels.js renderShop).",
       "shop": { "gezici": true, "buysAnyTier": true,
         "sells": [
           { "item": "flask_water",   "price": 20 },

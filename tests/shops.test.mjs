@@ -19,13 +19,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npcBuyPrice } from '../shared/formulas.js';
-import { S2C } from '../shared/protocol.js';
+import { C2S, S2C } from '../shared/protocol.js';
 import { resolveLayers } from '../shared/paperdoll.js';
 import { Content } from '../server/content/content.js';
 import { Npc } from '../server/game/entities.js';
 import { Inventory } from '../server/game/inventory.js';
 import { handleDialog } from '../server/game/actions.js';
-import { sellPriceOf } from '../server/game/shop.js';
+import { buyFromNpc, sellPriceOf, sellToNpc } from '../server/game/shop.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readData = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
@@ -304,27 +304,122 @@ console.log('\n--- gezici insanlar ---');
   });
   ok('27. Giysileri ikiserli farkli, katman dosyalari var, sira oyuncununkiyle ayni', geziciler.length === 6 && giyimHatasi.length === 0,
     giyimHatasi.join(' | '));
+}
 
-  /* HER SEYI ALAN GEZGIN TUCCAR. "Sat" sekmesi sunucudan gelen listeyi cizer; listesi olmayan
-   * tuccarda cantadakiler gelmeli, yoksa pencere "Burada bir sey alinmiyor" der. */
+/* ==========================================================================
+ * DUKKAN PENCERESI, GERCEK PANEL VE GERCEK ALISVERIS
+ *
+ * Gezgin tuccarin "buys" listesi yok, her seyi alir: satirlari cantadan kurulur.
+ * Acilistaki cantayi gosterseydi pencere acikken gelen mal (ondan alinan da)
+ * ancak kapatip acinca gorunurdu. Burada paketler gercek: handleDialog paneli
+ * acar, dugme buyFromNpc / sellToNpc'ye gider, canta geri panele yazilir.
+ * ========================================================================== */
+console.log('\n--- dukkan penceresi ---');
+{
+  const { dukkanPenceresi, sekmeyeBas } = await import('./_sahte-dom.mjs');
+  const eskiFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(ROOT, url), 'utf8')) });
+  const { loadContentData } = await import('../client/js/assets.js');
+  await loadContentData();
+  globalThis.fetch = eskiFetch;
+  const { Panels } = await import('../client/js/ui/panels.js');
+
+  // Alisveris kaydi veritabanina yazilir; burada veritabani yok, onun bir kerelik uyarisi susturulur
+  const eskiWarn = console.warn;
+  console.warn = (...a) => { if (!String(a[0]).startsWith('[db] ekonomi logu')) eskiWarn(...a); };
+
   const content = new Content(ROOT);
-  const satListesi = (npcId, cantasi) => {
-    const npc = new Npc(content.npcs[npcId], 0, 0), giden = [];
+  const kopya = (o) => JSON.parse(JSON.stringify(o));      // agdan gecen hal
+  /** Dukkani acar. canta: [esya, adet, kalite]. */
+  const dukkanAc = (npcId, canta = [], coins = 0) => {
+    const npc = new Npc(content.npcs[npcId], 0, 0);
     npc.id = 7;
-    const inventory = new Inventory(content);
-    for (const [id, adet] of cantasi) inventory.add(id, adet);
-    const oyuncu = { x: 0, y: 0, inventory, dialog: null, session: { send: (tur, m) => giden.push({ tur, m }) } };
-    const option = npc.def.dialog.root.options.findIndex((o) => o.action === 'open_shop');
-    handleDialog({ entities: new Map([[7, npc]]), content }, oyuncu, { npcId: 7, option });
-    return giden.find((g) => g.tur === S2C.SHOP)?.m.buys;
+    const inventory = new Inventory(content), hatalar = [], scene = { entities: new Map([[7, npc]]), content };
+    const d = { inventory, hatalar, paket: null };
+    d.topla = (id, adet, q) => { inventory.add(id, adet, q ? { q } : null); d.panel.setInventory(kopya(inventory.toNet())); };
+    d.oyuncu = {
+      x: 0, y: 0, characterId: 1, coins, inventory, dialog: null,
+      session: { send(tur, m) { if (tur === S2C.SHOP) d.panel.showShop(d.paket = kopya(m)); else if (tur === S2C.ERROR) hatalar.push(m.code); } },
+    };
+    const net = {
+      send(tur, m) {
+        if (tur === C2S.BUY) buyFromNpc(scene, d.oyuncu, m); else if (tur === C2S.SELL) sellToNpc(scene, d.oyuncu, m);
+        d.panel.setInventory(kopya(inventory.toNet()));
+      },
+    };
+    d.sat = (slot, qty) => sellToNpc(scene, d.oyuncu, { npcId: 7, slot, qty });
+    d.panel = new Panels(net, { get coinCount() { return d.oyuncu.coins; }, input: { setTextFocus() {} } });
+    for (const c of canta) d.topla(...c);
+    handleDialog(scene, d.oyuncu, { npcId: 7, option: npc.def.dialog.root.options.findIndex((o) => o.action === 'open_shop') });
+    return d;
   };
-  const CANTA = [['iron_ore', 3], ['wool', 2], ['axe_copper', 1], ['axe_copper', 1]];
-  const gezgin = content.npcs.npc_peddler ? satListesi('npc_peddler', CANTA) : null;
-  ok('28. Gezgin tuccar cantadaki her seyi alir: ust kademe de, her mal bir satir, fiyat sunucununki',
-    JSON.stringify(gezgin) === JSON.stringify(['iron_ore', 'wool', 'axe_copper'].map((item) => ({ item, price: sellPriceOf(content, item) }))),
-    JSON.stringify(gezgin));
-  ok('29. Listesi olan dukkan kendi listesini gosterir (canta karismaz)',
-    ['npc_merchant', 'npc_smith'].every((id) => satListesi(id, CANTA).map((b) => b.item).join() === content.npcs[id].shop.buys.join()));
+  const HEPSI = { shiftKey: true };                        // Shift: kac tane diye sormadan yiginin hepsi
+  const ozet = () => dukkanPenceresi().satirlar.map((r) => `${r.ad} ${r.fiyat} ${r.dugme}`).join(', ');
+
+  {
+    const d = dukkanAc('npc_peddler', [], 26);
+    sekmeyeBas('buys');
+    const bos = dukkanPenceresi();
+    ok('28. Gezgin tuccar, bos canta: "satacak bir sey yok" yazar, "alinmiyor" demez',
+      bos.satirlar.length === 0 && bos.yazi === 'Çantanda satacak bir şey yok.', `${bos.yazi}`);
+
+    sekmeyeBas('sells');
+    dukkanPenceresi().satirlar.find((r) => r.ad === 'Ekmek').bas();
+    sekmeyeBas('buys');
+    const [ekmek, ...fazla] = dukkanPenceresi().satirlar;
+    const once = d.oyuncu.coins;
+    ok('29. Ondan alinan mal satis satirlarina girer', once === 0 && ekmek?.ad === 'Ekmek' && ekmek.dugme === 'Sat (1)' && !ekmek.kapali && fazla.length === 0, ozet());
+    ekmek?.bas();
+    ok('29b. Satis tam yazan fiyati oder, biten malin satiri kalkar',
+      ekmek && d.oyuncu.coins - once === ekmek.fiyat && dukkanPenceresi().satirlar.length === 0 && dukkanPenceresi().yazi === bos.yazi,
+      `yazan ${ekmek?.fiyat}, odenen ${d.oyuncu.coins - once}`);
+  }
+
+  {
+    const d = dukkanAc('npc_peddler', [['wool', 2]]);
+    sekmeyeBas('buys');
+    const once = ozet();
+    d.topla('iron_ore', 3);
+    d.topla('axe_copper', 1); d.topla('axe_copper', 1, 'rare'); d.topla('axe_copper', 1);
+    d.topla('sword_iron', 1, 'uncommon'); d.topla('bread', 4, 'crude'); d.topla('glowcap', 5);
+    const adlar = dukkanPenceresi().satirlar.map((r) => r.ad);
+    ok('30. Pencere acikken toplanan mal gorunur; kalitesi baska olan ayri, ayni olan tek satir', once.startsWith('Yün ')
+      && adlar.join() === 'Yün,Demir Cevheri,Bakır Balta,Ender Bakır Balta,Kaliteli Demir Kılıç,Uyduruk Ekmek,Ay Mantarı', ozet());
+
+    const yanlis = [];
+    let satis = 0;
+    for (let r; (r = dukkanPenceresi().satirlar[0]) && satis < 20; satis++) {
+      const akce = d.oyuncu.coins, adet = Number(/\d+/.exec(r.dugme)?.[0]);
+      r.bas(HEPSI);
+      if (d.oyuncu.coins - akce !== r.fiyat * adet) yanlis.push(`${r.ad}: yazan ${r.fiyat} x ${adet}, odenen ${d.oyuncu.coins - akce}`);
+    }
+    ok('31. Her satirin fiyati sunucunun odedigidir (kademe ve kalite dahil), sonunda canta bosalir',
+      satis === 8 && yanlis.length === 0 && d.inventory.slots.every((q) => q === null), yanlis.join(' | ') || `${satis} satis`);
+  }
+
+  {
+    /* Akce oyunda cantaya girmez (Inventory.add almaz) ama yonetim araci "Esya ver" ile veritabanina yazabilir. */
+    const d = dukkanAc('npc_peddler');
+    sekmeyeBas('buys');
+    d.inventory.slots[3] = { item: 'coin', qty: 50, durability: null, meta: null };
+    d.topla('stick', 1);
+    ok('32. Cantadaki akce satir olmaz, sunucu da almaz', ozet() === 'Dal 1 Sat (1)' && d.sat(3, 50) === false
+      && d.hatalar.join() === 'not_sold' && d.oyuncu.coins === 0 && d.inventory.slots[3]?.qty === 50, `${ozet()}; ${d.hatalar}, ${d.oyuncu.coins} akce`);
+  }
+
+  for (const [no, id] of [['33', 'npc_merchant'], ['34', 'npc_miner']]) {
+    const { buys, sells } = content.npcs[id].shop, ilk = buys[2];
+    const d = dukkanAc(id, [[ilk, 5], ['wool', 2], ['axe_copper', 1]]);
+    sekmeyeBas('buys');
+    const beklenen = (adet) => buys.map((b) => `${ITEMS[b].name} ${sellPriceOf(content, b)} ${b === ilk && adet ? `Sat (${adet})` : 'Yok'}`).join(', ');
+    const acilis = ozet();
+    dukkanPenceresi().satirlar[2].bas(HEPSI);
+    ok(`${no}. ${content.npcs[id].name}: paket ve satirlar eskisi gibi, biten mal "Yok" olarak kalir`,
+      acilis === beklenen(5) && ozet() === beklenen(0)
+      && JSON.stringify(d.paket) === JSON.stringify({ npcId: 7, npcKind: id, name: content.npcs[id].name, sells, buys: buys.map((item) => ({ item, price: sellPriceOf(content, item) })) }),
+      acilis);
+  }
+  console.warn = eskiWarn;
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

@@ -12,7 +12,8 @@ import { bolgeHaritasiPikselleri, haritaOlcegi } from '/shared/bolgeHaritasi.js'
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
-import { qualityChances, masteryScore, hasQuality, valueMultiplier } from '/shared/quality.js';
+import { qualityChances, masteryScore, hasQuality, valueMultiplier, stackKey } from '/shared/quality.js';
+import { npcBuyPriceOf, npcTakesAny } from '/shared/formulas.js';
 import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
 import {
@@ -983,6 +984,11 @@ export class Panels {
       list.appendChild(row);
     };
 
+    const sat = (slot, item, adet, e) => this.miktarSor(
+      { baslik: 'Kaç tane satılsın?', item, max: adet, shift: e?.shiftKey },
+      (n) => this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: n }),
+    );
+
     if (this.shopTab === 'sells') {
       for (const s of this.shop.sells || []) {
         satir(s.item, s.price, 'Al', (e) => {
@@ -995,6 +1001,17 @@ export class Panels {
         }, true);
       }
       if (!(this.shop.sells || []).length) list.appendChild(el('p', 'panel-hint', 'Satılık bir şey yok.'));
+    } else if (this.shop.buysAny) {
+      /* HER SEYI ALAN DUKKAN (gezgin tuccar): satirlar her cizimde CANTADAN. Pencere acikken
+       * gelen mal gorunur, biten malin satiri kalkar. Ayni maldan ayni kalitede tek satir. */
+      const gorulen = new Set();
+      this.inventory.slots.forEach((s, slot) => {
+        const def = s && Data.items[s.item];
+        if (!npcTakesAny(def) || gorulen.has(stackKey(s.item, s))) return;
+        gorulen.add(stackKey(s.item, s));
+        satir(s.item, npcBuyPriceOf(def, Data.qualityTiers, s.q), `Sat (${s.qty})`, (e) => sat(slot, s.item, s.qty, e), true, s.q);
+      });
+      if (!gorulen.size) list.appendChild(el('p', 'panel-hint', 'Çantanda satacak bir şey yok.'));
     } else {
       // Alinan mallar: cantanda olani goster, yoksa gri
       for (const b of this.shop.buys || []) {
@@ -1004,9 +1021,7 @@ export class Panels {
         const q = slot >= 0 ? this.inventory.slots[slot].q : null;
         const fiyat = Math.max(1, Math.floor(b.price * valueMultiplier(Data.qualityTiers, q)));
         satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', (e) => {
-          if (slot < 0) return;
-          this.miktarSor({ baslik: 'Kaç tane satılsın?', item: b.item, max: adet, shift: e?.shiftKey },
-            (n) => this.net.send(C2S.SELL, { npcId: this.shop.npcId, slot, qty: n }));
+          if (slot >= 0) sat(slot, b.item, adet, e);
         }, adet > 0, q);
       }
       if (!(this.shop.buys || []).length) list.appendChild(el('p', 'panel-hint', 'Burada bir şey alınmıyor.'));

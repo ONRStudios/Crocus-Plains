@@ -164,7 +164,7 @@ ws.onopen = async () => {
    * Kural degisti: master prompt "idare sadece T1 alip satar" diyordu ama
    * ust kademe bir esyayi hicbir yere satamamak oyuncuyu pazar acilana
    * kadar kilitliyordu. Simdi idare bir cikis kapisi - ama KOTU bir kapi:
-   * kademe yukseldikce odedigi oran duser (shop.js -> NPC_TIER_DECAY), o
+   * kademe yukseldikce odedigi oran duser (shared/formulas.js -> NPC_TIER_DECAY), o
    * yuzden oyuncu pazarinda satmak hep daha karli.
    *
    * SATMA tarafi degismedi: idare hala sadece T1 satar. */
