@@ -131,6 +131,8 @@ export const MOB_FLEE_SPEED_MAX  = 1.18;   // x PLAYER_SPEED -> ~73 px/sn (kosan
  * Donerken cani dolar: oyuncuyu sinirda tutup yormak bir taktik degildir.
  */
 export const MOB_LEASH_RANGE     = 224;    // px (14 tile) - data'da leashRange ile ezilir
+/** Suru canlisi (mobs.json -> pack) hedefini en az bu uzakliga kadar birakmaz (tasma ayrica gecerli). */
+export const MOB_PACK_KEEP       = 280;    // px
 export const MOB_RETURN_SPEED    = 1.15;   // eve donus hizi carpani (kavga bitti, acele yok)
 export const MOB_ANGER_MS        = 8000;   // vurulan notr canli bu sure kizgin kalir
 export const MOB_FLEE_RANGE      = 64;     // korkak canlinin varsayilan urkme mesafesi

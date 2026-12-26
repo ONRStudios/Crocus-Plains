@@ -166,6 +166,9 @@ export class Mob extends Entity {
   /**
    * VURULDU. Tepki MIZACA gore degisir - saldiri kodunun bunu bilmesi
    * gerekmez, yoksa her yeni huy icin actions.js'i de degistirmek gerekirdi.
+   *
+   * @returns {boolean} YENI bir kovalama basladi mi (zaten bu saldirani
+   *   kovaliyorsa ya da kaciyorsa false) - surusunu cagiracak olan buna bakar.
    */
   provoke(attackerId, now) {
     // Ilk vuran YALNIZ BIR KERE yazilir - ganimet hakki onundur
@@ -177,10 +180,12 @@ export class Mob extends Entity {
       this.ai = 'flee';
       this.fleeFromId = attackerId;
       this.targetId = null;
-    } else {
-      this.ai = 'chase';
-      this.targetId = attackerId;
+      return false;
     }
+    const yeni = this.ai !== 'chase' || this.targetId !== attackerId;
+    this.ai = 'chase';
+    this.targetId = attackerId;
+    return yeni;
   }
 
   netState() {

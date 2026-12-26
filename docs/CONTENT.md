@@ -131,6 +131,20 @@ Yazmazsan `shared/constants.js` icindeki `MOB_LEASH_RANGE` gecerlidir.
 **Aggro menzilinden buyuk olmali**, yoksa mob kovalamaya baslar baslamaz
 vazgecer ve yerinde titrer (`tests/mobs.test.mjs` bunu kontrol eder).
 
+### Suru — `pack`
+
+Px cinsinden mesafe (istege bagli; kurtta `112`). Bu canli birini kovalamaya
+**basladigi anda** (gorerek ya da vurularak) o mesafedeki **bos turdesleri** de ayni
+oyuncuya doner. Yazmazsan canli tek basina saldirir.
+
+- Zincir yok: haber alan haber vermez. Hedefi olan, eve donen, olu ya da uyuyan
+  chunk'taki es cevrilmez. Haber alan vurulmus sayilmaz, ganimet hakki degismez.
+- Oteki canlilar hedefi `aggroRange x 2.2` uzaklasinca birakir; `pack`li canli en az
+  `MOB_PACK_KEEP` (280 px, `shared/constants.js`) uzakliga kadar birakmaz. Yoksa okla
+  vurulan surunun uzak uyeleri doner donmez vazgecerdi. Tasma (`leashRange`) aynen gecerli.
+- Cevre yalniz kovalama basinda taranir (`Scene#suruUyar`), her tick'te degil.
+- Test: `tests/suru.test.mjs`.
+
 ### Hiz tavanlari — veriye yaziyorsun ama kod kirpiyor
 
 Kovalayan canli **yuruyen oyuncudan yavas**, kacan canli **kosan oyuncudan

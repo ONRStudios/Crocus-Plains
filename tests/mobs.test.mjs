@@ -272,6 +272,7 @@ function sahteSahne() {
     _mobMove: Scene.prototype._mobMove,
     _mobGiveUp: Scene.prototype._mobGiveUp,
     _nearestPlayer: Scene.prototype._nearestPlayer,
+    suruUyar: Scene.prototype.suruUyar,
     _chaseSpeed: Scene.prototype._chaseSpeed,
     _fleeSpeed: Scene.prototype._fleeSpeed,
     _syncNightCreatures: Scene.prototype._syncNightCreatures,

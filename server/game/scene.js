@@ -15,7 +15,7 @@ import {
   PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, RUN_STAMINA_PER_SEC, STAMINA_REGEN_PER_SEC,
   HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, ENTITY,
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
-  PROJECTILE_SPEED,
+  MOB_PACK_KEEP, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor } from '../../shared/collision.js';
@@ -1036,6 +1036,27 @@ export class Scene {
   }
 
   /**
+   * SURU (mobs.json -> pack). Kovalamaya BASLAYAN canli, `pack` px icindeki
+   * bos turdeslerini kendi hedefine cevirir. Yalniz baslangicta cagrilir:
+   * gorerek (_mobThink) ya da vurularak (actions.attackMob). Haber alan haber
+   * vermez, yoksa bir ok butun bozkiri ayaga kaldirirdi.
+   *
+   * Haber alan VURULMUS SAYILMAZ (provoke degil): ganimet hakki yazilmaz.
+   * Uyuyan chunk'taki es atlanir: islenmedigi icin kovalar halde asili kalirdi.
+   */
+  suruUyar(e) {
+    if (!e.def.pack) return;
+    for (const es of this.entitiesNear(e.x, e.y, e.def.pack)) {
+      if (es === e || !(es instanceof Mob) || es.def.id !== e.def.id) continue;
+      if (!es.isAlive() || es.targetId || es.ai === 'return') continue;
+      if (!this.uyanik.has(es.chunkKey)) continue;
+      es.ai = 'chase';
+      es.targetId = e.targetId;
+      es.nextThinkAt = 0;                 // hedefini hemen kendi de tartsin
+    }
+  }
+
+  /**
    * KARAR. Mizac neyi hedefleyecegini belirler:
    *   agresif  -> menziline gireni kovalar
    *   notr     -> kimseye bulasmaz, SADECE vurulursa karsilik verir
@@ -1057,13 +1078,22 @@ export class Scene {
       if (korkulan) { e.ai = 'flee'; e.fleeFromId = korkulan.id; e.targetId = null; return; }
       if (e.ai === 'flee') { this._mobGiveUp(e); return; }     // uzaklasti, yerine donsun
     } else {
+      /* Suru canlisi hedefini daha uzaga kadar birakmaz: okla vurulan surunun
+       * uzak uyeleri yoksa doner donmez vazgecerdi. */
+      const birakma = e.def.pack ? Math.max(aggroRange * 2.2, MOB_PACK_KEEP) : aggroRange * 2.2;
       let hedef = e.targetId ? this.entities.get(e.targetId) : null;
-      if (hedef && (hedef.removed || dist(e.x, e.y, hedef.x, hedef.y) > aggroRange * 2.2)) hedef = null;
+      if (hedef && (hedef.removed || dist(e.x, e.y, hedef.x, hedef.y) > birakma)) hedef = null;
       if (!hedef) {
         if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange);
         else hedef = kizdiran;              // notr: sadece vurana karsilik verir
       }
-      if (hedef) { e.targetId = hedef.id; e.ai = 'chase'; return; }
+      if (hedef) {
+        const yeni = e.ai !== 'chase' || e.targetId !== hedef.id;
+        e.targetId = hedef.id;
+        e.ai = 'chase';
+        if (yeni) this.suruUyar(e);
+        return;
+      }
       if (e.ai === 'chase') { this._mobGiveUp(e); return; }    // kizginligi gecti
     }
 

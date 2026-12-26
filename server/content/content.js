@@ -283,6 +283,10 @@ this.mobSettings = {
       if (m.attackType === 'ranged' && !(m.attackRange > 0)) {
         err.push(`mobs/${m.id}: menzilli canlının "attackRange" değeri olmalı`);
       }
+      // Suru mesafesi yanlis yazilirsa suru sessizce tek tek saldirir
+      if (m.pack !== undefined && !(typeof m.pack === 'number' && m.pack > 0)) {
+        err.push(`mobs/${m.id}: "pack" 0'dan büyük bir sayı olmalı`);
+      }
       // Korkak canlinin kacacak yeri olmali; aggro menzili onun icin anlamsizdir
       if (m.temperament === 'skittish' && !(m.fleeRange > 0)) {
         warn(`mobs/${m.id}: korkak canlıda "fleeRange" yok, varsayılan kullanılacak`);

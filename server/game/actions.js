@@ -260,8 +260,9 @@ export function attackMob(scene, player, mob) {
   mob.hp -= dmg;
   /* Tepki MIZACA gore degisir (BLOK F): agresif ve notr karsilik verir,
    * korkak kacar. Karari mob'un kendisi verir - burada "chase" yazsaydik
-   * her yeni huy icin savas kodunu da degistirmek gerekirdi. */
-  mob.provoke(player.id, now);
+   * her yeni huy icin savas kodunu da degistirmek gerekirdi.
+   * Suru OLUMDEN ONCE cagrilir: tek vurusta olen kurdun esleri de doner. */
+  if (mob.provoke(player.id, now)) scene.suruUyar(mob);
 
   scene.broadcastNear(mob.x, mob.y, S2C.TOAST, { text: `${mob.def.name}: -${dmg}`, kind: 'hit', x: mob.x, y: mob.y });
 
