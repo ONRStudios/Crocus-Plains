@@ -3531,7 +3531,7 @@ Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`),
 
 Bölgede 22 parsel vardır, hepsi 20x20 karo: `Kuzey 1`-`Kuzey 6`, `Doğu 1`-`Doğu 3`, `Batı 1`-`Batı 3`, `Güney 1`-`Güney 10`. Yerleri `tarif.js` içindeki `parseller` listesinde, adları aynı sırayla `parselAdlari` listesindedir; üretici onları `plots` katmanına yazar.
 
-**Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Yalnız yeri değişen parselin sahibi aynı kalır.
+**Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Bir ad eksikse ya da iki kez yazılmışsa üretici kaç parsel ve kaç ad olduğunu söyleyip durur. Yalnız yeri değişen parselin sahibi aynı kalır.
 
 Parselin içinde katı kare, su ve spawn olmaz; `tests/kasaba-spawn.test.mjs` bunu denetler.
 
@@ -3549,7 +3549,7 @@ $env:DENEME_SAHNE='meadowbrook_ovasi'; $env:PORT='8096'; $env:HOST='127.0.0.1'; 
 
 Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer.
 
-Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır.
+Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. Hava bunun dışındadır: `data/weather.json` içindeki `byScene` yüklenen kimliğe bakar, bu bölgeye özel hava şansı denemede de `meadowbrook` adıyla yazılır. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır.
 
 İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
 

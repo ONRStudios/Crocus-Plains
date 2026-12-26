@@ -338,8 +338,8 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
 
 /* --- 9) Veri ve harita metinleri ------------------------------------------- *
  * Oyuncuya gorunen alanlar: data/*.json'da name/text/desc/label/sign/note,
- * .tmj'de label/displayName ozellikleri ve parselin adi (tapu masasinda ve
- * parselin basinda yazar). Gerisi KIMLIK: ASCII kalmali, yoksa
+ * .tmj'de label/displayName ozellikleri ve satilik parselin adi (kind=plot;
+ * tapu masasinda ve parselin basinda yazar). Gerisi KIMLIK: ASCII kalmali, yoksa
  * kod onu bulamaz (id, item, skill, sprite yolu, kat adi...). "_" ile
  * baslayan anahtarlar gelistirici yorumu - ikisine de girmez. */
 const VERI_GORUNEN = new Set(['name', 'text', 'desc', 'label', 'sign', 'note']);
@@ -355,7 +355,7 @@ const VERI_KALIPLAR = ['Kutugu', 'Mese', 'Hus', 'Kumas', 'Celik', 'Bakir', 'Kili
       else if (/[^\x00-\x7F]/.test(v)) kimlikHatasi.push(`${yer} ${anahtar}=${v}`);
     } else if (Array.isArray(v)) v.forEach((x) => gez(x, anahtar, yer, tmj));
     else if (v && typeof v === 'object') {
-      const tmjOzellik = tmj && TMJ_GORUNEN.has(v.name) && v.type === 'string', parsel = tmj && v.type === 'plot';
+      const tmjOzellik = tmj && TMJ_GORUNEN.has(v.name) && v.type === 'string', parsel = tmj && v.type === 'plot' && v.properties?.some((p) => p.name === 'kind' && p.value === 'plot');
       for (const [k, x] of Object.entries(v)) gez(x, (tmjOzellik && k === 'value') || (parsel && k === 'name') ? '#gorunen' : k, yer, tmj);
     }
   };
@@ -373,6 +373,14 @@ const VERI_KALIPLAR = ['Kutugu', 'Mese', 'Hus', 'Kumas', 'Celik', 'Bakir', 'Kili
     `${gorunen.length} metin / kalan: ${kalan.join(', ')}`);
   ok('33. Kimlikler ASCII kaldi (gorunen alan disinda Turkce harf yok)', kimlikHatasi.length === 0,
     kimlikHatasi.slice(0, 6).join(' | '));
+
+  /** Turkce harfli bir parsel adi: 33 onu kimlik hatasi sayar mi? */
+  const kimlikMi = (kind) => {
+    const once = kimlikHatasi.length;
+    gez({ name: 'Örnek 1', type: 'plot', properties: [{ name: 'kind', type: 'string', value: kind }] }, null, 'ornek', true);
+    return kimlikHatasi.splice(once).length === 1;
+  };
+  ok('33b. Satilik parselin adi gorunen metin, kiralik binanin zemini (kind=building) kimlik', !kimlikMi('plot') && kimlikMi('building'));
 }
 
 /* --- 10) Dev giris yolu: olay nesnesi firebase yoluna sizmaz ---------------- *

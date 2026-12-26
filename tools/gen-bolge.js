@@ -28,7 +28,7 @@
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
  * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi, bir engelin ustune gelen kasaba
- * nesnesi: sorun soylenir, hicbir sey yazilmaz.
+ * nesnesi, eksik ya da iki kez yazilmis parsel adi: sorun soylenir, hicbir sey yazilmaz.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -128,6 +128,16 @@ function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
   return cikis;
 }
 
+/* ------------------------------------------------------------------ parseller */
+/** Tarifin parsel adlari. Adsiz parseli sunucu sessizce atlar, ayni ad iki kez varsa hic acilmaz: ikisinde de burada hata atar. */
+function parselAdlari() {
+  const { parseller, parselAdlari: adlar } = TARIF, dolu = adlar.filter((ad) => ad?.trim()), ikiz = [...new Set(dolu.filter((ad, i) => dolu.indexOf(ad) !== i))];
+  const sayi = `tools/bolge/tarif.js: ${parseller.length} parsel, ${dolu.length} ad var`;
+  if (adlar.length !== parseller.length || dolu.length !== adlar.length) throw new Error(`${sayi}; "parseller" listesindeki her parselin "parselAdlari" listesinde, aynı sırada bir adı olmalı`);
+  if (ikiz.length) throw new Error(`${sayi} ama ${ikiz.map((ad) => `"${ad}"`).join(', ')} birden çok kez yazılmış; her parselin adı ayrı olmalı`);
+  return adlar;
+}
+
 /* ------------------------------------------------------------------ harita */
 /** Icerigin ozeti (sha256); `ozet` ozelliginin kendisi haric. */
 export const ozetHesapla = (tmj) => crypto.createHash('sha256')
@@ -137,6 +147,7 @@ const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bo
 
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde hata atar. */
 export function bolgeKur(parcaDosyasi, yerKlasoru) {
+  const adlar = parselAdlari();
   const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
 
   const { tilesets, ilkGid, karolar } = setleriOku(SETLER), zemin = zeminVerileri(arazi, ilkGid, P);
@@ -167,7 +178,7 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const kasaba = kasabaTasi(parca.tmj, P, ilkGid[SPAWN_SETI]), kimlikli = (liste) => liste.map((o) => ({ ...o, id: yeniId() }));
   const [spawnlar, kapilar, tezgahlar, binalar] = [kasaba.spawnlar, kasaba.zonlar, kasaba.tezgahlar, kasaba.binalar].map(kimlikli);
   const boy = TARIF.parselBoy * K;
-  const parseller = TARIF.parseller.map(([x, y], i) => ({ id: yeniId(), name: TARIF.parselAdlari[i], type: 'plot', point: false, x: x * K, y: y * K, width: boy, height: boy, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
+  const parseller = TARIF.parseller.map(([x, y], i) => ({ id: yeniId(), name: adlar[i], type: 'plot', point: false, x: x * K, y: y * K, width: boy, height: boy, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
 
   /* --- katmanlar --- */
   let katmanNo = 0;

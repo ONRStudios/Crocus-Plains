@@ -65,6 +65,13 @@ export function kasabaTasi(parcaTmj, P, spawnGid) {
   };
 }
 
+const dibi = (o) => ({ x: o.x + o.width / 2, y: o.y + o.height });
+/**
+ * Katmanin nesnesini oyunun koydugu nokta (px). Dikdortgen cizilen tezgah ve kiralik bina ALT kenarinin
+ * ortasina konur (server/game/market.js readMapStalls, rentals.js readMapBuildings); zon ortasindan sayilir.
+ */
+const AYAK = { spawns: spawnAyak, stalls: dibi, buildings: dibi, zones: (o) => ({ x: o.x + o.width / 2, y: o.y + o.height / 2 }) };
+
 /** Yurunmeyen karede ne var: once nesnenin adi, yoksa zeminin turu. */
 function engelAdi(buyuk, nesneler, x, y) {
   const n = nesneler.find((q) => tabanHucreleri(q).some(([a, b]) => a === x && b === y));
@@ -92,7 +99,7 @@ export function cakisanlar(parcaTmj, buyuk, P) {
     return evler.some((n) => { const k = cizimKutusu(n); return px > k.x && px < k.x + k.w && py > k.y && py < k.y + k.h; }) ? 'kulube' : '';
   };
   for (const [katman, liste] of Object.entries(gelenler(kucuk))) for (const o of liste) {
-    const a = spawnAyak(o), x = a.x + (o.gid ? 0 : o.width / 2), y = a.y + (o.gid ? 0 : o.height / 2), ne = engel(x + P.x * K, y + P.y * K);
+    const { x, y } = AYAK[katman](o), ne = engel(x + P.x * K, y + P.y * K);
     if (ne) sorunlar.push(`"${katman}" katmanı ${kare(x, y - 1)}: ${adi(o)} buraya konamaz, büyük haritada ${kare(x + P.x * K, y + P.y * K - 1)} karesinde ${ne} var`);
   }
   return sorunlar;

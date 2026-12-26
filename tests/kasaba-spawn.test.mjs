@@ -3,8 +3,9 @@
  *
  *   5.1 kucuk haritanin kapilari, giris noktalari, tezgahlari, kiralik binalari ve spawn'lari (dusman balcik
  *       haric) kaymis yerinde; baska hicbir ozellikleri degismemis; eski guvenli bolge gelmez
- *   5.2 buyuk haritanin bir engeline dusen ya da taninmayan nesne uretimi durdurur; tur ve kare yazilir
- *   5.3 22 parsel: olcu, ad, sira; icinde kati kare, su, spawn yok
+ *   5.2 buyuk haritanin bir engeline dusen ya da taninmayan nesne uretimi durdurur; tur ve kare yazilir;
+ *       dikdortgen cizilen tezgah ve bina, oyunun koydugu yerden (alt kenar) sinanir
+ *   5.3 22 parsel: olcu, ad, sira; icinde kati kare, su, spawn yok; eksik ya da iki kez yazilan ad uretimi durdurur
  *   5.4 DENEME_SAHNE=meadowbrook_ovasi: buyuk harita kucuk kasabanin yerine, onun kimligiyle yuklenir
  *   5.5 on ic mekana kapidan girilir, cikinca buyuk haritadaki kapinin onune gelinir; acilis dogrulamalari gecer;
  *       Kale'deki tapu masasindan parsel alinir
@@ -15,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
@@ -124,6 +125,14 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
     kat('zones').push({ id: 9001, name: 'gizli_yer', type: 'zone', point: true, x: 320, y: 320, width: 0, height: 0, rotation: 0, visible: true, properties: [{ name: 'kind', type: 'string', value: 'sir' }] });
     spawnlar.push({ id: 9002, gid: t.tilesets.find((s) => s.source.includes('meadow_nesne')).firstgid, x: 320, y: 336, width: 16, height: 16, name: '', type: '', rotation: 0, visible: true });
 
+    // Tek karelik engel: iki yaninda (ustte, altta) dorder, sag altinda iki kare acik. 64 px boyunda dikdortgenin ya alt kenari ya ortasi ona duser
+    const engel = bul((x, y) => kati(x, y) && [1, 2, 3, 4].every((k) => !kati(x, y - k) && !kati(x, y + k)) && !kati(x + 2, y + 2)), [mx, my] = [(engel[0] - px) * 16, (engel[1] - py) * 16 + 12];
+    const altta = (o) => Object.assign(o, { point: false, x: mx, y: my - 64, width: 16, height: 64 }), ortada = (o) => Object.assign(o, { point: false, x: mx, y: my - 32, width: 16, height: 64 });
+    const [, tezgahAltta, tezgahOrtada] = kat('stalls'), [binaAltta, binaOrtada] = kat('buildings');
+    altta(tezgahAltta); ortada(tezgahOrtada); altta(binaAltta); ortada(binaOrtada);
+    // Karosuz spawn'i oyun kendi x, y'sine koyar (spawnAyak): eni ve boyu sayilmaz
+    spawnlar.push({ id: 9003, name: '', type: 'station_well', point: false, x: mx + 8, y: my, width: 64, height: 64, rotation: 0, visible: true });
+
     const parca = path.join(klasor, 'parca.tmj'), hedef = path.join(klasor, 'bolge.tmj');
     fs.writeFileSync(parca, JSON.stringify(t));
     const r = spawnSync(process.execPath, [abs('tools/gen-bolge.js'), '--parca', parca, '--hedef', hedef, '--force'], { encoding: 'utf8' });
@@ -135,9 +144,12 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
       ['yeni evin duvarina dusen spawn', 'spawns', tur.evde, [ex, ey - 1], 'kulube'], ['yeni evin catisinin arkasina dusen spawn', 'spawns', tur.catida, [ex, ey - 4], 'kulube'],
       ['suya dusen spawn', 'spawns', tur.suda, su, 'su'], ['sura dusen tezgah', 'stalls', `stall "${tezgah.name}"`, sur, sur[2]],
       ['kat duvarina dusen kapi', 'zones', `door "${kapi.name}"`, duvar, 'kat duvarı'],
+      ['alt kenari engelde, ortasi bos tezgah', 'stalls', `stall "${tezgahAltta.name}"`, engel, ' var'], ['alt kenari engelde, ortasi bos kiralik bina', 'buildings', `building "${binaAltta.name}"`, engel, ' var'],
+      ['karosuz spawn', 'spawns', 'station_well', engel, ' var'],
     ]) ok(`5.2 ${ad}: turu, karesi ve nedeni yazilir`, satir(katman, tr, yer, neden), satirlar.filter((s) => s.startsWith(`"${katman}"`)).join(' | '));
     ok('5.2 taninmayan zon ve baska setin karosu sessizce kaybolmaz', satirlar.some((s) => s.startsWith('"zones" katmanı 20,20: sir "gizli_yer" tanınmıyor')) && satirlar.some((s) => s.startsWith('"spawns" katmanı') && s.includes('meadow_nesne') && s.includes('meadow_spawn')), satirlar.join(' | '));
-    ok('5.2 bos cimdeki ve kasabanin kendi golundeki spawn sorun degil', !!golu && satirlar.filter((s) => s.startsWith('"')).length === 7, `${satirlar.filter((s) => s.startsWith('"')).length} satir`);
+    ok('5.2 ortasi engelde, alt kenari bos tezgah ve bina sorun degil', !satirlar.some((s) => s.includes(`"${tezgahOrtada.name}"`) || s.includes(`"${binaOrtada.name}"`)), satirlar.filter((s) => s.startsWith('"stalls"') || s.startsWith('"buildings"')).join(' | '));
+    ok('5.2 bos cimdeki ve kasabanin kendi golundeki spawn sorun degil', !!golu && satirlar.filter((s) => s.startsWith('"')).length === 10, `${satirlar.filter((s) => s.startsWith('"')).length} satir`);
   } finally { fs.rmSync(klasor, { recursive: true, force: true }); }
 }
 
@@ -159,6 +171,21 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
     if (p) dolu.push(`${p.key} ${o.kind}`);
   }
   ok('5.3 hicbirinde kati kare, su, spawn yok', parseller.length === 22 && !dolu.length, ilk(dolu));
+
+  // Adsiz parseli sunucu sessizce atlar: uretec durmali. Tarif, arac acilmadan once yuklenen kucuk bir dosyayla bozulur
+  const klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'crocus-parsel-'));
+  try {
+    const boz = path.join(klasor, 'boz.mjs'), hedef = path.join(klasor, 'bolge.tmj');
+    for (const [ad, is, ...beklenen] of [
+      ['bir ad eksik', 'a.pop()', '22 parsel', '21 ad'], ['bir ad fazla', 'a.push("Güney 11")', '22 parsel', '23 ad'], ['bos ad', 'a[7] = " "', '22 parsel', '21 ad'],
+      ['ayni ad iki kez', 'a[21] = "Doğu 1"', '22 parsel', '22 ad', '"Doğu 1"'],
+    ]) {
+      fs.writeFileSync(boz, `import { TARIF } from ${JSON.stringify(pathToFileURL(abs('tools/bolge/tarif.js')).href)};\nconst a = TARIF.parselAdlari;\n${is};\n`);
+      fs.rmSync(hedef, { force: true });
+      const r = spawnSync(process.execPath, ['--import', pathToFileURL(boz).href, abs('tools/gen-bolge.js'), '--hedef', hedef, '--force'], { encoding: 'utf8' });
+      ok(`5.3 ${ad}: uretec durur, parsel ve ad sayisini soyler, yazmaz`, r.status === 1 && !fs.existsSync(hedef) && !r.stderr && r.stdout.startsWith('  ! ') && beklenen.every((s) => r.stdout.includes(s)), `${r.status} ${(r.stdout + r.stderr).trim().slice(0, 200)}`);
+    }
+  } finally { fs.rmSync(klasor, { recursive: true, force: true }); }
 }
 
 /* ------------------------------------------------------------------ 5.4 */
