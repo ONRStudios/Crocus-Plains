@@ -260,6 +260,35 @@ Kurallar: toprak `toprakIsle` icinde `kose`ye yazilir. Nesne sirasi `parca, yapi
 
 ---
 
+### Task 5: Gece isigi dithering, kendi golgesinde kalan nesneler
+
+Tasarim: `docs/superpowers/specs/2026-12-26-isik-dithering-design.md` (formuller ve olcut orada, baglayici).
+
+**Files:**
+- Create: `client/js/render/isikResmi.js`
+- Modify: `client/js/render/renderer.js` (`_punchLight`, `_isiklariIsle`, `_drawLight`, `_golgeBilgisi`, `_drawLitFaces`, `YUZ_ONU`), `shared/constants.js` (aciklamalar), `shared/nesne.js` (`yuzOnu`), `docs/CONTENT.md` ("Isik" tablosu, 39. bolumdeki yuz isigi, 50. bolumde gerekirse), `tests/run.mjs`; davranisi degisen eski testler
+- Test: `tests/isik-dither.test.mjs` (cevrimdisi listeye)
+
+**Interfaces:**
+- Produces: `isikResmi.js`: `BAYER4` (16 esik, 0..1 arasi, her biri bir kez), `isikAlfasi(d, r, esik)` (`esik` null: puruzsuz) `-> 0..1`, `isikResmi(r, { puruzsuz }) -> canvas` (kenar `2r`, onbellekli, tavanli). `shared/nesne.js`: `yuzOnu(n, opakMi, karo = 16) -> px` (ayaktan ornek satirina; en az 1). `_drawLitFaces(lc, list, timeMs, guc, isiklar, kaynak = this.lightCanvas)`.
+
+- [ ] **Step 1: Testi yaz** (`tests/isik-dither.test.mjs`; sahte tuval `tests/_sahte-tuval.mjs`):
+  - 5.1 `isikAlfasi`: d >= r'de 0; merkezde `1 - 0.66^5`; her d icin 16 esigin ortalamasi, puruzsuz degere en cok 0.03 uzak; esik buyudukce alfa azalmaz ya da artmaz (tek yonlu); yalniz basamak degerleri cikar.
+  - 5.2 `isikResmi(r)`: ayni r ayni tuval; kosegen ve eksende d >= r pikseller bos; komsu iki basamak arasinda satirda en az iki kez deger degisir (halka cizgisi degil nokta); onbellek tavani asilmaz.
+  - 5.3 iki duran isigin noktalari ayni dunya izgarasinda: merkezleri 1, 2, 3 px kaymis iki isikta ayni dunya pikselinin esigi ayni. Kamera kayinca duran isigin deseni dunyada yerinde kalir.
+  - 5.4 golge: cokgenin disina isik tasmaz; duran isik ikinci kareden sonra kirpilmadan tek kopyayla cizilir; carpisma surumu, yaricap ya da yer degisince saklanan resim yenilenir; yuruyen isikta karede yeni tuval kurulmaz.
+  - 5.5 titreme parlaklikta: farkli zamanlarda cizilen isigin kapladigi pikseller ayni, silinen karanlik en cok `2 x LIGHT_FLICKER` oraninda farkli ve hic tam gucu asmaz; metin kimlikli isik (`fire123`) da cizilir (eski NaN hatasi).
+  - 5.6 yuzler puruzsuz maskeden: isigin onunde duran duz renkli genis nesnenin yuzunde bir satirdaki komsu sutunlar arasi fark 0.02'yi gecmez; isik yokken ikinci maske kurulmaz; karede kirli okuma sayisi (`SAYAC.kirli`) eskisinden cok degil.
+  - 5.7 `yuzOnu`: ayak karo sinirinda -> 1; ayak karonun 13. pikselinde ve taban karosu opak -> bir alt karonun ilk satiri; taban karosu isigi kesmiyorsa -> 1; aynali nesne; tabansiz nesne -> 1. Haritada: `meadowbrook_ovasi`'nda onune 40 px guneye isik konan `cadir_deri`, `cadir_krem`, `mezar_kapi_direk` (dosyada varsa) aydinlanir.
+- [ ] **Step 2: Kos, kaldigini gor.** `node tests/isik-dither.test.mjs`
+- [ ] **Step 3: Uygula.**
+- [ ] **Step 4: Goruntu ve hiz.** 8096'daki deneme sunucusu bu klasoru sunar (acik; kapatma, yeniden baslatma). `node onizleme/isik-dither/cek.mjs` benzeri gorunmez Chrome betigiyle kamp, meydan, oduncu, mezarlik, avci kampi (343,430) goruntulerine BAK: halka cizgisi, dikey cizgi, soluk renk, karanlik kalan nesne yok. Hiz: tasarimdaki olcut, eski cizim `git show 36ea61b:client/js/render/renderer.js`'ten sayfaya geri konarak. Olcut tutmuyorsa once nedenini olc (hangi cagri), sonra duzelt; yine tutmuyorsa DONE_WITH_CONCERNS ve sayilar.
+- [ ] **Step 5: Belge ve eski testler.** Davranisi bilerek degisen eski test satirlari guncellenir (esik gevsetilmez), her biri raporda gerekcesiyle.
+- [ ] **Step 6: Kos.** `node tests/isik-dither.test.mjs`, `npm run test:offline` yesil.
+- [ ] **Step 7: Commit.** `Gece isigi: halka yerine dithering, kendi golgesinde kalan nesneler aydinlanir`
+
+---
+
 ## Gorevlerden sonra (yoneten oturum)
 
 Tam `npm test`; deneme sunucusunda gunduz ve gece gezinti (`onizleme/bolge/olcum/yuru.mjs`); kare maliyeti: kamp, degirmen, tarla, mezarlikta ayni sayfada yer nesneleri acik/kapali A/B, gunduz ve gece en cok 1,3 kat; butun dal denetimi; kullaniciya goruntuler. Main'e yalniz kullanici isteyince.
