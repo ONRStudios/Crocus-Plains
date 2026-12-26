@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-26 - Dal: `bolge-yasam` (main 913eaba ustunde) - Proje boyu, tam tasarim.
 Cerceve: `2026-12-24-buyuk-bolge-arazi-design.md` (4 asama), 2. asama `2026-12-25-buyuk-bolge-yerler-design.md`.
-Durum: ONAY BEKLIYOR. Taslak onaylandi (kullanici: "evet taslak uygun ayrintili tasarimi yaz").
+Durum: ONAYLANDI (kullanici, 2026-12-26: "evet uygun alt ajanlarla basla").
 
 ## 1. Amac ve neden
 
