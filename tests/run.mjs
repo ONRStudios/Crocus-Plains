@@ -59,7 +59,7 @@ const CEVRIMDISI = [
   ['bolge-nesne', 'buyuk bolgenin nesneleri - agac, cicek, gecit, kopru, sur; yeni cam'],
   ['yer-nesne', 'yerlerin nesneleri - tabanlar, isiklar, iki parcali kapilar, iskele ve yikik kopru'],
   ['bolge', 'buyuk bolge haritasi - yurunurluk, katlar, su, kumsal, sinir, parca, uretim korumasi'],
-  ['yerler', 'yer haritalari - 33 kucuk Tiled haritasi, denetim iletileri, altlik tazeleme, el emegi korumasi'],
+  ['yerler', 'yer haritalari - 36 kucuk Tiled haritasi, denetim iletileri, altlik tazeleme, el emegi korumasi'],
   ['bolge-yerler', 'yerler buyuk haritada - her nesne yerinde, yollar acik, varilir, isiklar, bitki binmez, arac'],
   ['kasaba-spawn', 'kasaba buyuk haritada - kapi, tezgah, bina, spawn yerinde; 22 parsel; deneme sahnesi kasabanin yerine gecer'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],

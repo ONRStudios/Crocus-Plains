@@ -11,6 +11,7 @@ import { hash } from '../dunya/firca.js';
 import { zeminKatmanlari, koseBiti } from '../dunya/harita.js';
 import { bolgeId } from '../dunya/bolgeDuzen.js';
 import { DOGA } from './arazi.js';
+import { SPAWN_SETI } from './kasabaSpawn.js';
 
 const DOGA_SETI = { [DOGA.orman]: 'orman_taban', [DOGA.bozkir]: 'bozkir', [DOGA.kayalik]: 'kayalik' };
 
@@ -19,7 +20,8 @@ const DOGA_SETI = { [DOGA.orman]: 'orman_taban', [DOGA.bozkir]: 'bozkir', [DOGA.
  * @param {string[]} adlar set adlari, haritadaki sirayla
  * @param {string} klasor setlerin klasoru, haritanin dosyasina gore
  * @returns {{ ilkGid: Record<string, number>, tilesets: { firstgid: number, source: string }[],
- *   karolar: Map<string, { set: string, id: number, gid: number, w: number, h: number }> }} karolar: nesne setlerinin karolari, adiyla
+ *   karolar: Map<string, { set: string, id: number, gid: number, w: number, h: number, pay: number }> }} karolar: nesne ve spawn
+ *   setlerinin karolari, adiyla (spawn'da turu). pay: oyundaki ayak, resmin altindan bu kadar px yukarida (ayakPay)
  */
 export function setleriOku(adlar, klasor = '../tilesets') {
   const ilkGid = {}, tilesets = [], karolar = new Map();
@@ -28,7 +30,9 @@ export function setleriOku(adlar, klasor = '../tilesets') {
     const def = JSON.parse(fs.readFileSync(new URL(`../../assets/tilesets/${ad}.tsj`, import.meta.url), 'utf8'));
     ilkGid[ad] = siradaki;
     tilesets.push({ firstgid: siradaki, source: `${klasor}/${ad}.tsj` });
-    if (ad.endsWith('_nesne')) for (const t of def.tiles) karolar.set(t.type, { set: ad, id: t.id, gid: siradaki + t.id, w: t.width ?? t.imagewidth, h: t.height ?? t.imageheight });
+    if (ad.endsWith('_nesne') || ad === SPAWN_SETI) for (const t of def.tiles) {
+      karolar.set(t.type, { set: ad, id: t.id, gid: siradaki + t.id, w: t.width ?? t.imagewidth, h: t.height ?? t.imageheight, pay: t.properties?.find((p) => p.name === 'ayakPay')?.value ?? 0 });
+    }
     siradaki += Math.max(def.tilecount - 1, ...(def.tiles || []).map((t) => t.id)) + 1;
   }
   return { ilkGid, tilesets, karolar };

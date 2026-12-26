@@ -3,7 +3,7 @@
  *
  *   6.1  olcu, katman sirasi, sahne kaydi; DENEME_SAHNE olmadan yuklenmez, onunla kasabanin yerine gecer;
  *        zonlar: baslangic, kasaba siniri, kasabanin kapilari ve giris noktalari
- *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 32 yere, kasabanin her kapisina, tezgahina,
+ *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 35 yere, kasabanin her kapisina, tezgahina,
  *        kiralik tabelasina, spawn'ina ve 22 parselin her karesine yurunur
  *   6.3  harita kenari ne yuruyerek ne isikla sizar; cikislar bariyerle kapali
  *   6.4  katlar yalniz gecitlerden bagli
@@ -13,7 +13,7 @@
  *   6.8  22 parsel duz, bos acik cim
  *   6.9  uretim belirli; Tiled'da elle degismis dosya ezilmez
  *   6.10 kuzeyde tek ucurum; sinir dis 12 karoda
- *   6.11 kopru, selale ve sig gecit; dosya butcesi; haritada yer adi yok
+ *   6.11 kopru, selale ve sig gecit; dosya butcesi; haritada yer adi yok (durak adlari haric)
  *   6.12 parcadaki el isi sessizce kaybolmaz: nesne ozellikleri gelir, tasinamayan karo ve katman uretimi durdurur
  *   7.1  kasaba: 14 ev, 3 insaat yeri, sur parca parca; her yonden yolsuz girilir
  *   7.2  yolun, patikanin, gecidin ve kopru basinin 2 karo yakini acik; ev ve bahce kapilari yurunur;
@@ -84,7 +84,7 @@ const arazi = araziHazirla();
 const katman = (ad) => tmj.layers.find((l) => l.name === ad);
 const veri = Object.fromEntries(tmj.layers.filter((l) => l.data).map((l) => [l.name, l.data]));
 const nesneler = nesneleriCoz(map);
-/** 33 yerin nesneleri (elle duzenlenen yer haritalarindan): kurallari tests/bolge-yerler.test.mjs'te. Ad ve ayak noktasi, px. */
+/** 36 yerin nesneleri (elle duzenlenen yer haritalarindan): kurallari tests/bolge-yerler.test.mjs'te. Ad ve ayak noktasi, px. */
 const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * 16} ${n.y * 16}`)), yerden = (n) => yerdeki.has(`${n.ad} ${n.x} ${n.y}`);
 /** Uretecin kendi nesneleri. Kasabanin ve arazinin sayilari bunlardan cikar: yere konan bir ev ya da bahce onlari degistirmez. */
 const yersiz = nesneler.filter((n) => !yerden(n));
@@ -145,7 +145,7 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
   // Merkezin kendisi dolu olabilir (kule, nehir): en cok 6 karo uzakta varilan bir kare yeter
   const cevresi = (y) => { for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (Math.hypot(a, b) <= 6 && varilir(y.x + a, y.y + b)) return true; return false; };
   const yok = TARIF.yerler.filter((y) => !cevresi(y)).map((y) => `${y.no} ${y.ad} ${y.x},${y.y}`);
-  ok('6.2 33 yerin 32sine en cok 6 karo yaklasilir (adacik haric)', TARIF.yerler.length === 33 && yok.length === 1 && yok[0].startsWith('27 '), ilk(yok));
+  ok('6.2 36 yerin 35ine en cok 6 karo yaklasilir (adacik haric)', TARIF.yerler.length === 36 && yok.length === 1 && yok[0].startsWith('27 '), ilk(yok));
   // Kasabanin calisan parcalari: kendi karesine ya da dort komsusundan birine varilir (kucuk haritada meadowbrook 8.9)
   const parcalar = [
     ...map.portals.map((p) => ({ ad: p.name, x: p.cx, y: p.cy })), ...map.entries.map((e) => ({ ad: e.name, x: e.x, y: e.y })),
@@ -445,8 +445,10 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   ok('6.11 kilit: yol, duvar, sinir, parsel, gecit ve kopru basina sus konmaz; gerisi acik', !acikKalan.length && serbest > 0.8, `${ilk(acikKalan)}; serbest %${Math.round(serbest * 100)}`);
   const boy = Buffer.byteLength(metin), gz = zlib.gzipSync(metin, { level: 6 }).length;
   ok('6.11 dosya butcesi: 24 MB ham, 2 MB gzip', boy <= 24e6 && gz <= 2e6, `${(boy / 1e6).toFixed(1)} MB, gzip ${(gz / 1e6).toFixed(2)} MB`);
-  const adlar = TARIF.yerler.filter((y) => metin.includes(y.ad)).map((y) => y.ad);
-  ok('6.11 haritada yer adi yok', !adlar.length, adlar.join());
+  // Duragin adi (`label`) yolculuk menusunde gorunur, yerin adini tasiyabilir ("Değirmen Durağı")
+  const duraksiz = map.spawns.filter((o) => o.kind === 'station_coach').reduce((m, o) => m.replaceAll(`"value":${JSON.stringify(o.props.label)}`, ''), metin);
+  const adlar = TARIF.yerler.filter((y) => duraksiz.includes(y.ad)).map((y) => y.ad);
+  ok('6.11 haritada yer adi yok (durak adlari haric)', !adlar.length, adlar.join());
   const kaynak = ['tools/gen-bolge.js', ...fs.readdirSync(abs('tools/bolge')).map((f) => `tools/bolge/${f}`)];
   ok('6.11 uretecte Math.random yok', kaynak.every((f) => !fs.readFileSync(abs(f), 'utf8').includes('Math.random')), kaynak.join());
 }

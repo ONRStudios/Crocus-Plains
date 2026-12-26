@@ -1,7 +1,7 @@
 /**
  * YER HARITALARI (assets/maps/yer/*.tmj) - tools/gen-yerler.js, tools/bolge/yer.js. Sunucu gerekmez.
  *
- *   3.1 33 dosya: adlar, olcu, katman sirasi, kilit, Tiled'in istedigi alanlar; hepsi sorunsuz cozulur; dosyalar guncel
+ *   3.1 36 dosya: adlar, olcu, katman sirasi, kilit, Tiled'in istedigi alanlar; hepsi sorunsuz cozulur; dosyalar guncel
  *   3.2 pencereler bolgenin icinde; birbirine, kasabaya ve parsellere binmez
  *   3.3 tablodaki her nesne yerinde, kapilar parca parca; toprak yalniz cimi acar
  *   3.4 bozuk boya, nesne ve katman (kaydirilmis, altliga konmus): her biri dosyasi, katmani ve karesiyle soylenir
@@ -10,11 +10,18 @@
  *   3.7 el emegi: arac kullanicinin katmanlarina dokunmaz, tazeledigi katmanlari adiyla soyler; altliga nesne konmus
  *       ya da bozuk dosya oldugu gibi kalir; --force yok
  *   3.8 cevrili yerler: coban agilina ve mezarliga yalniz kapisindan girilir (ilk surum)
+ *   6.1 `spawns` katmani her dosyada; ilk icerik tasarimdaki liste, ayaklari yerinde; koyun agildan cikmaz
+ *   6.2 `spawns`siz eski dosyaya katman ve set eklenir, oteki katmanlar bayt bayt ayni kalir
+ *   6.3 `spawns` varsa (tasinmis, silinmis, bos) arac dokunmaz; tasinan spawn buyuk haritada yeni yerinde
+ *   6.4 `spawns`ta baska setin karosu, donmus karo, pencere disi ayak, adsiz durak: dosya, katman ve kareyle soylenir
+ *   6.5 bes duragin adi (haritadaki yerleri: tests/bolge-yerler.test.mjs)
+ *   6.6 04, 12 ve 26'da yalniz tasarimdaki nesneler degisti
  *
  * Bozuk ve elle degismis kopyalar gecici klasorde kurulur; assets/ altina yazilmaz.
  */
 import fs from 'node:fs';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +30,7 @@ import { TARIF } from '../tools/bolge/tarif.js';
 import { setleriOku, zeminVerileri } from '../tools/bolge/katman.js';
 import { YER_TARIFI } from '../tools/bolge/yerTarif.js';
 import { YER_W, YER_H, yerKosesi, yerDosyasi, yerCoz, yerleriOku } from '../tools/bolge/yer.js';
-import { araziHazirla, SETLER, yapiNesneleri } from '../tools/gen-bolge.js';
+import { araziHazirla, bolgeKur, SETLER, yapiNesneleri } from '../tools/gen-bolge.js';
 import { bolgeId } from '../tools/dunya/bolgeDuzen.js';
 import { zeminId } from '../tools/dunya/zeminDuzen.js';
 import { parseTaban, tabanHucreleri } from '../shared/nesne.js';
@@ -34,11 +41,12 @@ const KLASOR = abs('assets/maps/yer');
 const ADLAR = `01-magara 02-kamp 03-kule 04-degirmen 05-yikik-kopru 06-eski-ev 07-ari-kovanlari 08-iskelet 09-kafatasi 10-dev-mese 11-iskele
   12-maden 13-oduncu 14-tas-cember 15-sinir-tasi 16-devrik-araba 17-kuru-kuyu 18-kargali-agac 19-coban-agili 20-cicek-tarlasi 21-araba-duragi
   22-korkuluklu-tarla 23-mezarlik 24-sig-gecit 25-yikik-kulube 26-demir-damari 27-adacik 28-mezar-tasi 29-yarasali-kovuk 30-eski-bostan
-  31-avci-kampi 32-devrik-agac 33-sandal`.split(/\s+/).map((ad) => `${ad}.tmj`);
-const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler'];
-/** Buyuk haritanin setleri, spawn seti haric: yere spawn konmaz. */
-const YER_SETLERI = SETLER.filter((ad) => ad !== 'meadow_spawn');
-const KULLANICININ = ['yol', 'kum', 'nesneler'];
+  31-avci-kampi 32-devrik-agac 33-sandal 34-dag-duragi 35-koy-duragi 36-vadi-duragi`.split(/\s+/).map((ad) => `${ad}.tmj`);
+const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler', 'spawns'];
+/** Yer dosyalarinin setleri, buyuk haritaninkiler: spawn seti sonda, otekilerin numarasi kaymaz. */
+const YER_SETLERI = [...SETLER.filter((ad) => ad !== 'meadow_spawn'), 'meadow_spawn'];
+const KULLANICININ = ['yol', 'kum', 'nesneler', 'spawns'];
+const ADET = 36;
 const AYNA = 0x80000000, MASKE = 0x1fffffff;
 
 let pass = 0, fail = 0;
@@ -87,8 +95,14 @@ function altlikFarki(tmj, yer) {
 function anlam(tmj, ad) {
   const l = katman(tmj, ad), bellek = new Map();
   const karo = (gid) => { if (!bellek.has(gid)) bellek.set(gid, `${karoAdi(tmj.tilesets, gid)} ${Math.floor(gid / (MASKE + 1))}`); return bellek.get(gid); };
-  return JSON.stringify([l?.offsetx || 0, l?.offsety || 0, l?.data?.map(karo) ?? l?.objects?.map((o) => [karo(o.gid ?? 0), o.x, o.y, o.width, o.height]) ?? 'yok']);
+  return JSON.stringify([l?.offsetx || 0, l?.offsety || 0, l?.data?.map(karo) ?? l?.objects?.map((o) => [karo(o.gid ?? 0), o.x, o.y, o.width, o.height, o.properties]) ?? 'yok']);
 }
+/** Spawn'lar oyunun gordugu gibi (server/game/spawns.js): turu karodan, ayagi alt ortadan ayakPay kadar yukarida; label'i. */
+const VERI = { mobs: JSON.parse(fs.readFileSync(abs('data/mobs.json'), 'utf8')).mobs }, spawnSeti = new Map(JSON.parse(fs.readFileSync(abs('assets/tilesets/meadow_spawn.tsj'), 'utf8')).tiles.map((k) => [`meadow_spawn:${k.id}`, k]));
+const spawnlari = (tmj) => (katman(tmj, 'spawns')?.objects ?? []).map((o) => {
+  const k = spawnSeti.get(karoAdi(tmj.tilesets, o.gid)), deger = (liste, ad) => liste?.find((p) => p.name === ad)?.value;
+  return { kind: deger(k?.properties, 'kind'), x: o.x + o.width / 2, y: o.y - (deger(k?.properties, 'ayakPay') ?? 0), label: deger(o.properties, 'label') };
+});
 const kullanici = (tmj) => JSON.stringify(KULLANICININ.map((ad) => katman(tmj, ad)));
 
 const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'yerler-'));
@@ -103,7 +117,7 @@ try {
   const ilkKlasor = path.join(gecici, 'ilk'), r = kos(ilkKlasor), commitli = fs.existsSync(KLASOR) ? fs.readdirSync(KLASOR) : [];
   const ilkler = new Map(yerler.filter((y) => fs.existsSync(path.join(ilkKlasor, yerDosyasi(y.no)))).map((y) => [y.no, oku(ilkKlasor, y)]));
   {
-    ok('3.1 arac bos klasore 33 dosya yazar, cikis 0', r.status === 0 && fs.readdirSync(ilkKlasor).join() === ADLAR.join() && (r.stdout.match(/ {2}\+ yazıldı: /g) || []).length === 33 && !r.stderr, `${r.status} ${r.stderr}`);
+    ok('3.1 arac bos klasore 36 dosya yazar, cikis 0', r.status === 0 && fs.readdirSync(ilkKlasor).join() === ADLAR.join() && (r.stdout.match(/ {2}\+ yazıldı: /g) || []).length === ADET && !r.stderr, `${r.status} ${r.stderr}`);
     ok('3.1 dosya adlari', yerler.map((y) => yerDosyasi(y.no)).join() === ADLAR.join() && commitli.join() === ADLAR.join(), `eksik ${ilk(ADLAR.filter((f) => !commitli.includes(f)))}; fazla ${ilk(commitli.filter((f) => !ADLAR.includes(f)))}`);
     const bozuk = [];
     for (const y of yerler) {
@@ -119,7 +133,7 @@ try {
       const f = altlikFarki(t, y);
       say(!f, f);
     }
-    ok('3.1 olcu, katman sirasi, kilit, setler, kimlikler; altlik arazinin o penceresi', ilkler.size === 33 && !bozuk.length, ilk(bozuk));
+    ok('3.1 olcu, katman sirasi, kilit, setler, kimlikler; altlik arazinin o penceresi', ilkler.size === ADET && !bozuk.length, ilk(bozuk));
     const sorunlu = [];
     let adet = 0;
     for (const y of yerler) {
@@ -128,7 +142,7 @@ try {
       adet += c.nesneler.length;
       if (c.sorunlar.length || !c.nesneler.length || c.nesneler.some((n) => n.no !== y.no)) sorunlu.push(`${y.no}: ${c.sorunlar.join('; ') || 'nesne yok'}`);
     }
-    ok('3.1 commitli 33 dosya sorunsuz cozulur, hicbiri bos degil', !sorunlu.length, `${adet} nesne; ${ilk(sorunlu, 12)}`);
+    ok('3.1 commitli 36 dosya sorunsuz cozulur, hicbiri bos degil', !sorunlu.length, `${adet} nesne; ${ilk(sorunlu, 12)}`);
     const ikinci = path.join(gecici, 'ikinci'), r2 = kos(ikinci), bayt = (klasor, f) => (fs.existsSync(path.join(klasor, f)) ? fs.readFileSync(path.join(klasor, f), 'latin1') : null);
     const oynak = ADLAR.filter((f) => bayt(ikinci, f) === null || bayt(ikinci, f) !== bayt(ilkKlasor, f));
     ok('3.1 iki temiz kosu bayt bayt ayni', r2.status === 0 && !oynak.length, ilk(oynak));
@@ -157,7 +171,7 @@ try {
     const disari = kutular.filter((k) => k.x < 0 || k.y < 0 || k.x + k.w > W || k.y + k.h > H).map((k) => k.ad), binen = [];
     kutular.forEach((a, i) => { for (const b of [...kutular.slice(i + 1), ...engeller]) if (biner(a, b)) binen.push(`${a.ad} - ${b.ad}`); });
     ok('3.2 merkez pencerenin (20, 16) kosesi', yerKosesi({ x: 100, y: 50 }).x === 80 && yerKosesi({ x: 100, y: 50 }).y === 34 && YER_W === 40 && YER_H === 28);
-    ok('3.2 pencereler bolgenin icinde', kutular.length === 33 && !disari.length, ilk(disari));
+    ok('3.2 pencereler bolgenin icinde', kutular.length === ADET && !disari.length, ilk(disari));
     ok('3.2 pencereler birbirine, kasabaya ve parsellere binmez', !binen.length, ilk(binen));
   }
 
@@ -177,7 +191,7 @@ try {
       if (!!toprak.length !== !!yol.length) yanlis.push(`${y.no} toprak ${toprak.length}, elips ${yol.length}`);
       for (const q of toprak) if (q.harf !== 'p' || !'ga'.includes(arazi.kose[q.y][q.x]) || !yol.some(([dx, dy, rx, ry]) => ((q.x - y.x - dx) / rx) ** 2 + ((q.y - y.y - dy) / ry) ** 2 <= 1.3)) yanlis.push(`${y.no} ${q.x},${q.y}`);
     }
-    ok('3.3 tablodaki her nesne dosyada yerinde ve yonunde, fazlasi yok', Object.keys(YER_TARIFI).length === 33 && !eksik.length && !fazla.length, `${ilk(eksik)}; ${ilk(fazla)}`);
+    ok('3.3 tablodaki her nesne dosyada yerinde ve yonunde, fazlasi yok', Object.keys(YER_TARIFI).length === ADET && !eksik.length && !fazla.length, `${ilk(eksik)}; ${ilk(fazla)}`);
     ok('3.3 toprak yalniz elipslerin icindeki cimi acar', !yanlis.length, ilk(yanlis));
     const say = (no, ad) => yerCoz(ilkler.get(no), yerNo(no), arazi).nesneler.filter((n) => n.ad === ad).length;
     ok('3.3 kapi tasi: iki ayak, bir ust', say(14, 'kapi_tasi_ayak') === 2 && say(14, 'kapi_tasi_ust') === 1);
@@ -284,14 +298,14 @@ try {
     const eksikKatman = structuredClone(ilkler.get(3));
     eksikKatman.layers = eksikKatman.layers.filter((l) => !KULLANICININ.includes(l.name));
     const bos = yerCoz(eksikKatman, kule, arazi);
-    ok('3.4 silinmis yol, kum, nesneler katmani bos sayilir', !bos.sorunlar.length && !bos.toprak.length && !bos.nesneler.length, bos.sorunlar.join());
+    ok('3.4 silinmis yol, kum, nesneler, spawns katmani bos sayilir', !bos.sorunlar.length && !bos.toprak.length && !bos.nesneler.length && bos.spawnlar.length === 0, bos.sorunlar.join());
   }
 
   /* ---------------------------------------------------------------- 3.5 */
   {
     const hata = (klasor, liste) => { try { yerleriOku(klasor, arazi, liste); return ''; } catch (e) { return e.message; } };
     const saglam = yerleriOku(ilkKlasor, arazi);
-    ok('3.5 saglam klasor: 33 yerin topragi ve nesneleri', saglam.toprak.length > 300 && saglam.nesneler.length === Object.values(YER_TARIFI).reduce((s, y) => s + y.nesne.length, 0) && new Set(saglam.nesneler.map((n) => n.no)).size === 33, `${saglam.toprak.length} kose, ${saglam.nesneler.length} nesne`);
+    ok('3.5 saglam klasor: 36 yerin topragi ve nesneleri', saglam.toprak.length > 300 && saglam.nesneler.length === Object.values(YER_TARIFI).reduce((s, y) => s + y.nesne.length, 0) && new Set(saglam.nesneler.map((n) => n.no)).size === ADET, `${saglam.toprak.length} kose, ${saglam.nesneler.length} nesne`);
     const klasor = kopya('bozuk'), CSV = "Tiled'da Map > Map Properties > Tile Layer Format: CSV yapın";
     const bozmalar = [
       [2, 'base64', CSV, (t) => { for (const l of t.layers) if (l.data) Object.assign(l, { data: Buffer.alloc(4480).toString('base64'), encoding: 'base64' }); }],
@@ -325,7 +339,7 @@ try {
       return t;
     };
     const farkli = yerler.filter((y) => JSON.stringify(yerCoz(tersten(ilkler.get(y.no)), y, arazi)) !== JSON.stringify(yerCoz(ilkler.get(y.no), y, arazi))).map((y) => y.no);
-    ok('3.6 ters sirali setlerle 33 yer ayni cozulur', tersten(ilkler.get(1)).tilesets[0].source.includes('yer_nesne') && !farkli.length, ilk(farkli));
+    ok('3.6 ters sirali setlerle 36 yer ayni cozulur', tersten(ilkler.get(1)).tilesets[0].source.includes('meadow_spawn') && !farkli.length, ilk(farkli));
 
     const listesiTers = { ...ilkler.get(3), tilesets: [...ilkler.get(3).tilesets].reverse() };
     ok('3.6 set listesi firstgid sirasinda olmasa da ayni cozulur', JSON.stringify(yerCoz(listesiTers, yerNo(3), arazi)) === JSON.stringify(yerCoz(ilkler.get(3), yerNo(3), arazi)));
@@ -371,7 +385,7 @@ try {
     const eskiGecit = structuredClone(ilkler.get(31));
     for (const o of katman(eskiGecit, 'altlik_nesneler').objects) o.x += 48;
     yaz(klasor, yerNo(31), eskiGecit);
-    // 23: kullanici yukselti setini cikarmis; kendi nesneleri son setin (yer_nesne) yuksek numaralarinda
+    // 23: kullanici yukselti setini cikarmis; kendi nesneleri yer_nesne setinin yuksek numaralarinda
     const yuksek = structuredClone(ilkler.get(23));
     yuksek.tilesets = yuksek.tilesets.filter((s) => setAdi(s) !== 'yukselti_zemin');
     yaz(klasor, yerNo(23), yuksek);
@@ -389,7 +403,7 @@ try {
     ok('3.6 tazelenen dosyalarin topragi ve nesneleri ayni cozulur', !donusen.length, ilk(donusen));
     ok('3.6 buyumus set: yanlis karo yazilmaz, ne yapilacagi soylenir', /! .*"bolge_zemin" karo seti büyümüş.*Tiled'da/.test(satir(10)) && ayni(10), satir(10).trim());
     ok('3.7 gruplanmis altlik: ikinci kopya eklenmez, ne yapilacagi soylenir', /! .*"altlik_hepsi" katmanı bir grup/.test(satir(9)) && ayni(9), satir(9).trim());
-    ok('3.7 altlik duzelir, uc kullanici katmani ve taninmayan katman aynen kalir', /~ altlık tazelendi \(altlik_su\): /.test(satir(3)) && !altlikFarki(t3, yerNo(3)) && kullanici(t3) === kullanici(elle) && JSON.stringify(katman(t3, 'notlarım')) === JSON.stringify(katman(elle, 'notlarım')), satir(3).trim());
+    ok('3.7 altlik duzelir, dort kullanici katmani ve taninmayan katman aynen kalir', /~ altlık tazelendi \(altlik_su\): /.test(satir(3)) && !altlikFarki(t3, yerNo(3)) && kullanici(t3) === kullanici(elle) && JSON.stringify(katman(t3, 'notlarım')) === JSON.stringify(katman(elle, 'notlarım')), satir(3).trim());
     ok('3.7 altliga konmus nesne: dosyaya dokunulmaz, nesne ve ne yapilacagi soylenir', /! .*"altlik_nesneler" katmanı 14,5: altlık katmanına konmuş nesne.*taşıyın.*dokunulmadı/.test(satir(11)) && ayni(11), satir(11).trim());
     const t12 = oku(klasor, yerNo(12)), t31 = oku(klasor, yerNo(31));
     ok('3.7 kaydirilmis altlik yerine oturur', /~ altlık tazelendi \(altlik_su, altlik_nesneler\): /.test(satir(12)) && t12.layers.every((l) => !l.offsetx && !l.offsety) && kullanici(t12) === kullanici(kaymis), satir(12).trim());
@@ -401,7 +415,7 @@ try {
 
     const izler = () => fs.readdirSync(klasor).map((f) => `${f} ${fs.statSync(path.join(klasor, f)).mtimeMs}`).join();
     const once = izler(), k2 = kos(klasor);
-    ok('3.7 ikinci kosu hicbir dosyaya dokunmaz', izler() === once && !/[~+] /.test(k2.stdout) && (k2.stdout.match(/- değişmedi: /g) || []).length === 28, `${(k2.stdout.match(/ {2}! /g) || []).length} dosya okunamadi`);
+    ok('3.7 ikinci kosu hicbir dosyaya dokunmaz', izler() === once && !/[~+] /.test(k2.stdout) && (k2.stdout.match(/- değişmedi: /g) || []).length === ADET - 5, `${(k2.stdout.match(/ {2}! /g) || []).length} dosya okunamadi`);
     const k3 = kos(klasor, '--force');
     ok('3.7 --force yok: cikis 1, ne yapilacagini soyler, dosyaya dokunmaz', k3.status === 1 && /bu aracın --force seçeneği yok; ilk sürümü istiyorsanız dosyayı başka yere taşıyın/.test(k3.stdout + k3.stderr) && izler() === once, (k3.stdout + k3.stderr).trim());
   }
@@ -429,6 +443,130 @@ try {
       const kati = katiKareler(ilkler.get(no)), acik = varilan(kati), kapali = varilan(new Set([...kati, ...kapi]));
       ok(`3.8 ${ad}: kapisi acik, iceri girilir`, !kapi.some((k) => kati.has(k)) && !kati.has(ic) && acik.has(ic));
       ok(`3.8 ${ad}: kapisindan baska yerden girilmez`, !kapali.has(ic), kapali.has(ic) ? 'citte bosluk var' : '');
+    }
+    // Koyun agilin icinde dogar; gezinme karesinin (ev +- wanderRadius) ucu bile kapinin iki karesine girmez
+    const koyun = VERI.mobs.find((m) => m.id === 'mob_sheep'), kapali = varilan(new Set([...katiKareler(ilkler.get(19)), '19,22', '20,22']));
+    const koyunlar = spawnlari(ilkler.get(19)).filter((s) => s.kind === 'mob_sheep'), pay = koyun.wanderRadius + koyun.collision.w / 2;
+    const yanlis = koyunlar.filter(({ x, y }) => kapali.has(`${Math.floor(x / 16)},${Math.floor((y - 1) / 16)}`) || (x + pay > 19 * 16 && x - pay < 21 * 16 && y + koyun.wanderRadius > 22 * 16 && y - pay < 23 * 16));
+    ok('6.1 agildaki koyunlar citin icinde ve kapiyi tutamaz', koyunlar.length === 6 && !yanlis.length, ilk(yanlis.map((s) => `${s.x / 16 - 20},${s.y / 16 - 16}`)));
+  }
+
+  /* ---------------------------------------------------------------- 6.1 */
+  /** Yerin ilk spawn'lari: tasarim bolum 10. */
+  const ILK_SPAWN = {
+    2: 'npc_peddler', 3: 'mob_skeleton*4', 4: 'npc_miller station_coach', 11: 'fish_spot_river*2', 12: 'npc_miner ore_copper*2 ore_stone*2', 13: 'npc_woodcutter', 14: 'mob_skeleton*4',
+    19: 'mob_sheep*6 npc_shepherd', 21: 'station_coach', 22: 'mob_crow*3', 23: 'mob_skeleton*5', 26: 'ore_iron*4', 31: 'npc_hunter', 34: 'station_coach', 35: 'station_coach', 36: 'station_coach',
+  };
+  {
+    const yanlis = [], kayik = [];
+    for (const y of yerler) {
+      const liste = spawnlari(ilkler.get(y.no)), say = new Map();
+      for (const { kind } of liste) say.set(kind, (say.get(kind) ?? 0) + 1);
+      const ozet = [...say].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, n]) => (n > 1 ? `${k}*${n}` : k)).join(' ');
+      if (ozet !== (ILK_SPAWN[y.no] ?? '')) yanlis.push(`${y.no}: ${ozet || 'bos'}`);
+      const tablo = (YER_TARIFI[y.no].spawn ?? []).map(([kind, dx, dy]) => [kind, Math.round((20 + dx) * 16), Math.round((16 + dy) * 16)].join());
+      if (liste.map((s) => [s.kind, s.x, s.y].join()).join(' ') !== tablo.join(' ')) kayik.push(`${y.no}: ${liste.map((s) => [s.kind, s.x, s.y].join())} / ${tablo}`);
+    }
+    ok('6.1 ilk icerik tasarimdaki liste, otekiler bos', !yanlis.length, ilk(yanlis, 12));
+    ok('6.1 her spawn\'in ayagi (oyunun kuraliyla) tablodaki yerde', !kayik.length, ilk(kayik));
+    const katmansiz = yerler.filter((y) => !commitli.includes(yerDosyasi(y.no)) || katman(oku(KLASOR, y), 'spawns')?.type !== 'objectgroup').map((y) => y.no);
+    ok('6.1 commitli dosyalarin hepsinde `spawns` katmani var', !katmansiz.length, katmansiz.length ? `npm run gen:yerler ekler: ${katmansiz.join(', ')}` : '');
+  }
+
+  /* ---------------------------------------------------------------- 6.2 */
+  {
+    /** 2. asamanin dosyasi: `spawns` katmani ve seti olmayan ayni harita. */
+    const eskiHal = (t) => {
+      const e = structuredClone(t), adet = katman(e, 'spawns').objects.length;
+      e.layers = e.layers.filter((l) => l.name !== 'spawns'); e.tilesets = e.tilesets.filter((q) => setAdi(q) !== 'meadow_spawn');
+      e.nextlayerid -= 1; e.nextobjectid -= adet;
+      return e;
+    };
+    const klasor = path.join(gecici, 'eski');
+    fs.mkdirSync(klasor);
+    for (const y of yerler) yaz(klasor, y, eskiHal(ilkler.get(y.no)));
+    // 3: kullanicinin nesnesi, kendi katmani; altligi da eski. 5: Tiled'dan gecmis bicim
+    const elle = eskiHal(ilkler.get(3));
+    katman(elle, 'nesneler').objects.push({ id: elle.nextobjectid++, gid: gidOf(elle, 'yer_nesne', 0) + AYNA, x: 33.25, y: 164.5, width: 132, height: 92, rotation: 0, visible: true, name: 'benim', type: '' });
+    elle.layers.push({ id: elle.nextlayerid++, name: 'notlarım', type: 'objectgroup', draworder: 'topdown', x: 0, y: 0, opacity: 1, visible: true, objects: [] });
+    katman(elle, 'altlik_su').data[100] = gidOf(elle, 'meadow_zemin', 0);
+    yaz(klasor, yerNo(3), elle);
+    yaz(klasor, yerNo(5), `${JSON.stringify(eskiHal(ilkler.get(5)), null, 1)}\n`);
+    const k = kos(klasor), satir = (no) => k.stdout.split('\n').find((q) => q.includes(yerDosyasi(no))) ?? '', bayt = (kl, no) => fs.readFileSync(path.join(kl, yerDosyasi(no)), 'utf8');
+    const farkli = yerler.filter((y) => y.no !== 3 && bayt(klasor, y.no) !== bayt(ilkKlasor, y.no)).map((y) => y.no);
+    ok('6.2 `spawns`siz dosya ilk surumle bayt bayt ayni olur: oteki katmanlar, numaralar ve setler yerinde', k.status === 0 && !farkli.length, ilk(farkli));
+    ok('6.2 eklenen katman adiyla soylenir', yerler.every((y) => /~ .*"spawns" katmanı eklendi/.test(satir(y.no))) && /altlık tazelendi \(altlik_su\)/.test(satir(3)) && !/altlık/.test(satir(4)), `${satir(3).trim()} | ${satir(4).trim()}`);
+    const t3 = oku(klasor, yerNo(3)), kalan = (t) => JSON.stringify(t.layers.filter((l) => l.name !== 'spawns' && l.name !== 'altlik_su'));
+    ok('6.2 el emegi olan dosyada yalniz katman ve set eklenir, spawn\'lar dogru', kalan(t3) === kalan(elle) && JSON.stringify(t3.tilesets.slice(0, -1)) === JSON.stringify(elle.tilesets) && setAdi(t3.tilesets.at(-1)) === 'meadow_spawn'
+      && JSON.stringify(spawnlari(t3)) === JSON.stringify(spawnlari(ilkler.get(3))) && new Set(t3.layers.map((l) => l.id)).size === t3.layers.length && !yerCoz({ ...t3, layers: t3.layers.filter((l) => l.name !== 'notlarım') }, yerNo(3), arazi).sorunlar.length, t3.tilesets.map(setAdi).join());
+    const izler = () => fs.readdirSync(klasor).map((f) => `${f} ${fs.statSync(path.join(klasor, f)).mtimeMs}`).join(), once = izler(), k2 = kos(klasor);
+    ok('6.2 ikinci kosu hicbir dosyaya dokunmaz', k2.status === 0 && izler() === once && !/[~+!] /.test(k2.stdout), k2.stdout.split('\n').filter((q) => /[~+!] /.test(q)).join(' | '));
+  }
+
+  /* ---------------------------------------------------------------- 6.3 */
+  {
+    const klasor = kopya('tasinmis'), degis = (no, f) => { const t = oku(klasor, yerNo(no)); f(katman(t, 'spawns').objects, t); yaz(klasor, yerNo(no), t); };
+    // 4: araba 3 karo sola, 1 asagi; 19: iki koyun silinmis; 26: hepsi silinmis, set de cikarilmis
+    degis(4, (l) => { const o = l.find((q) => q.width === 80); o.x -= 48; o.y += 16; });
+    degis(19, (l) => { for (let n = 0; n < 2; n++) l.splice(l.findIndex((q) => q.width === 24), 1); });
+    degis(26, (l, t) => { l.length = 0; t.tilesets = t.tilesets.filter((q) => setAdi(q) !== 'meadow_spawn'); });
+    const izler = () => fs.readdirSync(klasor).map((f) => `${f} ${fs.statSync(path.join(klasor, f)).mtimeMs} ${fs.readFileSync(path.join(klasor, f), 'latin1').length}`).join(), once = izler(), k = kos(klasor);
+    ok('6.3 `spawns` varsa tasinmis, silinmis ya da bos olsa bile dosyaya dokunulmaz', k.status === 0 && izler() === once && (k.stdout.match(/- değişmedi: /g) || []).length === ADET, k.stdout.split('\n').filter((q) => /[~+!] /.test(q)).join(' | '));
+    const harita = bolgeKur(undefined, klasor), hepsi = spawnlari(harita), { x: kx, y: ky } = yerKosesi(yerNo(4)), icinde = (no) => { const q = yerKosesi(yerNo(no)); return hepsi.filter((s) => s.x > q.x * 16 && s.x < (q.x + YER_W) * 16 && s.y > q.y * 16 && s.y <= (q.y + YER_H) * 16).map((s) => s.kind).sort().join(); };
+    const eski = spawnlari(ilkler.get(4)).find((s) => s.kind === 'station_coach'), araba = hepsi.filter((s) => s.label === eski.label);
+    ok('6.3 tasinan araba buyuk haritada yeni yerinde, adiyla; eskisi kalmaz', araba.length === 1 && araba[0].kind === 'station_coach' && araba[0].x === kx * 16 + eski.x - 48 && araba[0].y === ky * 16 + eski.y + 16, JSON.stringify(araba));
+    ok('6.3 silinen spawn buyuk haritada da yok', icinde(19) === 'mob_sheep,mob_sheep,mob_sheep,mob_sheep,npc_shepherd' && icinde(26) === '', `${icinde(19)} / ${icinde(26)}`);
+  }
+
+  /* ---------------------------------------------------------------- 6.4 */
+  {
+    /** Yerin `spawns` katmani bozulur; tek sorun, dosya, katman, kare ve nesne numarasiyla. degis bozulan nesneyi verir. */
+    const sorun = (ad, no, degis, desen, katmanAdi = 'spawns') => {
+      const t = structuredClone(ilkler.get(no)), o = degis(katman(t, katmanAdi).objects, t), { sorunlar } = yerCoz(t, yerNo(no), arazi);
+      const bas = `yer/${yerDosyasi(no)} "${katmanAdi}" katmanı ${Math.floor((o.x + (o.width ?? 0) / 2) / 16)},${Math.ceil(o.y / 16) - 1}: `;
+      ok(`6.4 ${ad}`, sorunlar.length === 1 && sorunlar[0].startsWith(bas) && desen.test(sorunlar[0]) && sorunlar[0].endsWith(`(nesne no ${o.id})`), `${bas} <> ${sorunlar.join(' | ') || 'sorun yok'}`);
+    };
+    const ekle = (l, o) => { const y = { id: 9999, name: '', type: '', x: 160, y: 96, width: 16, height: 16, rotation: 0, visible: true, ...o }; l.push(y); return y; };
+    const arabasi = (l) => l.find((q) => q.width === 80);
+    sorun('spawns katmanina sus nesnesi: nereye tasinacagi soylenir', 4, (l, t) => ekle(l, { gid: gidOf(t, 'meadow_nesne', 13), width: 13 }), /buraya konmayan karo \(meadow_nesne, no 13\); yalnız meadow_spawn .*"nesneler" katmanına/);
+    sorun('spawns katmanina zemin karosu', 4, (l, t) => ekle(l, { gid: gidOf(t, 'meadow_zemin', 0) }), /buraya konmayan karo \(meadow_zemin, no 0\); yalnız meadow_spawn/);
+    sorun('nesneler katmanina spawn karosu: nereye tasinacagi soylenir', 4, (l, t) => ekle(l, { gid: gidOf(t, 'meadow_spawn', 11), width: 24 }), /buraya konmayan karo \(meadow_spawn, no 11\); .*"spawns" katmanına/, 'nesneler');
+    sorun('altliga konmus spawn: nereye tasinacagi soylenir', 4, (l, t) => ekle(l, { gid: gidOf(t, 'meadow_spawn', 11), width: 24 }), /altlık katmanına konmuş nesne.*"spawns" katmanına taşıyın/, 'altlik_nesneler');
+    sorun('karosuz nokta', 4, (l) => ekle(l, { point: true, width: 0, height: 0, properties: [{ name: 'kind', type: 'string', value: 'mob_pig' }] }), /karo olmayan nesne/);
+    sorun('dondurulmus karo', 4, (l) => Object.assign(arabasi(l), { rotation: 90 }), /"station_coach" döndürülmüş/);
+    sorun('bas asagi karo', 4, (l) => { const o = arabasi(l); o.gid += 0x40000000; return o; }, /"station_coach" döndürülmüş/);
+    sorun('buyutulmus karo', 4, (l) => Object.assign(arabasi(l), { width: 160, height: 76 }), /"station_coach" boyu değişmiş/);
+    sorun('pencere disi ayak', 4, (l) => { const o = arabasi(l); o.x -= 480; return o; }, /"station_coach" pencerenin dışında/);
+    sorun('adsiz durak', 4, (l) => { const o = arabasi(l); delete o.properties; return o; }, /durağın adı yok.*"label"/);
+    sorun('adi bosluk olan durak', 4, (l) => { const o = arabasi(l); o.properties[0].value = '  '; return o; }, /durağın adı yok.*"label"/);
+
+    const t = structuredClone(ilkler.get(12)), maden = katman(t, 'spawns').objects.find((o) => o.gid === gidOf(t, 'meadow_spawn', 19)), ozellikler = [{ name: 'deneme', type: 'int', value: 3 }];
+    Object.assign(maden, { gid: maden.gid + AYNA, x: 100, y: 200, properties: ozellikler });
+    const { sorunlar, spawnlar } = yerCoz(t, yerNo(12), arazi), { x: kx, y: ky } = yerKosesi(yerNo(12)), n = spawnlar.find((q) => q.properties);
+    ok('6.4 cozulen spawn: ayagi buyuk haritanin karosunda, turu, aynasi ve ozellikleriyle', !sorunlar.length && JSON.stringify(n) === JSON.stringify({ no: 12, kind: 'ore_stone', x: kx + 118 / 16, y: ky + 198 / 16, flipX: true, properties: ozellikler }), `${sorunlar} ${JSON.stringify(n)}`);
+  }
+
+  /* ---------------------------------------------------------------- 6.5 */
+  {
+    const adi = (no) => spawnlari(ilkler.get(no)).filter((s) => s.kind === 'station_coach').map((s) => s.label).join();
+    ok('6.5 bes duragin adi', [21, 4, 34, 35, 36].map(adi).join() === 'Kasaba Durağı,Değirmen Durağı,Dağ Yolu Durağı,Köy Yolu Durağı,Vadi Yolu Durağı', [21, 4, 34, 35, 36].map(adi).join());
+    // Tasarim bolum 7'nin verdigi noktalar; araba ve bina onlardan en cok 6 karo uzakta
+    const uzak = [[34, 322, 66], [35, 40, 330], [36, 722, 420]].flatMap(([no, x, y]) => {
+      const kose = yerKosesi(yerNo(no)), araba = spawnlari(ilkler.get(no)).find((s) => s.kind === 'station_coach'), bina = YER_TARIFI[no].nesne.find(([ad]) => ad === 'araba_duragi');
+      return [['araba', kose.x + araba.x / 16 - x, kose.y + araba.y / 16 - y], ['bina', bina[1] + yerNo(no).x - x, bina[2] + yerNo(no).y - y]].filter(([, a, b]) => Math.max(Math.abs(a), Math.abs(b)) > 6).map(([ad, a, b]) => `${no} ${ad} ${a.toFixed(1)},${b.toFixed(1)}`);
+    });
+    ok('6.5 uc yeni durak tasarimdaki noktadan en cok 6 karo uzakta', !uzak.length, ilk(uzak));
+  }
+
+  /* ---------------------------------------------------------------- 6.6 */
+  {
+    /** 2. asamanin dosyalarindan (commit 222fad6), eklenen ve silinen ad haric nesnelerin ozeti. Tablodaki bu uc yer bilerek degisirse yenilenir. */
+    const ESKI = { 4: ['araba_duragi', 1, 'ed5244c0eb70d1c7'], 12: ['demir_damari', 0, '341f6bab7534d4bb'], 26: ['demir_damari', 0, 'c367d6098c8ad7d6'] };
+    const ad = new Map(['meadow_nesne', 'bolge_nesne', 'yer_nesne'].flatMap((set) => JSON.parse(fs.readFileSync(abs(`assets/tilesets/${set}.tsj`), 'utf8')).tiles.map((k) => [`${set}:${k.id}`, k.type])));
+    for (const [no, [degisen, adet, ozet]] of Object.entries(ESKI)) {
+      const t = ilkler.get(Number(no)), liste = katman(t, 'nesneler').objects.map((o) => `${ad.get(karoAdi(t.tilesets, o.gid))} ${o.x},${o.y} ${o.gid >= AYNA}`), kalan = liste.filter((q) => !q.startsWith(degisen)).sort();
+      const bu = crypto.createHash('sha256').update(kalan.join('\n')).digest('hex').slice(0, 16);
+      ok(`6.6 ${yerDosyasi(no)}: ${adet ? `${degisen} eklendi` : `sus ${degisen} silindi`}, baska nesne degismedi`, liste.length - kalan.length === adet && bu === ozet, `${liste.length - kalan.length} ${degisen}, ${kalan.length} oteki, ${bu}`);
     }
   }
 } finally { fs.rmSync(gecici, { recursive: true, force: true }); }

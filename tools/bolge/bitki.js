@@ -10,7 +10,7 @@
  *   kayalik  buyuk kayanin cevresinde kucukleri, cakil, tek tuk kuru agac
  *   kiyi     kumda deniz kabugu, cakil ve suruklenmis dal; suyun kenarinda saz, sigda nilufer
  *
- * KATI nesne (govde, kaya, cali) `yolYakin`daki kareye ve 33 yerin cevresine konmaz, birbirine
+ * KATI nesne (govde, kaya, cali) `yolYakin`daki kareye ve 36 yerin cevresine konmaz, birbirine
  * de degmez: araya her zaman yurunur. AGACIN tepesi yolu, evi, geciti ve parseli ortmez.
  * ---------------------------------------------------------------------------
  */
@@ -40,7 +40,7 @@ const CICEK_KOMSU = { gelincik: 'papatya', lavanta: 'cigdem', papatya: 'kantaron
 const TARLA_SIRASI = ['gelincik', 'lavanta', 'papatya', 'safran', 'kantaron', 'cigdem'];
 /** Tek cicekli kucuk turler: ayni sikligi gostermek icin oyege 2-3 tane konur. */
 const KUCUK = new Set(['papatya', 'cigdem', 'safran', 'karahindiba', 'karahindiba_s']);
-const YER_BOSLUK = 7.9;                      // 33 yerin cevresi: 7 karo + govde payi
+const YER_BOSLUK = 7.9;                      // 36 yerin cevresi: 7 karo + govde payi
 
 /**
  * @param arazi araziKur ciktisi

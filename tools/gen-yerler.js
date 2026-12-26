@@ -1,13 +1,15 @@
 /**
  * tools/gen-yerler.js
  * ---------------------------------------------------------------------------
- * 33 YERIN KUCUK TILED HARITALARI: assets/maps/yer/NN-ad.tmj (40 x 28 karo).
+ * 36 YERIN KUCUK TILED HARITALARI: assets/maps/yer/NN-ad.tmj (40 x 28 karo).
  *
  *   dosya YOKSA   ilk surumu tools/bolge/yerTarif.js tablosundan yazilir
  *   dosya VARSA   yalniz altlik_* katmanlari (cevredeki gercek arazi; kilitli, yalniz gormek
  *                 icin) guncel araziyle tazelenir ve hangilerinin degistigi soylenir. yol, kum,
- *                 nesneler ve taninmayan katmanlar oldugu gibi kalir; altlik da guncelse dosyaya
- *                 hic dokunulmaz
+ *                 nesneler, spawns ve taninmayan katmanlar oldugu gibi kalir; altlik da guncelse
+ *                 dosyaya hic dokunulmaz. Tek ek: `spawns` katmani HIC yoksa (eski dosya) tablodaki
+ *                 spawn'larla ve meadow_spawn setiyle bir kez eklenir. Bos `spawns` da vardir: butun
+ *                 spawn'larini istemeyen katmani bosaltir, silmez
  *
  * Altligin ICI bu aracindir: altlik_* katmanina elle boyanan karo tazelemede SILINIR (katmanin adi
  * soylenir). altlik_nesneler'e nesne konmussa silinmez: dosyaya dokunulmaz, nesne soylenir, cikis 1.
@@ -40,8 +42,7 @@ const REL = 'assets/maps/yer';
 const K = 16;
 
 /* ------------------------------------------------------------------ ilk surum */
-/** Yere spawn konmaz (yer.js onu sorun sayar): spawn seti Tiled'in karo listesinde de gorunmesin. */
-const { ilkGid, tilesets, karolar } = setleriOku(SETLER.filter((ad) => ad !== SPAWN_SETI), '../../tilesets');
+const { ilkGid, tilesets, karolar } = setleriOku(SETLER, '../../tilesets');
 
 /** Buyuk haritadaki H*W dizinin o yerin penceresine dusen parcasi. */
 const pencere = (veri, { x, y }) => Array.from({ length: YER_W * YER_H }, (_, i) => veri[(y + Math.floor(i / YER_W)) * TARIF.W + x + (i % YER_W)]);
@@ -59,11 +60,11 @@ function toprakKatmani({ kose }, yer) {
   });
 }
 
-/** Ayagi verilen pikselde duran karo-nesne (kimligi haritaKur verir). */
+/** Oyundaki ayagi verilen pikselde duran karo-nesne (kimligi haritaKur verir). */
 function nesne(ad, x, y, flipX) {
   const k = karolar.get(ad);
   if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
-  return { gid: flipX ? k.gid + AYNA : k.gid, x: Math.round(x) - Math.floor(k.w / 2), y: Math.round(y), width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '' };
+  return { gid: flipX ? k.gid + AYNA : k.gid, x: Math.round(x) - Math.floor(k.w / 2), y: Math.round(y) + k.pay, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '' };
 }
 
 /** Yapilardan (gecit, kopru, selale...) resmi pencereye degenler: ayagi disarida kalan koprunun ucu da gorunsun. */
@@ -81,7 +82,11 @@ function haritaKur(yer, arazi, zemin) {
   };
   let sonId = 0;
   const kimlikli = (liste) => liste.map((o) => ({ id: ++sonId, ...o }));
-  const gruplar = { altlik_nesneler: kimlikli(yapilar(yer)), nesneler: kimlikli(YER_TARIFI[yer.no].nesne.map(([ad, dx, dy, flipX]) => nesne(ad, (YER_W / 2 + dx) * K, (yer.y - yerKosesi(yer).y + dy) * K, flipX))) };
+  const { nesne: nesneler, spawn = [] } = YER_TARIFI[yer.no], kose = yerKosesi(yer), koy = (ad, dx, dy, flipX) => nesne(ad, (yer.x - kose.x + dx) * K, (yer.y - kose.y + dy) * K, flipX);
+  const gruplar = {
+    altlik_nesneler: kimlikli(yapilar(yer)), nesneler: kimlikli(nesneler.map((n) => koy(...n))),
+    spawns: kimlikli(spawn.map(([kind, dx, dy, ek]) => ({ ...koy(kind, dx, dy), ...(ek && { properties: Object.entries(ek).map(([name, value]) => ({ name, type: 'string', value })) }) }))),
+  };
   const layers = KATMANLAR.map((name, i) => ({
     id: i + 1, name, ...(altlikMi(name) && { locked: true }),
     ...(veri[name] ? { type: 'tilelayer', width: YER_W, height: YER_H, data: veri[name] } : { type: 'objectgroup', draworder: 'topdown', objects: gruplar[name] }),
@@ -142,6 +147,15 @@ function altligiTazele(tmj, taze) {
   return degisen;
 }
 
+/** `spawns` katmani hic yoksa `taze`ninkini, setiyle birlikte ekler: `nesneler`in hemen ustune. @returns {boolean} eklendi mi */
+function spawnEkle(tmj, taze) {
+  if (tmj.layers.some((l) => l.name === 'spawns')) return false;
+  const cevir = gidCevirici(tmj), t = taze.layers.find((l) => l.name === 'spawns'), alt = tmj.layers.findIndex((l) => l.name === 'nesneler');
+  cevir(ilkGid[SPAWN_SETI]);                                  // yerde spawn olmasa da set Tiled'in listesinde dursun
+  tmj.layers.splice(alt < 0 ? tmj.layers.length : alt + 1, 0, { ...t, id: tmj.nextlayerid++, objects: t.objects.map((o) => ({ ...o, id: tmj.nextobjectid++, gid: cevir(o.gid) })) });
+  return true;
+}
+
 /* ------------------------------------------------------------------ komut satiri */
 /** Tek adimda yazar: once yanina, sonra adini degistirerek. */
 function yaz(dosya, tmj) {
@@ -173,8 +187,8 @@ function calistir(arg) {
       if (engel.length && !yok) throw new Error(engel.join('; '));
       const taze = haritaKur(yer, arazi, zemin);
       if (yok) { yaz(dosya, taze); soyle('+ yazıldı'); continue; }
-      const degisen = altligiTazele(tmj, taze);
-      if (degisen.length) { yaz(dosya, tmj); soyle(`~ altlık tazelendi (${degisen.join(', ')})`); } else soyle('- değişmedi');
+      const degisen = altligiTazele(tmj, taze), eklendi = spawnEkle(tmj, taze);
+      if (degisen.length || eklendi) { yaz(dosya, tmj); soyle(`~ ${[degisen.length && `altlık tazelendi (${degisen.join(', ')})`, eklendi && '"spawns" katmanı eklendi'].filter(Boolean).join('; ')}`); } else soyle('- değişmedi');
     } catch (e) { console.log(`  ! ${goster(yer.no)}: ${e.message} (dosyaya dokunulmadı)`); cikis = 1; }
   }
   return cikis;

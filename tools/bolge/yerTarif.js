@@ -1,12 +1,14 @@
 /**
  * tools/bolge/yerTarif.js
  * ---------------------------------------------------------------------------
- * 33 YERIN ILK KURULUSU. gen-yerler.js, assets/maps/yer/ altinda OLMAYAN dosyayi bu tablodan
+ * 36 YERIN ILK KURULUSU. gen-yerler.js, assets/maps/yer/ altinda OLMAYAN dosyayi bu tablodan
  * yazar. Dosya bir kez yazilinca bu tablo ona karismaz: yer artik Tiled'da duzenlenir.
  *
  *   dosya  dosya adinin sonu (3 -> 03-kule.tmj)
  *   yol    acilan toprak, elipsler: [dx, dy, yaricap x, yaricap y]; yalniz cimi acar, suya ve kuma degmez
  *   nesne  [ad, dx, dy, aynali?]: ayak noktasi. Sira onemli: yere serilenler (doseme) once
+ *   spawn  [tur, dx, dy, { label }?]: insan, hayvan, canavar, maden, balik yeri ya da durak arabasi, ayak
+ *          noktasi. Turler meadow_spawn setinden; label duragin menudeki adi
  *
  * dx, dy yerin merkezinden (tarif.js YERLER) KARO; dy asagi dogru artar. Pencere 40 x 28 karo:
  * dx -20..20, dy -16..12. Adlar meadow_nesne, bolge_nesne ve yer_nesne setlerinden.
@@ -47,6 +49,7 @@ export const YER_TARIFI = {
       ['cadir_kirmizi', -4.4, 0], ['cadir_krem', 3.8, -1], ['kamp_atesi', 0, 2.6], ['oturak_kutuk', -3, 3.2], ['oturak_kutuk', 3, 3.4, true],
       ['odun', 6.8, 1], ['fici', -7.6, 0.6], ['fici', -7, 1.3], ['ic_cuval', 0.3, -0.8], ['fener', 7.4, -0.2], ['kutuk_balta', 5.8, 2.6],
     ],
+    spawn: [['npc_peddler', 0.9, 4.3]],
   },
   // Tepesi yikik kule, cevresinde moloz ve mantar
   3: {
@@ -56,16 +59,18 @@ export const YER_TARIFI = {
       ['yikik_kule', 0, 0], ['kaya_b', -4.6, 1.2], ['harabe_on2', 6.8, 2.6], ['mantar', -3.6, 1.8], ['fici', -3.8, 0.2],
       ['devrik', -6, 3.4], ['dikilitas_kirik', -6.6, -1], ['mantar', 3.4, 2.4],
     ],
+    spawn: [['mob_skeleton', -4.2, 5.2], ['mob_skeleton', 4.6, 3.8], ['mob_skeleton', -7, -3], ['mob_skeleton', 5.4, -2.6]],
   },
-  // Yel degirmeni; solda saman ve yemlik, sagda citli bugday tarlasi, arada balkabagi
+  // Yel degirmeni; solda saman ve yemlik, sagda citli bugday tarlasi, arada balkabagi; kuzeybatida patikanin kenarinda durak
   4: {
     dosya: 'degirmen',
     yol: [[0, 1.4, 4, 2.2], [-4, 0, 2, 1.4], [-6, -3, 1.4, 2.4]],
     nesne: [
       ['yel_degirmeni', 0, 0], ['saman_yigini', -8, 2], ['saman_yigini', -10.2, 3],
       ...tarla(6, 0, 4, 7), ...sira('cit', 5, 12.6, 5.8), ...dik('cit_dik', 13.6, -0.4, 5.6),
-      ['fici', -3.4, 1.2], ['ic_cuval', 3.4, 1.4], ['yemlik', -5.4, 4.2], ['balkabagi', 4.2, 2.8], ['balkabagi', 3.6, 4],
+      ['fici', -3.4, 1.2], ['ic_cuval', 3.4, 1.4], ['yemlik', -5.4, 4.2], ['balkabagi', 4.2, 2.8], ['balkabagi', 3.6, 4], ['araba_duragi', -14.4, -6.2],
     ],
+    spawn: [['npc_miller', 1.6, 1.6], ['station_coach', -9.2, -6.4, { label: 'Değirmen Durağı' }]],
   },
   // Koprunun iki yakada kalan uclari; ortasi yok, gecilmez
   5: {
@@ -118,15 +123,17 @@ export const YER_TARIFI = {
       ['iskele', -3.5, 1], ['iskele', -6.5, 1], ['iskele_ucu', -9.5, 1], ['sandal', -7.5, 4.6], ['balik_askisi', 2, -2.4],
       ['fici', 0.4, 0], ['fici', 1.1, 0.7], ['sandal_delik', 0.6, 6.6], ['cadir_krem', 6.4, -1.2], ['oturak_kutuk', 4.8, 1.4], ['fener', -1.6, -1.4],
     ],
+    spawn: [['fish_spot_river', -9.8, -2.6], ['fish_spot_river', -6.7, -2.2]],
   },
-  // Kereste agizli maden, onunde ray ve maden arabasi, iki yaninda demir damari
+  // Kereste agizli maden, onunde ray ve maden arabasi, iki yaninda tas ve bakir
   12: {
     dosya: 'maden',
     yol: [[0, 1, 3, 1.6], [-3, 3.6, 3, 1.4], [-5, 5, 3, 1.4]],
     nesne: [
-      ['maden_agzi', 0, 0], ['ray_dik', 0, 1.6], ['ray_dik', 0, 3.6], ['maden_arabasi', 2.8, 3], ['demir_damari_k', -5.6, 1], ['demir_damari_k', 6.4, 0.6],
+      ['maden_agzi', 0, 0], ['ray_dik', 0, 1.6], ['ray_dik', 0, 3.6], ['maden_arabasi', 2.8, 3],
       ['odun', -4, 1.8], ['kaya_o', 5.2, 2.6], ['fici', 4.2, 1.2], ['kaya_b', -7.4, 2.4],
     ],
+    spawn: [['npc_miner', -1.6, 1.6], ['ore_stone', -5.8, 1], ['ore_copper', 6.8, 0.6], ['ore_copper', -9.6, 0.4], ['ore_stone', 8, 3.4]],
   },
   // Tomruk kulube; istifler, balta, kesik kutukler
   13: {
@@ -136,6 +143,7 @@ export const YER_TARIFI = {
       ['oduncu_kulubesi', 0, 0], ['tomruk_istifi', 6.6, 0.6], ['tomruk_istifi', 7.2, 2.8], ['kutuk_balta', -5.4, 1.8], ['odun', -6.6, 0.2],
       ['kutuk', -7.4, 3.4], ['kutuk', 4.4, 4.6], ['kutuk', -4, 5], ['fener', -3.9, 1.6], ['oturak_kutuk', 3.2, 2.8],
     ],
+    spawn: [['npc_woodcutter', 4, 1.3]],
   },
   // Dikilitas halkasi; guneyde altindan gecilen kapi tasi, ortada cicekli sunak
   14: {
@@ -148,6 +156,7 @@ export const YER_TARIFI = {
       ['tas_bank', 0, 1.4], ['cigdem', -2.4, 2.2], ['cigdem', 2.4, 2.2], ['cigdem', -3, 1.2], ['cigdem', 3, 1.1],
       ['safran', -2, -0.6], ['cigdem', 2, -0.6], ['safran', 3.6, 2.6],
     ],
+    spawn: [['mob_skeleton', -4.4, 3.8], ['mob_skeleton', 4.6, 3.8], ['mob_skeleton', -3.2, -2.4], ['mob_skeleton', 3, -2]],
   },
   // Cigdem armali sinir tasi, yaninda fener ve bank
   15: {
@@ -183,6 +192,10 @@ export const YER_TARIFI = {
       ...dik('cit_dik', -8.4, 0.6, 6.6), ...dik('cit_dik', 8.4, 0.6, 6.6), ...sira('cit', -7.5, -1.5, 6.6), ...sira('cit', 1.5, 7.5, 6.6),
       ['yemlik', -4.8, 3.4], ['yemlik', 4.6, 4.2], ['saman_yigini', 11, 1], ['saman_yigini', 12.6, 2.2], ['kuyu', -11, 3],
     ],
+    // Koyunlar kapidan uzakta: gezinirken (88 px) kapinin araligina girmesinler
+    spawn: [
+      ['npc_shepherd', 2.2, 5.4], ['mob_sheep', -7, 2.4], ['mob_sheep', -7.1, 5.4], ['mob_sheep', -4.2, 0.5], ['mob_sheep', 4.7, 0.5], ['mob_sheep', 7.1, 1.9], ['mob_sheep', 6.9, 5],
+    ],
   },
   // Cicek tarlasinin ortasinda pembe agac, tas bank, bir kovan
   20: {
@@ -200,6 +213,7 @@ export const YER_TARIFI = {
       ['araba_duragi', 0, 0], ['yol_levhasi', -4.6, 0.2], ['yemlik', 5.6, 0.6], ['saman_yigini', 8.4, 0], ['fener', 3.3, 0.8], ['kuyu', 10.4, 2.4],
       ['fici', -3.2, 0.9], ['ic_cuval', -2.4, 1.3],
     ],
+    spawn: [['station_coach', 0.4, 3.2, { label: 'Kasaba Durağı' }]],
   },
   // Dort yani citli bugday tarlasi, ortasinda korkuluk; onde giris ve balkabagi, solda saman
   22: {
@@ -210,6 +224,7 @@ export const YER_TARIFI = {
       ...sira('cit', -6.5, 6.5, -3.4), ...dik('cit_dik', 7.4, -2.4, 4.6), ...dik('cit_dik', -7.4, -2.4, 4.6), ...sira('cit', -6.5, -1.5, 4.9), ...sira('cit', 2.5, 6.5, 4.9),
       ['balkabagi', -2, 6], ['balkabagi', -3.4, 6.4], ['balkabagi', 4, 6.2], ['saman_yigini', -10, 0], ['saman_yigini', -11.6, 1.4], ['yemlik', -9.8, 3.4],
     ],
+    spawn: [['mob_crow', -6.6, -0.4], ['mob_crow', 0.8, 4.5], ['mob_crow', -8.6, 5.4]],
   },
   // Demir citli mezarlik: kuzeyde kemerli kapi, solda anit mezar, sagda dokuz tas
   23: {
@@ -223,6 +238,7 @@ export const YER_TARIFI = {
       ['mezar_tasi4', 1.4, 5.2], ['mezar_tasi', 4.4, 5.4], ['mezar_tasi3', 6.8, 5.2],
       ['kuru_agac', -7.4, 5.8], ['cigdem', 4.2, -0.4], ['cigdem', 6.4, 2.8], ['fener', 2, -2.8],
     ],
+    spawn: [['mob_skeleton', -1.4, 4.7], ['mob_skeleton', 4.5, 1.2], ['mob_skeleton', -4, 3.6], ['mob_skeleton', 2.6, 3.8], ['mob_skeleton', 8.2, 4]],
   },
   // Sig gecidi gosteren dort bezli direk ve basamak taslari
   24: {
@@ -241,13 +257,14 @@ export const YER_TARIFI = {
       ['kuru_kuyu', 6.2, -0.4], ['mantar', -3.6, 1], ['mantar', 2.8, 1.4], ['kutuk', -6.6, -0.4],
     ],
   },
-  // Pas damarli kayalar, terk edilmis maden arabasi
+  // Dort demir damari (kazilir), aralarinda kayalar, terk edilmis maden arabasi
   26: {
     dosya: 'demir-damari',
     nesne: [
-      ['demir_damari', 0, 0], ['demir_damari_k', 4.4, 0.8], ['demir_damari_k', -4.8, 0.4, true], ['kaya_b', -3, 1.8], ['kaya_o', 2.6, 2],
+      ['kaya_b', -3, 1.8], ['kaya_o', 2.6, 2],
       ['cakil1', 0.4, 1.4], ['cakil2', -1.4, 2.2], ['maden_arabasi', 7.4, 1.6],
     ],
+    spawn: [['ore_iron', 0, 0], ['ore_iron', 4.6, 0.6], ['ore_iron', -5, 0.4], ['ore_iron', 1.2, -3.6]],
   },
   // Goldeki adacik: cigdem tutan heykel, onunde ic ice iki yarim halka cicek, bank, sogut, delik sandal
   27: {
@@ -286,6 +303,7 @@ export const YER_TARIFI = {
       ['cadir_deri', -1.4, -2.2], ['kamp_atesi', 2.6, 0], ['deri_germe', 6, -2], ['deri_germe', 9, -1.4], ['oturak_kutuk', 5.4, 0.6, true],
       ['odun', 8.6, 1], ['kutuk_balta', -0.4, 0], ['kemik', 4, 1.6], ['fici', 1.4, -2.2],
     ],
+    spawn: [['npc_hunter', 0.8, 1.4]],
   },
   // Koku sokulmus yosunlu dev govde, dibinde mantarlar
   32: {
@@ -296,5 +314,26 @@ export const YER_TARIFI = {
   33: {
     dosya: 'sandal',
     nesne: [['sandal_delik', -0.4, 1.5], ['fici', 3.6, 2.4], ['suruklenmis_dal', -4.6, -0.4], ['kabuk', 2.2, 2.6], ['kirik_cit2', 5, 1.8]],
+  },
+  // Dag yolunun dirseginde durak: araba yolun kuzeyinde bekler; levha dirsekte, fener arabanin onunde
+  34: {
+    dosya: 'dag-duragi',
+    yol: [[3.4, 2.6, 7, 2.6], [-1.4, 3, 3, 2.2]],
+    nesne: [['araba_duragi', 0.4, 0.4], ['fener', 9, 1], ['yol_levhasi', -2.4, 2.4], ['saman_yigini', 11.8, 0.4]],
+    spawn: [['station_coach', 5.8, 1.6, { label: 'Dağ Yolu Durağı' }]],
+  },
+  // Koy yolunun kuzeyinde durak; araba yolun kavsinin ustunde
+  35: {
+    dosya: 'koy-duragi',
+    yol: [[-3, 3.4, 6.4, 2.6], [2.4, 2.4, 3.6, 2.2]],
+    nesne: [['araba_duragi', 0.2, -0.2], ['fener', -2.9, 0.6], ['yol_levhasi', 4.4, 1.4], ['yemlik', -10.2, 1.8]],
+    spawn: [['station_coach', -5.9, 2.6, { label: 'Köy Yolu Durağı' }]],
+  },
+  // Tas vadi yolunun kuzeyinde durak; araba yolun kenarinda, doguya donuk
+  36: {
+    dosya: 'vadi-duragi',
+    yol: [[3, 1.8, 6.6, 1.9], [-2, 1.4, 3, 1.6]],
+    nesne: [['araba_duragi', 0.2, -0.6], ['fener', 9.2, 1.2], ['yol_levhasi', -3.6, 0.8], ['kuyu', -7, -0.8], ['ic_cuval', 3, 0.2]],
+    spawn: [['station_coach', 5.9, 1.7, { label: 'Vadi Yolu Durağı' }]],
   },
 };

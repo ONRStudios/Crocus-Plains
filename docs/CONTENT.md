@@ -3481,7 +3481,7 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ### Bölgede ne nerede
 
-Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). 33 yerin listesi bölüm 50'dedir. Yer adları yalnız bu belgede, `tarif.js` içinde ve küçük haritaların dosya adlarında durur; oyuna ve M haritasına ad ya da numara yazılmaz.
+Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). 36 yerin listesi bölüm 50'dedir. Yer adları yalnız bu belgede, `tarif.js` içinde ve küçük haritaların dosya adlarında durur; oyuna ve M haritasına ad ya da numara yazılmaz.
 
 | Yer | Yaklaşık karo | Not |
 |---|---|---|
@@ -3516,14 +3516,14 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 
 Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli`, `spawns` (insanlar, istasyonlar, kaynaklar, hayvanlar), `stalls` (tezgahlar), `buildings` (kiralık binalar), `zones` içindeki kapılar, varış noktaları ve başlangıç noktası (`player_start`). Hepsi olduğu gibi gelir, yalnız yerleri kayar. **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `lights`, `collision_elle`; düşman balçıklar (`mob_slime`); kasabanın eski güvenli bölgesi (yerine bütün mahalleleri saran `kasaba` bölgesi geçerlidir); yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
-**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 33 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
+**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 36 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
 
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
 - **Büyük harita Tiled'da değişmişse.** `gen:bolge:force` bunu haritanın `ozet` özelliğinden anlar ve "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der. Dosyayı başka yere taşıyın, `npm run gen:bolge` ile yeniden üretin, istediğiniz değişikliği kasabanın haritasına, o yerin haritasına ya da `tarif.js` dosyasına işleyin. `ozet` özelliğini elle değiştirmeyin.
 - **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin. `spawns` katmanına yalnız `meadow_spawn` karosu, `zones` katmanına yalnız bilinen türde nesne konur.
 - **Kasabanın bir spawn'ı, tezgahı, tabelası, kapısı ya da varış noktası büyük haritanın bir engeline düşüyorsa** (yeni ev, sur, su, kat duvarı). Katmanı, küçük haritadaki kareyi, türü ve büyük haritada orada ne olduğunu yazar: `"spawns" katmanı 60,46: station_well buraya konamaz, büyük haritada 606,158 karesinde su var`. Nesneyi `meadowbrook.tmj` içinde boş bir kareye taşıyın.
-- **33 yerin haritalarından biri eksik ya da sorunluysa.** Dosyayı, katmanı ve kareyi yazar; iletiler ve çözümleri bölüm 50'dedir.
+- **36 yerin haritalarından biri eksik ya da sorunluysa.** Dosyayı, katmanı ve kareyi yazar; iletiler ve çözümleri bölüm 50'dedir.
 - **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
 
@@ -3580,9 +3580,9 @@ Böceklerin yeri haritaya yazılmaz, bitkilerden çıkar. İkisi de karonun (ist
 
 Uğur böceği özellik istemez: `papatya` dibinde yaşar. Yeni bir çiçeğe arı gelsin istiyorsanız karosuna `ari` ekleyin (`tools/dunya/bolgeNesneSeti.js`). Her bitkide böcek olmaz; hangisinde olacağı nesnenin kimliğinden seçilir ve ekrandaki sayı sınırlıdır.
 
-## 50. Yerler: 33 küçük harita
+## 50. Yerler: 36 küçük harita
 
-Büyük bölgenin (bölüm 49) dışarıdaki 33 yeri `assets/maps/yer/` klasöründe birer küçük Tiled haritasıdır. Bir yeri değiştirmek için **o küçük haritayı** düzenlersiniz; bir komut hepsini büyük haritaya taşır. Tasarım: `docs/superpowers/specs/2026-12-25-buyuk-bolge-yerler-design.md`.
+Büyük bölgenin (bölüm 49) dışarıdaki 36 yeri `assets/maps/yer/` klasöründe birer küçük Tiled haritasıdır. Bir yeri değiştirmek için **o küçük haritayı** düzenlersiniz; bir komut hepsini büyük haritaya taşır. Tasarım: `docs/superpowers/specs/2026-12-25-buyuk-bolge-yerler-design.md`.
 
 ### Hangi dosya nerede
 
@@ -3591,45 +3591,48 @@ Merkez, büyük haritadaki karodur.
 | No | Dosya | Merkez | Ne var |
 |---|---|---|---|
 | 1 | `01-magara.tmj` | 149,17 | mağara ağzı, uyarı levhası, kemikler; gece yarasa çıkar |
-| 2 | `02-kamp.tmj` | 219,321 | iki çadır, yanan ateş, fener, oturak kütükler |
-| 3 | `03-kule.tmj` | 465,406 | tepesi yıkık kule, moloz |
-| 4 | `04-degirmen.tmj` | 602,475 | yel değirmeni, çitli buğday tarlası |
+| 2 | `02-kamp.tmj` | 219,321 | iki çadır, yanan ateş, fener, oturak kütükler; gezgin tüccar |
+| 3 | `03-kule.tmj` | 465,406 | tepesi yıkık kule, moloz; gece dört iskelet |
+| 4 | `04-degirmen.tmj` | 602,475 | yel değirmeni, çitli buğday tarlası; değirmenci; at arabası durağı (ışıklı) |
 | 5 | `05-yikik-kopru.tmj` | 531,483 | nehrin iki kıyısında kalan köprü uçları; geçilmez |
 | 6 | `06-eski-ev.tmj` | 22,219 | içine girilen ev harabesi, içinde büyümüş meşe |
 | 7 | `07-ari-kovanlari.tmj` | 727,89 | beş kovan, çit, lavanta |
 | 8 | `08-iskelet.tmj` | 97,477 | dev iskelet |
 | 9 | `09-kafatasi.tmj` | 166,601 | dev kafatası |
 | 10 | `10-dev-mese.tmj` | 203,145 | dev meşe, altında taş bank |
-| 11 | `11-iskele.tmj` | 144,134 | üstünde yürünen iskele, sandal, balık askısı, fener |
-| 12 | `12-maden.tmj` | 560,38 | maden ağzı (ışıklı), ray, maden arabası |
-| 13 | `13-oduncu.tmj` | 401,63 | oduncu kulübesi, tomruk istifleri, fener |
-| 14 | `14-tas-cember.tmj` | 29,103 | dikili taşlar, taş kapı, ortada sunak |
+| 11 | `11-iskele.tmj` | 144,134 | üstünde yürünen iskele, sandal, balık askısı, fener; iki balık noktası |
+| 12 | `12-maden.tmj` | 560,38 | maden ağzı (ışıklı), ray, maden arabası; madenci; iki taş, iki bakır damarı |
+| 13 | `13-oduncu.tmj` | 401,63 | oduncu kulübesi, tomruk istifleri, fener; oduncu |
+| 14 | `14-tas-cember.tmj` | 29,103 | dikili taşlar, taş kapı, ortada sunak; gece dört iskelet |
 | 15 | `15-sinir-tasi.tmj` | 303,26 | sınır taşı, fener, bank |
 | 16 | `16-devrik-araba.tmj` | 103,303 | devrilmiş at arabası, saçılmış fıçılar |
 | 17 | `17-kuru-kuyu.tmj` | 143,429 | kurumuş kuyu, kırık çit |
 | 18 | `18-kargali-agac.tmj` | 45,569 | kargaların konduğu kuru ağaç |
-| 19 | `19-coban-agili.tmj` | 343,219 | çitli ağıl, sığınak, yemlikler, kuyu |
+| 19 | `19-coban-agili.tmj` | 343,219 | çitli ağıl, sığınak, yemlikler, kuyu; çoban, altı koyun |
 | 20 | `20-cicek-tarlasi.tmj` | 418,288 | pembe ağaç, bank, kovan; çevresi çiçek |
 | 21 | `21-araba-duragi.tmj` | 580,262 | at arabası durağı (ışıklı), yol levhası, kuyu |
-| 22 | `22-korkuluklu-tarla.tmj` | 676,274 | çitli buğday tarlası, korkuluk, balkabakları |
-| 23 | `23-mezarlik.tmj` | 719,372 | demir çitli mezarlık, anıt mezar, fener; tek kapıdan girilir |
+| 22 | `22-korkuluklu-tarla.tmj` | 676,274 | çitli buğday tarlası, korkuluk, balkabakları; üç karga |
+| 23 | `23-mezarlik.tmj` | 719,372 | demir çitli mezarlık, anıt mezar, fener; tek kapıdan girilir; gece beş iskelet |
 | 24 | `24-sig-gecit.tmj` | 300,565 | nehri geçiren basamak taşları, işaret direkleri |
 | 25 | `25-yikik-kulube.tmj` | 422,506 | ormanda çökmüş kulübe, kuru kuyu |
-| 26 | `26-demir-damari.tmj` | 614,594 | demir damarlı kayalar, maden arabası |
+| 26 | `26-demir-damari.tmj` | 614,594 | dört demir damarı, kayalar, maden arabası |
 | 27 | `27-adacik.tmj` | 276,278 | çiğdem tutan heykel (ışıklı), bank, söğüt; yürüyerek varılmaz |
 | 28 | `28-mezar-tasi.tmj` | 391,631 | taşa saplı kılıç, gelincikler |
 | 29 | `29-yarasali-kovuk.tmj` | 735,612 | kaya kovuğu; gece yarasa çıkar |
 | 30 | `30-eski-bostan.tmj` | 27,432 | yabani bostan, kırık çitler, korkuluk |
-| 31 | `31-avci-kampi.tmj` | 343,429 | deri çadır, yanan ateş, deri germeler |
+| 31 | `31-avci-kampi.tmj` | 343,429 | deri çadır, yanan ateş, deri germeler; avcı |
 | 32 | `32-devrik-agac.tmj` | 409,437 | devrilmiş dev ağaç |
 | 33 | `33-sandal.tmj` | 170,256 | kıyıya vurmuş delik sandal |
+| 34 | `34-dag-duragi.tmj` | 322,66 | dağ yolunda at arabası durağı (ışıklı), fener, yol levhası |
+| 35 | `35-koy-duragi.tmj` | 40,330 | köy yolunda at arabası durağı (ışıklı), fener, yol levhası |
+| 36 | `36-vadi-duragi.tmj` | 722,420 | vadi yolunda at arabası durağı (ışıklı), fener, yol levhası, kuyu |
 
 Her küçük harita 40x28 karodur; yerin merkezi soldan 20., üstten 16. karodur. Büyük haritadaki karoyu bulmak için merkezden 20 ve 16 çıkarıp Tiled'da gördüğünüz kareyi ekleyin: kulenin haritasında 10,5 karesi büyük haritada 465-20+10, 406-16+5, yani 455,395 karesidir.
 
 ### Bir yeri değiştirmek
 
 1. Tiled'da dosyayı açın, örneğin `assets/maps/yer/03-kule.tmj`.
-2. Düzenleyin: `nesneler` katmanında nesneleri taşıyın, silin, ekleyin; `yol` ve `kum` katmanlarında zemini boyayın.
+2. Düzenleyin: `nesneler` katmanında nesneleri, `spawns` katmanında insanları, hayvanları, canavarları ve madenleri taşıyın, silin, ekleyin; `yol` ve `kum` katmanlarında zemini boyayın.
 3. Kaydedin.
 4. `npm run gen:bolge:force`: bütün yerleri büyük haritaya taşır.
 5. `npm test`.
@@ -3651,6 +3654,7 @@ Küçük haritada otlar ve ağaçlar görünmez: onları üretici dağıtır. Ne
 | `yol` | açılan toprak: `bolge_zemin` setinin `toprak_yol` fırçası | evet |
 | `kum` | `meadow_zemin` setinin `kum` fırçası | evet |
 | `nesneler` | `meadow_nesne`, `bolge_nesne` ve `yer_nesne` setlerinin nesneleri | evet |
+| `spawns` | insan, hayvan, canavar, maden, balık noktası, at arabası: `meadow_spawn` setinin karoları | evet, kasabanınkilerin yanına |
 | `altlik_...` (11 katman) | çevredeki gerçek arazi: çim, yol, su, duvar, köprü... | hayır, yalnız görmek için |
 
 **Altlık neden kilitli?** `altlik_` ile başlayan katmanlar büyük haritanın o köşesinin kopyasıdır; yeri nereye koyduğunuzu görün diye oradadır. İçini `npm run gen:yerler` yazar. Kilidini açıp boyarsanız boyadığınız karo büyük haritaya gelmez ve sonraki tazelemede **silinir**. Nehri, yolu ya da duvarı değiştirmek için `tarif.js` dosyasını değiştirin (bölüm 49).
@@ -3660,10 +3664,21 @@ Bilinmesi gerekenler:
 - **Nesnenin ayağı** resminin alt ortasıdır (bölüm 42, "Nesne koymak"). Ayak 40x28 karonun içinde kalmalıdır; resim dışarı taşabilir.
 - Nesneyi yatay aynalayabilirsiniz (X). Döndürmek, baş aşağı çevirmek ve büyütüp küçültmek olmaz.
 - **Gizlemek silmek değildir.** Gözünü kapattığınız bir katman ya da nesne büyük haritaya yine gelir. İstemediğiniz nesneyi silin.
-- Nesneye Tiled'da verdiğiniz ad ve saydamlık taşınmaz. Özellikler (Custom Properties) taşınır.
+- Nesneye ve spawn'a Tiled'da verdiğiniz ad ve saydamlık taşınmaz. Özellikler (Custom Properties) taşınır.
 - Aynı kareye hem `yol` hem `kum` boyarsanız kum üstte kalır. Taş yolun üstüne boyanan toprak ve kum görünmez, taş kalır.
 - Toprağı var olan bir yola bağlamak için boyayı o yolun üstüne kadar sürün; arada çim şeridi kalmaz.
 - **Altlığa nesne koymayın.** `altlik_nesneler` katmanına konan nesne büyük haritaya gelmez, iki araç da bunu söyler. Bir istisna sessizdir: üreticinin kendi nesneleriyle aynı adı taşıyanlar (`tabela`, `devrik`, `bariyer`, köprü, rampa, merdiven...) üreticinin sayılır, uyarı verilmeden sonraki tazelemede silinir. Tabelayı da `nesneler` katmanına koyun.
+
+### İnsanlar, hayvanlar, madenler ve duraklar (`spawns`)
+
+`meadow_spawn` setinden karoyu haritaya sürükleyin; kuralları bölüm 42'deki "Spawn koymak" başlığındadır. Bu katmanda ayrıca:
+
+- **Durak** `station_coach` karosudur (atlı araba); arkasındaki `araba_duragi` binası yalnız süstür. Arabaya `label` (string) özelliği verin: oyuncunun yolculuk menüsünde gördüğü ad odur (`Dağ Yolu Durağı`). Adsız arabada üretici durur. İki durağa aynı adı vermeyin.
+- Gelen yolcu arabanın **bir karo altına** iner. Orayı boş bırakın, yakınında bir ateş ya da fener olsun.
+- İnsanı arabadan en az iki karo uzağa koyun; yakın durursa E tuşu insan yerine arabayı açabilir.
+- İskelet (`mob_skeleton`) yalnız gece çıkar.
+- Koyunlar doğdukları yerin çevresinde beş buçuk karo gezinir. Ağılda onları kapıdan uzağa koyun, yoksa aralığı tutarlar.
+- Bir yerde hiç spawn istemiyorsanız katmanın **içini boşaltın, katmanı silmeyin.** `npm run gen:yerler` yalnız katmanı hiç olmayan dosyaya ilk kuruluştaki spawn'ları yeniden ekler; var olan katmana, boş bile olsa, dokunmaz.
 
 ### Üretici durursa
 
@@ -3682,10 +3697,11 @@ Bilinmesi gerekenler:
 | `harita 40 x 28 karo olmalı` | Map > Resize Map ile ölçüyü geri verin |
 | `Tile Layer Format: CSV yapın` | Map > Map Properties > Tile Layer Format: CSV |
 | `katmanı bir grup, içi okunmaz` | katmanları gruptan çıkarın |
-| `katmanı tanınmıyor` | kendi eklediğiniz katmanı silin, içindekileri `yol`, `kum` ya da `nesneler` katmanına taşıyın |
+| `katmanı tanınmıyor` | kendi eklediğiniz katmanı silin, içindekileri `yol`, `kum`, `nesneler` ya da `spawns` katmanına taşıyın |
 | `katmanı iki kez var` | ikisini tek katmanda birleştirin |
 | `katmanı kaydırılmış` | katmanın Horizontal Offset ve Vertical Offset değerlerini 0 yapın |
-| `buraya konmayan karo` | o kareyi silin, katmanın kendi fırçasıyla boyayın (yukarıdaki tablo) |
+| `buraya konmayan karo` | boyanan katmanda o kareyi silin, katmanın kendi fırçasıyla boyayın (yukarıdaki tablo); nesneyi iletinin söylediği katmana taşıyın |
+| `durağın adı yok` | arabayı seçip Custom Properties bölümüne `label` (string) özelliğini ekleyin, durağın adını yazın |
 | `çevrilmiş ya da aynalanmış karo` | kareyi silip fırçayla yeniden boyayın |
 | `suyun`, `kat duvarının`, `bölge sınırının üstü boyanamaz` | o kareyi silin |
 | `kıyıda kum kalmalı` | toprağı sudan bir kare uzakta bitirin |
@@ -3694,7 +3710,7 @@ Bilinmesi gerekenler:
 | `döndürülmüş ya da baş aşağı çevrilmiş` | Rotation değerini 0 yapın ya da nesneyi yeniden koyun |
 | `karo olmayan nesne` | dikdörtgeni, noktayı ya da yazıyı silin |
 | `şablon nesnesi okunamaz` | sağ tıklayıp Detach seçin |
-| `altlık katmanına konmuş nesne` | nesneyi `nesneler` katmanına taşıyın |
+| `altlık katmanına konmuş nesne` | nesneyi iletinin söylediği katmana taşıyın |
 
 ### `npm test` kalırsa
 
@@ -3710,15 +3726,20 @@ Nesne silmek, taşımak ya da eklemek tek başına testi bırakmaz; kasabadakini
 | `4.5 ... kendi turunde isik verir` | bir nesnenin `isik` özelliğinde yanlış değer var; satırda nesne, yazdığınız değer ve geçerli türler yazar (`isik "fener", boyle bir tur yok`) | geçerli türlerden birini yazın, örneğin `lantern` |
 | `4.5 isik duvar karesinde degil` | fener duvarın içinde, ışığı görünmez | feneri duvardan uzaklaştırın |
 | `4.6 ... kapali cep`, `7.2 ... kapali cep` ile birlikte | nesnelerin arasında girilemeyen bir boşluk kaldı; 4.6 satırı yanındaki nesneyi yazar | aralarını açın ya da boşluğu kapatın |
+| `6.2 ... spawn komsusuna varilir` | bir insana, hayvana, madene ya da balık noktasına yürünemiyor; satırda türü yazar | önünü açın ya da yürünen bir karenin yanına taşıyın |
+| `6.5` ile başlayan durak satırları | durağın adı yok ya da iki kez var; arabanın bir karo altına inilemiyor; 6 karo yakınında ateş ya da fener yok; araba bir nesnenin üstünde | satırdaki durağı düzeltin (yukarıdaki "İnsanlar, hayvanlar..." başlığı) |
+| `6.7 insan...` | bir insan katı bir karede duruyor ya da arabaya iki karodan yakın | insanı taşıyın |
+| `6.8 ... en cok 100 spawn` | bir oyuncunun gördüğü alanda çok fazla canlı ve maden var, sunucuyu yavaşlatır | birkaçını silin |
 | `7.3 aycicegi seyrek` | bir ekranda 12'den çok ayçiçeği var; her biri gece ayrıca çizilir | birkaçını silin ya da başka çiçek koyun |
 | `7.7 bir ekranda en cok 330 nesne` | o ekran çok kalabalık, oyunu yavaşlatır | birkaç nesne silin |
 | `7.9 ... kus alani, acik cimende` | kuşların konduğu alan nesneyle ya da kumla doldu | alanı açın ya da `tarif.js` içindeki `kusAlani` sayılarını değiştirin |
 | `3.1 dosya adlari` | `assets/maps/yer/` klasöründe eksik ya da fazladan dosya var | fazlayı başka klasöre taşıyın (aşağıda) |
 | `3.1 ... hicbiri bos degil` | bir yerde hiç nesne kalmadı | en az bir nesne bırakın |
 | `3.1 ... altligi guncel` | arazi değişti ya da altlık elle boyandı | `npm run gen:yerler` (altlığa elle boyadığınız silinir) |
+| `6.1 ... katmani var` | satırdaki numaralı haritada `spawns` katmanı silinmiş | `npm run gen:yerler` katmanı geri ekler, istemediğiniz spawn'ları içinden silin |
 | `3.1 el degmemis dosyalar ...` | `yerTarif.js` ya da arazi değişti, hiç dokunmadığınız bir yer eski ilk sürümde kaldı | satırdaki dosyaları başka klasöre taşıyın, `npm run gen:yerler`, sonra `npm run gen:bolge:force` |
 
-**Yedekleri bu klasörde tutmayın.** `assets/maps/yer/` içinde yalnız 33 harita durur; `03-kule-yedek.tmj` gibi fazladan bir dosya `npm test`'i 3.1 satırında bırakır. Yedeği başka bir klasöre koyun.
+**Yedekleri bu klasörde tutmayın.** `assets/maps/yer/` içinde yalnız 36 harita durur; `03-kule-yedek.tmj` gibi fazladan bir dosya `npm test`'i 3.1 satırında bırakır. Yedeği başka bir klasöre koyun.
 
 ### İlk sürüme dönmek
 
@@ -3733,22 +3754,22 @@ npm run gen:bolge:force
 
 ### Arazi değişince
 
-`tarif.js` içindeki yolları, nehri, katları ya da kasabanın haritasını değiştirdiyseniz küçük haritaların altlığı eski kalır. `npm run gen:yerler` yalnız altlığı tazeler, sizin `yol`, `kum` ve `nesneler` katmanlarınıza dokunmaz. Tiled o sırada açıksa sorunca haritayı yeniden yükleyin. Ardından `npm run gen:bolge:force`: yeni nehir bir nesnenizin ya da boyanızın üstünden geçiyorsa yukarıdaki iletilerden biri ya da `npm test` söyler.
+`tarif.js` içindeki yolları, nehri, katları ya da kasabanın haritasını değiştirdiyseniz küçük haritaların altlığı eski kalır. `npm run gen:yerler` yalnız altlığı tazeler, sizin `yol`, `kum`, `nesneler` ve `spawns` katmanlarınıza dokunmaz. Tiled o sırada açıksa sorunca haritayı yeniden yükleyin. Ardından `npm run gen:bolge:force`: yeni nehir bir nesnenizin ya da boyanızın üstünden geçiyorsa yukarıdaki iletilerden biri ya da `npm test` söyler.
 
 ### Yeni bir yer eklemek
 
-1. `tools/bolge/tarif.js` içindeki `YERLER` listesinin **sonuna** bir satır ekleyin: `['Yeni yer', 0, 0],`. Numarası sıradaki sayıdır (34). Araya eklemeyin: sonrakilerin numarası kayar, dosyalar başka yerlere oturur.
-2. Hemen üstteki `KAYAN_YERLER` listesine merkezini karo olarak yazın: `34: [250, 400]`. (`YERLER` içindeki iki sayı ilk elle çizilen haritanın pikselidir; `KAYAN_YERLER` onu ezer.) Merkez, bölgenin kenarına soldan ve sağdan 20, üstten 16, alttan 12 karodan yakın olmasın. Yerin 40x28 karoluk penceresi başka bir yerin penceresine, kasabaya (485,94 - 673,176) ya da oyuncu parsellerine (`tarif.js` içindeki `parseller`, her biri 20x20 karo) **binmesin**: iki pencere üst üste gelirse aynı yeri iki dosya değiştirir.
-3. `tools/bolge/yerTarif.js` listesinin sonuna ilk kuruluşunu yazın. `dosya` dosya adının sonudur; nesnelerin sayıları merkezden karo olarak sağa ve aşağıdır:
+1. `tools/bolge/tarif.js` içindeki `YERLER` listesinin **sonuna** bir satır ekleyin: `['Yeni yer', 0, 0],`. Numarası sıradaki sayıdır (37). Araya eklemeyin: sonrakilerin numarası kayar, dosyalar başka yerlere oturur.
+2. Hemen üstteki `KAYAN_YERLER` listesine merkezini karo olarak yazın: `37: [250, 400]`. (`YERLER` içindeki iki sayı ilk elle çizilen haritanın pikselidir; `KAYAN_YERLER` onu ezer.) Merkez, bölgenin kenarına soldan ve sağdan 20, üstten 16, alttan 12 karodan yakın olmasın. Yerin 40x28 karoluk penceresi başka bir yerin penceresine, kasabaya (485,94 - 673,176) ya da oyuncu parsellerine (`tarif.js` içindeki `parseller`, her biri 20x20 karo) **binmesin**: iki pencere üst üste gelirse aynı yeri iki dosya değiştirir.
+3. `tools/bolge/yerTarif.js` listesinin sonuna ilk kuruluşunu yazın. `dosya` dosya adının sonudur; nesnelerin ve `spawn` satırlarının sayıları merkezden karo olarak sağa ve aşağıdır (`spawn` yazmasanız da olur):
 
    ```js
-   34: { dosya: 'yeni-yer', yol: [[0, 2, 3, 1.5]], nesne: [['kuyu', 0, 0], ['bank', 3, 1]] },
+   37: { dosya: 'yeni-yer', yol: [[0, 2, 3, 1.5]], nesne: [['kuyu', 0, 0], ['bank', 3, 1]], spawn: [['mob_sheep', 2, 3]] },
    ```
 
-4. `npm run gen:yerler`, `34-yeni-yer.tmj` dosyasını yazar. Bundan sonra Tiled'da düzenlersiniz.
+4. `npm run gen:yerler`, `37-yeni-yer.tmj` dosyasını yazar. Bundan sonra Tiled'da düzenlersiniz.
 5. `npm run gen:bolge:force`.
 
-`tests/yerler.test.mjs` ve `tests/bolge.test.mjs` yerleri 33 diye sayar, `tests/bolge-yerler.test.mjs` de yeni dosyanın adını bu bölümün tablosunda arar. Yeni yer eklenince `npm test` bu sayılar ve tablo güncellenene kadar kalır.
+`tests/yerler.test.mjs` ve `tests/bolge.test.mjs` yerleri 36 diye sayar, `tests/bolge-yerler.test.mjs` de yeni dosyanın adını bu bölümün tablosunda arar. Yeni yer eklenince `npm test` bu sayılar ve tablo güncellenene kadar kalır.
 
 ### Gece ışığı ve yarasa
 

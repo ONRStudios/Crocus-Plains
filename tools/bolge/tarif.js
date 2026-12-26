@@ -30,9 +30,9 @@ const PARCA = { x: 546, y: 112, w: 64, h: 48 }; // bugunku Meadowbrook'un sol us
 /**
  * Cizimdeki noktasindan kayan yerler: no -> merkez, KARO. Magara kuzey ucurumunun dibine, yikik kopru
  * ve sig gecit nehrin ustune, iskele ve sandal kiyiya, durak tas yolun kenarina, mese ve tarla yolun
- * ustunden yanina, mezarligin kapisi patikanin ucuna.
+ * ustunden yanina, mezarligin kapisi patikanin ucuna. 34-36 fotografta yok: yolculuk duraklari, yalniz karosu var.
  */
-const KAYAN_YERLER = { 1: [149, 17], 5: [531, 483], 10: [203, 145], 11: [144, 134], 21: [580, 262], 22: [676, 274], 23: [719, 372], 24: [300, 565], 33: [170, 256] };
+const KAYAN_YERLER = { 1: [149, 17], 5: [531, 483], 10: [203, 145], 11: [144, 134], 21: [580, 262], 22: [676, 274], 23: [719, 372], 24: [300, 565], 33: [170, 256], 34: [322, 66], 35: [40, 330], 36: [722, 420] };
 /** Yer adlari YALNIZ burada durur: haritaya ve M paneline yazilmaz. Merkezler tam sayi karo. */
 const YERLER = [
   ['Mağara', 405, 418], ['Kamp', 510, 838], ['Terk edilmiş kule', 868, 962], ['Değirmen', 1068, 1062],
@@ -43,7 +43,7 @@ const YERLER = [
   ['At arabası durağı', 1056, 752], ['Korkuluklu tarla', 1182, 782], ['Eski mezarlık', 1240, 912], ['Sığ geçit', 652, 1190],
   ['Ormandaki yıkık ev', 806, 1108], ['Demir damarı', 1086, 1236], ['Göldeki adacık', 592, 776], ['Yalnız mezar taşı', 760, 1290],
   ['Yarasalı kovuk', 1262, 1262], ['Eski çit ve bostan', 230, 1000], ['Avcı kampı', 690, 995], ['Devrilmiş dev ağaç', 786, 1008],
-  ['Kıyıya vurmuş sandal', 446, 735],
+  ['Kıyıya vurmuş sandal', 446, 735], ['Dağ yolundaki durak'], ['Köy yolundaki durak'], ['Vadi yolundaki durak'],
 ].map(([ad, x, y], i) => { const [a, b] = KAYAN_YERLER[i + 1] ?? karo([x, y]); return { no: i + 1, ad, x: Math.round(a), y: Math.round(b) }; });
 
 export const TARIF = {

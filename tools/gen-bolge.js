@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * ILK BUYUK BOLGE: assets/maps/meadowbrook_ovasi.tmj (768 x 672 karo).
  * Sayilar tools/bolge/tarif.js'te, arazi kurallari arazi.js ve sinir.js'te; bu dosya
- * kasaba parcasini ve 33 yerin haritasini okur, Tiled JSON'unu kurar ve yazar:
+ * kasaba parcasini ve 36 yerin haritasini okur, Tiled JSON'unu kurar ve yazar:
  *
  *   zemin     : kose harflerinden Wang karolari (bolge/katman.js); kasabanin zemini assets/maps/
  *               meadowbrook.tmj'den birebir gelir (o dosya YALNIZ OKUNUR); yerlerin acilan
@@ -14,7 +14,7 @@
  *               geri kalani (bolge/kasaba.js), yerlerin nesneleri ve bitki ortusu (bolge/bitki.js)
  *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
  *   spawns, zones, stalls, buildings : kasabanin insanlari, kapilari, tezgahlari ve kiralik
- *               binalari (bolge/kasabaSpawn.js)
+ *               binalari (bolge/kasabaSpawn.js); spawns'ta onlardan sonra yerlerinkiler (bolge/yer.js)
  *   plots     : 22 satilik parsel (tarif.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
@@ -77,16 +77,17 @@ const parcaliTarif = (parca) => ({ ...TARIF, parca: { ...TARIF.parca, kose: parc
 /**
  * Yerleriyle birlikte arazi. Yerler yalin araziye gore denetlenir, topraklari kilit hesaplanmadan
  * koselere islenir: agac ve kaya acilan topragin dibine dusmez.
- * @returns {{ arazi: object, yerNesne: object[] }} arazi: araziKur ciktisi; yerNesne: yer.js yerleriOku nesneleri
+ * @returns {{ arazi: object, yerNesne: object[], yerSpawn: object[] }} arazi: araziKur ciktisi; yerNesne, yerSpawn: yer.js
+ *   yerleriOku nesneleri ve spawn'lari
  */
 function yerliArazi(tarif, yerKlasoru = abs(YER_REL)) {
-  let yerNesne;
+  let yerNesne, yerSpawn;
   const arazi = araziKur(tarif, (yalin) => {
-    const { toprak, nesneler } = yerleriOku(yerKlasoru, yalin);
+    const { toprak, nesneler, spawnlar } = yerleriOku(yerKlasoru, yalin);
     for (const { x, y, harf } of toprak) yalin.kose[y][x] = harf;
-    yerNesne = nesneler;
+    yerNesne = nesneler; yerSpawn = spawnlar;
   });
-  return { arazi, yerNesne };
+  return { arazi, yerNesne, yerSpawn };
 }
 
 /**
@@ -97,6 +98,9 @@ export const araziHazirla = ({ yersiz = false } = {}) => { const tarif = parcali
 
 /** Yerlerin nesneleri, buyuk haritadaki yerleriyle: [{ no, ad, x, y, flipX, properties? }], x ve y ayak noktasi, KARO. */
 export const yerNesneleri = (klasor) => yerliArazi(parcaliTarif(parcaOku()), klasor).yerNesne;
+
+/** Yerlerin spawn'lari, ayni bicimde: [{ no, kind, x, y, flipX, properties? }]. */
+export const yerSpawnlari = (klasor) => yerliArazi(parcaliTarif(parcaOku()), klasor).yerSpawn;
 
 /* ------------------------------------------------------------------ nesneler */
 /** meadow_nesne setindeki agaclarin hepsi (tam ad: `camasir` ipi de "cam" ile baslar). */
@@ -117,12 +121,12 @@ function parcaNesneleri(parca) {
 
 /**
  * Bitkilerin kilidi: arazinin kilidi (1) ve konmus nesnelerin resimleri (2: agac tepesi de ortmez).
- * olcu(ad) -> { w, h } px. Evin ve bahcenin onunde kapiya gelinecek uc satir da kapanir.
+ * olcu(ad) -> { w, h } px. Evin, bahcenin ve durak arabasinin onunde gelinecek uc satir da kapanir.
  */
 function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
   const cikis = kilit.slice();
   for (const { ad, x, y } of nesneler) {
-    const { w, h } = olcu(ad), on = ad === 'kulube' || ad === 'sebze_bahcesi' ? 3 : 0;
+    const { w, h } = olcu(ad), on = ['kulube', 'sebze_bahcesi', 'station_coach'].includes(ad) ? 3 : 0;
     for (let b = Math.max(0, Math.floor(y - h / K)); b < Math.min(H, Math.ceil(y) + on); b++) for (let a = Math.max(0, Math.floor(x - w / 2 / K)); a < Math.min(W, Math.ceil(x + w / 2 / K)); a++) cikis[b * W + a] = 2;
   }
   return cikis;
@@ -131,7 +135,7 @@ function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
 /* ------------------------------------------------------------------ parseller */
 /** Tarifin parsel adlari. Adsiz parseli sunucu sessizce atlar, ayni ad iki kez varsa hic acilmaz: ikisinde de burada hata atar. */
 function parselAdlari() {
-  const { parseller, parselAdlari: adlar } = TARIF, dolu = adlar.filter((ad) => ad?.trim()), ikiz = [...new Set(dolu.filter((ad, i) => dolu.indexOf(ad) !== i))];
+  const { parseller, parselAdlari: adlar } = TARIF, dolu = adlar.map((ad) => ad?.trim()).filter(Boolean), ikiz = [...new Set(dolu.filter((ad, i) => dolu.indexOf(ad) !== i))];
   const sayi = `tools/bolge/tarif.js: ${parseller.length} parsel, ${dolu.length} ad var`;
   if (adlar.length !== parseller.length || dolu.length !== adlar.length) throw new Error(`${sayi}; "parseller" listesindeki her parselin "parselAdlari" listesinde, aynı sırada bir adı olmalı`);
   if (ikiz.length) throw new Error(`${sayi} ama ${ikiz.map((ad) => `"${ad}"`).join(', ')} birden çok kez yazılmış; her parselin adı ayrı olmalı`);
@@ -148,7 +152,7 @@ const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bo
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde hata atar. */
 export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const adlar = parselAdlari();
-  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
+  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne, yerSpawn } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
 
   const { tilesets, ilkGid, karolar } = setleriOku(SETLER), zemin = zeminVerileri(arazi, ilkGid, P);
 
@@ -158,11 +162,11 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const nesne = ({ ad, x, y, flipX, properties }) => {
     const k = karolar.get(ad);
     if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
-    return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
+    return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K + k.pay, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
   };
   const olcu = (ad) => karolar.get(ad);
   const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu), ...yerNesne];
-  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, kurulu, olcu));
+  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, [...kurulu, ...yerSpawn.map((s) => ({ ...s, ad: s.kind }))], olcu));
   const nesneler = [...kurulu, ...bitkiler].map(nesne);
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
   const [gx, gy] = [Math.min(...xs), Math.min(...ys)];
@@ -174,11 +178,12 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
 
   const canlilar = canliKatmani(arazi, tarif).map((o) => ({ id: yeniId(), ...o }));
 
-  /* --- kasabanin calisan parcalari ve parseller (numaralari sonda: bitkilerin ruzgar fazi numarasindan gelir) --- */
+  /* --- kasabanin calisan parcalari, parseller ve yerlerin spawn'lari (numaralari sonda: bitkilerin ruzgar fazi numarasindan gelir) --- */
   const kasaba = kasabaTasi(parca.tmj, P, ilkGid[SPAWN_SETI]), kimlikli = (liste) => liste.map((o) => ({ ...o, id: yeniId() }));
   const [spawnlar, kapilar, tezgahlar, binalar] = [kasaba.spawnlar, kasaba.zonlar, kasaba.tezgahlar, kasaba.binalar].map(kimlikli);
   const boy = TARIF.parselBoy * K;
   const parseller = TARIF.parseller.map(([x, y], i) => ({ id: yeniId(), name: adlar[i], type: 'plot', point: false, x: x * K, y: y * K, width: boy, height: boy, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
+  const yerdekiler = yerSpawn.map((s) => nesne({ ...s, ad: s.kind }));
 
   /* --- katmanlar --- */
   let katmanNo = 0;
@@ -196,7 +201,7 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
       karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', zemin.doga), karo('yol', zemin.yol), karo('tas_yol', zemin.tas_yol),
       karo('kum', zemin.kum), karo('su', zemin.su), karo('derin', zemin.derin),
       karo('yukselti', zemin.yukselti), karo('sinir', zemin.sinir),
-      grup('nesneler', nesneler), grup('spawns', spawnlar), grup('canli', canlilar), grup('zones', [...zonlar, ...kapilar]),
+      grup('nesneler', nesneler), grup('spawns', [...spawnlar, ...yerdekiler]), grup('canli', canlilar), grup('zones', [...zonlar, ...kapilar]),
       grup('stalls', tezgahlar), grup('buildings', binalar), grup('plots', parseller), grup('lights', []),
       karo('collision_elle', bos(), carpisma()), karo('collision_oto', bos(), carpisma()),
     ],
@@ -222,7 +227,7 @@ function genelOnizleme(tmj, map) {
   return encodePNG(W * 2, H * 2, px);
 }
 
-/** Pencere, oyundaki karolar ve nesnelerle (isik, golge ve ruzgar yok). */
+/** Pencere, oyundaki karolar, nesneler ve spawn'larla (isik, golge ve ruzgar yok; spawn Tiled'daki resmiyle). */
 function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
   const gen = w * K, yuk = h * K, px = Buffer.alloc(gen * yuk * 4, 255), resimler = new Map();
   const resim = (dosya) => { if (!resimler.has(dosya)) resimler.set(dosya, decodePNG(fs.readFileSync(dosya))); return resimler.get(dosya); };
@@ -242,7 +247,8 @@ function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
       bas(resim(abs(`assets/tilesets/${def.image}`)), (id % def.columns) * K, Math.floor(id / def.columns) * def.tileheight, K, def.tileheight, (x - x0) * K, (y - y0 + 1) * K - def.tileheight);
     }
   }
-  const nesneler = nesneleriCoz(map).filter((n) => Math.abs(n.x / K - x0 - w / 2) < w / 2 + 8 && n.y / K > y0 - 1 && n.y / K < y0 + h + 10);
+  const spawnlar = map.spawns.filter((o) => o.tile?.image).map((o) => ({ dosya: o.tile.image.replace(/^\/?assets\/sprites\//, ''), rx: o.tile.rect.x, w: o.tile.rect.w, h: o.tile.rect.h, x: o.x + o.width / 2, y: o.y, flipX: o.flipX }));
+  const nesneler = [...nesneleriCoz(map), ...spawnlar].filter((n) => Math.abs(n.x / K - x0 - w / 2) < w / 2 + 8 && n.y / K > y0 - 1 && n.y / K < y0 + h + 10);
   for (const n of [...nesneler.filter((q) => q.yer), ...nesneler.filter((q) => !q.yer).sort((a, b) => siraAnahtari(a) - siraAnahtari(b))]) {
     bas(resim(abs(`assets/sprites/${n.dosya}`)), n.rx, 0, n.w, n.h, Math.round(n.x - n.w / 2) - x0 * K, Math.round(n.y - n.h) - y0 * K, n.flipX);
   }

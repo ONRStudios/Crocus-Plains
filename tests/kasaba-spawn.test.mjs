@@ -179,6 +179,7 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
     for (const [ad, is, ...beklenen] of [
       ['bir ad eksik', 'a.pop()', '22 parsel', '21 ad'], ['bir ad fazla', 'a.push("Güney 11")', '22 parsel', '23 ad'], ['bos ad', 'a[7] = " "', '22 parsel', '21 ad'],
       ['ayni ad iki kez', 'a[21] = "Doğu 1"', '22 parsel', '22 ad', '"Doğu 1"'],
+      ['ayni ad iki kez, biri bosluklu (sunucu boslugu atar)', 'a[21] = " Doğu 1 "', '22 parsel', '22 ad', '"Doğu 1"'],
     ]) {
       fs.writeFileSync(boz, `import { TARIF } from ${JSON.stringify(pathToFileURL(abs('tools/bolge/tarif.js')).href)};\nconst a = TARIF.parselAdlari;\n${is};\n`);
       fs.rmSync(hedef, { force: true });

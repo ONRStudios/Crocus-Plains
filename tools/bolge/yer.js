@@ -2,11 +2,13 @@
  * tools/bolge/yer.js
  * ---------------------------------------------------------------------------
  * YER: elle (Tiled'da) duzenlenen 40 x 28 karoluk kucuk harita (assets/maps/yer/NN-ad.tmj).
- * yerCoz onu buyuk haritanin diline cevirir ve denetler. Tasinan uc katman:
+ * yerCoz onu buyuk haritanin diline cevirir ve denetler. Tasinan dort katman:
  *
  *   yol       acilan toprak: bolge_zemin "toprak_yol" karolari
  *   kum       meadow_zemin "kum" karolari; ikisi de yalniz KARAYI degistirir, kose kose
  *   nesneler  meadow_nesne, bolge_nesne ve yer_nesne parcalari
+ *   spawns    insanlar, hayvanlar, canavarlar, madenler, durak arabasi: meadow_spawn karolari.
+ *             station_coach'un "label" ozelligi duragin menudeki adidir, zorunludur
  *
  * Bu katmanlardaki her karo ve nesne ya tasinir ya da dosyasi, katmani ve karesiyle bir "sorun"
  * satiridir (kare: Tiled'in alt cubugunda gorunen sayilar). Iki istisna: tas yola boyanan toprak
@@ -27,6 +29,7 @@ import path from 'node:path';
 import { BOLGE, bolgeId } from '../dunya/bolgeDuzen.js';
 import { ZEMIN, zeminId } from '../dunya/zeminDuzen.js';
 import { yapiNesneleri } from './arazi.js';
+import { SPAWN_SETI } from './kasabaSpawn.js';
 import { setleriOku } from './katman.js';
 import { TARIF } from './tarif.js';
 import { YER_TARIFI } from './yerTarif.js';
@@ -41,17 +44,20 @@ export const yerKosesi = (yer) => ({ x: yer.x - MERKEZ.x, y: yer.y - MERKEZ.y })
 /** 3 -> '03-kule.tmj' */
 export const yerDosyasi = (no) => `${String(no).padStart(2, '0')}-${YER_TARIFI[no].dosya}.tmj`;
 
-const NESNE_SETLERI = ['meadow_nesne', 'bolge_nesne', 'yer_nesne'];
+/** Karo-nesne konan iki katman ve konan setler. */
+const KONAN = { nesneler: ['meadow_nesne', 'bolge_nesne', 'yer_nesne'], spawns: [SPAWN_SETI] };
+/** O setin karosunun konacagi katman; hicbirine konmuyorsa undefined. */
+const katmani = (set) => Object.keys(KONAN).find((ad) => KONAN[ad].includes(set));
 /** Boyanan iki katman: kose harfi ve hangi setin hangi karolari. `ilk`: o turun ilk yerel id'si (3 satir x 16 kose biti). */
 const BOYA = {
   yol: { harf: 'p', set: 'bolge_zemin', tur: 'toprak_yol', ilk: bolgeId('toprak_yol', 0, 0), adet: BOLGE.cesit * BOLGE.sutun },
   kum: { harf: 's', set: 'meadow_zemin', tur: 'kum', ilk: zeminId('kum', 0, 0), adet: ZEMIN.cesit * ZEMIN.sutun },
 };
 /** Dosyanin katmanlari, alttan uste: buyuk haritanin sirasi; boyanan yol ve kum kendi altliginin hemen ustunde. */
-export const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler'];
+export const KATMANLAR = ['altlik_cim', 'altlik_acik_cim', 'altlik_doga', 'altlik_yol', 'yol', 'altlik_tas_yol', 'altlik_kum', 'kum', 'altlik_su', 'altlik_derin', 'altlik_yukselti', 'altlik_sinir', 'altlik_nesneler', 'nesneler', 'spawns'];
 export const altlikMi = (ad) => ad.startsWith('altlik_');
 const TASINAN = KATMANLAR.filter((ad) => !altlikMi(ad));
-const katmanTuru = (ad) => (ad.endsWith('nesneler') ? 'objectgroup' : 'tilelayer');
+const katmanTuru = (ad) => (ad.endsWith('nesneler') || ad === 'spawns' ? 'objectgroup' : 'tilelayer');
 
 /* ------------------------------------------------------------------ gid */
 export const AYNA = 0x80000000;
@@ -97,10 +103,10 @@ export function yerOku(klasor, no) {
 }
 
 /* ------------------------------------------------------------------ cozme */
-/** Nesne setlerinin karolari: 'set:id' -> { ad, w, h }. Bir kez okunur. */
+/** Nesne ve spawn setlerinin karolari: 'set:id' -> { ad, w, h, pay }. Bir kez okunur. */
 let nesneKarolari = null;
 const nesneKarosu = ({ set, id }) => {
-  nesneKarolari ??= new Map([...setleriOku(NESNE_SETLERI).karolar].map(([ad, k]) => [`${k.set}:${k.id}`, { ad, w: k.w, h: k.h }]));
+  nesneKarolari ??= new Map([...setleriOku(Object.values(KONAN).flat()).karolar].map(([ad, k]) => [`${k.set}:${k.id}`, { ad, w: k.w, h: k.h, pay: k.pay }]));
   return nesneKarolari.get(`${set}:${id}`);
 };
 
@@ -117,7 +123,7 @@ export function altlikNesneSorunlari(tmj) {
   yapiAdlari ??= new Set(yapiNesneleri().map((n) => n.ad));
   const coz = gidCozucu(tmj.tilesets), yapiMi = (o) => { const k = coz(o.gid); return !!k && yapiAdlari.has(nesneKarosu(k)?.ad); };
   return tmj.layers.filter((l) => l.name === 'altlik_nesneler' && l.type === 'objectgroup').flatMap((l) => l.objects.filter((o) => !yapiMi(o)))
-    .map((o) => `${nesneYeri('altlik_nesneler', o)}: altlık katmanına konmuş nesne, büyük haritaya gelmez; "nesneler" katmanına taşıyın (nesne no ${o.id})`);
+    .map((o) => `${nesneYeri('altlik_nesneler', o)}: altlık katmanına konmuş nesne, büyük haritaya gelmez; "${katmani(coz(o.gid)?.set) ?? 'nesneler'}" katmanına taşıyın (nesne no ${o.id})`);
 }
 
 /** Taninmayan, iki kez konmus ya da kaydirilmis katmanlar. */
@@ -138,12 +144,13 @@ function katmanSorunlari(layers) {
  * @param {{ no: number, x: number, y: number }} yer tarif.js YERLER satiri
  * @param arazi yersiz arazi (gen-bolge.js araziHazirla({ yersiz: true }))
  * @returns {{ toprak: { x: number, y: number, harf: 'p' | 's' }[],
- *   nesneler: { no: number, ad: string, x: number, y: number, flipX: boolean, properties?: object[] }[], sorunlar: string[] }}
- *   x, y buyuk haritada KARO: toprakta kose, nesnede ayak noktasi. Sorun varsa toprak ve nesneler kullanilmaz.
+ *   nesneler: { no: number, ad: string, x: number, y: number, flipX: boolean, properties?: object[] }[],
+ *   spawnlar: { no: number, kind: string, x: number, y: number, flipX: boolean, properties?: object[] }[], sorunlar: string[] }}
+ *   x, y buyuk haritada KARO: toprakta kose, nesnede ve spawn'da oyunun ayak noktasi. Sorun varsa gerisi kullanilmaz.
  */
 export function yerCoz(tmj, yer, arazi) {
   const dosya = `yer/${yerDosyasi(yer.no)}`, bicim = bicimSorunlari(tmj);
-  if (bicim.length) return { toprak: [], nesneler: [], sorunlar: bicim.map((s) => `${dosya}: ${s}`) };
+  if (bicim.length) return { toprak: [], nesneler: [], spawnlar: [], sorunlar: bicim.map((s) => `${dosya}: ${s}`) };
 
   const { W, H, kose, yukselti, sinir } = arazi, { x: kx, y: ky } = yerKosesi(yer), coz = gidCozucu(tmj.tilesets);
   const sorunlar = [...katmanSorunlari(tmj.layers), ...altlikNesneSorunlari(tmj)].map((s) => `${dosya} ${s}`);
@@ -177,32 +184,33 @@ export function yerCoz(tmj, yer, arazi) {
     for (const { ne, yerleri } of kareler.values()) sorunlar.push(`${dosya} "${ad}" katmanı ${[...yerleri][0]}${yerleri.size > 1 ? ` ve ${yerleri.size - 1} kare daha` : ''}: ${ne}`);
   }
 
-  /* --- nesneler --- */
-  const nesneler = [];
-  for (const o of katman('nesneler', 'objectgroup')?.objects ?? []) {
-    const { x, y } = ayakYeri(o), sorun = (ne) => sorunlar.push(`${dosya} ${nesneYeri('nesneler', o)}: ${ne} (nesne no ${o.id})`);
-    if (o.template) { sorun("şablon nesnesi okunamaz; Tiled'da sağ tıklayıp Detach ile şablondan ayırın"); continue; }
-    if (!o.gid) { sorun('karo olmayan nesne (dikdörtgen, nokta, yazı); silin'); continue; }
-    const k = coz(o.gid), karo = k && nesneKarosu(k);
-    if (!karo) { sorun(`buraya konmayan karo (${k ? `${k.set}, no ${k.id}` : 'karo seti yok'}); yalnız ${NESNE_SETLERI.join(', ')} nesneleri konur`); continue; }
+  /* --- nesneler ve spawn'lar: ikisi de karo-nesne, denetimleri bir --- */
+  const konanlar = (katmanAdi) => (katman(katmanAdi, 'objectgroup')?.objects ?? []).flatMap((o) => {
+    const { x, y } = ayakYeri(o), sorun = (ne) => { sorunlar.push(`${dosya} ${nesneYeri(katmanAdi, o)}: ${ne} (nesne no ${o.id})`); return []; };
+    if (o.template) return sorun("şablon nesnesi okunamaz; Tiled'da sağ tıklayıp Detach ile şablondan ayırın");
+    if (!o.gid) return sorun('karo olmayan nesne (dikdörtgen, nokta, yazı); silin');
+    const k = coz(o.gid), karo = k && nesneKarosu(k), dogrusu = karo && katmani(k.set);
+    if (dogrusu !== katmanAdi) return sorun(`buraya konmayan karo (${k ? `${k.set}, no ${k.id}` : 'karo seti yok'}); yalnız ${KONAN[katmanAdi].join(', ')} nesneleri konur${dogrusu ? `, bunu "${dogrusu}" katmanına taşıyın` : ''}`);
     if (o.rotation || k.cevrik) sorun(`"${karo.ad}" döndürülmüş ya da baş aşağı çevrilmiş; Rotation 0 olmalı, yalnız yatay ayna (X) olur`);
     if (o.width !== karo.w || o.height !== karo.h) sorun(`"${karo.ad}" boyu değişmiş: ${o.width} x ${o.height}, ${karo.w} x ${karo.h} olmalı`);
     if (!(x >= 0 && x <= YER_W && y > 0 && y <= YER_H)) sorun(`"${karo.ad}" pencerenin dışında; ayağı ${YER_W} x ${YER_H} karonun içinde olmalı`);
-    nesneler.push({ no: yer.no, ad: karo.ad, x: kx + x, y: ky + y, flipX: k.ayna, ...(o.properties?.length ? { properties: o.properties } : {}) });
-  }
-  return { toprak: [...toprak.values()], nesneler, sorunlar };
+    if (karo.ad === 'station_coach' && !String(o.properties?.find((p) => p.name === 'label')?.value ?? '').trim()) sorun('durağın adı yok; oyuncunun menüde göreceği adı "label" özelliğine yazın');
+    return [{ ad: karo.ad, x: kx + x, y: ky + y - karo.pay / K, flipX: k.ayna, ...(o.properties?.length ? { properties: o.properties } : {}) }];
+  });
+  const nesneler = konanlar('nesneler').map((n) => ({ no: yer.no, ...n })), spawnlar = konanlar('spawns').map(({ ad, ...n }) => ({ no: yer.no, kind: ad, ...n }));
+  return { toprak: [...toprak.values()], nesneler, spawnlar, sorunlar };
 }
 
 /**
- * Klasordeki yerlerin hepsi: { toprak, nesneler } (yerCoz'daki bicimde).
+ * Klasordeki yerlerin hepsi: { toprak, nesneler, spawnlar } (yerCoz'daki bicimde).
  * Eksik ya da sorunlu dosya varsa butun sorunlari tek hatada sayar.
  */
 export function yerleriOku(klasor, arazi, yerler = TARIF.yerler) {
-  const toprak = [], nesneler = [], sorunlar = [];
+  const toprak = [], nesneler = [], spawnlar = [], sorunlar = [];
   for (const yer of yerler) {
-    const dosya = yerOku(klasor, yer.no), c = dosya.tmj ? yerCoz(dosya.tmj, yer, arazi) : { toprak: [], nesneler: [], sorunlar: dosya.sorunlar.map((s) => `yer/${yerDosyasi(yer.no)}: ${s}`) };
-    toprak.push(...c.toprak); nesneler.push(...c.nesneler); sorunlar.push(...c.sorunlar);
+    const dosya = yerOku(klasor, yer.no), c = dosya.tmj ? yerCoz(dosya.tmj, yer, arazi) : { toprak: [], nesneler: [], spawnlar: [], sorunlar: dosya.sorunlar.map((s) => `yer/${yerDosyasi(yer.no)}: ${s}`) };
+    toprak.push(...c.toprak); nesneler.push(...c.nesneler); spawnlar.push(...c.spawnlar); sorunlar.push(...c.sorunlar);
   }
   if (sorunlar.length) throw new Error(`yer haritaları büyük bölgeye taşınamıyor:\n  ${sorunlar.join('\n  ')}`);
-  return { toprak, nesneler };
+  return { toprak, nesneler, spawnlar };
 }
