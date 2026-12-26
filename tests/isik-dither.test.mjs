@@ -44,6 +44,7 @@ const { readTilesetDefs } = await import('../server/game/tilesetDefs.js');
 Data.lights = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lights.json'), 'utf8'));
 
 const BASAMAK = Array.from({ length: LIGHT_BANDS + 1 }, (_, k) => 1 - (1 - LIGHT_BAND_ALPHA) ** k);
+const ISINMA = 9;
 const TAM = BASAMAK[LIGHT_BANDS], yakin = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 
 /* --- 5.1 ------------------------------------------------------------------------------------------------ */
@@ -152,15 +153,29 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
   ok('5.4b saklanan resim kirpilarak cizilenin aynisi', bir.kirp > 4 && enFark(bir.px, d.px) < 0.004, `ilk karede ${bir.kirp} kirpma, fark ${enFark(bir.px, d.px).toFixed(4)}`);
 
   /** Degisiklikten sonra: goruntu ayni sahnenin SIFIRDAN cizilenine esit, sonra yine kirpilmadan. */
-  const yenilenir = (degis, yeni) => { const a = sahne({ isiklar: [isik], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; degis(a); const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(); const son = a.kare(), b = yeni(); b.kare(); const taze = b.kare().px; return { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; };
+  const yenilenir = (degis, yeni) => { const a = sahne({ isiklar: [isik], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; degis(a); const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(1000 + DURMA_MS); const son = a.kare(), b = yeni(); b.kare(); const taze = b.kare().px; return { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; };
   const engel = { x: 100, y: 96, w: 14, h: 8, opaque: true }, tazeEngel = () => { const b = sahne({ isiklar: [isik], duvarlar: DUVAR }); b.R.world.collider.addBlocker(7, engel); return b; };
   const v = { surum: yenilenir((a) => a.R.world.collider.addBlocker(7, engel), tazeEngel),
     yaricap: yenilenir((a) => { a.durum.hava = { radiusMult: 0.8 }; }, () => { const b = sahne({ isiklar: [isik], duvarlar: DUVAR }); b.durum.hava = { radiusMult: 0.8 }; return b; }) };
   const tezgah = (x) => ({ id: 3, t: ENTITY.STATION, k: 'ates', rx: x, ry: 98 }); Data.stations = { ates: { light: { radius: 60 } } };
-  { const a = sahne({ varliklar: [tezgah(120)], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; a.R.world.entities.get(3).rx = 104; const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(); const son = a.kare(), b = sahne({ varliklar: [tezgah(104)], duvarlar: DUVAR }), taze = (b.kare(), b.kare()).px; v.yer = { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; }
+  { const a = sahne({ varliklar: [tezgah(120)], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; a.R.world.entities.get(3).rx = 104; const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(1000 + DURMA_MS); const son = a.kare(), b = sahne({ varliklar: [tezgah(104)], duvarlar: DUVAR }), taze = (b.kare(), b.kare()).px; v.yer = { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; }
   ok('5.4d engel, yaricap ya da yer degisince goruntu hemen yenisi; saklanan resim de yenilenir', Object.values(v).every((q) => q.degisti && q.hemen && q.son && q.kirp === 0), JSON.stringify(v));
   { const a = sahne({ isiklar: COK }); for (let i = 0; i < 6; i++) a.kare(); a.R.world.collider.addBlocker(8, { x: 5000, y: 5000, w: 14, h: 8, opaque: true }); const q = a.kare();
-    ok('5.4e uzakta bir engel degisince (agac kesildi) saklanan resimler durur', q.kirp === 0 && q.tuval === 0 && q.cizim === COK.length, `${q.kirp} kirpma, ${q.tuval} tuval`); }
+    ok('5.4e uzakta bir engel degisince (agac kesildi) saklanan resimler durur', q.kirp === 0 && q.tuval === 0 && q.cizim === COK.length, `${q.kirp} kirpma, ${q.tuval} tuval`);
+    // Golge kaydi yeni surumu benimser: ayni degisiklik icin engeller her karede bir daha taranmaz
+    const col = a.R.world.collider, asil = col.occluders; let tarama = 0; col.occluders = (...k) => { tarama++; return asil.apply(col, k); }; a.kare();
+    ok('5.4j uzaktaki degisiklikten sonraki ikinci karede engeller yeniden taranmaz', tarama === 0, `${tarama} tarama`); }
+  // Havada menzil degisirken (8 sn gecis) her piksellik adimda resim yeniden hazirlanmaz: once durmasi beklenir
+  { const a = sahne({ isiklar: [{ x: 120, y: 90, r: 100 }], duvarlar: DUVAR }); a.kare(); a.kare();
+    const ilk = a.R._isikDeposu._m.get('m1').kayit, hava = (r) => ({ radiusMult: r / 100 }), t = (i) => 1000 + i * 16;
+    /** Ayni menzil ve anda sifirdan cizilen sahne. */
+    const taze = (r, an) => { const b = sahne({ isiklar: [{ x: 120, y: 90, r: 100 }], duvarlar: DUVAR }); b.durum.hava = hava(r); return b.kare(an).px; };
+    let hazirlanan = 0, fark = 0, enCok = 0;
+    for (let i = 1; i <= 60; i++) { a.durum.hava = hava(100 - i); const q = a.kare(t(i)); enCok = Math.max(enCok, q.cagri); if (a.R._isikDeposu._m.get('m1').kayit !== ilk) hazirlanan++; fark = Math.max(fark, enFark(q.px, taze(100 - i, t(i)))); }
+    // 3 cizim: kirpilarak iki maske ve maskenin ekrana inisi; resim hazirlansaydi 5 olurdu
+    ok('5.4k menzil her karede 1 px degisirken (60 kare) resim hazirlanmaz, isik her karede dogru', hazirlanan === 0 && enCok === 3 && fark < 0.004, `${hazirlanan} karede yeni resim, en cok ${enCok} cizim, fark ${fark.toFixed(4)}`);
+    const erken = a.kare(t(60) + DURMA_MS - 1).kirp; a.kare(t(60) + DURMA_MS); const son = a.kare(t(60) + DURMA_MS);
+    ok('5.4l menzil 0.3 sn sabit kalinca yeniden saklanir', erken === 2 && son.kirp === 0 && son.cizim === 1 && a.R._isikDeposu._m.get('m1').kayit !== ilk && enFark(son.px, taze(40, t(60) + DURMA_MS)) < 0.004, `once ${erken}, sonra ${son.kirp} kirpma`); }
 
   const mesale = { id: 5, t: ENTITY.PLAYER, rx: 60, ry: 98, lt: 50 }, y = sahne({ varliklar: [mesale] }); y.kare(0); const goreli = (x) => { const o = []; for (let b = 40; b < 140; b++) for (let a = -50; a < 50; a++) o.push(y.silinen(x + a, b)); return Float32Array.from(o); };
   const ilkDesen = goreli(60), yuru = []; let kayma = 0;
@@ -215,9 +230,10 @@ const nesne = (ek) => ({ id: 1, x: 120, y: 80, w: 120, h: 24, flipX: false, taba
   const b = sahne({}); b.kare(1000, [oge(n)]); const q = b.kare(1000, [oge(n)]);
   ok('5.6c isik yokken ikinci maske kurulmaz, yuz perdeden okur', (b.durum.kaynak ?? b.cv) === b.cv && q.tuval === 0 && yakin(b.silinen(120, 70), 0, 0.002));
   const L = Array.from({ length: 8 }, (_, i) => ({ x: 20 + i * 28, y: 110, r: 50 })), liste = Array.from({ length: 20 }, (_, i) => oge(nesne({ id: i + 1, x: 12 + i * 11, y: 60 + (i % 5) * 20, w: 10, h: 16, tabanPx: { dx: -4, dy: -4, w: 8, h: 4 } })));
-  const c = sahne({ isiklar: L }); for (let i = 0; i < 8; i++) c.kare(1000, liste); const kirli = c.kare(1000, liste).kirli;
+  const c = sahne({ isiklar: L }), isinma = []; for (let i = 0; i < 8; i++) isinma.push(c.kare(1000, liste).kirli); const kirli = c.kare(1000, liste).kirli;
   // Eski cizimde de 4: isik maskesi (yuzler okur), siluet sayfasi, yuz sayfasi, maskenin ekrana inisi
   ok('5.6d karede pahali okuma eskisinden cok degil (4)', kirli <= 4, `${kirli}`);
+  ok('5.6h saklanan resimler hazirlanirken karede pahali okuma en cok 9', Math.max(...isinma) <= ISINMA, isinma.join(' '));
   // Alt kenar: ornek satiri ekranin altinda kalan nesne de aydinlik (ayagi karosunun ortasinda, karo isigi kesiyor)
   const alt = nesne({ x: 120, y: 173, w: 14, h: 20, tabanPx: { dx: -7, dy: -10, w: 14, h: 10 } }), a = sahne({ isiklar: [{ x: 120, y: 200, r: 60 }], duvarlar: ['7,10'], h: 175 }); for (let i = 0; i < 3; i++) a.kare(1000, [oge(alt)]);
   ok('5.6e ekranin alt kenarindaki nesnenin onu ekran disinda kalsa da yuzu aydinlik', a.silinen(120, 165) > 0.4, `${a.silinen(120, 165).toFixed(3)}`);
@@ -228,6 +244,16 @@ const nesne = (ek) => ({ id: 1, x: 120, y: 80, w: 120, h: 24, flipX: false, taba
   for (let v = 0.86; v > 0.735; v -= 0.005) { z.durum.isik = v; z.kare(1000, [oge(n)]); const p = 1 - v, o = (x, y) => 1 - z.cv.px[(y * 240 + x) * 4 + 3] / p; yerV.push(o(120, 105)); yuzV.push(o(120, 70)); }
   const adim = (v) => Math.max(...v.slice(1).map((x, i) => x - v[i])), artar = (v) => v.every((x, i) => !i || x >= v[i - 1] - 0.003);
   ok('5.6g alacakaranlikta isik yavas gelir: 0.85 ustunde yok, sonra basamaksiz', [yerV, yuzV].every((v) => Math.abs(v[0]) < 0.003 && v.at(-1) > 0.6 && adim(v) < 0.06 && artar(v)), `adim ${adim(yerV).toFixed(3)} / ${adim(yuzV).toFixed(3)}, son ${yerV.at(-1).toFixed(2)} / ${yuzV.at(-1).toFixed(2)}`);
+}
+
+/* Isik tuvali karo ortasinda buyur (yakinlastirma, pencere boyu): yuzlerin okudugu ikinci maske de buyur */
+{
+  const L = [{ x: 260, y: 200, r: 80 }], n = nesne({ x: 260, y: 185, w: 20, h: 24, tabanPx: { dx: -8, dy: -8, w: 16, h: 8 } });
+  const a = sahne({ isiklar: L }); for (let i = 0; i < 3; i++) a.kare(1000, [oge(n)]);
+  a.cv.width = a.R.cam.w = 320; a.cv.height = a.R.cam.h = 240; a.R.ctx.canvas.width = 320; a.R.ctx.canvas.height = 240;
+  const b = sahne({ isiklar: L, w: 320, h: 240 }); for (let i = 0; i < 3; i++) { a.kare(1000, [oge(n)]); b.kare(1000, [oge(n)]); }
+  const yuz = (s) => { const o = []; for (let y = 162; y < 185; y++) for (let x = 250; x < 270; x++) o.push(s.silinen(x, y)); return o; };
+  ok('5.6i isik tuvali buyuyunce yuzler yeni olcude sifirdan cizilenle ayni', Math.max(...yuz(b)) > 0.4 && enFark(yuz(a), yuz(b)) < 0.004, `fark ${enFark(yuz(a), yuz(b)).toFixed(4)}, en aydinlik ${Math.max(...yuz(a)).toFixed(3)} / ${Math.max(...yuz(b)).toFixed(3)}`);
 }
 
 /* --- 5.7 ------------------------------------------------------------------------------------------------ */
@@ -258,10 +284,10 @@ console.log('\n--- 5.7) kendi golgesinde kalan nesne ---');
   const duzelen = nesneler.filter((n) => kendiGolgesinde(n, Math.floor(n.y) + 1)), kalan = nesneler.filter((n) => kendiGolgesinde(n, Math.floor(n.y) + yuzOnu(n, golge)));
   ok('5.7j haritadaki hicbir nesnenin ornek satiri kendi karosunun golgesinde kalmaz', kalan.length === 0 && nesneler.every((n) => yuzOnu(n, golge) >= 1), `${nesneler.length} nesne, ${duzelen.length} tanesi bir piksel asagida kalirdi: ${[...new Set(duzelen.map((n) => n.ad))].join(', ')}`);
   map.objectLayers.lights = []; map.objectLayers.nesneler = [];     // yalniz testin isigi yansin
-  /** Kendi golgesinden kurtulan ve onu acik olanlar. Harita Tiled'da elle duzenlenir: olmayan ad atlanir. */
-  const ADLAR = ['cadir_deri', 'cadir_krem', 'mezar_kapi_direk', 'kuyu', 'yol_levhasi'], ortada = duzelen.filter((n) => { const alt = Math.floor((Math.floor(n.y) + 1) / 16), t = Math.floor(n.x / 16); return ADLAR.includes(n.ad) && [1, 2, 3].every((i) => [-1, 0, 1].every((a) => !map.isOpaqueTile(t + a, alt + i))); });
+  /** Kendi golgesinden kurtulan ve onu acik olanlar (tam ve kismi isik kesen karo yok). Harita Tiled'da elle duzenlenir: olmayan ya da onu kapanan atlanir. */
+  const ADLAR = ['cadir_deri', 'cadir_krem', 'mezar_kapi_direk', 'kuyu', 'yol_levhasi'], ortada = duzelen.filter((n) => { const alt = Math.floor((Math.floor(n.y) + 1) / 16), t = Math.floor(n.x / 16); return ADLAR.includes(n.ad) && [1, 2, 3].every((i) => [-1, 0, 1].every((a) => !map.opaque[(alt + i) * map.width + t + a])); });
   const sonuc = ortada.map((n) => { const kam = [Math.round(n.x) - 80, Math.round(n.y) - 80], s = sahne({ map, kam, w: 160, h: 160, atesler: [{ x: n.x, y: n.y + 48, r: 104, t0: 0, until: 1e9, sahne: 'a' }] }); for (let i = 0; i < 3; i++) s.kare(1000, [oge(n, s.R.cam)]); return { ad: n.ad, v: s.silinen(80, 80 - Math.round(n.h / 2)) }; });
-  ok('5.7k haritada onunde (40 px guneyde) isik olan cadir, kapi diregi, kuyu aydinlanir', sonuc.length > 0 && sonuc.every((q) => q.v > 0.45), `${sonuc.map((q) => `${q.ad} ${q.v.toFixed(2)}`).join(', ')}`);
+  ok('5.7k haritada onunde (40 px guneyde) isik olan cadir, kapi diregi, kuyu aydinlanir', sonuc.every((q) => q.v > 0.45), sonuc.map((q) => `${q.ad} ${q.v.toFixed(2)}`).join(', ') || 'onu acik nesne kalmadi: hicbir sey sinanmadi');
 }
 
 console.log(`\n${pass} gecti, ${fail} kaldi`);

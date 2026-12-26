@@ -141,8 +141,9 @@ export function tabanHucreleri(n, karo = 16) {
  * altindaki zemin satirinin isigini alir (renderer._drawLitFaces).
  *
  * Bir piksel asagisi cogu nesnede kendi golgesinin disidir. Ama harita nesnesinin tabani
- * KARO olarak isik keser (cadir, kapi diregi, kuyu) ve ayak karonun ortasina duserse o
- * satir nesnenin kendi golgesinde kalabilir: atesin dibindeki cadir simsiyah olurdu.
+ * KARO olarak isik keser (cadir, kapi diregi: karonun tamami; kuyu: kismi karo, yalniz
+ * seridi) ve ayak karonun ortasina duserse o satir nesnenin kendi golgesinde kalabilir:
+ * atesin dibindeki cadir simsiyah olurdu.
  * O zaman karonun altindaki ilk satira inilir. Baskasinin karosunda durulur: onunde
  * gercekten bir engel vardir.
  * @param opakMi  (tx, ty, y) => karonun y satirindaki (px) zemin karonun kendi golgesinde

@@ -19,7 +19,7 @@ const pul = (x, y, P, sol) => {
   return P[Math.max(1, Math.min(4, i))];
 };
 /**
- * Yel degirmeni (128 x 148, 4 kare): tas kaide, ahsap govde, sazdan sapka; kanatlar 4 karede 90/4 derece doner (dongu dikissiz).
+ * Yel degirmeni (kare basina 132 x 150, 4 kare): tas kaide, ahsap govde, sazdan sapka; kanatlar 4 karede 90/4 derece doner (dongu dikissiz).
  */
 export function degirmen() {
   const W = 132, H = 150, cx = 66, HUB = [66, 50], g = new Tuval(W, H);
@@ -376,7 +376,7 @@ export function cadir(renk = 'kirmizi') {
   }
   kutu(t, 32, 51, 44, 55, (x, y) => (hash(x >> 1, y >> 1, 4) < 0.8 ? ({ kirmizi: '#4a5680', krem: '#8e2f2a', deri: '#6a5638' })[renk] : null));             // iceride yaygi
   if (renk === 'krem') parca(t, (b) => { kutu(b, 50, 34, 57, 41, (x, y) => (x === 50 || y === 34 || x === 57 || y === 41 ? '#8e5a3a' : '#b98a5c')); }, null);
-  if (renk === 'deri') for (let y = 14; y < 50; y += 5) { t.koy(38, y < 22 ? y : 0, '#e6d09a'); }
+  if (renk === 'deri') for (let y = 14; y < 22; y += 5) t.koy(38, y, '#e6d09a');             // bagcik: kapi acikliginin ustunde
   parca(t, (b) => { for (const [x, y] of [[4, 56], [71, 56]]) kutu(b, x, y - 4, x + 1, y, KERESTE[4]); });
   for (const [x0, x1] of [[5, 14], [71, 62]]) for (let i = 0; i <= 9; i++) t.koy(Math.round(x0 + (x1 - x0) * i / 9), 52 - i * 1.6, '#e6d09a');
   tutam(t, 12, 59, 5, 2); tutam(t, 64, 59, 5, 5);
@@ -471,7 +471,7 @@ export function yikikKopruDik(taraf) {
   for (let y = bas; y < bit; y++) if (hash(y >> 2, 5, 9) < 0.4) for (let j = 0; j < 3; j++) if (t.dolu(x0 + 1 + j, y)) t.koy(x0 + 1 + j, y, YOSUN[2 - (j > 1 ? 1 : 0)]);
   return t;
 }
-/** Kirik cit (16 x 16 cesit 0..2). */
+/** Kirik cit (22 x 20 px, cesit 0..2). */
 export function citKirik(no) {
   const t = new Tuval(18, 20), A = ['#2e2a28', '#5f5850', '#7a7166', '#968b7c', '#b0a594', '#c9bfae']; golge(t, 9, 17, 8, 1.6, 75);
   parca(t, (b) => {

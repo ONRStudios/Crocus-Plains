@@ -263,6 +263,12 @@ try {
     const seritte = yerCoz(serit, genis.yer, arazi).sorunlar;
     ok('3.4 ayni sorunun kareleri tek satirda, sayisiyla', seritte.length === 1 && seritte[0].includes(`${genis.x},${genis.y} ve 1 kare daha: suyun`), seritte.join(' | '));
 
+    // Yanlis fircayla 6 x 5 leke, her kare baska bir numara: karo numarasi satirlari ayirmaz
+    const leke = structuredClone(ilkler.get(3));
+    for (let b = 0; b < 5; b++) for (let a = 0; a < 6; a++) katman(leke, 'yol').data[(7 + b) * YER_W + 12 + a] = gidOf(leke, 'meadow_zemin', b * 6 + a);
+    const lekede = yerCoz(leke, yerNo(3), arazi).sorunlar;
+    ok('3.4 yanlis fircayla 6 x 5 leke tek satir: katman ve ilk kare', lekede.length === 1 && lekede[0].startsWith(`yer/${yerDosyasi(3)} "yol" katmanı 12,7 ve 29 kare daha: buraya konmayan karo (meadow_zemin`), `${lekede.length} satir: ${lekede.slice(0, 2).join(' | ')}`);
+
     const temiz = (nerede, tmj) => { const c = yerCoz(tmj, nerede.yer, arazi), k = koseler(nerede); return { sorun: c.sorunlar.join(), harf: k.map(([x, y]) => c.toprak.find((q) => q.x === x && q.y === y)?.harf ?? '-').join('') }; };
     const say = (ad, nerede, tmj, harf) => { const c = temiz(nerede, tmj); ok(`3.4 ${ad}`, !c.sorun && c.harf === harf, `${c.sorun} ${c.harf}`); };
     say('tas yola denk gelen yol sorun degil, tas kalir', tas, boyali(tas, ['yol', YOL]), '----');

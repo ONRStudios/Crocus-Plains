@@ -3,7 +3,7 @@
  * yer_nesne setinin cizimleri; tablo ../yerNesneSeti.js'te.
  */
 import {
-  Tuval, hash, N, TAS, BOZ, YOSUN, KEMIK, KARANLIK, golge, parca, kaya, kutu, elips, elipsIc, cubuk, direk, ton, tasSira, tutam, sarmasik, payla, kes,
+  Tuval, hash, N, TAS, BOZ, YOSUN, KEMIK, KARANLIK, golge, parca, kaya, kutu, elips, elipsIc, cubuk, ton, tasSira, tutam, sarmasik, payla, kes,
 } from './ortak.js';
 const KURU = ['#5c4f22', '#7a6529', '#a98c3a', '#dcc672'], DEMIR = ['#1c1a24', '#2c2935', '#413d4c', '#5c5868', '#7e7a8c', '#a4a0b2'];
 /** Kaburga yayi: (x0,y0) omurgadan cikip yere iner; kal uca dogru incelir. */

@@ -35,7 +35,7 @@ export const RESIM_TAVANI = 32;
 /** Saklanan (kirpilmis) isik sayisi; isik basina iki resim (~0.4 MB). Bir ekrana sigan en cok harita
  *  isigindan (47, en uzak yakinlastirmada) buyuk. */
 export const DEPO_TAVANI = 64;
-/** Tasinan isik bu kadar (ms) yerinden oynamazsa duran sayilir. */
+/** Tasinan isik bu kadar (ms) yerinden oynamazsa duran sayilir; duran isigin degisen resmi de bu kadar bekler. */
 export const DURMA_MS = 300;
 /** Bir karede en cok kac isigin resmi hazirlanir: sahneye giriste ve havada menzil degisirken kare takilmasin. */
 const KARE_HAKKI = 2;
@@ -113,6 +113,13 @@ function kirpBas(g, resim, poly, x, y, ox, oy) {
  *
  * Saklanan resim golge KAYDINA baglidir (renderer._golgeBilgisi): isik yer ya da
  * yaricap degistirince, golgesi degisince yeni kayit gelir ve resim yenilenir.
+ * Ilk kez saklanan isik beklemez; saklanmis resmi eskiyen, yeni kayit DURMA_MS
+ * ayni kalinca yenilenir, o ana kadar kirpilarak cizilir: havada menzil her
+ * pikselde degisirken resim bastan bastan hazirlanmaz.
+ *
+ * Kayda burada t0 (ms) yazilir: kaydin beklemeye basladigi an. Yalniz bekleyen
+ * kayitta vardir: tasinan isigin kaydi ve eskiyen resmin yeni kaydi.
+ *
  * Tavan dolunca en uzun suredir ekranda olmayanin tuvalleri yeniden kullanilir:
  * buyuk haritada yurumek bellek buyutmez. Hepsi ekrandaysa fazlasi kirpilarak cizilir.
  */
@@ -137,7 +144,7 @@ export class IsikDeposu {
   bas(lc, duz, kayit, { anahtar, x, y, r, duran, t }, alfa, cam) {
     // Golge kapaliyken (kayit yok) resim saklanmaz: hepsi ayni tek resmi kullanir
     const X = x - r, Y = y - r, izgara = duran && kayit, fx = izgara ? X & 3 : 0, fy = izgara ? Y & 3 : 0;
-    const hazir = kayit && (duran || t - (kayit.t0 ??= t) >= DURMA_MS) ? this._al(anahtar, kayit, X, Y, r, fx, fy) : null;
+    const hazir = kayit && (duran || t - (kayit.t0 ??= t) >= DURMA_MS) ? this._al(anahtar, kayit, X, Y, r, fx, fy, t) : null;
     for (const g of duz ? [lc, duz] : [lc]) {
       g.globalAlpha = alfa;
       if (hazir) g.drawImage(g === duz ? hazir.duz : hazir.nokta, X - cam.x, Y - cam.y);
@@ -146,9 +153,11 @@ export class IsikDeposu {
   }
 
   /** Isigin saklanan resimleri; yoksa (hak ve yer varsa) hazirlar. null: bu karede kirpilarak cizilecek. */
-  _al(anahtar, kayit, X, Y, r, fx, fy) {
+  _al(anahtar, kayit, X, Y, r, fx, fy, t) {
     let v = this._m.get(anahtar);
     if (v?.kayit !== kayit) {
+      // Saklanmis resim eskidi: yeni kayit DURMA_MS durmadan yeniden hazirlanmaz (tasinan isik gibi)
+      if (v && t - (kayit.t0 ??= t) < DURMA_MS) { this._sona(anahtar, v); return null; }
       if (this._hak <= 0) return null;
       if (!v && this._m.size >= DEPO_TAVANI) {
         const [eski, e] = this._m.entries().next().value;
@@ -164,9 +173,14 @@ export class IsikDeposu {
       }
       v.kayit = kayit;
     }
+    this._sona(anahtar, v);
+    return v;
+  }
+
+  /** Bu karede ekranda: sona alinir, tavan dolunca onunki alinmaz. */
+  _sona(anahtar, v) {
     v.kare = this._kare;
     this._m.delete(anahtar);
     this._m.set(anahtar, v);
-    return v;
   }
 }

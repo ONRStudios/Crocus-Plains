@@ -158,9 +158,10 @@ export function yerCoz(tmj, yer, arazi) {
     (katman(ad, 'tilelayer')?.data ?? []).forEach((gid, i) => {
       if (!gid) return;
       const a = i % YER_W, b = Math.floor(i / YER_W), x = kx + a, y = ky + b;
-      const sorun = (ne) => { kareler.set(ne, (kareler.get(ne) ?? new Set()).add(`${a},${b}`)); };
+      /* Satir basina (katman, sorun turu, set): karo numarasi anahtara girmez, yoksa yanlis fircayla boyanan leke kare kare sayilirdi. Iletide ilk karenin numarasi kalir */
+      const sorun = (ne, anahtar = ne) => { const g = kareler.get(anahtar) ?? { ne, yerleri: new Set() }; g.yerleri.add(`${a},${b}`); kareler.set(anahtar, g); };
       const k = coz(gid), bit = k ? k.id % 16 : 0;
-      if (k?.set !== set || k.id < ilk || k.id >= ilk + adet || !bit) { sorun(`buraya konmayan karo (${k ? `${k.set}, no ${k.id}` : 'karo seti yok'}); bu katmana yalnız ${set} setinin "${tur}" karosu konur`); return; }
+      if (k?.set !== set || k.id < ilk || k.id >= ilk + adet || !bit) { sorun(`buraya konmayan karo (${k ? `${k.set}, no ${k.id}` : 'karo seti yok'}); bu katmana yalnız ${set} setinin "${tur}" karosu konur`, `karo ${k?.set}`); return; }
       if (k.ayna || k.cevrik) { sorun('çevrilmiş ya da aynalanmış karo; silip karoyu düz koyun'); return; }
       if (yukselti[y * W + x] >= 0) sorun('kat duvarının üstü boyanamaz; bu kareyi silin');
       if (sinir[y * W + x] >= 0) sorun('bölge sınırının üstü boyanamaz; bu kareyi silin');
@@ -173,7 +174,7 @@ export function yerCoz(tmj, yer, arazi) {
         else toprak.set(no, { x: X, y: Y, harf });
       }
     });
-    for (const [ne, yerleri] of kareler) sorunlar.push(`${dosya} "${ad}" katmanı ${[...yerleri][0]}${yerleri.size > 1 ? ` ve ${yerleri.size - 1} kare daha` : ''}: ${ne}`);
+    for (const { ne, yerleri } of kareler.values()) sorunlar.push(`${dosya} "${ad}" katmanı ${[...yerleri][0]}${yerleri.size > 1 ? ` ve ${yerleri.size - 1} kare daha` : ''}: ${ne}`);
   }
 
   /* --- nesneler --- */

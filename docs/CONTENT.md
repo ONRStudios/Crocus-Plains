@@ -2170,9 +2170,10 @@ dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
    isigi **pencere** olarak geciriyor, golge kaynagi olarak degil.
 
 **KENDI GOLGESINDE KALAN NESNE (`shared/nesne.js` `yuzOnu`).** Serit ayagin bir
-piksel altindan okunur. Harita nesnesinin tabani ise KARO olarak isik keser:
+piksel altindan okunur. Harita nesnesinin tabani ise KARO olarak isik keser
+(cadir ve kapi direginde karonun tamami; kuyuda kismi karo, yalniz seridi):
 ayak karonun ortasina duserse o satir nesnenin kendi golgesinde kalir, atesin
-dibindeki cadir, kapi diregi, kuyu simsiyah olurdu. O zaman serit karonun
+dibindeki cadir simsiyah olurdu. O zaman serit karonun
 altindaki ilk satirdan okunur. Nesneyi Tiled'da karoya hizalamak gerekmez.
 
 **HIZ KURALI (`client/js/render/yuzSayfasi.js`):** karenin butun sprite'lari
@@ -3588,6 +3589,7 @@ Nesne silmek, taşımak ya da eklemek tek başına testi bırakmaz; kasabadakini
 
 | Satır | Anlamı | Ne yapmalı |
 |---|---|---|
+| `4.1 ... uretec duruyor, once bunu duzeltin` | üretici bir yer haritasını büyük haritaya taşıyamıyor; satırın devamında dosya, katman, kare ve sorun yazar (yukarıdaki tablo) | listelenen yerleri düzeltin, sonra `npm run gen:bolge:force` ile üreticiyi yeniden çalıştırın |
 | `4.1 ... harita eski` ve `6.9 commitli dosya guncel` | küçük harita değişti, büyük harita eski; 4.1 satırında hangi yerin değiştiği yazar | `npm run gen:bolge:force` |
 | `4.2`, çoğu zaman `6.5 her yol ve patika bastan sona yurunur` ile birlikte | bir nesne yolun ya da patikanın ortasını kapatıyor; 4.2 satırında yerin numarası, nesne ve büyük haritadaki kare yazar | nesneyi yoldan en az bir karo uzağa alın |
 | `4.3` | bir binanın önüne ya da ağıl, tarla, mezarlık gibi bir yerin içine meydandan yürünemiyor | önünü ya da girişi açın |

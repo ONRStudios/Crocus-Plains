@@ -171,7 +171,8 @@ export class Renderer {
     this.fires = [];
     /** Siradaki ateslerin cizim ogeleri: kalici havuz (_canliOgeler gibi). */
     this._atesOgeler = [];
-    /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly } (BLOK W). */
+    /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly, t0? } (BLOK W). t0: kayit saklanacak resim
+     *  icin bekliyorsa beklemenin basladigi an (ms); IsikDeposu (isikResmi.js) yazar. */
     this._golgeler = new Map();
     /** Duran isiklarin hazir resimleri (isikResmi.js): ilk gece karesinde kurulur. */
     this._isikDeposu = null;
