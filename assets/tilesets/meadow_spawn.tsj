@@ -4,7 +4,7 @@
   "tiledversion": "1.11.0",
   "name": "meadow_spawn",
   "columns": 0,
-  "tilecount": 26,
+  "tilecount": 32,
   "tilewidth": 80,
   "tileheight": 58,
   "margin": 0,
@@ -527,6 +527,144 @@
           "name": "kind",
           "type": "string",
           "value": "station_coach"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "npc_woodcutter",
+      "image": "../sprites/npc_onizleme/npc_woodcutter.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_woodcutter"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "npc_miner",
+      "image": "../sprites/npc_onizleme/npc_miner.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_miner"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "npc_shepherd",
+      "image": "../sprites/npc_onizleme/npc_shepherd.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_shepherd"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "npc_hunter",
+      "image": "../sprites/npc_onizleme/npc_hunter.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_hunter"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "npc_miller",
+      "image": "../sprites/npc_onizleme/npc_miller.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_miller"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "npc_peddler",
+      "image": "../sprites/npc_onizleme/npc_peddler.png",
+      "imagewidth": 32,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "npc_peddler"
+        },
+        {
+          "name": "onizleme",
+          "type": "bool",
+          "value": true
         }
       ]
     }

@@ -3,7 +3,12 @@
     "CROCUS PLAINS - NPC TANIMLARI",
     "NPC'ler karakterle AYNI paperdoll sistemini kullanir - ayri sprite gerekmez.",
     "layers : assets/sprites/characters/ altindaki PNG adlari (alttan uste sirali)",
-    "dialog : basit diyalog agaci. 'action' alanlari sunucuda dogrulanir."
+    "dialog : basit diyalog agaci. 'action' alanlari sunucuda dogrulanir.",
+    "shop   : 'sells' sattigi mal ve fiyati, 'buys' aldigi mal (ikisi de yalniz tier 1).",
+    "         'buysAnyTier': true - listesinde olmayani da, ust kademeyi de alir.",
+    "         'gezici': true - kasabanin disinda yasar. OYUNDA ETKISI YOK: sunucu da istemci de okumaz.",
+    "         Yalniz tests/shops.test.mjs'in iki kuralindan muaf tutar: 'ayni mali iki dukkan satmaz' ve",
+    "         'her dukkanci bir binanin icindedir'. Kasabada da satilan malin fiyati kasabadakiyle ayni kalir."
   ],
   "npcs": [
     {
@@ -171,7 +176,7 @@
       ],
       "dialog": {
         "root": {
-          "text": "Kasabanın doğusundaki çayırlık parsellere ayrıldı. Bir tanesini adına yazdırabilirsin - ama önce bir işin ehli olduğunu göreceğim.",
+          "text": "Kasabanın çevresindeki çayırlık parsellere ayrıldı. Bir tanesini adına yazdırabilirsin - ama önce bir işin ehli olduğunu göreceğim.",
           "options": [
             { "text": "Boş arazilere bakayım.", "action": "land_office" },
             { "text": "Şartlar neymiş?", "goto": "terms" },
@@ -184,6 +189,173 @@
             { "text": "Anladım, boş arazilere bakayım.", "action": "land_office" },
             { "text": "Düşüneceğim.", "goto": null }
           ]
+        }
+      }
+    },
+    {
+      "id": "npc_woodcutter", "name": "Oduncu Halil",
+      "layers": ["base_tan", "pants_leather", "boots_leather", "shirt_red", "hands_gloves_leather", "hair_short_brown", "head_cap_leather"],
+      "facing": "down", "interactRange": 26,
+      "_comment": [
+        "BUYUK BOLGENIN INSANLARI: bundan sonraki altisi kasabanin disinda yasar ve kendi isinin malini alip satar;",
+        "uzaktaki oyuncu topladigini kasabaya donmeden satabilsin. Yerleri buyuk haritanin yer dosyalarinda.",
+        "\"tip\" dugumundeki ipucu haritadaki gercektir (agac, maden, kurt, durak): harita degisirse o cumle de degisir."
+      ],
+      "shop": { "gezici": true,
+        "buys": ["log_oak", "log_pine", "plank", "stick"],
+        "sells": [
+          { "item": "axe_copper", "price": 90 },
+          { "item": "torch",      "price": 22 },
+          { "item": "rope",       "price": 18 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Gel, soluklan biraz. Meşe olsun çam olsun, kestiğin kütüğü alırım. Baltan yoksa bende bakırı var.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Hangi ağaç kesilir?", "goto": "tip" },
+            { "text": "Kolay gelsin.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "Boyu kasabadakiler kadar olan meşeyi, çamı, huşu kesersin. O koca yabani ağaçlarla hiç uğraşma, balta işlemez.",
+          "options": [{ "text": "Aklımda olsun.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_miner", "name": "Madenci Rasim",
+      "layers": ["base_umber", "pants_leather", "boots_leather", "shirt_linen", "hands_gloves_leather", "head_helm_copper"],
+      "facing": "down", "interactRange": 26,
+      "shop": { "gezici": true,
+        "buys": ["stone", "clay", "coal", "copper_ore"],
+        "sells": [
+          { "item": "pick_copper",  "price": 95 },
+          { "item": "hammer_stone", "price": 50 },
+          { "item": "torch",        "price": 22 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Buyur, toza aldırma. Taş, kil, kömür, bakır... ne kazdıysan alırım. Kazman yoksa o da bende.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Demir nerede çıkar?", "goto": "tip" },
+            { "text": "Sonra uğrarım.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "Demir yalnız güney kayalıklarında çıkar, başka yerde boşuna kazma. Kömür orada da var, batı kayalıklarında da.",
+          "options": [{ "text": "Sağ ol usta.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_shepherd", "name": "Çoban Elif",
+      "layers": ["base_olive", "pants_wool", "boots_leather", "shirt_blue", "back_pouch_small", "hair_long_blonde", "head_cap_leather"],
+      "facing": "down", "interactRange": 26,
+      "shop": { "gezici": true,
+        "buys": ["wool", "milk", "leather"],
+        "sells": [
+          { "item": "milk", "price": 14 },
+          { "item": "wool", "price": 12 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Hoş geldin. Yavaş gel de koyunlar ürkmesin. Yün, süt, deri alırım; taze sütüm de var.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Geceleri ormanda ışıyan ne?", "goto": "tip" },
+            { "text": "Sürüne bereket.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "Ay mantarı o. Gündüz boşuna arama, yalnız geceleri, orman içinde çıkar. Karanlıkta ışığından tanırsın.",
+          "options": [{ "text": "Bir gece bakarım.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_hunter", "name": "Avcı Kadir",
+      "layers": ["base_bronze", "pants_leather", "boots_leather", "chest_vest_leather", "back_quiver_wood", "hair_short_brown"],
+      "facing": "down", "interactRange": 26,
+      "_comment": "Yay ve ok satmaz: onlar oyuncu ustalarinin isi.",
+      "shop": { "gezici": true,
+        "buys": ["meat_raw", "leather", "fish_river"],
+        "sells": [
+          { "item": "knife_copper", "price": 60 },
+          { "item": "meat_cooked",  "price": 28 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Sessiz gel, avı ürkütme. Çiğ et, deri, nehir balığı getirirsen alırım. Karnın açsa pişmiş etim var.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Buralarda kurt var mı?", "goto": "tip" },
+            { "text": "Avın bol olsun.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "Güneybatıdaki büyük bozkırda kurtlar üçer üçer gezer. Birine vurdun mu ötekiler de üstüne gelir, hesabını ona göre yap.",
+          "options": [{ "text": "Gözümü açık tutarım.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_miller", "name": "Değirmenci Hatice",
+      "layers": ["base_porcelain", "pants_wool", "boots_leather", "shirt_linen", "hair_long_blonde", "head_hat_linen"],
+      "facing": "down", "interactRange": 26,
+      "shop": { "gezici": true,
+        "buys": ["wheat", "carrot", "potato", "berry"],
+        "sells": [
+          { "item": "bread",      "price": 26 },
+          { "item": "seed_wheat", "price": 6 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Üstüm başım un, kusura bakma. Buğday, havuç, patates, meyve alırım. Ekmek istersen o da var.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Kasabaya nasıl dönerim?", "goto": "tip" },
+            { "text": "Bereketli olsun.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "At arabası değirmenin yanında durur. Yorulduysan yürüme, bin; seni kasabaya götürür.",
+          "options": [{ "text": "İyi bari, sağ ol.", "goto": null }]
+        }
+      }
+    },
+    {
+      "id": "npc_peddler", "name": "Gezgin Tüccar Mirza",
+      "layers": ["base_dark", "pants_wool", "boots_leather", "shirt_blue", "back_backpack_leather", "hair_short_black"],
+      "facing": "down", "interactRange": 26,
+      "_comment": "\"buys\" yok: \"Sat\" sekmesi oyuncunun cantasindakileri gosterir (server/game/shop.js alisListesi).",
+      "shop": { "gezici": true, "buysAnyTier": true,
+        "sells": [
+          { "item": "flask_water",   "price": 20 },
+          { "item": "bread",         "price": 26 },
+          { "item": "rod_simple",    "price": 60 },
+          { "item": "scroll_recall", "price": 110 },
+          { "item": "torch",         "price": 22 }
+        ]
+      },
+      "dialog": {
+        "root": {
+          "text": "Selam yolcu. Ne topladıysan getir, hepsini alırım. Yolda lazım olacak ne varsa bende bulursun.",
+          "options": [
+            { "text": "Mallarına bakayım.", "action": "open_shop" },
+            { "text": "Yollar güvenli mi?", "goto": "tip" },
+            { "text": "Yolun açık olsun.", "goto": null }
+          ]
+        },
+        "tip": {
+          "text": "Gündüz ana yoldan ayrılmazsan başın ağrımaz. Bozkıra girersen dikkat et, diken püskürtenler güpegündüz de diken atar.",
+          "options": [{ "text": "Yoldan ayrılmam.", "goto": null }]
         }
       }
     }

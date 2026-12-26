@@ -670,9 +670,28 @@ onun `kind`'ini spawn olarak yaz:
 
 **KURAL (BLOK D):** idare **sadece tier 1** alir ve satar. Ust tier tamamen
 oyuncu ekonomisine birakilir. `tests/shops.test.mjs` bunu ve sunlari denetler:
-her toplama isi icin gereken aletin satin alinabildigini, ayni mali iki
+her toplama isi icin gereken aletin satin alinabildigini, ayni mali kasabada iki
 dukkanin birden satmadigini ve **idareden alip idareye satarak para
 basilamadigini**.
+
+`shop` alanlari:
+
+| Alan | Anlami |
+|---|---|
+| `sells` | sattigi mal ve fiyati |
+| `buys` | aldigi mallar; "Sat" sekmesi bu listeyi gosterir |
+| `buysAnyTier` | `true`: listesinde olmayani da, ust kademeyi de alir. `buys` hic yazilmazsa "Sat" sekmesi oyuncunun cantasindakileri gosterir (gezgin tuccar) |
+| `gezici` | `true`: kasabanin disinda yasar. **Oyunda etkisi yok**, sunucu da istemci de okumaz; yalniz testin iki kuralindan muaf tutar: "ayni mali iki dukkan satmaz" ve "her dukkanci bir binanin icindedir" |
+
+**Kasabanin disindaki alti insan** (`gezici`): Oduncu Halil, Madenci Rasim, Çoban Elif,
+Avcı Kadir, Değirmenci Hatice, Gezgin Tüccar Mirza. Uzaktaki oyuncu topladigini kasabaya
+donmeden satsin diye kendi islerinin malini alip satarlar. Kurallari:
+
+- Kasabada da satilan malin fiyati kasabadakiyle **ayni** (test 24). Kasabada fiyat degisirse burada da degistir.
+- T1 kurali ve para basma testi onlari da baglar.
+- Selamdan sonraki ipucu (`tip` dugumu) haritadaki **gercektir**: madenin, kurdun ya da duragin yeri degisirse
+  cumle de degisir.
+- Yeni gezici insan: `data/npcs.json` + `tools/dunya/spawnSeti.js` listesinin sonu + `npm run gen:spawn:force` (bolum 42).
 
 ---
 
@@ -2683,7 +2702,7 @@ yazmaz (`--force` ister) ve harita `devredildi` isaretliyse hic yazmaz (asagida)
 | `cim` | karo | taban cim, her kare dolu |
 | `acik_cim`, `yol`, `kum`, `su`, `derin` | karo | arazi firca katmanlari (asagida) |
 | `nesneler` | nesne | binalar, agaclar, cicek, fener, cit, kopru, bariyer... (`meadow_nesne` karolari) |
-| `spawns` | nesne | kaynak, istasyon, canavar (`meadow_spawn` karolari) |
+| `spawns` | nesne | kaynak, istasyon, canavar, insan (`meadow_spawn` karolari) |
 | `canli` | nesne | ördek yolu, balık (elips), dere (çizgi), kuş alanı (dikdörtgen); 3. alt parça |
 | `zones` | nesne | `player_start`, `town_safe_zone`, `door_*`, `from_indoor_*` |
 | `stalls` | nesne | pazar tezgahlari `pazar_01..04` (nokta, `facing`) |
@@ -2761,8 +2780,11 @@ tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
   yakalar. Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
   listenin SONUNA ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
   degismez, Tiled'daki spawnlar kaymaz). Setin 14. karosundan sonrasi (yaban
-  domuzu, puskurten, golge, kurt, iskelet; dort maden, nehir olta yeri, ay mantari, atli araba)
-  buyuk bolge icindir, kasabaya konmaz.
+  domuzu, puskurten, golge, kurt, iskelet; dort maden, nehir olta yeri, ay mantari, atli araba;
+  alti insan) buyuk bolge icindir, kasabaya konmaz.
+- Insan giysi katmanlariyla cizilir, tek bir resmi yoktur. Tiled'da gorunsun diye `gen:spawn:force`
+  `assets/sprites/npc_onizleme/<kimlik>.png` uretir ve karoyu `onizleme` diye isaretler; oyun bu resmi
+  indirmez. `data/npcs.json`'da giysi (`layers`) degisirse `npm run gen:spawn:force` yeniden.
 - Kati spawnlari (agac, kuyu, kovan, domuz) kapi agzina ve yol darligina koyma;
   gezinen canavari kapidan gezinme yaricapi kadar (60-90 px) uzak tut.
 - Koddaki ek spawn listesi (`server/game/spawns.js` `EXTRA_SPAWNS.meadowbrook`)

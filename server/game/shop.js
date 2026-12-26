@@ -71,6 +71,19 @@ export function sellPriceOf(content, itemId, meta = null) {
   return Math.max(1, Math.floor((def.value ?? 0) * NPC_BUY_RATE * kademe * k));
 }
 
+/**
+ * "Sat" sekmesinde gorunecek mallar: [{ item, price }].
+ *
+ * Dukkanin "buys" listesi varsa odur. Listesi olmayip her seyi alan dukkanda
+ * (gezgin tuccar: yalniz buysAnyTier) oyuncunun cantasindakiler gelir; bos
+ * liste gitseydi pencere "alinmiyor" der, sunucu alsa da mal satilamazdi.
+ */
+export function alisListesi(content, shop, inventory) {
+  const cantadakiler = () => [...new Set(inventory.slots.filter(Boolean).map((s) => s.item))];
+  const mallar = shop.buys || (shop.buysAnyTier ? cantadakiler() : []);
+  return mallar.map((item) => ({ item, price: sellPriceOf(content, item) }));
+}
+
 /** Etkilesim menzilinde, dukkani olan NPC'yi bul. */
 function shopNpcNear(scene, player, npcId) {
   const npc = scene.entities.get(npcId | 0);

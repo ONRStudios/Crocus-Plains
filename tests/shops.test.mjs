@@ -19,6 +19,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npcBuyPrice } from '../shared/formulas.js';
+import { S2C } from '../shared/protocol.js';
+import { resolveLayers } from '../shared/paperdoll.js';
+import { Content } from '../server/content/content.js';
+import { Npc } from '../server/game/entities.js';
+import { Inventory } from '../server/game/inventory.js';
+import { handleDialog } from '../server/game/actions.js';
+import { sellPriceOf } from '../server/game/shop.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readData = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
@@ -32,6 +39,8 @@ const SKILLS = Object.fromEntries(readData('skills.json').lines.map((s) => [s.id
 const SCENES = readData('scenes.json').scenes;
 
 const DUKKANCILAR = NPCS.filter((n) => n.shop);
+/** Gezici olmayanlar: kasabadaki dukkanlar. 5 ve 9 yalniz onlari baglar. */
+const KASABALILAR = DUKKANCILAR.filter((n) => !n.shop.gezici);
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, detay = '') => {
@@ -69,13 +78,13 @@ ok('4. Baltayi satan belli bir dukkanci var (BLOK L #7)', !!baltaSatan, baltaSat
 /* --- 4) Dukkanlarin kimligi ayrisiyor ------------------------------------ */
 const satisSahibi = {};
 const cakisan = [];
-for (const n of DUKKANCILAR) {
+for (const n of KASABALILAR) {
   for (const s of n.shop.sells || []) {
     if (satisSahibi[s.item]) cakisan.push(`${s.item}: ${satisSahibi[s.item]} + ${n.name}`);
     satisSahibi[s.item] = n.name;
   }
 }
-ok('5. Ayni mali iki dukkan birden satmiyor (her dukkanin kendi kimligi)',
+ok('5. Ayni mali kasabada iki dukkan birden satmiyor (her dukkanin kendi kimligi)',
   cakisan.length === 0, cakisan.join(' | '));
 
 const kimlik = {
@@ -93,10 +102,10 @@ ok('6. Demirci alet, Tohumcu tohum, Kasap yiyecek satiyor',
 // Bir mali idareden ucuza alip yine idareye pahaliya satabiliyorsan para
 // yoktan var olur. En dusuk SATIS fiyati, en yuksek ALIS fiyatindan buyuk olmali.
 const arbitraj = [];
-for (const [itemId, _] of Object.entries(satisSahibi)) {
+for (const itemId of satilanlar) {
   const enUcuzSatis = Math.min(...DUKKANCILAR
     .flatMap((n) => (n.shop.sells || []).filter((s) => s.item === itemId).map((s) => s.price)));
-  const alanlar = DUKKANCILAR.filter((n) => (n.shop.buys || []).includes(itemId));
+  const alanlar = DUKKANCILAR.filter((n) => n.shop.buysAnyTier || (n.shop.buys || []).includes(itemId));
   if (!alanlar.length) continue;
   const enYuksekAlis = npcBuyPrice(ITEMS[itemId]?.value ?? 0);
   if (enYuksekAlis >= enUcuzSatis) arbitraj.push(`${itemId}: al ${enUcuzSatis} / sat ${enYuksekAlis}`);
@@ -118,8 +127,8 @@ for (const s of icMekanlar) {
     if (kind) icerdekiNpcler.add(kind);
   }
 }
-const disarda = DUKKANCILAR.filter((n) => !icerdekiNpcler.has(n.id)).map((n) => n.name);
-ok('9. Her dukkanci bir BINANIN ICINDE (girilebilir)', disarda.length === 0, disarda.join(', '));
+const disarda = KASABALILAR.filter((n) => !icerdekiNpcler.has(n.id)).map((n) => n.name);
+ok('9. Gezici olmayan her dukkanci bir BINANIN ICINDE (girilebilir)', disarda.length === 0, disarda.join(', '));
 
 /* --- 7) Binalarin kapisi haritada ---------------------------------------- */
 const base = readMap('meadowbrook');
@@ -244,6 +253,78 @@ console.log('\n--- idare ucuza alir ---');
   const arbitraj = Object.values(ITEMS).filter((i) => npcBuyPrice(i.value) >= npcSellPrice(i.value));
   ok('23. Idareden alip idareye satmak zarar ettiriyor', arbitraj.length === 0,
     arbitraj.map((i) => i.id).join(', ') || `${Object.keys(ITEMS).length} esya kontrol edildi`);
+}
+
+/* ==========================================================================
+ * GEZICI INSANLAR (buyuk bolge)
+ *
+ * Kasabanin disinda yasayan alti insan. shop.gezici onlari 5 ve 9'dan muaf
+ * tutar; T1 kurali (2) ve para basma (7) onlari da baglar.
+ * ========================================================================== */
+console.log('\n--- gezici insanlar ---');
+{
+  const ALTI = ['npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', 'npc_miller', 'npc_peddler'];
+  const geziciler = DUKKANCILAR.filter((n) => n.shop.gezici === true);
+
+  const kasabaFiyati = new Map(KASABALILAR.flatMap((n) => (n.shop.sells || []).map((s) => [s.item, s.price])));
+  const ortak = geziciler.flatMap((n) => (n.shop.sells || []).filter((s) => kasabaFiyati.has(s.item)).map((s) => ({ n, ...s })));
+  const farkli = ortak.filter((s) => s.price !== kasabaFiyati.get(s.item));
+  ok('24. Gezici dukkanda kasabada da satilan malin fiyati kasabadakiyle ayni', ortak.length > 0 && farkli.length === 0,
+    farkli.map((s) => `${s.n.name} ${s.item}: ${s.price}, kasabada ${kasabaFiyati.get(s.item)}`).join(' | ') || `${ortak.length} mal`);
+
+  ok('25. Gezici dukkan yalniz bu altisi', geziciler.map((n) => n.id).join() === ALTI.join(), geziciler.map((n) => n.name).join(', '));
+
+  /* Selam kok dugumdur; ipucu selamdan bir secenekle acilan baska bir dugum. Olmayan dugume giden
+   * secenek konusmayi sessizce kapatirdi. */
+  const konusma = geziciler.flatMap((n) => {
+    const { root, ...digerleri } = n.dialog;
+    const ipucu = digerleri[root?.options?.find((o) => o.goto)?.goto];
+    const kayip = [root, ...Object.values(digerleri)].flatMap((d) => d?.options || []).filter((o) => o.goto && !n.dialog[o.goto]);
+    const hata = [];
+    if (!root?.text) hata.push('selam yok');
+    if (!ipucu?.text) hata.push('ipucu yok');
+    if (!root?.options?.some((o) => o.action === 'open_shop')) hata.push('dukkan acilmiyor');
+    if (!root?.options?.some((o) => o.goto === null && !o.action)) hata.push('vedalasma yok');
+    if (kayip.length) hata.push(`olmayan dugum: ${kayip.map((o) => o.goto)}`);
+    return hata.map((h) => `${n.name}: ${h}`);
+  });
+  ok('26. Altisinin selami, ipucu ve dukkan secenegi var', geziciler.length === 6 && konusma.length === 0, konusma.join(' | '));
+
+  /* Oyunda mumkun bir giyim: katmanlar, ayni esyalari giymis oyuncununkiyle ayni sirada. */
+  const giyim = (n) => n.layers.filter((l) => !l.startsWith('base_') && !l.startsWith('hair_')).join();
+  const giyimHatasi = geziciler.flatMap((n) => {
+    const hata = n.layers.filter((l) => !fs.existsSync(path.join(ROOT, 'assets/sprites/characters', `${l}.png`))).map((l) => `${l}.png yok`);
+    const takili = {};
+    for (const i of Object.values(ITEMS)) if (i.paperdoll && n.layers.includes(i.paperdoll)) takili[i.equip] = i;
+    const sira = resolveLayers({ base: n.layers[0], hair: n.layers.find((l) => l.startsWith('hair_')) ?? null }, takili);
+    if (sira.join() !== n.layers.join()) hata.push(`katman sirasi ${sira.join(' ')} olmali`);
+    const es = geziciler.find((d) => d !== n && giyim(d) === giyim(n));
+    if (es) hata.push(`${es.name} ile ayni giyim`);
+    return hata.map((h) => `${n.name}: ${h}`);
+  });
+  ok('27. Giysileri ikiserli farkli, katman dosyalari var, sira oyuncununkiyle ayni', geziciler.length === 6 && giyimHatasi.length === 0,
+    giyimHatasi.join(' | '));
+
+  /* HER SEYI ALAN GEZGIN TUCCAR. "Sat" sekmesi sunucudan gelen listeyi cizer; listesi olmayan
+   * tuccarda cantadakiler gelmeli, yoksa pencere "Burada bir sey alinmiyor" der. */
+  const content = new Content(ROOT);
+  const satListesi = (npcId, cantasi) => {
+    const npc = new Npc(content.npcs[npcId], 0, 0), giden = [];
+    npc.id = 7;
+    const inventory = new Inventory(content);
+    for (const [id, adet] of cantasi) inventory.add(id, adet);
+    const oyuncu = { x: 0, y: 0, inventory, dialog: null, session: { send: (tur, m) => giden.push({ tur, m }) } };
+    const option = npc.def.dialog.root.options.findIndex((o) => o.action === 'open_shop');
+    handleDialog({ entities: new Map([[7, npc]]), content }, oyuncu, { npcId: 7, option });
+    return giden.find((g) => g.tur === S2C.SHOP)?.m.buys;
+  };
+  const CANTA = [['iron_ore', 3], ['wool', 2], ['axe_copper', 1], ['axe_copper', 1]];
+  const gezgin = content.npcs.npc_peddler ? satListesi('npc_peddler', CANTA) : null;
+  ok('28. Gezgin tuccar cantadaki her seyi alir: ust kademe de, her mal bir satir, fiyat sunucununki',
+    JSON.stringify(gezgin) === JSON.stringify(['iron_ore', 'wool', 'axe_copper'].map((item) => ({ item, price: sellPriceOf(content, item) }))),
+    JSON.stringify(gezgin));
+  ok('29. Listesi olan dukkan kendi listesini gosterir (canta karismaz)',
+    ['npc_merchant', 'npc_smith'].every((id) => satListesi(id, CANTA).map((b) => b.item).join() === content.npcs[id].shop.buys.join()));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

@@ -95,14 +95,17 @@ export async function loadTiledMap(mapUrl) {
     /* RESIM KOLEKSIYONU (meadow_nesne): tek bir sayfa resmi yok, her karonun
      * kendi PNG'si var. Sprite'lar nesne cizimi icin onbellege alinir
      * (URL = tsj'ye gore cozulmus tile.image = PATHS.sprite(...)); yuzey
-     * maskesi isaretli (yuzey: true) olanlar icin maske de yuklenir. */
+     * maskesi isaretli (yuzey: true) olanlar icin maske de yuklenir.
+     * `onizleme` isaretli karo (meadow_spawn'daki insanlar) yalniz Tiled icindir:
+     * oyunda insan giysi katmanlariyla cizilir, resmi indirilmez. */
     if (!def.image) {
       const resimler = [], maskeli = [];
       for (const t of def.tiles || []) {
-        if (!t.image) continue;
+        const isaretli = (ad) => (t.properties || []).some((p) => p.name === ad && p.value === true);
+        if (!t.image || isaretli('onizleme')) continue;
         const u = resolveRel(baseUrl, t.image);
         resimler.push(u);
-        if ((t.properties || []).some((p) => p.name === 'yuzey' && p.value === true)) maskeli.push(u);
+        if (isaretli('yuzey')) maskeli.push(u);
       }
       await loadImages(resimler);
       await loadSurfaceMasks(maskeli);

@@ -15,7 +15,8 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
@@ -28,6 +29,8 @@ import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
 import { izgara, yolBul } from './_yol.mjs';
 import { canliSekilleri, cizgiNoktasi } from '../shared/canliKatman.js';
 import { zeminTablosu, ayakZemini, suIzgarasi } from '../shared/zeminTuru.js';
+import { SPAWN_TURLERI, npcOnizlemesi } from '../tools/dunya/spawnSeti.js';
+import { decodePNG } from '../tools/png.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -183,6 +186,47 @@ ok('8.13 spawn karosunun ayakPay ve dikdortgeni veriyle ayni', spawnTiles.length
   const n = NODE[p(t).kind];
   return !n || ((p(t).ayakPay ?? 0) === (n.ayakPay ?? 0) && t.width === png(n.sprite).w / (n.kare || 1));
 }), `${spawnTiles.length} karo`);
+
+/* 8.13b - insan karolari: resmi yok, giysi katmanlarindan kucuk bir onizleme uretilir */
+const INSANLAR = ['npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', 'npc_miller', 'npc_peddler'];
+{
+  const NPC = Object.fromEntries(oku('data/npcs.json').npcs.map((n) => [n.id, n]));
+  const katman = (ad) => decodePNG(fs.readFileSync(abs(`assets/sprites/characters/${ad}.png`)));
+  const hata = [];
+  INSANLAR.forEach((kind, i) => {
+    const t = spawnTiles.find((q) => q.type === kind), rel = `assets/sprites/npc_onizleme/${kind}.png`;
+    if (SPAWN_TURLERI[26 + i] !== kind || t?.id !== 26 + i) hata.push(`${kind}: kimlik ${t?.id}, ${26 + i} olmali`);
+    if (!t || !fs.existsSync(abs(rel))) { hata.push(`${kind}: karo ya da onizleme yok (npm run gen:spawn:force)`); return; }
+    if (t.image !== `../sprites/npc_onizleme/${kind}.png` || p(t).kind !== kind || [t.width, t.height, t.imagewidth, t.imageheight].some((v) => v !== 32)) {
+      hata.push(`${kind}: karo ${t.image} ${t.width}x${t.height}`);
+    }
+    const disk = decodePNG(fs.readFileSync(abs(rel))), taze = npcOnizlemesi(NPC[kind].layers.map(katman));
+    if (disk.width !== taze.w || disk.height !== taze.h || !Buffer.from(disk.rgba).equals(Buffer.from(taze.d))) {
+      hata.push(`${kind}: onizleme eskimis (npm run gen:spawn:force)`);
+    }
+  });
+  ok('8.13b alti insan 26-31, onizlemeleri giysi katmanlariyla guncel', hata.length === 0, hata.join(' | '));
+}
+
+/* 8.13c - istemci, haritadaki resim koleksiyonunun butun resimlerini indirir; onizlemeler haric */
+{
+  registerHooks({
+    resolve: (ad, baglam, sonraki) => (ad.startsWith('/shared/') ? { url: pathToFileURL(abs(ad)).href, shortCircuit: true } : sonraki(ad, baglam)),
+  });
+  const istenen = [];
+  globalThis.Image = class { set src(v) { istenen.push(v.split('?')[0]); setTimeout(() => this.onload(), 0); } };
+  const harita = { type: 'map', width: 1, height: 1, tilewidth: 16, tileheight: 16, layers: [{ name: 'collision', type: 'tilelayer', width: 1, height: 1, data: [0] }], tilesets: [{ firstgid: 1, source: '../tilesets/meadow_spawn.tsj' }] };
+  globalThis.fetch = async (url) => ({ ok: true, json: async () => (url === '/assets/maps/deneme.tmj' ? harita : oku(url)) });
+  const { loadTiledMap } = await import('../client/js/render/tilemap.js');
+  const { Data, loadContentData, buildImageManifest } = await import('../client/js/assets.js');
+  await loadTiledMap('/assets/maps/deneme.tmj');
+  await loadContentData();
+  const liste = buildImageManifest({});
+  const oyunResmi = spawnTiles.filter((t) => !INSANLAR.includes(t.type)).map((t) => t.image.replace('..', '/assets'));
+  const sizan = [...istenen, ...liste].filter((u) => u.includes('npc_onizleme'));
+  ok('8.13c oyun insan onizlemesini indirmez; oteki spawn resimleri eskisi gibi gelir',
+    sizan.length === 0 && Data.npcs.npc_miller && oyunResmi.length === 26 && istenen.join() === oyunResmi.join(), sizan.join(', ') || `${istenen.length} resim`);
+}
 
 /* 8.14 */
 const bariyerler = (m.objectLayers.nesneler || []).filter((o) => o.tile?.name === 'bariyer');

@@ -16,7 +16,7 @@ import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, PlotObject, MarketStall, RentalSign, stationKeyOf } from './entities.js';
 import { logTransaction } from '../db/repositories.js';
 import { openTravel } from './travel.js';
-import { sellPriceOf } from './shop.js';
+import { alisListesi } from './shop.js';
 import { applyEffect, tickEffects } from './effects.js';
 import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
@@ -362,7 +362,7 @@ export function handleDialog(scene, player, { npcId, option }) {
     player.session.send(S2C.SHOP, {
       npcId, npcKind: npc.def.id, name: npc.def.name,
       sells: npc.def.shop.sells || [],
-      buys: (npc.def.shop.buys || []).map((id) => ({ item: id, price: sellPriceOf(scene.content, id) })),
+      buys: alisListesi(scene.content, npc.def.shop, player.inventory),
     });
     player.dialog = null;
     return true;
