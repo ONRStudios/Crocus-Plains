@@ -9,7 +9,7 @@
  *
  *   image       verideki cizim (data/resource_nodes.json sprite, stations.json
  *               sprite, mobs.json sheet) - yeni resim YOK, oyunun resmi
- *   alt dikdortgen  ilk kare: dugum w = genislik / kare (serit agac), canavar
+ *   alt dikdortgen  ilk kare: dugum w = genislik / kare (agac, olta yeri), canavar
  *               genislik/4 x yukseklik/4 (4x4 izgara, asagi bakan ilk kare),
  *               istasyon resmin tamami
  *   kind        spawn turu (sunucu karonun ozelliginden okur)
@@ -29,6 +29,7 @@ export const SPAWN_TURLERI = [
   'station_well', 'station_signpost', 'station_workbench',
   'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow',
   'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton',
+  'ore_stone', 'ore_copper', 'ore_coal', 'ore_iron', 'fish_spot_river', 'glowcap', 'station_coach',
 ];
 
 /**

@@ -10,7 +10,7 @@
  *          GERCEK istemci modulleri; resim ve tuval sahte (yapi-cizim yontemi)
  *   2.x  rozet oyunda
  *        - hedef bilgisi (gercek data/*.json): soluk mu, ust bantta ne yazar (2.1 - 2.4)
- *        - gercek render(): sira (2.5), kapi (2.6), gorunen tepe (2.7, 2.12), ad ve etiketler
+ *        - gercek render(): sira (2.5), kapi (2.6), gorunen tepe (2.7, 2.12), leke (2.12b), ad ve etiketler
  *          (2.8), belirme (2.9), tam sayi cihaz pikseli (2.10), ekranin ust kenari ve HUD (2.11)
  *        - gercek Hud, sahte sayfa: ust ortayi orten kutulari ne zaman olcer (2.11d)
  *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
@@ -390,10 +390,15 @@ const uydur = (id, w, h, bosluklar) => {
 {
   const durak = varlik(ENTITY.STATION, 'station_coach'), tepe = () => sahneKur().R._cizimTepesi?.(durak), once = tepe();
   uydur('deneme_dolu', 32, 24, [0]);
+  uydur('deneme_bosluk', 32, 24, [7]);
   uydur('deneme_serit', 32, 24, [10, 3]);
   await loadImages(buildImageManifest({}).filter((u) => /resources\/|mobs\/|e_rozeti/.test(u)));
   await loadImages([PATHS.sprite(KARAKTER_GOLGE), PATHS.character('base_light')]);
-  ok('2.12 resim yuklenmeden yedek yukseklik; yanlis deger saklanmaz, resim gelince dogrusu', once === 32 && tepe() === 40 - 6, `once ${once}, sonra ${tepe()}`);
+  const { im } = cizimi(tekCiz(bilgi(durak)).log);
+  ok('2.12 resim yuklenmeden yedek yukseklik; yanlis deger saklanmaz, resim gelince dogrusu', once === 32 && tepe() === im.height - bosSatir(im), `once ${once}, sonra ${tepe()}`);
+  // shadowBlob: false - atli araba golgesini resminde tasir, altina leke konmaz; tezgahin lekesi durur
+  const leke = (k) => { let n = 0; sahneKur().R._drawShadow({ save() {}, restore() {}, fillRect() { n++; } }, { e: varlik(ENTITY.STATION, k), sx: 50, sy: 50 }); return n; };
+  ok('2.12b veride shadowBlob: false olan istasyonun altina leke cizilmez', leke('station_coach') === 0 && leke('station_workbench') > 0, `araba ${leke('station_coach')}, tezgah ${leke('station_workbench')}`);
 }
 
 dene('2.5 rozet bir kez, isik ve havadan sonra; hedef yokken hic', () => {
@@ -425,8 +430,8 @@ dene('2.7 her etkilesilir cizimde rozetin alti GORUNEN tepenin 21 css px ustunde
   return [hepsi.length > 40 && hata.length === 0, hata.join(' | ') || `${hepsi.length} cizim`];
 });
 dene('2.7b bos satiri olan ve olmayan ayni boyda iki resim ayni gorunen tepede ayni yukseklikte rozet alir', () => {
-  // ore_stone 32x24, ustte 7 bos satir: 7 px asagidaki dolu resimle ayni tepede gorunur
-  const [a, b] = [kaynak('ore_stone'), kaynak('deneme_dolu', { ry: 97, y: 97 })].map((e) => tekCiz(bilgi(e)));
+  // ustte 7 bos satiri olan resim, 7 px asagidaki dolu resimle ayni tepede gorunur
+  const [a, b] = [kaynak('deneme_bosluk'), kaynak('deneme_dolu', { ry: 97, y: 97 })].map((e) => tekCiz(bilgi(e)));
   return [bosSatir(cizimi(a.log).im) === 7 && cizimi(a.log).h === cizimi(b.log).h && gorunenTepe(a.log) === gorunenTepe(b.log) && a.rozet.y === b.rozet.y, `rozet y ${a.rozet.y} / ${b.rozet.y}`];
 });
 dene('2.7c yikik tabelada rozet havada kalmaz; cok kareli seritte en ust dolu satir gecerli', () => {

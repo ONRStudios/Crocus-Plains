@@ -11,12 +11,11 @@
  *
  * Dosya adlari data/ dosyalarindaki sprite adlariyla AYNI; eski yer tutucu cizimler
  * git gecmisinde. Cizimler tools/dunya/kaynak.js (kurulan yapilar yapi.js, tarla ve ekin
- * ekin.js, ates yangin.js; agaclar, cali, kuyu, tabela icin nesne.js), tablo
- * tools/dunya/kaynakSeti.js icinde. Bu dosyalari artik bu arac sahiplenir:
+ * ekin.js, ates yangin.js, maden, olta yeri ve ay mantari maden.js, atli araba atliAraba.js;
+ * agaclar, cali, kuyu, tabela icin nesne.js), tablo tools/dunya/kaynakSeti.js icinde. Bu dosyalari artik bu arac sahiplenir:
  * tools/gen-placeholder-assets.js onlari --force ile de ezmez (tools/dunya/sahiplik.js).
  *
- * Kapali ozelliklerin cizimleri (maden, olta yeri, ay mantari, araba duragi) burada
- * yok; yer tutucu uretecte kalir.
+ * Yer tutucu uretecte yalniz bataklik olta yeri (fish_spot_swamp) kalir.
  *
  * GUVENLIK: Var olan dosyanin uzerine yazmaz. Ustune yazmak: npm run gen:kaynak:force
  * ---------------------------------------------------------------------------

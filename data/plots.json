@@ -19,6 +19,12 @@
   "price": 300,
   "maxPerCharacter": 1,
 
+  "gorsel": {
+    "_comment": "Satilik parselin onundeki tabela ve sinir koselerindeki kazik (assets/sprites/ altina gore). Cizim: npm run gen:kaynak.",
+    "tabela": "resources/plot_sign.png",
+    "kazik": "resources/plot_stake.png"
+  },
+
   "upkeep": {
     "_comment": [
       "ARAZI AIDATI - master prompt 'TEK SEFERLIK bedel' diyordu; bu onu",

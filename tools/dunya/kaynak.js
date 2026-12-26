@@ -577,3 +577,29 @@ export function kiralikTabela() {
   });
   return t;
 }
+
+/**
+ * Satilik parsel tabelasi: direge civili tahtada tek iri akce, yazi yok. (Kiralik tabelasi zincirle
+ * asilidir ve anahtar tasir: ikisi uzaktan karismaz.)
+ */
+export function parselTabela() {
+  const W = 20, H = 23, t = new Tuval(W, H);
+  parca(t, (b) => direk(b, 9, 1, 21));
+  parca(t, (b) => {
+    dikdortgen(b, 2, 4, 17, 15, (x, y) => (y === 4 || x === 2 ? AHSAP[5] : y === 15 || x === 17 ? AHSAP[2] : y === 11 ? AHSAP[3] : hash(x >> 1, y, 13) < 0.12 ? AHSAP[3] : AHSAP[4]));
+    [[3, 5], [16, 5], [3, 14], [16, 14]].forEach(([x, y]) => b.koy(x, y, TAS[1]));                 // civi
+  });
+  parca(t, (b) => {                                                                              // akce
+    b.izgara(['..yyyy..', '.yYYYyd.', 'yYyyyydo', 'yYyWodyo', 'yyyWodyo', 'yydooodo', '.dyyydo.', '..oooo..'], { y: ALTIN[1], Y: ALTIN[2], W: '#fff4c8', d: '#d49a34', o: ALTIN[0] }, 6, 6);
+  }, '#5a3a18');
+  return t;
+}
+
+/** Parsel sinir kazigi: ustu verev kesik, basi kirmizi boyali kalin kazik; dibinde ot. */
+export function parselKazik() {
+  const W = 8, H = 13, t = new Tuval(W, H);
+  parca(t, (b) => b.izgara(['..KK', 'KKKk', 'kkkd', 'Rrrd', 'Rrrd', 'Rrdd', 'abbc', 'abcc', 'abbc', 'aabc', 'abbc'],
+    { K: KESIK[2], k: KESIK[1], R: '#e8705a', r: '#c0453a', d: '#8e2f2a', a: AHSAP[5], b: AHSAP[4], c: AHSAP[2] }, 2, 1));
+  t.izgara(['g......g', 'Gg.g..Gg'], { g: '#6fb052', G: '#3f7a35' }, 0, H - 2);
+  return t;
+}

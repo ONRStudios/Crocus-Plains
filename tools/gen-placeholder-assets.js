@@ -63,12 +63,12 @@ function saveText(relPath, text) {
  * satirlarda sol %25 LEFT (yesil), sag %25 RIGHT (mavi), ortasi FRONT (bos).
  * 10 px'ten alcak seyler (kutuk, yama, olta yeri) tamamen TOP - yere yapisik
  * yatay bir sey, zemin gibi aydinlanir. Alev renkleri EMIT (beyaz): mesale
- * diregi, kamp atesi, ocak agzi, glowcap gece kendi isigini verir.
+ * diregi, kamp atesi, ocak agzi gece kendi isigini verir.
  *
  * save() ile yazilir: var olan maske EZILMEZ (--force ezer). Sanatci
  * kendi maskesini koyduktan sonra arac onu bozmaz.
  * ========================================================================== */
-const ALEV_RENKLERI = new Set(['214,108,40', '246,196,86', '252,236,170', '126,214,198']);
+const ALEV_RENKLERI = new Set(['214,108,40', '246,196,86', '252,236,170']);
 const maskeRengi = (cls) => [...SURFACE_COLORS[cls], 255];
 
 function autoMask(cv, { ustOran = 0.30, yanOran = 0.25, duzTavan = 10 } = {}) {
@@ -131,7 +131,6 @@ const C = {
   leather:     [110,  74,  44], leatherD:[ 84,  54,  32],
   steel:       [214, 226, 246], steelD: [142, 160, 198],
   iron:        [176, 180, 190], ironD:  [128, 132, 144],
-  copper:      [196, 118,  66], copperD:[152,  86,  46],
   gold:        [226, 186,  76], goldD:  [186, 148,  46],
   berry:       [186,  56,  74],
   wheat:       [214, 178,  86],
@@ -397,8 +396,8 @@ function genRuins() {
  * "file" degeri data/resource_nodes.json icindeki sprite/spriteEmpty ile eslesir.
  *
  * DIKKAT: agac, kutuk, cali, lif, ot, kovan ve tarla dosyalarini artik
- * tools/gen-meadow-kaynak.js (yeni tarz) uretir; save() onlari atlar. Burada
- * yazilanlar yalniz sahipsiz olanlar (maden, olta yeri, ay mantari).
+ * tools/gen-meadow-kaynak.js (yeni tarz) uretir; save() onlari atlar. Maden, nehir
+ * olta yeri ve ay mantari da orada; burada yazilan yalniz bataklik olta yeri.
  */
 const NODE_ART = [
   { file: 'tree_oak',           w: 32, h: 48 },
@@ -411,30 +410,17 @@ const NODE_ART = [
   { file: 'bush_berry_empty',   w: 32, h: 24 },
   { file: 'plant_fiber',        w: 32, h: 16 },
   { file: 'plant_fiber_empty',  w: 32, h: 8 },
-  { file: 'ore_stone',          w: 32, h: 24 },
-  { file: 'ore_stone_empty',    w: 32, h: 8 },
-  { file: 'ore_copper',         w: 32, h: 24 },
-  { file: 'ore_copper_empty',   w: 32, h: 8 },
-  { file: 'ore_iron',           w: 32, h: 24 },
-  { file: 'ore_iron_empty',     w: 32, h: 8 },
-  { file: 'ore_coal',           w: 32, h: 24 },   // BLOK R1 - komurun kendi damari
-  { file: 'ore_coal_empty',     w: 32, h: 8 },
   { file: 'herb_patch',         w: 32, h: 16 },
   { file: 'herb_patch_empty',   w: 32, h: 8 },
-  // SADECE GECE biten mantar - gece disari cikmanin odulu
   // TARLA: islenmis toprak. Bir tile - uzerinde yurunur, engel degil.
   { file: 'farmland',           w: 16, h: 16 },
   { file: 'farmland_wet',       w: 16, h: 16 },
-  { file: 'glowcap',            w: 32, h: 16 },
-  { file: 'glowcap_empty',      w: 32, h: 8 },
   // BALIN VE BALMUMUNUN KAYNAGI - agac dalindan sarkan yaban kovani
   { file: 'hive',               w: 32, h: 32 },
   { file: 'hive_empty',         w: 32, h: 32 },
   /* OLTA YERI: SUYUN USTUNDE durur. Bu yuzden zemini mavi olacak - siluet
    * suya karsi okunmali, otlara karsi degil. */
-  { file: 'fish_spot',          w: 32, h: 16 },
   { file: 'fish_spot_swamp',    w: 32, h: 16 },
-  { file: 'fish_spot_empty',    w: 32, h: 16 },
 ];
 // === /NODE_SPRITE_TABLE ===
 
@@ -510,37 +496,6 @@ function drawNodeSprite(cv, name) {
     case 'plant_fiber_empty':
       R(cx - 5, 2, 10, 2, C.grassD); break;
 
-    /* --- Madenler: 32x24 / 32x8 ----------------------------------------- */
-    case 'ore_stone':
-      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
-      cv.circle(cx - 4, B(12), 3, C.stoneL); break;
-    /* Komur damari (BLOK R1). Bakir/demirin kucuk PARLAK beneklerinden
-     * ayirt edilebilmeli: lekeler daha genis ve mat koyu. */
-    case 'ore_coal': {
-      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
-      [[-5, 12, 4], [1, 10, 5], [-2, 5, 4], [4, 7, 3]].forEach(([dx, y, w]) => {
-        cv.rect(cx + dx, B(y), w, 3, [44, 40, 46]);
-        cv.set(cx + dx + 1, B(y + 1), [74, 70, 80]);
-      });
-      break;
-    }
-    case 'ore_coal_empty':
-      R(cx - 6, 4, 12, 4, C.stoneD); R(cx - 3, 5, 5, 2, [44, 40, 46]); break;
-    case 'ore_copper':
-    case 'ore_iron': {
-      const [ore, oreD] = name === 'ore_copper' ? [C.copper, C.copperD] : [C.iron, C.ironD];
-      cv.circle(cx, B(8), 9, C.stoneD); cv.circle(cx - 1, B(9), 8, C.stone);
-      [[-4, 11], [2, 10], [-1, 5], [4, 6]].forEach(([dx, y]) => {
-        cv.rect(cx + dx, B(y), 3, 2, ore); cv.set(cx + dx, B(y), oreD);
-      });
-      break;
-    }
-    case 'ore_stone_empty':
-      R(cx - 6, 4, 12, 4, C.stoneD); R(cx - 5, 4, 10, 1, C.stone); break;
-    case 'ore_copper_empty':
-    case 'ore_iron_empty':
-      R(cx - 6, 4, 12, 4, C.stoneD); break;
-
     /* --- Ot yatagi: 32x16 / 32x8 ---------------------------------------- */
     case 'herb_patch':
       for (let i = 0; i < 5; i++) {
@@ -551,10 +506,6 @@ function drawNodeSprite(cv, name) {
     case 'herb_patch_empty':
       R(cx - 4, 2, 8, 2, C.herb); break;
 
-    /* --- Ay mantari (gece): 32x16 / 32x8 --------------------------------
-     * Sapi solgun, sapkasi soguk mavi-yesil. Gece cikan bir sey oldugu
-     * icin bilerek OTLARDAN FARKLI bir renkte: karanlikta mesale isiginda
-     * bakip "bu baska bir sey" diyebilmelisin. */
     /* --- Tarla: 16x16 --------------------------------------------------
      * Surulmus toprak: yatay karikler. Sulanmisi KOYU - oyuncu hangi
      * tarlayi suladigini bir bakista gormeli. */
@@ -570,33 +521,11 @@ function drawNodeSprite(cv, name) {
       break;
     }
 
-    case 'glowcap': {
-      const sapka = [126, 214, 198], sap = [214, 222, 216], koyu = [72, 150, 142];
-      for (const [dx, boy] of [[-5, 5], [0, 7], [5, 4]]) {
-        cv.rect(cx + dx, B(boy), 2, boy, sap);
-        cv.rect(cx + dx - 2, B(boy + 2), 6, 2, sapka);
-        cv.rect(cx + dx - 1, B(boy + 3), 4, 1, koyu);
-      }
-      break;
-    }
-    case 'glowcap_empty':
-      R(cx - 4, 3, 2, 2, [214, 222, 216]);
-      R(cx + 2, 4, 2, 1, [214, 222, 216]); break;
-
-    /* --- Olta yeri: 32x16 ------------------------------------------------
-     *
-     * SUYUN USTUNDE duran tek node bu. Zemini mavi oldugu icin yesil bir
-     * bitki silueti ise yaramaz; okunakli olan halka halka SU CEMBERI ve
-     * ustunde bir yem/sazlik. Dolu halde bir de balik sirti gorunuyor -
-     * oyuncu kiyidan bakinca "burada balik var" diyebilmeli.
-     *
-     * Bos hali ikisi icin de AYNI: balik gitmis, sadece dalgalar kalmis. */
-    case 'fish_spot':
+    /* --- Bataklik olta yeri: 32x16 ---------------------------------------
+     * SUYUN USTUNDE durur: halka halka su cemberi, ortasinda balik yuzgeci,
+     * iki yanda sazlik. (Nehir olta yeri ve bos hali: tools/dunya/maden.js) */
     case 'fish_spot_swamp': {
-      const bataklik = name === 'fish_spot_swamp';
-      const halka = bataklik ? [96, 138, 108] : [150, 200, 232];
-      const koyu = bataklik ? [58, 92, 72] : [96, 150, 190];
-      const balik = bataklik ? [64, 92, 58] : [92, 128, 156];
+      const halka = [96, 138, 108], koyu = [58, 92, 72], balik = [64, 92, 58];
       /* Iki su halkasi. Elips YASSI (ry = rx/3) - suya tepeden degil
        * EGIK bakiyoruz; tam daire olsaydi su degil delik gibi dururdu. */
       const merkez = B(6);
@@ -606,26 +535,16 @@ function drawNodeSprite(cv, name) {
           cv.set(cx + Math.round(Math.cos(t) * rx), merkez + Math.round(Math.sin(t) * (rx / 3)), c);
         }
       }
-      /* Sudan cikan SIRT YUZGECI - ucgen. Once dolu bir dikdortgendi ve
-       * halkanin ortasinda leke gibi duruyordu; yuzgec tek bakista
-       * "burada balik var" diyor. */
+      // Sudan cikan SIRT YUZGECI - ucgen
       for (let i = 0; i < 4; i++) R(cx - 2 + i, 7 + i, 5 - i * 2 > 0 ? 5 - i * 2 : 1, 1, balik);
       R(cx + 4, 7, 2, 1, balik);                          // kuyruk ucu
-      // Sazlik: bataklikta iki yanda bol, nehirde tek tutam
-      const sazlar = bataklik ? [-13, -11, 11, 13] : [-12, -10];
-      for (const dx of sazlar) {
+      for (const dx of [-13, -11, 11, 13]) {              // sazlik
         const boy = 6 + (dx % 2 ? 2 : 0);
-        R(cx + dx, boy + 1, 1, boy, bataklik ? [86, 108, 62] : [104, 136, 76]);
+        R(cx + dx, boy + 1, 1, boy, [86, 108, 62]);
         cv.set(cx + dx, B(boy + 1), [156, 176, 100]);
       }
       break;
     }
-    case 'fish_spot_empty':
-      for (let a = 0; a < 32; a++) {
-        const t = (a / 32) * Math.PI * 2;
-        cv.set(cx + Math.round(Math.cos(t) * 5), B(3) + Math.round(Math.sin(t) * 2), [124, 166, 196, 170]);
-      }
-      break;
 
     /* --- Yaban kovani: 32x32 ---------------------------------------------
      * Katmanli, asagi dogru daralan bir kutle; ustunde onu tasiyan dal.
@@ -693,8 +612,8 @@ function genNodes() {
  * olcu PNG'den okunur, dosya adi data/stations.json icindeki "sprite" ile eslesir.
  *
  * DIKKAT: istasyonlari, pazar tezgahini, kiralik tabelasini, cit, kapi, sandik ve
- * mesale diregini (ve yikiklarini) ve yildirim atesini artik tools/gen-meadow-kaynak.js
- * uretir; save() onlari atlar. Burada yazilan yalniz araba duragi (coach_station).
+ * mesale diregini (ve yikiklarini), yildirim atesini ve atli arabayi artik
+ * tools/gen-meadow-kaynak.js uretir; save() onlari atlar.
  */
 const STATION_ART = [
   { file: 'workbench', w: 32, h: 32 },
@@ -705,7 +624,6 @@ const STATION_ART = [
   { file: 'cauldron',  w: 32, h: 32 },
   { file: 'well',      w: 32, h: 32 },
   { file: 'signpost',  w: 32, h: 32 },
-  { file: 'coach_station', w: 32, h: 40 },   // at arabasi duragi - tek tip
   { file: 'torch_post',    w: 16, h: 40 },   // BLOK E: arazi yolu kenari - aralikli, LOS isik
   // BLOK E2 - oyuncunun arazisine kurdugu yapilar
   { file: 'fence_wood',     w: 16, h: 20 },
@@ -789,21 +707,6 @@ function drawStation(cv, ox, oy, name) {
       R(5, 8, 22, 8, C.wood); cv.outline(ox + 5, oy + 8, 22, 8, C.woodD);
       R(8, 11, 12, 1, C.linenD); R(8, 13, 8, 1, C.linenD);
       break;
-    case 'coach_station': {
-      // Ustu acik ahsap peron + tabela direği. Tek tip: sehir ici ve disi ayni.
-      const B = (n) => cv.h - n;                       // alttan yukari
-      cv.rect(ox + 4, B(10), 24, 8, C.woodD);          // peron govdesi
-      cv.rect(ox + 4, B(10), 24, 2, C.woodL);          // peron ust kenari
-      cv.rect(ox + 6, B(2), 3, 8, C.woodD);            // ayaklar
-      cv.rect(ox + 23, B(2), 3, 8, C.woodD);
-      cv.rect(ox + 15, B(26), 3, 16, C.wood);          // direk
-      cv.rect(ox + 7, B(34), 18, 8, C.wood);           // tabela
-      cv.outline(ox + 7, B(34), 18, 8, C.woodD);
-      cv.rect(ox + 10, B(31), 12, 1, C.linenD);        // yazi izi
-      cv.rect(ox + 10, B(29), 8, 1, C.linenD);
-      cv.rect(ox + 12, B(12), 8, 2, C.iron);           // tekerlek izi / demir bant
-      break;
-    }
     case 'torch_post': {
       /* BLOK E: "Yol kenarlarinda mesale direkleri (LOS, ARALIKLI isik)."
        * Ince direk: dar yuruyus yolunu tikamasin diye carpisma kutusu da dar

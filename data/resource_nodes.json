@@ -7,7 +7,8 @@
     "Agaci uzatmak istersen sadece PNG i degistir; anchor ALT-ORTA oldugu icin",
     "sprite YUKARI dogru uzar, ayak noktasi yerinde kalir.",
     "collision : oyuncunun carptigi kutu - sprite olcusunden BAGIMSIZ.",
-    "kare      : dolu hal yan yana kac kareli serit (agaclar 3; kare genisligi = PNG / kare).",
+    "kare      : dolu hal yan yana kac kareli serit (agaclar 3, nehir olta yeri 4; kare genisligi = PNG / kare).",
+    "kareMs    : bir karenin suresi (sallan yoksa; yazmazsan 200).",
     "sallan    : 'agac' | 'ot' - harita susleriyle ayni ruzgar.",
     "ayakPay   : px; resmin alti gercek ayak noktasinin bu kadar altinda (golge resmin icinde).",
     "            Bos hal (kutuk) de ayni payla cizilir: ayni ayak hizasina oturur.",
@@ -250,6 +251,9 @@
       "name": "Nehir Olta Yeri",
       "sprite": "resources/fish_spot.png",
       "spriteEmpty": "resources/fish_spot_empty.png",
+      "kare": 4,
+      "kareMs": 260,
+      "shadowBlob": false,
       "skill": "fishing",
       "reqLevel": 1,
       "tool": "rod",
@@ -351,6 +355,8 @@
       "name": "Ay Mantarı",
       "sprite": "resources/glowcap.png",
       "spriteEmpty": "resources/glowcap_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
       "skill": "foraging",
       "reqLevel": 6,
       "tool": null,
@@ -380,6 +386,8 @@
       "name": "Taş Yatağı",
       "sprite": "resources/ore_stone.png",
       "spriteEmpty": "resources/ore_stone_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
       "skill": "mining",
       "reqLevel": 1,
       "tool": "pickaxe",
@@ -388,8 +396,8 @@
       "uses": 5,
       "respawnMs": 120000,
       "collision": {
-        "w": 14,
-        "h": 8
+        "w": 28,
+        "h": 10
       },
       "yields": [
         {
@@ -411,6 +419,8 @@
       "name": "Bakır Damarı",
       "sprite": "resources/ore_copper.png",
       "spriteEmpty": "resources/ore_copper_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
       "skill": "mining",
       "reqLevel": 5,
       "tool": "pickaxe",
@@ -419,8 +429,8 @@
       "uses": 4,
       "respawnMs": 180000,
       "collision": {
-        "w": 14,
-        "h": 8
+        "w": 28,
+        "h": 10
       },
       "yields": [
         {
@@ -457,6 +467,8 @@
       "name": "Kömür Damarı",
       "sprite": "resources/ore_coal.png",
       "spriteEmpty": "resources/ore_coal_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
       "skill": "mining",
       "reqLevel": 3,
       "tool": "pickaxe",
@@ -464,7 +476,7 @@
       "xp": 14,
       "uses": 4,
       "respawnMs": 150000,
-      "collision": { "w": 14, "h": 8 },
+      "collision": { "w": 30, "h": 10 },
       "yields": [
         { "item": "coal", "min": 1, "max": 3, "chance": 1 },
         { "item": "stone", "min": 1, "max": 1, "chance": 0.35 }
@@ -475,6 +487,8 @@
       "name": "Demir Damarı",
       "sprite": "resources/ore_iron.png",
       "spriteEmpty": "resources/ore_iron_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
       "skill": "mining",
       "reqLevel": 12,
       "tool": "pickaxe",
@@ -483,8 +497,8 @@
       "uses": 3,
       "respawnMs": 300000,
       "collision": {
-        "w": 14,
-        "h": 8
+        "w": 28,
+        "h": 10
       },
       "yields": [
         {

@@ -2019,6 +2019,9 @@ Su **KATI** - oyuncu suya giremez. O yuzden nokta:
 2. o karenin en az bir komsusu **yurunebilir** olmali,
 3. kiyidaki oyuncu `INTERACT_RANGE + 6` = **34 px** icinde kalmali.
 
+Cizim (yayilan halka, kabarcik, balik golgesi) suyun ustunde yari saydam durur
+ve oynar; kurallari bolum 45'te.
+
 Node'un ayak noktasi tile'in alt-ortasi oldugu icin komsu karede duran
 oyuncu 16 px uzakta olur - rahatca menzilde. `tests/content.test.mjs`
 (19d) her noktayi tek tek yuruyup bunu dogruluyor; karaya konmus ya da
@@ -2048,7 +2051,8 @@ satilik mal olurdu.
 `data/resource_nodes.json`'a bir satir (`skill: "fishing"`, `tool: "rod"`),
 `EXTRA_SPAWNS`'a koordinatlar, bir de sprite. Sprite SUYUN uzerinde
 duracagi icin mavi zemine karsi okunakli olmali: yesil bir bitki silueti
-degil, **su halkasi + sazlik + sirt yuzgeci**. Kod degismez.
+degil, **su halkasi + kabarcik + balik golgesi**, yari saydam (bolum 45).
+Kod degismez.
 
 ---
 
@@ -2724,15 +2728,16 @@ tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
 - `meadow_spawn` setinden karo-nesnesi koy: her karo bir spawn turu, resmi
   oyunun kendi cizimi. Tur (`kind`) karonun ozelligidir; nesnenin Class
   alanini BOS birak (dolu Class turu ezer).
-- Agaclarin karosunda `ayakPay` var: govdenin dibi resmin altindan bu kadar
-  yukarida. Agaci govdesinin dibi yere gelecek sekilde koy; ayagi oyun
+- Agacin, madenin ve ay mantarinin karosunda `ayakPay` var: dibi resmin altindan
+  bu kadar yukarida. Dibi yere gelecek sekilde koy; ayagi oyun
   hesaplar (resmin alt-ortasi eksi `ayakPay`).
 - Kapali ozellikler (`data/scenes.json` -> `kapaliOzellikler`: cevher, komur,
   olta yeri, at arabasi duragi, gece canavarlari) acik sahneye KONMAZ; `npm test`
   yakalar. Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
   listenin SONUNA ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
-  degismez, Tiled'daki spawnlar kaymaz). Setin son bes canavari (yaban domuzu,
-  puskurten, golge, kurt, iskelet) buyuk bolge icindir, kasabaya konmaz.
+  degismez, Tiled'daki spawnlar kaymaz). Setin 14. karosundan sonrasi (yaban
+  domuzu, puskurten, golge, kurt, iskelet; dort maden, nehir olta yeri, ay mantari, atli araba)
+  buyuk bolge icindir, kasabaya konmaz.
 - Kati spawnlari (agac, kuyu, kovan, domuz) kapi agzina ve yol darligina koyma;
   gezinen canavari kapidan gezinme yaricapi kadar (60-90 px) uzak tut.
 - Koddaki ek spawn listesi (`server/game/spawns.js` `EXTRA_SPAWNS.meadowbrook`)
@@ -3134,6 +3139,39 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
   yikildigini gosterir (devrik direk, dusmus kanat, kopuk kapak, sonuk sepet).
 - **Taban carpisma kutusuyla ortusur:** `collision` satirlarindaki cizim kutudan en cok 2 px
   tasar ya da iceride kalir.
+
+### Maden, olta yeri, ay mantari, atli araba, parsel tabelasi
+
+`tools/dunya/maden.js` (madenler, olta yeri, mantar), `tools/dunya/atliAraba.js` ve
+`tools/dunya/kaynak.js` (`parselTabela`, `parselKazik`); ayni tablo, ayni komut.
+
+| Dosya (`resources/`) | Olcu | Maske | Yer golgesi |
+|---|---|---|---|
+| `ore_stone` / `ore_copper` / `ore_coal` / `ore_iron` | 36x30 / 36x28 / 38x25 / 36x36 | `agac` | cizimin icinde (`shadowBlob: false`, `ayakPay` 2) |
+| `ore_*_empty` | ayni en, 15-19 boy | `agac` | ayni |
+| `fish_spot` | 120x16 (4 x 30x16) | `agac` | yok |
+| `fish_spot_empty` | 30x16 | `agac` | yok |
+| `glowcap`, `glowcap_empty` | 26x21, 22x11 | `fener`, `agac` | cizimin icinde (`ayakPay` 2) |
+| `coach_station` | 80x38 | `agac` | cizimin icinde (`stations.json` `shadowBlob: false`) |
+| `plot_sign`, `plot_stake` | 20x23, 8x13 | `agac` | yok |
+
+- **Dort maden hem bicimle hem renkle ayrilir:** tas yarik ve acik gri, bakir tepesinde turuncu
+  kulce ve yesil pas, komur basik ve kara sivri parcalar, demir uzun ve pas kirmizisi damarli.
+  Cevher renkleri `maden.js` `CEVHER`'de; test 7.4 her ciftin renk farkina (en az 60), 7.5
+  siluetlerin ortusmesine (en cok %82) bakar.
+- **Kazilmis hal** ayni tabanin oyulmus dibidir: ayni en, ayni ayak hizasi, en cok 0.6 boy.
+- **Carpisma kutusu tasin tabani kadardir** (28x10, komur 30x10): kayayi genisletirsen
+  `resource_nodes.json` `collision`'i da degistir (test 7.3, en cok 3 px).
+- **Olta yerinin govdesi yok:** butun pikseller yari saydam, su alttan gorunur. Dort kare `kareMs`
+  (260 ms) ile doner; bos hal tek karedir. `fish_spot_empty` bataklik olta yerinin de bos halidir;
+  `fish_spot_swamp` hala yer tutucudur (`tools/gen-placeholder-assets.js`).
+- **Ay mantari:** `MANTAR_ISIK` renkleri ve cevresindeki `HALE` pikselleri kendi isigidir (EMIT),
+  gece kararmaz. Toplanmis halinde o renklerden yoktur. Yere isik dusurmez (`lights.json`'da kaydi yok).
+- **Atli araba `station_coach`'un kendisidir,** `araba_duragi` cizimi arkasinda dekordur. Gelen oyuncu
+  ayagin tam 16 px guneyinde belirir: carpisma kutusu (66x12) o noktayi kapatmaz. `"shadow": []`
+  duragin fenerini kesmesin diye (bolum 39); at saga bakar.
+- **Parsel tabelasi ve kazigi** dosya adini `data/plots.json` `gorsel` blogundan alir. Tabelada yazi
+  yok, tek iri akce var; kiralik tabelasi (anahtar, zincir) ile karismaz.
 
 ### Tarla ve ekin kurallari (`tools/dunya/ekin.js`)
 

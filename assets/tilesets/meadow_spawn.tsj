@@ -4,8 +4,8 @@
   "tiledversion": "1.11.0",
   "name": "meadow_spawn",
   "columns": 0,
-  "tilecount": 19,
-  "tilewidth": 44,
+  "tilecount": 26,
+  "tilewidth": 80,
   "tileheight": 58,
   "margin": 0,
   "spacing": 0,
@@ -376,6 +376,157 @@
           "name": "kind",
           "type": "string",
           "value": "mob_skeleton"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "ore_stone",
+      "image": "../sprites/resources/ore_stone.png",
+      "imagewidth": 36,
+      "imageheight": 30,
+      "x": 0,
+      "y": 0,
+      "width": 36,
+      "height": 30,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "ore_stone"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "ore_copper",
+      "image": "../sprites/resources/ore_copper.png",
+      "imagewidth": 36,
+      "imageheight": 28,
+      "x": 0,
+      "y": 0,
+      "width": 36,
+      "height": 28,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "ore_copper"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "ore_coal",
+      "image": "../sprites/resources/ore_coal.png",
+      "imagewidth": 38,
+      "imageheight": 25,
+      "x": 0,
+      "y": 0,
+      "width": 38,
+      "height": 25,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "ore_coal"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "ore_iron",
+      "image": "../sprites/resources/ore_iron.png",
+      "imagewidth": 36,
+      "imageheight": 36,
+      "x": 0,
+      "y": 0,
+      "width": 36,
+      "height": 36,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "ore_iron"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "fish_spot_river",
+      "image": "../sprites/resources/fish_spot.png",
+      "imagewidth": 120,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "fish_spot_river"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "glowcap",
+      "image": "../sprites/resources/glowcap.png",
+      "imagewidth": 26,
+      "imageheight": 21,
+      "x": 0,
+      "y": 0,
+      "width": 26,
+      "height": 21,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "glowcap"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "station_coach",
+      "image": "../sprites/resources/coach_station.png",
+      "imagewidth": 80,
+      "imageheight": 38,
+      "x": 0,
+      "y": 0,
+      "width": 80,
+      "height": 38,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "station_coach"
         }
       ]
     }

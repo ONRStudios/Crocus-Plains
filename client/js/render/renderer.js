@@ -599,7 +599,7 @@ export class Renderer {
 
   /**
    * Cizimin GORUNEN tepesi: cizildigi ayaktan yukari dunya px. Resmin ustundeki bos satirlar
-   * sayilmaz (balik noktasinda 6, cevherde 7, yikik tabelada 19): yazi ve rozet havada kalmaz.
+   * sayilmaz (atli arabada 2, bataklik olta yerinde 6, yikik tabelada 19): yazi ve rozet havada kalmaz.
    */
   _cizimTepesi(e) {
     if (e.t === ENTITY.PLAYER || e.t === ENTITY.NPC) return KARAKTER_TEPE;
@@ -634,6 +634,7 @@ export class Renderer {
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
     if (e.t === ENTITY.BUILD && Data.buildables[e.k]?.shadowBlob === false) return;
     if (e.t === ENTITY.NODE && Data.nodes[e.k]?.shadowBlob === false) return;   // kendi golgesini tasir
+    if (e.t === ENTITY.STATION && Data.stations[e.k]?.shadowBlob === false) return;
     /* Oyuncu ve NPC: golge de PNG (istemci sekil cizmez). 16x4 resim ayagin altina
      * (x-8, y-4) oturur; ayagin son satiri y-1. Resim yuklenmediyse golge yok. */
     if (e.t === ENTITY.PLAYER || e.t === ENTITY.NPC) {
