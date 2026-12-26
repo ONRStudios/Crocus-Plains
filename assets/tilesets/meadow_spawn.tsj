@@ -4,7 +4,7 @@
   "tiledversion": "1.11.0",
   "name": "meadow_spawn",
   "columns": 0,
-  "tilecount": 14,
+  "tilecount": 19,
   "tilewidth": 44,
   "tileheight": 58,
   "margin": 0,
@@ -286,6 +286,96 @@
           "name": "kind",
           "type": "string",
           "value": "mob_crow"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "mob_boar",
+      "image": "../sprites/mobs/boar.png",
+      "imagewidth": 112,
+      "imageheight": 72,
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_boar"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "mob_spitter",
+      "image": "../sprites/mobs/spitter.png",
+      "imagewidth": 96,
+      "imageheight": 80,
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 20,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_spitter"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "mob_nightshade",
+      "image": "../sprites/mobs/nightshade.png",
+      "imagewidth": 80,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 23,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_nightshade"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "mob_wolf",
+      "image": "../sprites/mobs/wolf.png",
+      "imagewidth": 112,
+      "imageheight": 72,
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 18,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_wolf"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "mob_skeleton",
+      "image": "../sprites/mobs/skeleton.png",
+      "imagewidth": 80,
+      "imageheight": 88,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 22,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_skeleton"
         }
       ]
     }

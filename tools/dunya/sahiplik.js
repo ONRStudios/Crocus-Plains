@@ -11,10 +11,9 @@
  *   - karakter katmanlari: tools/gen-karakter.js (tablo karakterSeti.js). Karakter
  *     klasorunun TAMAMI (her PNG ve _LAYOUT.txt) onek kuraliyla sahipli: tabloya
  *     henuz girmemis eski bir katman da yer tutucu cizimle ezilmez.
- *   - Meadowbrook canavarlari: tools/gen-canavar.js (tablo canavarSeti.js). Dort canavarin
- *     sayfa, les ve golge PNG'si ile mobs/_LAYOUT.txt, ad listesinden (canavar/adlar.js):
- *     tabloya henuz girmemis canavar da yer tutucu cizimle ezilmez. Kapali haritalarin
- *     canavarlari (boar, spitter, nightshade) sahipsiz kalir.
+ *   - canavarlar: tools/gen-canavar.js (tablo canavarSeti.js). Her canavarin sayfa, les ve
+ *     golge PNG'si ile mobs/_LAYOUT.txt, ad listesinden (canavar/adlar.js): tabloya henuz
+ *     girmemis canavar da yer tutucu cizimle ezilmez.
  * Kaynak listesi tablodan turetilir; karakter ve canavar tarafi cizim tablosuna hic bakmaz.
  *
  *   SAHIPLENILEN   'assets/sprites/...' yollari: kaynak cizimlerinin .png'si ve maskesi

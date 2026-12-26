@@ -31,9 +31,9 @@ const FORCE = process.argv.includes('--force');
 let written = 0, skipped = 0, sahipli = 0;
 
 /* SAHIPLI DOSYA: yeni tarzdaki kaynak/istasyon/yapi cizimlerini (ayni dosya adlari) artik
- * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js, Meadowbrook
- * canavarlarini tools/gen-canavar.js uretir (tools/dunya/sahiplik.js). Bu arac onlari
- * --force ile de EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
+ * tools/gen-meadow-kaynak.js, karakter katmanlarini tools/gen-karakter.js, canavarlari
+ * tools/gen-canavar.js uretir (tools/dunya/sahiplik.js). Bu arac onlari --force ile de
+ * EZMEZ - yoksa yeni cizimlerin yerine yer tutucu kutular gelirdi. */
 function save(relPath, canvas) {
   const abs = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -944,100 +944,12 @@ function genStations() {
     `\n\nDosya adlari data/stations.json icindeki "sprite" alani ile eslesir.\n` + MASKE_NOTU);
 }
 
-/* ==========================================================================
- * 5) MOBLAR -> assets/sprites/mobs/*.png  (karakterle ayni 4x4 izgara)
- *    Yalniz kapali haritalarin canavarlari (boar, spitter, nightshade); izgara
- *    belgesi mobs/_LAYOUT.txt tools/gen-canavar.js'in.
- * ========================================================================== */
-const DIRS = ['down', 'left', 'right', 'up'], FRAMES = 4;   // satir = yon, sutun = kare
-function genMob(name, cell, draw) {
-  const cv = new Canvas(FRAMES * cell, DIRS.length * cell);
-  DIRS.forEach((dir, r) => { for (let f = 0; f < FRAMES; f++) draw(cv, f * cell, r * cell, dir, f, cell); });
-  save(`assets/sprites/mobs/${name}.png`, cv);
-  genMobDead(name, cell, draw);
-}
-
-/**
- * OLU HALI - ayri bir PNG, tek kare.
- *
- * Neden sayfaya bes+inci satir eklemedik: hucre olcusu PNG'nin kendisinden
- * okunuyor (yukseklik / 4). Satir eklemek butun mob'larin hucre olcusunu
- * bozardi. Yikik yapilarda da ayni yol secilmisti (spriteRuined).
- *
- * Cizim, canlinin "asagi bakan" ilk karesinden turetilir: yatirilir ve
- * soldurulur. Boylece her yeni mob icin ayrica olu cizmek gerekmez -
- * sanatci sonra elle degistirmek isterse dosya zaten yerinde durur.
- */
-function genMobDead(name, cell, draw) {
-  const kaynak = new Canvas(cell, cell);
-  draw(kaynak, 0, 0, 'down', 0, cell);
-
-  const cv = new Canvas(cell, cell);
-  for (let y = 0; y < cell; y++) {
-    for (let x = 0; x < cell; x++) {
-      const p = kaynak.get(x, y);
-      if (p[3] === 0) continue;
-      /* 90 derece yatir (yanina devrilmis) ve alt yariya indir: les
-       * ayaktaki halinden ALCAK olmali, yoksa "duruyor" gibi gorunur. */
-      const nx = Math.min(cell - 1, y);
-      const ny = Math.min(cell - 1, cell - 1 - Math.round((cell - 1 - x) * 0.45));
-      // Solgunlastir: cani cekilmis
-      cv.set(nx, ny, [Math.round(p[0] * 0.62), Math.round(p[1] * 0.60), Math.round(p[2] * 0.62), p[3]]);
-    }
-  }
-  save(`assets/sprites/mobs/${name}_dead.png`, cv);
-}
-
-function genMobs() {
-  /* Meadowbrook'un dort canavari (pig, sheep, slime, crow) ve mobs/_LAYOUT.txt artik
-   * tools/gen-canavar.js'in (tools/dunya/sahiplik.js); burada yalniz kapali haritalarin
-   * canavarlari kalir. */
-  genMob('boar', 32, (cv, ox, oy, dir, f) => {
-    const bob = f === 1 || f === 3 ? 1 : 0;
-    cv.rect(ox + 8, oy + 14 - bob, 16, 9, [110, 82, 62]);
-    cv.rect(ox + 8, oy + 14 - bob, 16, 2, [138, 106, 80]);
-    cv.rect(ox + 20, oy + 12 - bob, 7, 7, [126, 94, 70]);      // kafa
-    cv.rect(ox + 26, oy + 16 - bob, 2, 2, [60, 46, 36]);       // burun
-    cv.rect(ox + 25, oy + 15 - bob, 2, 1, C.linen);            // disi
-    cv.rect(ox + 10, oy + 22 - bob, 3, 5, [86, 64, 48]);
-    cv.rect(ox + 18, oy + 22 - bob, 3, 5, [86, 64, 48]);
-    if (dir !== 'up') cv.set(ox + 23, oy + 14 - bob, C.outline);
-  });
-  /* BLOK F - menzilli canli: dikenli, kok salmis bir bitki. Az yuruyor,
-   * uzaktan diken atiyor; silueti bu yuzden dik ve dar. */
-  genMob('spitter', 16, (cv, ox, oy, dir, f) => {
-    const sway = f === 1 ? 1 : f === 3 ? -1 : 0;
-    cv.rect(ox + 6, oy + 10, 4, 5, [78, 106, 62]);              // govde
-    cv.rect(ox + 5, oy + 14, 6, 2, [58, 84, 48]);               // kok
-    cv.circle(ox + 8 + sway, oy + 8, 4, [128, 158, 78]);        // kafa/kese
-    cv.circle(ox + 8 + sway, oy + 7, 2, [176, 198, 104]);
-    cv.set(ox + 6 + sway, oy + 9, [58, 84, 48]);                // diken uclari
-    cv.set(ox + 10 + sway, oy + 9, [58, 84, 48]);
-    if (dir !== 'up') { cv.set(ox + 7 + sway, oy + 7, C.outline); cv.set(ox + 9 + sway, oy + 7, C.outline); }
-  });
-
-  /* BLOK F - gece yaratigi: sadece karanlikta cikar, o yuzden kendisi de
-   * neredeyse karanlik. Tek okunakli detay yanan gozleri. */
-  genMob('nightshade', 16, (cv, ox, oy, dir, f) => {
-    const drift = f === 1 || f === 3 ? 1 : 0;
-    cv.circle(ox + 8, oy + 9 - drift, 5, [38, 34, 58]);         // pelerin govde
-    cv.circle(ox + 8, oy + 8 - drift, 4, [56, 48, 82]);
-    cv.rect(ox + 4, oy + 11 - drift, 8, 4, [30, 28, 46]);       // etek - yere degmez
-    cv.rect(ox + 5, oy + 15, 6, 1, [22, 20, 34]);               // golge kuyrugu
-    if (dir !== 'up') {
-      cv.set(ox + 6, oy + 8 - drift, [226, 138, 92]);           // gozler
-      cv.set(ox + 10, oy + 8 - drift, [226, 138, 92]);
-    }
-  });
-}
-
 /* ========================================================================== */
 console.log('\nCROCUS PLAINS - placeholder varlik uretimi');
 console.log(FORCE ? '(--force: var olan dosyalarin uzerine YAZILACAK)\n' : '(var olan dosyalar korunur; ustune yazmak icin --force)\n');
 genTileset();
 genNodes();
 genStations();
-genMobs();
 genCrops();
 genRuins();
 console.log(`\nBitti. ${written} dosya yazildi, ${skipped} dosya atlandi.`);

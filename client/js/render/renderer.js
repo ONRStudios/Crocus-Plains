@@ -642,7 +642,7 @@ export class Renderer {
     }
     /* Canavar: golgesi de PNG (canli ve les icin ayni). DIKKAT: mobs.json'daki
      * "spriteShadow" golge RESMI; "shadow" isik kesen sekildir. PNG'si olmayan
-     * (kapali harita) canavarlar asagidaki eski lekeye duser. */
+     * canavar (bugun yok) asagidaki lekeye duser. */
     if (e.t === ENTITY.MOB) {
       const def = Data.mobs[e.k];
       if (def?.spriteShadow) {

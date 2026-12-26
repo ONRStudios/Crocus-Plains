@@ -1,7 +1,7 @@
 /**
  * tools/gen-canavar.js
  * ---------------------------------------------------------------------------
- * Meadowbrook canavarlarini yeni tarzda uretir: assets/sprites/mobs/<ad>.png (sayfa),
+ * Oyunun canavarlarini uretir: assets/sprites/mobs/<ad>.png (sayfa),
  * <ad>_dead.png (les), <ad>_golge.png (golge) ve mobs/_LAYOUT.txt.
  * Tablo tools/dunya/canavarSeti.js, tanimlar tools/dunya/canavar/<ad>.js.
  * Once her sey cizilir ve denetlenir; bir hata varsa hicbir dosya yazilmaz.
@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CANAVAR_ADLARI, canavarDosyalari } from './dunya/canavar/adlar.js';
+import { anahatPayi } from './dunya/canavar/sayfa.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -47,7 +48,7 @@ for (const c of CANAVARLAR) {
   const [sayfa, les, golge] = canavarDosyalari(c.ad).map((f) => `assets/sprites/${f}`);
   const beklenen = {
     [sayfa]: [4 * c.hucre.en, 4 * c.hucre.boy],
-    [les]: [c.olu[0].length + 2, c.olu.length + 2],
+    [les]: [c.olu[0].length + 2 * anahatPayi(c), c.olu.length + 2 * anahatPayi(c)],
     [golge]: [c.golge.en, c.golge.boy],
   };
   for (const [rel, [w, h]] of Object.entries(beklenen)) {

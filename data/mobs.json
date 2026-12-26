@@ -101,7 +101,7 @@
     {
       "id": "mob_boar",
       "name": "Yaban Domuzu",
-      "sheet": "mobs/boar.png", "spriteDead": "mobs/boar_dead.png",
+      "sheet": "mobs/boar.png", "spriteDead": "mobs/boar_dead.png", "spriteShadow": "mobs/boar_golge.png",
       "hp": 32,
       "damage": 8,
       "armor": 2,
@@ -201,7 +201,7 @@
     {
       "id": "mob_spitter",
       "name": "Diken Püskürten",
-      "sheet": "mobs/spitter.png", "spriteDead": "mobs/spitter_dead.png",
+      "sheet": "mobs/spitter.png", "spriteDead": "mobs/spitter_dead.png", "spriteShadow": "mobs/spitter_golge.png",
       "hp": 34,
       "damage": 7,
       "armor": 1,
@@ -227,7 +227,7 @@
     {
       "id": "mob_nightshade",
       "name": "Gece Gölgesi",
-      "sheet": "mobs/nightshade.png", "spriteDead": "mobs/nightshade_dead.png",
+      "sheet": "mobs/nightshade.png", "spriteDead": "mobs/nightshade_dead.png", "spriteShadow": "mobs/nightshade_golge.png",
       "hp": 44,
       "damage": 9,
       "armor": 1,
@@ -249,6 +249,61 @@
         { "item": "herb", "min": 1, "max": 2, "chance": 0.4 },
         { "item": "coin", "min": 3, "max": 9, "chance": 0.6 },
         { "item": "potion_focus", "min": 1, "max": 1, "chance": 0.04, "rare": true }
+      ]
+    },
+    {
+      "id": "mob_wolf",
+      "name": "Kurt",
+      "sheet": "mobs/wolf.png", "spriteDead": "mobs/wolf_dead.png", "spriteShadow": "mobs/wolf_golge.png",
+      "hp": 30,
+      "damage": 7,
+      "armor": 1,
+      "speed": 56,
+      "temperament": "aggressive",
+      "wanderRadius": 64,
+      "wanderIdleMs": [1500, 4000],
+      "aggroRange": 72,
+      "attackType": "melee",
+      "attackRange": 22,
+      "attackMs": 1000,
+      "leashRange": 260,
+      "xp": 22,
+      "respawnMs": 90000,
+      "collision": { "w": 16, "h": 7 },
+      "nightBuff": {
+        "hp": 1.2,
+        "damage": 1.3,
+        "aggroRange": 120
+      },
+      "loot": [
+        { "item": "leather", "min": 1, "max": 2, "chance": 0.8, "skill": "skinning" },
+        { "item": "meat_raw", "min": 1, "max": 1, "chance": 0.6 }
+      ]
+    },
+    {
+      "id": "mob_skeleton",
+      "name": "İskelet",
+      "sheet": "mobs/skeleton.png", "spriteDead": "mobs/skeleton_dead.png", "spriteShadow": "mobs/skeleton_golge.png",
+      "hp": 52,
+      "damage": 10,
+      "armor": 3,
+      "speed": 30,
+      "temperament": "aggressive",
+      "nightOnly": true,
+      "wanderRadius": 40,
+      "wanderIdleMs": [2000, 5000],
+      "aggroRange": 96,
+      "attackType": "melee",
+      "attackRange": 24,
+      "attackMs": 1500,
+      "leashRange": 180,
+      "xp": 30,
+      "respawnMs": 120000,
+      "collision": { "w": 10, "h": 6 },
+      "loot": [
+        { "item": "coin", "min": 5, "max": 12, "chance": 0.8 },
+        { "item": "arrow_iron", "min": 1, "max": 3, "chance": 0.25 },
+        { "item": "ring_copper", "min": 1, "max": 1, "chance": 0.02, "rare": true }
       ]
     }
   ]

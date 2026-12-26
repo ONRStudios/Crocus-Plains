@@ -25,6 +25,7 @@ import { Mob } from '../server/game/entities.js';
 import { Scene } from '../server/game/scene.js';
 import { karanlikSahne, sahtePlayer } from './_sahne-stub.mjs';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
+import { SPAWN_TURLERI } from '../tools/dunya/spawnSeti.js';
 import { Content } from '../server/content/content.js';
 import { darkEffectFor, syncEffects } from '../server/game/effects.js';
 import { Inventory } from '../server/game/inventory.js';
@@ -113,11 +114,44 @@ ok('11. Gece huyu degisen canli var (gunduz notr, gece agresif)', geceAgresifles
   geceAgresiflesen.map((m) => m.name).join(', '));
 
 /* Yeni turler dunyaya gercekten konmus mu? Tanimi olup spawn'i olmayan canli
- * oyunda hic gorunmez - sessiz bir bosluk olur. */
+ * oyunda hic gorunmez - sessiz bir bosluk olur. Gece canlisi iki yoldan gelir: kodun
+ * kapali haritaya koydugu (EXTRA_SPAWNS) ya da haritanin spawn karosu (SPAWN_TURLERI). */
 const konanlar = new Set(Object.values(EXTRA_SPAWNS).flat().map((s) => s.kind));
 ok('12. Gece yaratigi ve menzilli canli dunyaya yerlestirilmis',
-  geceCanlilari.every((m) => konanlar.has(m.id)) && menzilliler.every((m) => konanlar.has(m.id)),
+  geceCanlilari.every((m) => konanlar.has(m.id) || SPAWN_TURLERI.includes(m.id)) && menzilliler.every((m) => konanlar.has(m.id)),
   [...konanlar].filter((k) => k.startsWith('mob_')).join(', '));
+
+/* Kurt ve iskelet: sayilar tasarim tablosuyla (buyuk bolge 3. asama, bolum 4) birebir. */
+{
+  const BEKLENEN = {
+    mob_wolf: {
+      name: 'Kurt', hp: 30, damage: 7, armor: 1, speed: 56, temperament: 'aggressive', aggroRange: 72, leashRange: 260,
+      wanderRadius: 64, attackType: 'melee', attackRange: 22, attackMs: 1000, xp: 22, respawnMs: 90000,
+      collision: { w: 16, h: 7 }, nightBuff: { hp: 1.2, damage: 1.3, aggroRange: 120 },
+    },
+    mob_skeleton: {
+      name: 'İskelet', hp: 52, damage: 10, armor: 3, speed: 30, temperament: 'aggressive', nightOnly: true, aggroRange: 96,
+      leashRange: 180, wanderRadius: 40, attackType: 'melee', attackRange: 24, attackMs: 1500, xp: 30, respawnMs: 120000,
+      collision: { w: 10, h: 6 }, nightBuff: undefined,
+    },
+  };
+  const GANIMET = {
+    mob_wolf: ['leather 1-2 0.8 skinning', 'meat_raw 1-1 0.6 -'],
+    mob_skeleton: ['coin 5-12 0.8 -', 'arrow_iron 1-3 0.25 -', 'ring_copper 1-1 0.02 -'],
+  };
+  const hatalar = [];
+  for (const [id, alanlar] of Object.entries(BEKLENEN)) {
+    const m = MOB[id];
+    if (!m) { hatalar.push(`${id} yok`); continue; }
+    for (const [alan, deger] of Object.entries(alanlar)) {
+      if (JSON.stringify(m[alan]) !== JSON.stringify(deger)) hatalar.push(`${id}.${alan} ${JSON.stringify(m[alan])}, ${JSON.stringify(deger)} olmali`);
+    }
+    const loot = (m.loot || []).map((l) => `${l.item} ${l.min}-${l.max} ${l.chance} ${l.skill || '-'}`);
+    if (loot.join() !== GANIMET[id].join()) hatalar.push(`${id}.loot ${loot.join(', ')}`);
+  }
+  if (MOB.mob_wolf && 'nightOnly' in MOB.mob_wolf) hatalar.push('kurt gunduz de cikmali');
+  ok('12b. Kurt ve iskeletin alanlari ve ganimeti tasarim tablosuyla birebir', hatalar.length === 0, hatalar.join(' | '));
+}
 
 /**
  * KATI SPAWN GECIT AGZINA KONMAZ.

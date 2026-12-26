@@ -7,12 +7,14 @@
  * Tanim:
  *   { ad, hucre: { en, boy }, palet: { harf: renk }, belge: [satirlar],
  *     gorunus: { asagi: [k0, k1, k2, k3], yan: [...], yukari: [...] },
- *     olu: [satirlar], golge: { en, boy } }
+ *     olu: [satirlar], golge: { en, boy }, anahat?: false }
  *   - ad: data/mobs.json dosya adi (tools/dunya/canavar/adlar.js CANAVAR_ADLARI)
  *   - her kare bir satir dizisi (Tuval.izgara bicimi, '.' bos), ANAHATSIZ: kontur(INK) her
  *     kareye ve lese 1 px anahat ekler. Bir gorunusun dort karesi ayni olcude.
  *   - kare hucreye ALT-ORTA hizali basilir: izgaranin alt satiri boy-2'de (anahat boy-1'de,
  *     ayak cizgisi), yatayda ortali. Kare icindeki bos satirlar yerinde kalir (sekme, ziplama).
+ *   - anahat: false (gece golgesi) - anahat EKLENMEZ, kenari izgaranin kendi yari saydam
+ *     harfleri cizer; kare o 1 px'i de kullanir, alt satiri boy-1'e basar.
  *   - yan gorunus saga bakar; sol satiri sag satirin piksel piksel aynasidir (K2).
  *   - yalniz yan bakan canavar (karga): gorunus yalniz { yan }; asagi ve yukari satirlari da sag
  *     satirin aynisi olur. mobs.json'da "sideOnly": true ister (sunucu o yonleri secmez).
@@ -21,8 +23,9 @@
  *
  *   YONLER               sayfa satirlari: 0 asagi, 1 sol, 2 sag, 3 yukari (sutunlar kare 0..3)
  *   sayfaCiz(tanim)      -> Tuval(4*en, 4*boy)
- *   oluCiz(tanim)        -> Tuval(les eni + 2, les boyu + 2)
+ *   oluCiz(tanim)        -> Tuval(les eni + 2, les boyu + 2); anahatsizda izgara olcusu
  *   golgeCiz(en, boy)    -> Tuval(en, boy), K5 golge formulu
+ *   anahatPayi(tanim)    1 (anahatli) ya da 0 (anahat: false)
  *   tanimDenetle(tanim)  bicim hatasinda Error (mesajda canavar, gorunus ve kare)
  * ---------------------------------------------------------------------------
  */
@@ -34,12 +37,15 @@ export const KARE_SAYISI = 4;
 const GORUNUSLER = ['asagi', 'yan', 'yukari'];
 const YON_GORUNUSU = { asagi: 'asagi', sol: 'yan', sag: 'yan', yukari: 'yukari' };
 
+/** Anahatin kalinligi: izgaranin cevresinde ayrilan pay (anahatsiz canavarda 0). */
+export const anahatPayi = (tanim) => (tanim.anahat === false ? 0 : 1);
+
 /** Tek kare: hucre olcusunde tuval, izgara alt-ortada, anahatli. */
 function kareCiz(tanim, satirlar) {
-  const { en, boy } = tanim.hucre;
+  const { en, boy } = tanim.hucre, pay = anahatPayi(tanim);
   const t = new Tuval(en, boy);
-  t.izgara(satirlar, tanim.palet, Math.floor((en - satirlar[0].length) / 2), boy - 1 - satirlar.length);
-  t.kontur(INK);
+  t.izgara(satirlar, tanim.palet, Math.floor((en - satirlar[0].length) / 2), boy - pay - satirlar.length);
+  if (pay) t.kontur(INK);
   return t;
 }
 
@@ -57,9 +63,9 @@ export function sayfaCiz(tanim) {
 
 /** Les: siki olculu tek kare. */
 export function oluCiz(tanim) {
-  const s = tanim.olu, t = new Tuval(s[0].length + 2, s.length + 2);
-  t.izgara(s, tanim.palet, 1, 1);
-  t.kontur(INK);
+  const s = tanim.olu, pay = anahatPayi(tanim), t = new Tuval(s[0].length + 2 * pay, s.length + 2 * pay);
+  t.izgara(s, tanim.palet, pay, pay);
+  if (pay) t.kontur(INK);
   return t;
 }
 
@@ -116,6 +122,8 @@ export function tanimDenetle(tanim) {
   if (!Array.isArray(tanim.belge) || !tanim.belge.length || tanim.belge.some((s) => typeof s !== 'string' || !s.trim())) {
     dur('', 'belge satırları yok (mobs/_LAYOUT.txt için)');
   }
+  if (tanim.anahat !== undefined && tanim.anahat !== false) dur('', 'anahat yalnız false olabilir (yoksa anahat çizilir)');
+  const pay = anahatPayi(tanim);
 
   let enUst = boy;
   const yalnizYan = !tanim.gorunus?.asagi && !tanim.gorunus?.yukari;
@@ -130,10 +138,11 @@ export function tanimDenetle(tanim) {
       if (k.length !== ilk.length || k[0].length !== ilk[0].length) {
         dur(yer, `ölçü ${k[0].length}x${k.length}, kare 0 ile aynı (${ilk[0].length}x${ilk.length}) olmalı`);
       }
-      if (k[0].length > en - 4) dur(yer, `en ${k[0].length}, hücrede en çok ${en - 4} (anahat ve boş kenar sütunu)`);
-      if (k.length > boy - 3) dur(yer, `boy ${k.length}, hücrede en çok ${boy - 3} (anahat ve boş satır 0)`);
+      const enCok = en - 2 - 2 * pay, boyCok = boy - 1 - 2 * pay;
+      if (k[0].length > enCok) dur(yer, `en ${k[0].length}, hücrede en çok ${enCok} (anahat ve boş kenar sütunu)`);
+      if (k.length > boyCok) dur(yer, `boy ${k.length}, hücrede en çok ${boyCok} (anahat ve boş satır 0)`);
       const ilkDolu = k.findIndex((s) => [...s].some(doluMu));
-      enUst = Math.min(enUst, boy - 2 - k.length + ilkDolu);
+      enUst = Math.min(enUst, boy - 2 * pay - k.length + ilkDolu);
     });
     if (![...ilk[ilk.length - 1]].some(doluMu)) dur(`${gorunus} görünüş, kare 0`, 'alt satır boş - duran canavar yere basmalı');
   }

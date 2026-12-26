@@ -142,7 +142,7 @@ export async function loadContentData() {
  * yeni veriyle dilimlenmesin diye istek adresine eklenir. Gorselleri yerinde
  * degistiren bir surum cikarken BIR artir.
  */
-const GORSEL_SURUMU = 'g3-7';
+const GORSEL_SURUMU = 'g3-8';
 
 /** Tek bir PNG yukler (onbellekli). */
 export function loadImage(url) {

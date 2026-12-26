@@ -4,7 +4,8 @@
  * CANAVAR KATALOGU - goz denetimi icin tek resim: onizleme/canavar/katalog.png
  * (onizleme/ gitignore'da; oyun bu resmi kullanmaz).
  *
- * Her canavar (tools/dunya/canavarSeti.js sirasiyla, soldan saga) yesil cim zemin uzerinde:
+ * Her canavar (tools/dunya/canavarSeti.js sirasiyla, soldan saga, bir satirda en cok 5)
+ * yesil cim zemin uzerinde:
  *   ust  sayfanin 16 karesi 4x buyuk (satir: asagi, sol, sag, yukari; sutun: kare 0..3),
  *        her karenin altinda golgesi (alt-orta ayakta), hucre cercevesiyle
  *   alt  les (golgesiyle) ve golge tek basina 4x; en altta sayfa gercek boyutta (1x)
@@ -25,7 +26,7 @@ import { sayfaCiz, oluCiz, golgeCiz } from './dunya/canavar/sayfa.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CIKTI = 'onizleme/canavar/katalog.png';
 const ZEMIN = '#26262e', CIM = '#5f8f4a', CERCEVE = '#4a6e3a';
-const OLCEK = 4, BOSLUK = 16;
+const OLCEK = 4, BOSLUK = 16, SATIRDA = 5;
 
 /** PNG dosyasindan Tuval; diskte yoksa yedek cizim (uyari yazilir). */
 function oku(rel, yedek) {
@@ -103,12 +104,19 @@ function blok(c) {
 
 console.log('\nCanavar kataloğu');
 const bloklar = CANAVARLAR.map(blok);
-const W = bloklar.reduce((s, b) => s + b.w + BOSLUK, BOSLUK);
-const H = BOSLUK * 2 + Math.max(...bloklar.map((b) => b.h));
+const satirlar = [];
+for (let i = 0; i < bloklar.length; i += SATIRDA) satirlar.push(bloklar.slice(i, i + SATIRDA));
+const satirBoyu = (s) => Math.max(...s.map((b) => b.h)) + BOSLUK;
+const W = Math.max(...satirlar.map((s) => s.reduce((t, b) => t + b.w + BOSLUK, BOSLUK)));
+const H = satirlar.reduce((t, s) => t + satirBoyu(s), BOSLUK);
 const katalog = new Tuval(W, H);
 katalog.kutu(0, 0, W, H, ZEMIN);
-let x = BOSLUK;
-for (const b of bloklar) { katalog.bas(b, x, BOSLUK); x += b.w + BOSLUK; }
+let y = BOSLUK;
+for (const s of satirlar) {
+  let x = BOSLUK;
+  for (const b of s) { katalog.bas(b, x, y); x += b.w + BOSLUK; }
+  y += satirBoyu(s);
+}
 
 const dosya = path.join(ROOT, CIKTI);
 fs.mkdirSync(path.dirname(dosya), { recursive: true });

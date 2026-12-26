@@ -3,8 +3,8 @@
  * Sunucu gerekmez. Genel testler CANAVARLAR tablosunu dolasir: sonraki gorevler yalniz
  * tabloya satir ekler. 1.10 uretec denetimini gecici bir kopya klasorde yapar.
  *
- *   - dort Meadowbrook canavari mobs.json'da ayni sayfa ve les adiyla; tablo o sirada
- *   - sayfa 4 kare x 4 yon, hucre tanimdan (en domuz/koyun 24, balcik/karga 16)
+ *   - dokuz canavar mobs.json'da ayni sayfa ve les adiyla; tablo o sirada
+ *   - sayfa 4 kare x 4 yon, hucre tanimdan (en: asagidaki EN tablosu)
  *   - sol satiri sag satirin aynasi (K2); kare kurali (K3); siki hucre (K1)
  *   - les siki ve ayakta durandan alcak (K4); golge yari saydam, K5 olcusu
  *   - diskteki dosyalar uretecin ciktisiyla bayt bayt ayni; spawn karosu PNG olcusunden
@@ -15,6 +15,8 @@
  *     opak (K7); ziplama kareleri (K3)
  *   - karga (4.x): tabloda, sayfa eni 64, golge 8x3; sekme kareleri 2 px yukarida (K3); sari
  *     gaga her satirda var; on ve arka gorunusu yok, o satirlar da yandan (kullanici karari)
+ *   - buyuk bolgenin canavarlari (6.x): kurt/yaban domuzu ve golge/iskelet uzaktan karismaz;
+ *     golge anahatsiz ve bulanik kenarli, gozleri parlak; yaban domuzu evcilden iri ve disli
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { decodePNG } from '../tools/png.js';
 import { CANAVAR_ADLARI, canavarDosyalari } from '../tools/dunya/canavar/adlar.js';
 import { CANAVARLAR, canavarIsleri } from '../tools/dunya/canavarSeti.js';
+import { tanimDenetle } from '../tools/dunya/canavar/sayfa.js';
 import { sahibi, atlanirMi } from '../tools/dunya/sahiplik.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,8 +41,11 @@ const ok = (ad, kosul, ayrinti = '') => {
 };
 
 /* Testin kendi beklentileri (tanimdan bagimsiz): hucre eni (K1) ve golge olcusu (K5). */
-const EN = { pig: 24, sheep: 24, slime: 16, crow: 16 };
-const GOLGE = { pig: [16, 4], sheep: [16, 4], slime: [12, 3], crow: [8, 3] };
+const EN = { pig: 24, sheep: 24, slime: 16, crow: 16, boar: 28, spitter: 24, nightshade: 20, wolf: 28, skeleton: 20 };
+const GOLGE = {
+  pig: [16, 4], sheep: [16, 4], slime: [12, 3], crow: [8, 3],
+  boar: [20, 5], spitter: [16, 4], nightshade: [12, 3], wolf: [20, 4], skeleton: [12, 4],
+};
 const ZIPLAYAN = 'slime';                                // K3: dort karesi birbirinden farkli
 
 const MOBS = 'assets/sprites/mobs';
@@ -74,8 +80,9 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     return !m || m.sheet !== `mobs/${ad}.png` || m.spriteDead !== `mobs/${ad}_dead.png`;
   });
   const sira = tabloAdlari.every((ad, i) => ad === CANAVAR_ADLARI[i]);
-  ok('1.1 CANAVAR_ADLARI dort ad, mobs.json sheet/spriteDead ayni ad; tablo o sirada', CANAVAR_ADLARI.join() === 'pig,sheep,slime,crow'
-    && hatalar.length === 0 && sira && tabloAdlari.length > 0,
+  ok('1.1 CANAVAR_ADLARI dokuz ad, mobs.json sheet/spriteDead ayni ad; tablo ayni dokuz ad, o sirada',
+    CANAVAR_ADLARI.join() === 'pig,sheep,slime,crow,boar,spitter,nightshade,wolf,skeleton'
+    && hatalar.length === 0 && sira && tabloAdlari.length === CANAVAR_ADLARI.length,
   `tablo: ${tabloAdlari.join(', ')}${hatalar.length ? `; uyusmayan: ${hatalar.join(', ')}` : ''}`);
 }
 
@@ -87,7 +94,7 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     if (en !== EN[c.ad]) hatalar.push(`${c.ad} hucre eni ${en}, ${EN[c.ad]} olmali`);
     if (p.width !== 4 * en || p.height !== 4 * boy) hatalar.push(`${c.ad} sayfa ${p.width}x${p.height}, ${4 * en}x${4 * boy} olmali`);
   }
-  ok('1.2 sayfa PNG diskte 4*en x 4*boy; en domuz/koyun 24, balcik/karga 16', hatalar.length === 0,
+  ok('1.2 sayfa PNG diskte 4*en x 4*boy; en testin EN tablosundaki gibi', hatalar.length === 0,
     hatalar.join('; ') || CANAVARLAR.map((c) => `${c.ad} ${c.hucre.en}x${c.hucre.boy}`).join(', '));
 }
 
@@ -114,10 +121,10 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
   const tumDosyalar = [...CANAVAR_ADLARI.flatMap((ad) => canavarDosyalari(ad).map((f) => `assets/sprites/${f}`)), `${MOBS}/_LAYOUT.txt`];
   const sahipsiz = [...isler, ...tumDosyalar].filter((rel) => sahibi(rel) !== 'gen:canavar');
   const dosyaAdi = canavarDosyalari('pig').join() === 'mobs/pig.png,mobs/pig_dead.png,mobs/pig_golge.png';
-  ok('1.4a canavarIsleri ve dort canavarin dosyalari gen:canavar\'in; boar sahipsiz; yer tutucu uretec pig.png\'yi --force ile de ezmez',
+  ok('1.4a canavarIsleri ve butun canavarlarin dosyalari gen:canavar\'in; tabloda olmayan ad sahipsiz; yer tutucu uretec boar.png\'yi --force ile de ezmez',
     sahipsiz.length === 0 && dosyaAdi && isler.includes(`${MOBS}/_LAYOUT.txt`)
-    && sahibi('assets/sprites/mobs/boar.png') === null && sahibi('assets\\sprites\\mobs\\_LAYOUT.txt') === 'gen:canavar'
-    && atlanirMi('assets/sprites/mobs/pig.png', true, true) === 'sahipli',
+    && sahibi('assets/sprites/mobs/tabloda_yok.png') === null && sahibi('assets\\sprites\\mobs\\_LAYOUT.txt') === 'gen:canavar'
+    && atlanirMi('assets/sprites/mobs/boar.png', true, true) === 'sahipli',
   sahipsiz.join(', ') || `${isler.length} is`);
 
   // sahiplik modulu canavar tarafinda yalniz veri modulunu (adlar.js) okur; adlar.js hicbir sey import etmez
@@ -127,13 +134,12 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
   ok('1.4b sahiplik.js canavar tarafinda yalniz ./canavar/adlar.js import eder; adlar.js import icermez',
     canavarImportlari.join() === './canavar/adlar.js' && adlarImportsuz, canavarImportlari.join(', '));
 
-  // K11: yer tutucu uretec dort canavari ve mobs/_LAYOUT.txt'yi artik cizmez; kapali harita canavarlari kalir
+  // K11: yer tutucu uretec hicbir canavari ve mobs/_LAYOUT.txt'yi cizmez
   const yerTutucu = fs.readFileSync(abs('tools/gen-placeholder-assets.js'), 'utf8');
-  const kalan = ['pig', 'sheep', 'slime', 'crow'].filter((ad) => yerTutucu.includes(`genMob('${ad}'`));
-  const kapali = ['boar', 'spitter', 'nightshade'].filter((ad) => !yerTutucu.includes(`genMob('${ad}'`));
-  ok('1.4c yer tutucu uretecte domuz/koyun/balcik/karga cizimi ve mobs/_LAYOUT.txt yazimi yok; boar, spitter, nightshade var',
-    kalan.length === 0 && kapali.length === 0 && !/save(Text)?\(\s*'assets\/sprites\/mobs\/_LAYOUT\.txt'/.test(yerTutucu),
-    [...kalan.map((a) => `${a} hala var`), ...kapali.map((a) => `${a} silinmis`)].join(', '));
+  const kalan = CANAVAR_ADLARI.filter((ad) => yerTutucu.includes(`genMob('${ad}'`));
+  ok('1.4c yer tutucu uretecte hicbir canavarin cizimi ve mobs/ altina yazim yok',
+    kalan.length === 0 && !/save(Text)?\(\s*['`]assets\/sprites\/mobs\//.test(yerTutucu),
+    kalan.map((a) => `${a} hala var`).join(', '));
 }
 
 /* --- 1.5 kareler (K3) -------------------------------------------------------- */
@@ -237,6 +243,14 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     }
   }
   ok('1.9 meadow_spawn.tsj canavar karolari PNG olcusunde, dikdortgen PNG/4 (npm run gen:spawn:force)', hatalar.length === 0, hatalar.join('; '));
+
+  // Haritalar karoyu kimligiyle tutar: eski turler yerinde, yeniler sona eklenir
+  const SIRA = ['tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
+    'station_well', 'station_signpost', 'station_workbench', 'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow',
+    'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton'];
+  const kayan = SIRA.filter((tur, id) => tiles.find((t) => t.id === id)?.type !== tur);
+  ok('1.9b spawn kimlikleri: 0-13 eski turler, 14-18 yaban domuzu, puskurten, golge, kurt, iskelet', kayan.length === 0,
+    `kayan: ${kayan.join(', ') || '-'}`);
 }
 
 /* --- 1.10 uretec --force olmadan yazmaz (gecici kopya klasorde) --------------- */
@@ -436,12 +450,11 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
 {
   const mobs = Object.fromEntries(oku('data/mobs.json').mobs.map((m) => [m.id, m]));
   const yeniler = CANAVAR_ADLARI.filter((ad) => mobs[`mob_${ad}`]?.spriteShadow !== `mobs/${ad}_golge.png`);
-  const kapali = ['boar', 'spitter', 'nightshade'].filter((ad) => !mobs[`mob_${ad}`]
-    || 'spriteShadow' in mobs[`mob_${ad}`] || 'shadow' in mobs[`mob_${ad}`]);
   const isikKesen = CANAVAR_ADLARI.filter((ad) => 'shadow' in mobs[`mob_${ad}`]);
-  ok('5.1 mobs.json: dort canavarda spriteShadow; kapali haritanin uc canavarinda spriteShadow ve shadow yok',
-    yeniler.length === 0 && kapali.length === 0 && isikKesen.length === 0,
-    `eksik: ${yeniler.join(',') || '-'}; kapali bozuk: ${kapali.join(',') || '-'}; isik kesen shadow: ${isikKesen.join(',') || '-'}`);
+  const cizimsiz = Object.keys(mobs).filter((id) => !CANAVAR_ADLARI.includes(id.replace(/^mob_/, '')));
+  ok('5.1 mobs.json: her canavar tabloda ve spriteShadow\'lu; hicbirinde isik kesen shadow yok',
+    yeniler.length === 0 && isikKesen.length === 0 && cizimsiz.length === 0,
+    `eksik: ${yeniler.join(',') || '-'}; isik kesen shadow: ${isikKesen.join(',') || '-'}; tabloda yok: ${cizimsiz.join(',') || '-'}`);
 
   /** Bir metodun/fonksiyonun govdesi (adi satir basinda). */
   const govde = (metin, ad) => {
@@ -477,6 +490,64 @@ const K_EN = KARGA.width / 4, K_BOY = KARGA.height / 4;
   const sv = /^g(\d+)-(\d+)$/.exec(surum || '');
   ok('5.6 GORSEL_SURUMU g3-5 ya da sonrasi', !!sv && (Number(sv[1]) > 3 || (Number(sv[1]) === 3 && Number(sv[2]) >= 5)), `surum=${surum}`);
 }
+
+/* --- 6.x buyuk bolgenin canavarlari ------------------------------------------------------- */
+// Tanimdan bagimsiz: diskteki PNG'ler. Tablo eksikse (yeni canavar uretilmemis) tek KALDI yazilir.
+if (['boar', 'spitter', 'nightshade', 'wolf', 'skeleton'].every((ad) => tabloAdlari.includes(ad))) {
+  const INK_RGB = [0x2a, 0x1f, 0x24];
+  const inkMi = (c) => c[0] === INK_RGB[0] && c[1] === INK_RGB[1] && c[2] === INK_RGB[2];
+  const tanim = (ad) => CANAVARLAR.find((c) => c.ad === ad);
+  /** Duran karenin (yon satiri) dolu pikselleri: [{ x, y, c }]; anahat haric. */
+  const pikseller = (ad, satir, kare = 0) => {
+    const { en, boy } = tanim(ad).hucre, h = hucre(sayfaOf(tanim(ad)), en, boy, satir, kare), out = [];
+    for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) if (h.dolu(x, y) && !inkMi(h.px(x, y))) out.push({ x, y, c: h.px(x, y) });
+    return out;
+  };
+  /** olc(renk) degerinin duran karelerdeki (asagi, yan, yukari) ortalamasi. */
+  const ortalama = (ad, olc) => { const p = [0, 2, 3].flatMap((satir) => pikseller(ad, satir)); return p.reduce((t, q) => t + olc(q.c), 0) / p.length; };
+  const parlaklik = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  const kutuEn = (ad, satir) => { const x = pikseller(ad, satir).map((p) => p.x); return Math.max(...x) - Math.min(...x) + 1; };
+
+  const sicak = ortalama('boar', (c) => c[0] - c[2]), soguk = ortalama('wolf', (c) => c[2] - c[0]);
+  const kutle = (ad) => pikseller(ad, 2).length;         // yan bakista dolu piksel: ayni boyda kurt daha ince
+  ok('6.1 kurt/yaban domuzu karismaz: domuz sicak kahve, kurt soguk gri; ayni uzunlukta kurt belirgin ince',
+    sicak >= 25 && soguk >= 5 && Math.abs(kutuEn('wolf', 2) - kutuEn('boar', 2)) <= 2 && kutle('wolf') <= 0.85 * kutle('boar'),
+    `domuz R-B ${sicak.toFixed(0)}, kurt B-R ${soguk.toFixed(0)}; dolu piksel ${kutle('wolf')} / ${kutle('boar')}`);
+
+  const acik = ortalama('skeleton', parlaklik), koyu = ortalama('nightshade', parlaklik);
+  ok('6.2 golge/iskelet karismaz: iskelet acik kemik, golge karanlik', acik >= 140 && koyu <= 80,
+    `parlaklik iskelet ${acik.toFixed(0)}, golge ${koyu.toFixed(0)}`);
+
+  // Yaban domuzu: evcilden iri; yuzu gorunen yonlerde fildisi dis (evcilde hic yok)
+  const disMi = ({ c }) => c[3] === 255 && c[0] >= 235 && c[1] >= 225 && c[2] >= 190;
+  const dis = (ad) => [0, 2].map((satir) => [0, 1, 3].map((kare) => pikseller(ad, satir, kare).filter(disMi).length));
+  ok('6.3 yaban domuzu evcilden iri (yan en) ve asagi/yan bakisin her karesinde disi gorunur; evcil domuzun disi yok',
+    kutuEn('boar', 2) >= kutuEn('pig', 2) + 4 && dis('boar').flat().every((n) => n >= 2) && dis('pig').flat().every((n) => n === 0),
+    `en ${kutuEn('boar', 2)} / ${kutuEn('pig', 2)}, dis pikseli ${dis('boar').join(' | ')}`);
+
+  // Golge: anahat yok, dis kenar yari saydam; gozler tam opak ve parlak, sirtta (yukari) yok
+  const hatalar = [];
+  for (const satir of [0, 1, 2, 3]) for (const kare of [0, 1, 3]) {
+    const { en, boy } = tanim('nightshade').hucre, h = hucre(sayfaOf(tanim('nightshade')), en, boy, satir, kare);
+    let sert = 0, yumusak = 0, goz = 0;
+    for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) {
+      if (!h.dolu(x, y)) continue;
+      const c = h.px(x, y);
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !h.dolu(x + a, y + b))) { if (c[3] < 200) yumusak++; else sert++; }
+      if (c[3] === 255 && parlaklik(c) >= 170) goz++;
+    }
+    const yer = `satir ${satir} kare ${kare}`;
+    if (sert) hatalar.push(`${yer}: ${sert} sert kenar pikseli`);
+    if (yumusak < 20) hatalar.push(`${yer}: yumusak kenar ${yumusak} piksel`);
+    if (satir === 3 ? goz !== 0 : goz < 2) hatalar.push(`${yer}: ${goz} parlak goz pikseli`);
+  }
+  ok('6.4 golge anahatsiz: dis kenarin tamami yari saydam; gozler tam opak ve parlak, sirtta yok', hatalar.length === 0, hatalar.slice(0, 4).join('; '));
+
+  const anahatsiz = CANAVARLAR.filter((c) => c.anahat === false).map((c) => c.ad);
+  ok('6.5 yalniz golge anahatsiz; baska degerdeki anahat alani reddedilir', anahatsiz.join() === 'nightshade'
+    && [true, 0, '#ffffff'].every((anahat) => { try { tanimDenetle({ ...tanim('wolf'), anahat }); return false; } catch (e) { return /anahat/.test(e.message); } }),
+  `anahatsiz: ${anahatsiz.join(', ') || '-'}`);
+} else ok('6. buyuk bolgenin bes canavari tabloda', false, `tablo: ${tabloAdlari.join(', ')}`);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -2730,8 +2730,9 @@ tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
 - Kapali ozellikler (`data/scenes.json` -> `kapaliOzellikler`: cevher, komur,
   olta yeri, at arabasi duragi, gece canavarlari) acik sahneye KONMAZ; `npm test`
   yakalar. Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
-  listeye ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
-  degismez, Tiled'daki spawnlar kaymaz).
+  listenin SONUNA ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
+  degismez, Tiled'daki spawnlar kaymaz). Setin son bes canavari (yaban domuzu,
+  puskurten, golge, kurt, iskelet) buyuk bolge icindir, kasabaya konmaz.
 - Kati spawnlari (agac, kuyu, kovan, domuz) kapi agzina ve yol darligina koyma;
   gezinen canavari kapidan gezinme yaricapi kadar (60-90 px) uzak tut.
 - Koddaki ek spawn listesi (`server/game/spawns.js` `EXTRA_SPAWNS.meadowbrook`)
@@ -2987,10 +2988,10 @@ degerlerini kullanir (`client/js/render/sprites.js`).
 
 ## 44. Canavar cizimleri (gorsel yenileme 3, 5. parca)
 
-Meadowbrook'un dort canavari (domuz, koyun, balcik, karga) elle PNG cizilmez; her biri
-bir harfli izgara tanimindan uretilir. Eski cizimler git gecmisinde durur. Kapali
-haritalarin canavarlari (yaban domuzu, diken puskurten, gece golgesi) yer tutucu
-cizimlerinde KALDI: onlari `tools/gen-placeholder-assets.js genMob` yazar, bu boluma girmezler.
+Oyunun dokuz canavari elle PNG cizilmez; her biri bir harfli izgara tanimindan uretilir.
+Kasabanin dordu (domuz, koyun, balcik, karga) gorsel yenilemede, buyuk bolgenin besi (yaban
+domuzu, diken puskurten, gece golgesi, kurt, iskelet) 3. asamasinda (Yasam) cizildi. Eski
+cizimler git gecmisinde durur; yer tutucu uretecte canavar cizimi kalmadi.
 
 ### Tanim bicimi - tek yer: `tools/dunya/canavar/sayfa.js` basligi
 
@@ -2998,6 +2999,9 @@ cizimlerinde KALDI: onlari `tools/gen-placeholder-assets.js genMob` yazar, bu bo
   `palet {harf: renk}`, `belge`, `gorunus {asagi, yan, yukari}` (her biri 4 kare, kare = harf
   satirlari, `.` bos), `olu` (les izgarasi), `golge {en, boy}`.
 - Izgaralar ANAHATSIZDIR: uretec her kareye ve lese `INK` (`#2a1f24`) anahatini kendisi ekler.
+- **Anahatsiz canavar (gece golgesi):** tanimda `anahat: false`. Uretec anahat eklemez, kenari
+  izgaranin kendi yari saydam harfleri cizer (`golge.js bulanik()`: 1 px halka, disinda duman
+  damasi). Baska deger kabul edilmez; testler (6.4, 6.5) yalniz golgede olmasini ister.
 - Sayfa 4 sutun (kare 0-3) x 4 satir (asagi, sol, sag, yukari); hucre = PNG eni/4 x boyu/4.
   Yan gorunus saga bakar cizilir, sol satiri onun piksel piksel aynasidir.
 - **Yalniz yan bakan canavar (karga):** `gorunus` yalniz `{ yan }`; asagi ve yukari satirlari
@@ -3019,6 +3023,11 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
 | koyun (`sheep`) | 24x16 | 24x10 | 16x4 |
 | balcik (`slime`) | 16x14 | 16x7 | 12x3 |
 | karga (`crow`) | 16x12 | 14x8 | 8x3 |
+| yaban domuzu (`boar`) | 28x18 | 26x13 | 20x5 |
+| diken puskurten (`spitter`) | 24x20 | 22x10 | 16x4 |
+| gece golgesi (`nightshade`) | 20x23 | 19x8 | 12x3 |
+| kurt (`wolf`) | 28x18 | 26x11 | 20x4 |
+| iskelet (`skeleton`) | 20x22 | 21x10 | 12x4 |
 
 ### Kare anlamlari
 
@@ -3029,6 +3038,13 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
 - Balcik: 0 dinlenir, 1 gerilir, 2 havada (dinlenme bicimi, 3 px yukarida), 3 basik. Govdesi
   yari saydam; anahat, goz ve parlama tam opak.
 - Domuz pembedir ve disi yoktur (yaban domuzundan uzaktan ayrilsin); koyunun kafasi acik renk.
+- Yaban domuzu ve kurt: 0 = 2 duruyor; 1 ve 3 adim (govde 1 px iner; yan bakista bir bacak cifti
+  disa acilir, oteki karnin altinda kalkik; 1 ve 3 birbirinin tersi).
+- Puskurten: 0 = 2 duruyor; 1 ve 3'te govdenin ustu 1 px sola / saga egilir, kokler surunur.
+- Gece golgesi: 0 = 2 duruyor; 1 ve 3'te 1 px yukari suzulur, etegi sola / saga savrulur.
+- Iskelet: 0 = 2 duruyor; 1 ve 3 adim, kalkik bacagin karsisindaki el asagida.
+- Uzaktan karismamasi gereken iki cift (test 6.1, 6.2): kurt soguk gri ve ince, yaban domuzu sicak
+  kahve ve kambur; iskelet acik kemik ve gozleri kapkara, golge karanlik ve gozleri parlak.
 
 ### Les ve golge
 
@@ -3036,7 +3052,7 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
   alt satiri dolu. Sayfaya satir eklenmez.
 - Golge de ayri PNG'dir (`spriteShadow`, `mobs/<ad>_golge.png`): karakter golgesiyle ayni formul
   (renk `[22, 32, 24, 90]`). Istemci hicbir sekil cizmez; golge canli ve les icin ayni
-  (`drawWorldSprite`, alt-orta ayakta). `spriteShadow` yoksa (kapali harita canavarlari) eski leke cizilir.
+  (`drawWorldSprite`, alt-orta ayakta). `spriteShadow` yoksa (bugun boyle canavar yok) leke cizilir.
 - DIKKAT: `mobs.json`'daki `shadow` alani ISIK KESEN golgedir (`shared/collision.js shadowRectsFor`).
   Golge RESMI icin `spriteShadow` kullanilir; ikisini karistirma. Test 5.1 canavarlarda `shadow`
   olmadigini sabitler.
@@ -3054,18 +3070,15 @@ Hucre boyunu cizime gore tanimdan degistirebilirsin; kod hucre olcusu varsaymaz.
    ezmez: `_LAYOUT.txt` hep vardir, onu yazmaz (test 1.8 kalir), degisen cizimi de yazmaz.
    Ayni cizim ayni ciktiyi verir, force zararsizdir (`_LAYOUT.txt`'yi `gen:canavar:force` yeniler,
    bkz. bolum 43).
-6. Yeni canavarsa once `tools/dunya/spawnSeti.js` `SPAWN_TURLERI`'ne `mob_<ad>` ekle (bolum 42;
+6. Yeni canavarsa once `tools/dunya/spawnSeti.js` `SPAWN_TURLERI`'nin SONUNA `mob_<ad>` ekle (bolum 42;
    yoksa test 1.9 "mob_<ad> karosu yok" der), sonra `npm run gen:spawn:force`. Hucre degistiyse de
    `gen:spawn:force` (`meadow_spawn.tsj` PNG olcusunden yenilenir).
 7. `npm run canavar:katalog` ile `onizleme/canavar/katalog.png` sayfasina bak.
 8. Resimler yerinde degistiyse `client/js/assets.js` `GORSEL_SURUMU`'nu bir artir.
 9. `tests/canavar-cizim.test.mjs` icindeki sabitleri guncelle: `EN` (hucre eni) ve `GOLGE`
    (golge olcusu) tablolari, `ZIPLAYAN` (dort karesi birbirinden farkli olan tek canavarin adi;
-   liste degil, tek yazi) ve 1.1'deki ad listesi. 5.6 `GORSEL_SURUMU`'nu ayristirip `g3-5` ya da
+   liste degil, tek yazi), 1.1'deki ad listesi ve 1.9b'deki karo sirasi. 5.6 `GORSEL_SURUMU`'nu ayristirip `g3-5` ya da
    sonrasi mi diye bakar (sayi olarak, (ana, alt) karsilastirmasi); surumu artirmak testi kirmaz.
-   Yeni canavar kapali haritadakilerden (boar, spitter, nightshade) biriyse su listeler de
-   degisir: 1.4a (`sahibi(boar) === null`), 1.4c'deki kapali harita listesi, 5.1'deki liste ve
-   `canavarSeti.js` `duzenMetni`'ndeki sabit "KAPALI HARITA CANAVARLARI" satiri.
 
 ### Komutlar
 

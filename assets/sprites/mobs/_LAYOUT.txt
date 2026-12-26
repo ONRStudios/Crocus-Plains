@@ -10,9 +10,9 @@ IZGARA (her canavar sayfasi):
   SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir.
   Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi; ust satir ve sol/sag
   kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu satir 1 ya da 2 (can cubugu
-  hucre boyuna gore konur). Anahat INK #2a1f24.
+  hucre boyuna gore konur). Anahat INK #2a1f24 (gece golgesinde yok).
 
-YENI TARZ CANAVARLAR:
+CANAVARLAR:
   pig.png     hucre 24x14, sayfa 96x56
               evcil domuz (Meadowbrook): pembe, disi yok, burun one cikik, kivrik kuyruk
               kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
@@ -42,16 +42,52 @@ YENI TARZ CANAVARLAR:
                 altina toplanmis; 3'te kanatlar 1 px acik - golge yerde kalir
               les: sirt ustu, ayaklar yukarida, goz kapali cizgi
               dosyalar: crow_dead.png 14x8 (les), crow_golge.png 8x3 (golge)
+  boar.png    hucre 28x18, sayfa 112x72
+              yaban domuzu: koyu kahve, sirtta dikili kil yelesi, yuksek omuz, kama kafa, yukari
+                kivrik fildisi disler, kehribar goz; evcil domuzdan (pembe, dissiz) iri
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                yan bakista bir bacak cifti disa acilir, oteki karnin altinda kalkik (1 ve 3 ters),
+                asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
+              les: yan yatmis, bacaklar disarida, goz kapali, dis gorunur
+              dosyalar: boar_dead.png 26x13 (les), boar_golge.png 20x5 (golge)
+  spitter.png hucre 24x20, sayfa 96x80
+              diken puskurten: kok salmis dikenli bitki; mavimsi yesil fici govde, fildisi dikenler,
+                tepede kizil cicek, disli kizil agiz, sari goz; yan bakista agiz one tasar,
+                yukari bakista yuz yok, sirt dikenleri var
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3'te govdenin ustu 1 px sola / saga
+                egilir, kokler surunur
+              les: yana yikilmis, sonmus govde, cicek kopuk, goz kapali
+              dosyalar: spitter_dead.png 22x10 (les), spitter_golge.png 16x4 (golge)
+  nightshade.png hucre 20x23, sayfa 80x92
+              gece golgesi (yalniz gece): kukuletali koyu mor karalti, kara yuz boslugunda parlak goz;
+                ANAHATSIZ, kenari yari saydam halka ve duman damasi; etek asagida saydamlasir;
+                yukari bakista (sirt) goz yok
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3'te 1 px yukari suzulur, etek sola / saga
+                savrulur - golge yerde kalir
+              les: yere yayilmis dagilan duman, gozler sonmus
+              dosyalar: nightshade_dead.png 19x8 (les), nightshade_golge.png 12x3 (golge)
+  wolf.png    hucre 28x18, sayfa 112x72
+              kurt: soguk gri, ince uzun govde, uzun bacak, dik kulak, acik burun ve gogus yelesi,
+                kehribar goz; kuyruk asagida
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                yan bakista bir bacak cifti disa acilir, oteki karnin altinda kalkik (1 ve 3 ters),
+                asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
+              les: yan yatmis, bacaklar disarida, goz kapali
+              dosyalar: wolf_dead.png 26x11 (les), wolf_golge.png 20x4 (golge)
+  skeleton.png hucre 20x22, sayfa 80x88
+              iskelet (yalniz gece): insan boyunda, ince, acik kemik; iri kafatasi, kapkara catik goz
+                cukurlari (isik yok), kaburga ve bel kemigi; yukari bakista kafatasinda catlak
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                asagi/yukari bakista bir bacak kalkik, karsi el asagida (1 solda, 3 sagda),
+                yan bakista 1 yakin bacak onde, 3 uzak bacak onde ve el one uzanir
+              les: dagilmis kemik yigini, solda kaburga, sagda kafatasi
+              dosyalar: skeleton_dead.png 21x10 (les), skeleton_golge.png 12x4 (golge)
 
 LES (<ad>_dead.png): ayri, tek kareli, siki olculu PNG; sayfaya satir eklenmez.
   Yatik poz, gozler kapali; ayakta duran kareden alcak, alt satiri yere basar.
 GOLGE (<ad>_golge.png): ayri PNG, sayfada DEGIL - canavar kipirdasa da yerde kalir.
   Karakter golgesinin formulu (renk [22,32,24,90], ic dolu, kenar dama). Alt-orta
   noktasi ayaga gelir; canli ve les icin ayni.
-
-KAPALI HARITA CANAVARLARI: boar.png (hucre 32x32), spitter.png, nightshade.png (16x16)
-  eski yer tutucu cizimdir; tools/gen-placeholder-assets.js yazar (npm run gen:assets).
-  Golge PNG'leri yok.
 
 Yeni canavar: tools/dunya/canavar/<ad>.js tanimi ve tools/dunya/canavarSeti.js tablosuna
 satir (ad tools/dunya/canavar/adlar.js listesinde). Sonra npm run gen:canavar:force

@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * meadow_spawn karo setinin TABLOSU (Tiled "resim koleksiyonu").
  *
- * Meadowbrook'taki butun spawnlar 'spawns' katmaninda KARO-NESNESIDIR: kullanici
+ * Haritadaki butun spawnlar 'spawns' katmaninda KARO-NESNESIDIR: kullanici
  * Tiled'da agaci, koyunu, kuyuyu resmiyle gorur ve tasir. Her spawn turu icin
  * bir karo:
  *
@@ -16,15 +16,19 @@
  *   ayakPay     dugumde VERIYLE AYNI (agac govdesinin tabani resmin dibinden
  *               bu kadar yukarida; server/game/spawns.js spawnAyak bunu cikarir)
  *
- * Canavar cizimi degisirse (5. alt parca) npm run gen:spawn:force yeniden kosar.
+ * Canavar cizimi degisirse npm run gen:spawn:force yeniden kosar.
  * ---------------------------------------------------------------------------
  */
 
-/** Meadowbrook'ta kullanilan spawn turleri (karo sirasi: dugum, istasyon, canavar). */
+/**
+ * Karosu olan spawn turleri. SIRA KIMLIKTIR: haritalar karoyu numarasiyla tutar, yeni tur
+ * SONA eklenir. Ilk 14'u kasabanin (dugum, istasyon, canavar); sonrakiler buyuk bolgenin.
+ */
 export const SPAWN_TURLERI = [
   'tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
   'station_well', 'station_signpost', 'station_workbench',
   'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow',
+  'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton',
 ];
 
 /**
