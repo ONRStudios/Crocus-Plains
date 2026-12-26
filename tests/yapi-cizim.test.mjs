@@ -505,7 +505,7 @@ ok('3.3 on yukleme listesinde atesin iki karesi de var (K9)',
     const c = kareCiz(hava('storm'), {
       ben: [100, 100], varliklar: [], fires: R.fires, sahne, t, _drawLight: Renderer.prototype._drawLight,
       lightCanvas: { width: 200, height: 150, _src: 'isik.png' }, lightCtx: { ...kayitci(), clearRect() {} },
-      _punchLight: (lc, x, y, r, ms, anahtar) => { isik.push(String(anahtar)); }, _drawLitFaces() {}, _delikleriAc() {},
+      _punchLight: (lc, x, y, r, ms, anahtar) => { isik.push(String(anahtar)); }, _duzPerde: () => null, _drawLitFaces() {}, _delikleriAc() {},
     });
     return { ates: c.log.filter((k) => k.ad.startsWith('wildfire')).length, isik: isik.filter((k) => k.startsWith('fire')).length, kalan: R.fires.length };
   };

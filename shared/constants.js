@@ -160,12 +160,15 @@ export const PROJECTILE_SPEED    = 240;    // px/sn - atisin GORSEL ucus hizi
  * oyunun kendi piksel izgarasina oturur - dumanli bir degil, tile'larla ayni
  * dilden konusan bir aydinlik olur.
  *
- * BANDS: yumusak gecis yerine bu kadar basamak. Az olursa kaba, cok olursa
- * yine "airbrush" gorunur.
+ * BANDS: merkezden kenara bu kadar basamakta soner. Basamaklar halka cizgisiyle
+ * degil 4x4 noktalarla (dithering) birbirine gecer: client/js/render/isikResmi.js.
+ * Az olursa kaba, cok olursa yine "airbrush" gorunur. BAND_ALPHA: her basamagin
+ * sildigi karanlik.
  */
 export const LIGHT_BANDS = 5;
 export const LIGHT_BAND_ALPHA = 0.34;
-/** Mesale titremesi - COK HAFIF olmali, goz yormamali. Yaricapin orani. */
+/** Mesale titremesi - COK HAFIF olmali, goz yormamali. Isigin PARLAKLIGI en cok bunun iki kati
+ *  kisilir; yaricap oynamaz (noktalar yanip sonerdi). */
 export const LIGHT_FLICKER = 0.03;
 
 /* --- Yon ----------------------------------------------------------------- */

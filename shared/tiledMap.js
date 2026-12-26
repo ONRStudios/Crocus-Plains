@@ -410,6 +410,27 @@ export class TiledMap {
     return this.opaque[ty * this.width + tx] === 1;
   }
 
+  /**
+   * (tx, ty) karosunun y satirindaki (dunya px) zemin, karonun KENDI golgesinin icinde mi?
+   * Isigi tam kesen karoda her satir; kismi karoda (opaque 2) yalniz seridinin satirlari.
+   * Nesne yuzunun ornek satiri icin (shared/nesne.js yuzOnu). Seritler karo basina bir kez
+   * dizilir, ilk soruda: buyuk haritada 16 bin serit var, her nesne icin hepsi taranmaz.
+   */
+  tileShadesRow(tx, ty, y) {
+    if (this.isOpaqueTile(tx, ty)) return true;
+    if (this.opaque[ty * this.width + tx] !== 2) return false;
+    if (!this._karoSeritleri) {
+      const m = this._karoSeritleri = new Map(), TW = this.tileWidth, TH = this.tileHeight;
+      for (const r of this.shadowRects) {
+        for (let b = Math.floor(r.t / TH); b * TH < r.b; b++) for (let a = Math.floor(r.l / TW); a * TW < r.r; a++) {
+          const i = b * this.width + a, liste = m.get(i);
+          if (liste) liste.push(r); else m.set(i, [r]);
+        }
+      }
+    }
+    return (this._karoSeritleri.get(ty * this.width + tx) || []).some((r) => y >= r.t && y < r.b);
+  }
+
   /** Dunya pikseli -> kati mi? */
   isSolidPixel(x, y) {
     return this.isSolidTile(Math.floor(x / this.tileWidth), Math.floor(y / this.tileHeight));

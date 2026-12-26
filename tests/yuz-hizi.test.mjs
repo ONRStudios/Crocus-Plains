@@ -249,8 +249,8 @@ console.log('\n--- 3) yuzey maskeli sprite ---');
     const isikli = (isiklar, f = nes, kam) => ciz([f(1, 45, AYAK)], { acik: 45, dosya: f(1, 0, 0).e.n.dosya, isiklar, kam });
     const duzMu = (r) => { const v = catiPx.map(([x, y]) => r.alfa(x, y)); return Math.max(...v) - Math.min(...v) < 0.005; };
     const uzak = [{ wx: 300, wy: 300, r: 40 }], yakinI = [{ wx: 20, wy: AYAK + 1, r: 30 }];
-    // Serit x 41-48, satir AYAK+1, isige uzakligi 21. r=19.9 yalniz titremeyle (x1.03) ulasir, r=19 hic ulasmaz
-    const kenar = [{ wx: 20, wy: AYAK + 1, r: 19.9 }], kisa = [{ wx: 20, wy: AYAK + 1, r: 19 }];
+    // Serit x 41-48, satir AYAK+1, isiga uzakligi 21. r=20.1 yalniz yuvarlama payiyla (+1) ulasir, r=19.9 hic ulasmaz (yaricap titremez)
+    const kenar = [{ wx: 20, wy: AYAK + 1, r: 20.1 }], kisa = [{ wx: 20, wy: AYAK + 1, r: 19.9 }];
     // Isiklar DUNYA koordinatinda, serit ekranda: kamera kayinca isik da ayni yere duser
     const kam = { x: 100, y: 50 }, dunyada = [{ wx: 120, wy: AYAK + 51, r: 30 }];
     ok(ad('4.10 Isiga degen seridin catisi duz (isik listesi verilince de)'), duzMu(isikli(yakinI)) && duzMu(isikli(kenar)) && !duzMu(isikli(kisa)) && !duzMu(isikli(uzak))

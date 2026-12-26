@@ -673,7 +673,7 @@ console.log('\n--- sisin ve karanligin kenarlari ---');
   ok('76. Karanlikta vinyet var', rendererSrc.includes('_vinyetGrad'));
   /* Vinyet duz perdeden SONRA, isik delmesinden ONCE gelmeli. Sirasi
    * bozulursa ya mesale vinyeti delemez ya da vinyet hic gorunmez. */
-  const iDuz = rendererSrc.indexOf('lc.fillRect(0, 0, W, H)');
+  const iDuz = rendererSrc.indexOf('g.fillRect(0, 0, W, H + alt)');
   const iVinyet = rendererSrc.indexOf('_vinyetGrad');
   const iDelme = rendererSrc.indexOf("globalCompositeOperation = 'destination-out'");
   ok('77. Vinyet perdeden SONRA, isik delmesinden ONCE',

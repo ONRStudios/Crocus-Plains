@@ -1126,9 +1126,20 @@ oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
 
 | Sabit | Ne yapar |
 |---|---|
-| `LIGHT_BANDS` | yumusak gecis yerine kac basamak (az = kaba, cok = airbrush) |
+| `LIGHT_BANDS` | isigin merkezden kenara kac basamakta sondugu; basamaklar birbirine nokta nokta gecer (az = kaba, cok = airbrush) |
 | `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
-| `LIGHT_FLICKER` | mesale titremesi — **cok hafif** olmali, goz yormamali |
+| `LIGHT_FLICKER` | mesale titremesi, isigin parlakligi en cok bunun iki kati kisilir — **cok hafif** olmali, goz yormamali |
+
+**DITHERING (2026-12-26).** Basamaklar eskiden ic ice bes keskin halkaydi;
+meydanda fenerlerin halkalari kesisip yerde ag gibi bir desen birakiyordu.
+Simdi iki basamak arasi 4x4 Bayer noktalariyla gecer (`client/js/render/isikResmi.js`).
+Renk, ortalama parlaklik ve menzil ayni. Uc kural:
+
+- **Izgara:** duran isigin noktalari dunya pikseline oturur, komsu fenerlerin
+  noktalari ayni izgarada bulusur. Elde tasinan mesalede desen isikla gider.
+- **Titreme parlaklikta**, yaricapta degil: yaricap oynasa kenardaki noktalar
+  yanip sonerdi.
+- **Sprite yuzleri noktasiz ikiz maskeden okur** (bolum 39, ON YUZ KURALI).
 
 YARICAPLAR BURADA DEGIL: hepsi `data/lights.json` icinde (asagi bak).
 
@@ -2047,8 +2058,8 @@ Eskiden her isik kaynagi karanlik maskesinde **duz bir daire** deliyordu:
 duvarin arkasi da aydinlaniyor, ormanda agaclarin golgesi yoktu. Simdi
 isik noktasindan cevreye 128 isin atilir; isin **opak** bir kareye
 carpinca durur. Kalan noktalar birlestirilince **gorus cokgeni** cikar -
-isigin gercekten ulastigi alan. Daireler o cokgenin icine cizilir
-(`clip`), bantli piksel gorunum aynen kalir.
+isigin gercekten ulastigi alan. Isigin noktali resmi (bolum 25, DITHERING)
+o cokgenle kirpilarak (`clip`) basilir.
 
 ### NE OPAK, NE DEGIL - iki kural, iki dosya
 
@@ -2096,6 +2107,15 @@ yaricap): isik basina **0.36 ms** (kare cozunurluklu ilk surumde 0.07 idi;
 piksel hassasiyeti ve kose isinlari bedeli bu). Yuruyen bir mesale icin
 kare basina bir hesap - telefonda bile kare butcesinin icinde.
 
+**DURAN ISIGIN RESMI DE SAKLANIR (`isikResmi.js` `IsikDeposu`).** Her isigi her
+karede cokgenle kirpmak pahalidir: dithering denemesi bu yuzden geceyi dortte
+bir yavaslatti. Duran isigin kirpilmis iki resmi (noktali, puruzsuz) bir kez
+hazirlanir, karede isik basina iki kopya kalir. Golge kaydi degisince (yer,
+yaricap, golge) resim de yenilenir; uzakta bir agac kesilince degil. Elde
+tasinan mesale yururken kirpilarak cizilir, 0.3 saniye durunca o da saklanir.
+Tavan 64 isik (`DEPO_TAVANI`; isik basina ~0.4 MB): bir ekrana en cok 47 harita
+isigi sigiyor. Tavan dolunca en uzun suredir gorunmeyenin yeri kullanilir.
+
 ### IKI TUR ENGEL, IKI COZUNURLUK
 
 | Engel | Yontem | Hassasiyet |
@@ -2141,9 +2161,19 @@ dikey olarak surmek ve sprite'in alfa kanaliyla maskelemek
 1. **Siluet** <- her sprite oldugu gibi cizilir.
 2. **Yuz** <- taban seridi sprite boyuna gerdirilir, siluete hapsedilir. Cati
    (maskede kirmizi) seridin ORTALAMASINI duz alir (asagida, YUZEY MASKESI).
+   Serit isik maskesinin NOKTASIZ ikizinden okunur (`renderer._duzPerde`):
+   noktali satir gerilince yuzde dikey cizgi olurdu. Ikiz, maskeden
+   kopyalanmaz (pahali okuma), kendi perdesini boyar; ekranda isik yoksa
+   kurulmaz.
 3. Arkadan one, kat kat: maske -= siluet, maske += yuz. Saydam
    piksellerden gorunen arkadaki zemin kendi golgesinde kalir - saydam piksel
    isigi **pencere** olarak geciriyor, golge kaynagi olarak degil.
+
+**KENDI GOLGESINDE KALAN NESNE (`shared/nesne.js` `yuzOnu`).** Serit ayagin bir
+piksel altindan okunur. Harita nesnesinin tabani ise KARO olarak isik keser:
+ayak karonun ortasina duserse o satir nesnenin kendi golgesinde kalir, atesin
+dibindeki cadir, kapi diregi, kuyu simsiyah olurdu. O zaman serit karonun
+altindaki ilk satirdan okunur. Nesneyi Tiled'da karoya hizalamak gerekmez.
 
 **HIZ KURALI (`client/js/render/yuzSayfasi.js`):** karenin butun sprite'lari
 once ORTAK SAYFALARA cizilir, sonra sayfadan topluca maskeye kopyalanir.
@@ -2215,7 +2245,7 @@ Yeni sprite icin boyaman gereken renkler BEYAZ ve KIRMIZI (catisi, tepesi varsa)
 Kapatma: `data/lights.json` -> `surfaces.enabled: false` (pencere ve alev de kararir).
 
 **CATI DUZ ISIK ALIR (2026-12-17, kullanici bildirdi).** Serit sprite boyuna
-DIKINE gerilir: lambanin bant kenari ya da bir golge kenari seridin ortasina
+DIKINE gerilir: isigin ucu ya da bir golge kenari seridin ortasina
 duserse cati ve agac tepesi boyunca keskin dikey isik cizgisi kalirdi. Kirmizi
 pikseller artik seridin birkac noktasinin (her 24 px'te bir, 2-4 nokta)
 ortalamasini duz alir; duvarlar seridi eskisi gibi tasir. Iki yol
@@ -2226,7 +2256,7 @@ ortalamasini duz alir; duvarlar seridi eskisi gibi tasir. Iki yol
 - **Kendi hucresi:** yaninda cati hizasini asip inen duvar varsa (kale kuleleri,
   demircinin yan duvari, ocak, kapi, maden) cati sayfada ayri hucrede; bant duvari
   ikiye bolerdi.
-Yalniz serit bir isigin dairesine (titremesi dahil) degiyorsa yapilir: degmiyorsa
+Yalniz serit bir isigin dairesine degiyorsa yapilir: degmiyorsa
 serit duz perdedir, gerilmesi cizgi birakmaz. Bir sayfa (sprite + kareleri) tek
 karar alir: bir karenin duvari cati hizasini asarsa butun sayfa kendi hucresine gecer.
 
@@ -3616,6 +3646,7 @@ Işık haritaya ayrıca yazılmaz, nesnenin kendisinden çıkar. Işıklı nesne
 | `adak_heykeli` | küçük, mor çiğdem ışığı | değişmez |
 
 - Başka bir nesne de ışık versin istiyorsanız ona Tiled'da `isik` (string) özelliği verin; değeri `data/lights.json` içindeki türlerden biridir (`lantern`, `firepit`, `torch`...). `isikY` (int) ışığı ayağın o kadar piksel üstüne taşır. Işık katı duvarın içinde kalırsa görünmez.
+- Ateşin ya da fenerin yanına koyduğunuz çadır, direk, kuyu gibi nesneyi karoya hizalamanız gerekmez: ayağı karonun neresine gelirse gelsin önündeki ışığı alır.
 - `yel_degirmeni` ve `oduncu_kulubesi` pencereleri gece parlar ama çevreyi aydınlatmaz.
 - **Yarasa:** `canli` (string) özelliği `yarasa` olan nesneden gece, yağış yokken yarasa çıkar. `magara_agzi` ve `yarasa_kovugu` böyledir; başka bir nesneye de verebilirsiniz.
 - **Arı:** kovanlar ve çiçekler `ari` özelliğini setten alır (bölüm 49, "Böcekler").

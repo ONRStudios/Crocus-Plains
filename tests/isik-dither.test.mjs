@@ -1,0 +1,268 @@
+/**
+ * GECE ISIGI: DITHERING - client/js/render/isikResmi.js, renderer._isiklariIsle, shared/nesne.js yuzOnu.
+ * Tasarim: docs/superpowers/specs/2026-12-26-isik-dithering-design.md. Sunucu gerekmez.
+ *
+ *   5.1 isikAlfasi: menzil keskin, merkez bugunku guc, noktalarin ortalamasi puruzsuz deger, tek yonlu
+ *   5.2 isikResmi: ayni yaricap ayni tuval, halka cizgisi degil nokta, onbellek tavani
+ *   5.3 desen dunya izgarasinda: iki duran isik ve kayan kamera ayni esikleri kullanir
+ *   5.4 golge: isik cokgenin disina tasmaz; duran isik saklanan resimden kirpilmadan, tek kopyayla; ne zaman yenilenir;
+ *       yuruyen isik tuval kurmaz; saklanan resim sayisi tavanli
+ *   5.5 titreme parlaklikta: kapladigi pikseller degismez, tam gucu asmaz; metin kimlikli isik cizilir
+ *   5.6 yuzler puruzsuz maskeden: dikey cizgi yok; isik yokken ikinci maske yok; pahali okuma artmaz; alacakaranlik
+ *   5.7 yuzOnu: ayagin alti nesnenin kendi isik kesen karosuysa ornek o karonun altindan; gercek haritada cadir, kapi
+ *
+ * Goruntu, pikseli gercekten hesaplayan sahte tuvalde olculur (tests/_sahte-tuval.mjs), kod metninden degil.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+registerHooks({
+  resolve(s, c, sonraki) { return s.startsWith('/shared/') ? { url: pathToFileURL(ROOT + s).href, shortCircuit: true } : sonraki(s, c); },
+});
+
+let pass = 0, fail = 0;
+const ok = (ad, kosul, ayrinti = '') => {
+  if (kosul) { pass++; console.log(`GECTI  ${ad}${ayrinti ? `  (${ayrinti})` : ''}`); }
+  else { fail++; console.log(`KALDI  ${ad}  ${ayrinti}`); }
+};
+console.log('=== GECE ISIGI: DITHERING ===\n');
+
+const { Tuval, SAYAC, icinde } = await import('./_sahte-tuval.mjs');
+const { Renderer } = await import('../client/js/render/renderer.js');
+const { BAYER4, isikAlfasi, isikResmi, RESIM_TAVANI, DEPO_TAVANI, DURMA_MS } = await import('../client/js/render/isikResmi.js');
+const { Data } = await import('../client/js/assets.js');
+const { ENTITY, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER } = await import('../shared/constants.js');
+const { NESNE, nesneleriCoz, tabanHucreleri, yuzOnu } = await import('../shared/nesne.js');
+const { Collider } = await import('../shared/movement.js');
+const { hasLineOfSight } = await import('../shared/shadow.js');
+const { TiledMap } = await import('../shared/tiledMap.js');
+const { tileShadowTable } = await import('../shared/tiles.js');
+const { readTilesetDefs } = await import('../server/game/tilesetDefs.js');
+Data.lights = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lights.json'), 'utf8'));
+
+const BASAMAK = Array.from({ length: LIGHT_BANDS + 1 }, (_, k) => 1 - (1 - LIGHT_BAND_ALPHA) ** k);
+const TAM = BASAMAK[LIGHT_BANDS], yakin = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+
+/* --- 5.1 ------------------------------------------------------------------------------------------------ */
+console.log('--- 5.1) formul ---');
+{
+  ok('5.1a BAYER4: 16 esik, hepsi 0 ile 1 arasinda, her biri bir kez', BAYER4.length === 16 && new Set(BAYER4).size === 16 && BAYER4.every((b) => b > 0 && b < 1));
+  const R = [64, 88, 104, 132], d = [];
+  for (const r of R) for (let i = 0; i <= 400; i++) d.push([r * i / 400 * 1.1, r]);
+  const hepsi = [null, ...BAYER4];
+  ok('5.1b menzil keskin: d >= r iken hic isik yok', d.filter(([x, r]) => x >= r).every(([x, r]) => hepsi.every((b) => isikAlfasi(x, r, b) === 0)));
+  ok('5.1c merkezde silinen karanlik eskisi kadar (1 - 0.66^5)', hepsi.every((b) => yakin(isikAlfasi(0, 104, b), TAM)), `${TAM.toFixed(4)}`);
+  const ic = d.filter(([x, r]) => x < r), sapma = ic.map(([x, r]) => Math.abs(BAYER4.reduce((t, b) => t + isikAlfasi(x, r, b), 0) / 16 - isikAlfasi(x, r, null)));
+  ok('5.1d 16 esigin ortalamasi puruzsuz degerden en cok 0.03 uzak', Math.max(...sapma) <= 0.03, `en cok ${Math.max(...sapma).toFixed(4)}`);
+  // Eski cizim: i = 1..5 halkanin yaricapi r x i / 5; icinde kalinan her halka karanligin 0.34'unu siler. Bir basamak boyunca ortalama
+  const eski = (x, r) => { let k = 0; for (let i = 1; i <= LIGHT_BANDS; i++) if (x < r * i / LIGHT_BANDS) k++; return BASAMAK[k]; };
+  const ort = (f, r, a, b) => { let t = 0; for (let i = 0; i < 200; i++) t += f(a + (b - a) * (i + 0.5) / 200, r); return t / 200; };
+  const bant = [1, 2, 3, 4].map((i) => Math.abs(ort((x, r) => isikAlfasi(x, r, null), 100, i * 20 - 10, i * 20 + 10) - ort(eski, 100, i * 20 - 10, i * 20 + 10)));
+  ok('5.1e parlaklik bugunku halkalarin ortalamasi', Math.max(...bant) <= 0.03, bant.map((v) => v.toFixed(3)).join(' '));
+  const sirali = [...BAYER4].sort((a, b) => a - b), adim = ic.every(([x, r]) => { const v = sirali.map((b) => isikAlfasi(x, r, b)); return v.every((y, i) => !i || y >= v[i - 1]) || v.every((y, i) => !i || y <= v[i - 1]); });
+  ok('5.1f esik buyudukce alfa tek yonde degisir', adim);
+  ok('5.1g noktalar yalniz basamak degerlerini alir, komsu iki basamagi', ic.every(([x, r]) => { const k = new Set(BAYER4.map((b) => BASAMAK.findIndex((v) => yakin(v, isikAlfasi(x, r, b))))); return !k.has(-1) && Math.max(...k) - Math.min(...k) <= 1; }));
+  ok('5.1h merkezden disari hep azalir (ayni esikte)', hepsi.every((b) => { let o = 2; for (let x = 0; x <= 104; x += 0.5) { const v = isikAlfasi(x, 104, b); if (v > o + 1e-9) return false; o = v; } return true; }));
+}
+
+/* --- 5.2 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.2) isik resmi ---');
+{
+  const r = 104, a = isikResmi(r), p = isikResmi(r, { puruzsuz: true }), al = (cv, x, y) => cv.px[(y * cv.width + x) * 4 + 3];
+  ok('5.2a kenar 2r; ayni yaricap ayni tuval; noktali ve puruzsuz ayri', a.width === 2 * r && a.height === 2 * r && isikResmi(r) === a && isikResmi(r, { puruzsuz: true }) === p && p !== a);
+  let disi = 0, ici = 0;
+  for (let y = 0; y < 2 * r; y++) for (let x = 0; x < 2 * r; x++) { const d = Math.hypot(x + 0.5 - r, y + 0.5 - r); if (d >= r) disi += al(a, x, y) + al(p, x, y); else if (d < r * 0.88 && !al(a, x, y)) ici++; }
+  ok('5.2b menzilin disi bos (kosegen, eksen), ici bastan basa isikli', disi === 0 && ici === 0 && al(a, 0, 0) === 0, `disarida ${disi}, bos ${ici}`);
+  const satir = Array.from({ length: r }, (_, i) => BASAMAK.findIndex((v) => yakin(v, al(a, r + i, r), 0.003))), degisim = {};
+  for (let i = 1; i < r; i++) if (satir[i] !== satir[i - 1]) { const k = Math.max(satir[i], satir[i - 1]); degisim[k] = (degisim[k] ?? 0) + 1; }
+  ok('5.2c komsu basamaklar arasi nokta nokta gecer: satirda en az iki degisim (halka cizgisi bir kez degisirdi)', !satir.includes(-1) && [1, 2, 3, 4, 5].every((k) => degisim[k] >= 2), JSON.stringify(degisim));
+  const fark = Array.from({ length: r - 1 }, (_, i) => Math.abs(al(p, r + i + 1, r) - al(p, r + i, r)));
+  ok('5.2d puruzsuz resimde komsu pikseller arasi fark kucuk', Math.max(...fark) <= 0.02, `en cok ${Math.max(...fark).toFixed(4)}`);
+  const N = RESIM_TAVANI + 20; for (let i = 0; i < N; i++) isikResmi(5 + i);
+  SAYAC.tuval = 0; for (let i = 0; i < RESIM_TAVANI; i++) isikResmi(5 + N - 1 - i); const taze = SAYAC.tuval; isikResmi(5);
+  ok('5.2e onbellek tavani: son kullanilanlar durur, en eskisi atilir', RESIM_TAVANI <= 64 && taze === 0 && SAYAC.tuval === 1, `tavan ${RESIM_TAVANI}`);
+}
+
+/* --- Sahne: gercek _drawLight, gercek Collider; harita, dunya ve tuval sahte ------------------------------ */
+const RENK = [10, 16, 40], KARANLIK = 0.92;
+/** isiklar: { x, y, r } haritanin duran isiklari; duvarlar: 'tx,ty'; varliklar: entity'ler; atesler: yildirim atesleri. */
+function sahne({ isiklar = [], duvarlar = [], varliklar = [], atesler = [], kam = [0, 0], w = 240, h = 180, isik = 0.05, map = null } = {}) {
+  const duvar = new Set(duvarlar);
+  map ||= { objectLayers: { lights: isiklar.map((l, i) => ({ id: i + 1, kind: 'torch', x: l.x, y: l.y, props: { radius: l.r } })) }, isOpaqueTile: (x, y) => duvar.has(`${x},${y}`), tileShadesRow: (x, y) => duvar.has(`${x},${y}`) };
+  const cv = new Tuval(), ana = new Tuval(); cv.width = ana.width = w; cv.height = ana.height = h;
+  const lc = cv.getContext('2d'), durum = { isik, hava: null, kaynak: null, cizim: 0 };
+  const R = Object.assign(Object.create(Renderer.prototype), {
+    ctx: ana.getContext('2d'), lightCanvas: cv, lightCtx: lc, cam: { x: kam[0], y: kam[1], w, h }, fires: atesler, tilemap: null, canli: null,
+    _golgeler: new Map(), _npcYon: new Map(), _local: { renderX: () => 0, renderY: () => 0 }, _emitNoktalari: () => null, _isikParca: {},
+    world: { map, collider: new Collider(map), indoor: false, sceneId: 'a', selfId: -1, currentLight: () => durum.isik, currentTint: () => RENK, weatherMix: () => durum.hava,
+      entities: new Map(varliklar.map((e) => [e.id, e])), _collisionBoxOf: () => null },
+    _spriteFileOf: () => null, _spriteBoxOf: (e) => ({ w: e.n?.w ?? e.w, h: e.n?.h ?? e.h }),
+    _drawEntity(g, it) { const { w: en, h: boy } = this._spriteBoxOf(it.e); g.fillStyle = 'rgb(200, 120, 60)'; g.fillRect(it.sx - en / 2, it.sy - boy, en, boy); },
+  });
+  const yuz = R._drawLitFaces; R._drawLitFaces = function (l, liste, t, guc, isikL, kaynak) { durum.kaynak = kaynak; return yuz.call(this, l, liste, t, guc, isikL, kaynak); };
+  const ciz = lc.drawImage; lc.drawImage = function (...a) { durum.cizim++; return ciz.apply(this, a); };
+  /** Bir kare; sayaclar yalniz bu karenin. */
+  const kare = (t = 1000, liste = []) => { SAYAC.kirli = SAYAC.kirp = SAYAC.tuval = SAYAC.cagri = durum.cizim = 0; R._drawLight(liste, t); return { kirli: SAYAC.kirli, kirp: SAYAC.kirp, tuval: SAYAC.tuval, cagri: SAYAC.cagri, cizim: durum.cizim, px: cv.px.slice() }; };
+  /** Ekran pikselinde perdenin silinen orani, 0..1. */
+  const silinen = (x, y, k = cv) => 1 - k.px[(y * k.width + x) * 4 + 3] / KARANLIK;
+  return { R, cv, kare, silinen, durum, map };
+}
+/** Iki goruntunun en cok ayrildigi deger. */
+const enFark = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
+/** Titremenin o andaki carpani: merkez pikselin silineni / tam guc. */
+const carpan = (s, x, y) => s.silinen(x, y) / TAM;
+
+/* --- 5.3 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.3) dunya izgarasi ---');
+{
+  /** Her pikselin silineni, esigi DUNYA pikselinden okunan formule esit mi? */
+  const desen = (s, mx, my, r) => {
+    const { x: kx, y: ky } = s.R.cam, c = carpan(s, mx - kx, my - ky); let en = 0;
+    for (let y = 0; y < s.cv.height; y++) for (let x = 0; x < s.cv.width; x++) {
+      const wx = x + kx, wy = y + ky, d = Math.hypot(wx + 0.5 - mx, wy + 0.5 - my);
+      en = Math.max(en, Math.abs(s.silinen(x, y) - c * isikAlfasi(d, r, BAYER4[(((wy % 4) + 4) % 4) * 4 + (((wx % 4) + 4) % 4)])));
+    }
+    return en;
+  };
+  const f = [[0, 0], [1, 0], [2, 3], [3, 1], [0, 2]].map(([a, b]) => { const s = sahne({ isiklar: [{ x: 120 + a, y: 90 + b, r: 60 }] }), v = []; for (let i = 0; i < 3; i++) { s.kare(); v.push(desen(s, 120 + a, 90 + b, 60)); } return Math.max(...v); });
+  ok('5.3a merkezi 1, 2, 3 px kaymis duran isiklarda ayni dunya pikselinin esigi ayni', Math.max(...f) < 0.006, `en cok ${Math.max(...f).toFixed(4)}`);
+  const s = sahne({ isiklar: [{ x: 120, y: 90, r: 60 }] }), k = [];
+  for (const [x, y] of [[0, 0], [0, 0], [1, 0], [2, 3], [-3, 5], [7, -2]]) { s.R.cam.x = x; s.R.cam.y = y; s.kare(); k.push(desen(s, 120, 90, 60)); }
+  ok('5.3b kamera kayinca duran isigin deseni dunyada yerinde kalir', Math.max(...k) < 0.006, `en cok ${Math.max(...k).toFixed(4)}`);
+}
+
+/* --- 5.4 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.4) golge ve saklanan resim ---');
+{
+  const DUVAR = ['9,3', '9,4', '9,5', '9,6', '5,7', '6,7'], isik = { x: 120, y: 90, r: 60 };
+  const s = sahne({ isiklar: [isik], duvarlar: DUVAR, varliklar: [] }), nesneVar = [{ sx: 20, sy: 170, wx: 20, wy: 170, e: { id: 9, t: ENTITY.PLAYER, w: 8, h: 8 } }];
+  const occ = s.R.world.collider.occluders(120, 90, 80), K = [-1, 0, 1];
+  /** Isik bu pikseli (ya da bir komsusunu) goruyor mu: cokgenden bagimsiz, tek isinla. */
+  const goren = (x, y) => K.some((b) => K.some((a) => hasLineOfSight(120, 90, x + 0.5 + a, y + 0.5 + b, occ)));
+  /** [isigin gormedigi yere sizan, cokgenin icinde karanlik kalan] piksel sayisi. */
+  const tasma = (cv) => { const { poly } = s.R._golgeler.get('m1'); let sizan = 0, sonuk = 0; for (let y = 0; y < 140; y++) for (let x = 0; x < 240; x++) { const v = s.silinen(x, y, cv), d = Math.hypot(x + 0.5 - 120, y + 0.5 - 90); if (v > 0.002 && (d >= 60 || !goren(x, y))) sizan++; if (d < 50 && icinde(x + 0.5, y + 0.5, poly) && v < 0.1) sonuk++; } return [sizan, sonuk]; };
+  s.kare(1000, nesneVar); const t1 = [tasma(s.cv), tasma(s.durum.kaynak)]; s.kare(1000, nesneVar); s.kare(1000, nesneVar); const t3 = [tasma(s.cv), tasma(s.durum.kaynak)];
+  ok('5.4a isik golge cokgeninin disina tasmaz, icini aydinlatir (noktali ve puruzsuz maske, ilk ve sonraki kareler)', s.durum.kaynak !== s.cv && [...t1, ...t3].flat().every((n) => n === 0), JSON.stringify([t1, t3]));
+  const COK = Array.from({ length: 6 }, (_, i) => ({ x: 20 + i * 40, y: 60 + (i % 3) * 30, r: 40 })), c = sahne({ isiklar: COK, duvarlar: DUVAR }), bir = c.kare(); for (let i = 0; i < 5; i++) c.kare();
+  const d = c.kare(); ok('5.4c duran isik kirpilmadan, isik basina tek kopyayla cizilir; tuval kurulmaz', d.kirp === 0 && d.cizim === COK.length && d.tuval === 0, `${COK.length} isik: ${d.kirp} kirpma, ${d.cizim} kopya, ${d.tuval} tuval`);
+  // Hazirlik karelere yayilir: ilk karede cogu isik henuz kirpilarak cizilir, goruntu yine ayni
+  ok('5.4b saklanan resim kirpilarak cizilenin aynisi', bir.kirp > 4 && enFark(bir.px, d.px) < 0.004, `ilk karede ${bir.kirp} kirpma, fark ${enFark(bir.px, d.px).toFixed(4)}`);
+
+  /** Degisiklikten sonra: goruntu ayni sahnenin SIFIRDAN cizilenine esit, sonra yine kirpilmadan. */
+  const yenilenir = (degis, yeni) => { const a = sahne({ isiklar: [isik], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; degis(a); const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(); const son = a.kare(), b = yeni(); b.kare(); const taze = b.kare().px; return { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; };
+  const engel = { x: 100, y: 96, w: 14, h: 8, opaque: true }, tazeEngel = () => { const b = sahne({ isiklar: [isik], duvarlar: DUVAR }); b.R.world.collider.addBlocker(7, engel); return b; };
+  const v = { surum: yenilenir((a) => a.R.world.collider.addBlocker(7, engel), tazeEngel),
+    yaricap: yenilenir((a) => { a.durum.hava = { radiusMult: 0.8 }; }, () => { const b = sahne({ isiklar: [isik], duvarlar: DUVAR }); b.durum.hava = { radiusMult: 0.8 }; return b; }) };
+  const tezgah = (x) => ({ id: 3, t: ENTITY.STATION, k: 'ates', rx: x, ry: 98 }); Data.stations = { ates: { light: { radius: 60 } } };
+  { const a = sahne({ varliklar: [tezgah(120)], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; a.R.world.entities.get(3).rx = 104; const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(); const son = a.kare(), b = sahne({ varliklar: [tezgah(104)], duvarlar: DUVAR }), taze = (b.kare(), b.kare()).px; v.yer = { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; }
+  ok('5.4d engel, yaricap ya da yer degisince goruntu hemen yenisi; saklanan resim de yenilenir', Object.values(v).every((q) => q.degisti && q.hemen && q.son && q.kirp === 0), JSON.stringify(v));
+  { const a = sahne({ isiklar: COK }); for (let i = 0; i < 6; i++) a.kare(); a.R.world.collider.addBlocker(8, { x: 5000, y: 5000, w: 14, h: 8, opaque: true }); const q = a.kare();
+    ok('5.4e uzakta bir engel degisince (agac kesildi) saklanan resimler durur', q.kirp === 0 && q.tuval === 0 && q.cizim === COK.length, `${q.kirp} kirpma, ${q.tuval} tuval`); }
+
+  const mesale = { id: 5, t: ENTITY.PLAYER, rx: 60, ry: 98, lt: 50 }, y = sahne({ varliklar: [mesale] }); y.kare(0); const goreli = (x) => { const o = []; for (let b = 40; b < 140; b++) for (let a = -50; a < 50; a++) o.push(y.silinen(x + a, b)); return Float32Array.from(o); };
+  const ilkDesen = goreli(60), yuru = []; let kayma = 0;
+  for (let i = 1; i <= 30; i++) { mesale.rx = 60 + i * 0.4; yuru.push(y.kare(i * 5)); kayma = Math.max(kayma, enFark(goreli(Math.round(mesale.rx)).map((q) => q / carpan(y, Math.round(mesale.rx), 90)), ilkDesen.map((q) => q / (ilkDesen[50 * 100 + 50] / TAM)))); }
+  // 3 cizim: iki maske ve maskenin ekrana inisi. Her adimda saklanacak resim hazirlansaydi daha cok olurdu
+  ok('5.4f yuruyen isik (elde mesale) saklanmaz: hicbir karede tuval kurulmaz, resim hazirlanmaz; desen isikla gider', yuru.every((q) => q.tuval === 0 && q.kirp === 2 && q.cagri === 3) && kayma < 0.01, `en cok ${Math.max(...yuru.map((q) => q.cagri))} cizim, fark ${kayma.toFixed(4)}`);
+  mesale.rx = 80; y.kare(1000); const once = y.kare(1001).px; for (let i = 0; i < 3; i++) y.kare(1001 + DURMA_MS); const dur = y.kare(1001 + DURMA_MS), k0 = once.map((q) => q), g = (px) => 1 - px[(90 * 240 + 80) * 4 + 3] / KARANLIK;
+  const oran = (px) => Float32Array.from({ length: 240 * 180 }, (_, i) => (1 - px[i * 4 + 3] / KARANLIK) / g(px));
+  ok('5.4g mesaleyle durunca o da saklanir (kalabalik meydan), deseni ziplamaz', dur.kirp === 0 && dur.cizim === 1 && enFark(oran(k0), oran(dur.px)) < 0.01, `${dur.kirp} kirpma, fark ${enFark(oran(k0), oran(dur.px)).toFixed(4)}`);
+
+  // Tavandan cok isik ayni ekranda: fazlasi kirpilarak cizilir, saklananlar her karede birbirini atmaz
+  const COKLU = DEPO_TAVANI + 12, dizi = (n) => Array.from({ length: n }, (_, i) => ({ x: 8 + (i % 14) * 16, y: 8 + Math.floor(i / 14) * 16, r: 6 }));
+  const e = sahne({ isiklar: dizi(COKLU), w: 230, h: 100 }); for (let i = 0; i < COKLU; i++) e.kare(); const f1 = e.kare(), f2 = e.kare();
+  ok('5.4h ekranda tavandan cok isik: fazlasi kirpilir, saklanan resimler donup durmaz, hepsi yanar', DEPO_TAVANI <= 96 && [f1, f2].every((q) => q.tuval === 0 && q.kirp === 12 * 2) && dizi(COKLU).every((l) => e.silinen(l.x, l.y) > 0.7), `tavan ${DEPO_TAVANI}, ${f1.kirp} kirpma, ${f1.tuval} tuval`);
+  // Uzun yuruyus: 400 isikli yol. Kurulan tuval sayisi isik sayisiyla degil tavanla sinirli
+  const yol = sahne({ isiklar: Array.from({ length: 400 }, (_, i) => ({ x: 60 + i * 60, y: 25 + (i % 4), r: 20 + (i % 3) })), w: 70, h: 50 }); let toplam = 0;
+  for (let x = 0; x < 24000; x += 60) { yol.R.cam.x = x; toplam += yol.kare().tuval; }
+  ok('5.4i buyuk haritada yururken bellek buyumez: kurulan tuval tavanla sinirli', toplam <= 2 * DEPO_TAVANI + RESIM_TAVANI + 4 + 3 * 17, `400 isik, ${toplam} tuval`);
+}
+
+/* --- 5.5 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.5) titreme ---');
+{
+  const s = sahne({ isiklar: [{ x: 120, y: 90, r: 60 }] }), V = []; s.kare(0);
+  for (let t = 0; t < 4000; t += 170) { s.kare(t); const v = new Float32Array(240 * 180); for (let i = 0; i < v.length; i++) v[i] = 1 - s.cv.px[i * 4 + 3] / KARANLIK; V.push(v); }
+  const yer = V[0].map((_, i) => Math.max(...V.map((v) => v[i]))), ayni = V.every((v) => v.every((q, i) => (q > 0.002) === (yer[i] > 0.002)));
+  const alt = V.reduce((m, v) => v.reduce((k, q, i) => (yer[i] > 0.002 ? Math.min(k, q / yer[i]) : k), m), 1), ust = Math.max(...yer), oynar = Math.max(...V.map((v) => v[90 * 240 + 120])) - Math.min(...V.map((v) => v[90 * 240 + 120]));
+  ok('5.5a isigin kapladigi pikseller titremeyle degismez', ayni);
+  ok('5.5b silinen karanlik en cok 2 x LIGHT_FLICKER oraninda kisilir, tam gucu asmaz, gercekten titrer', alt >= 1 - 2 * LIGHT_FLICKER - 0.002 && ust <= TAM + 0.002 && oynar > LIGHT_FLICKER * 0.8, `en az ${alt.toFixed(3)}, en cok ${ust.toFixed(4)} / ${TAM.toFixed(4)}, oynama ${oynar.toFixed(3)}`);
+  const f = sahne({ atesler: [{ x: 120, y: 98, r: 60, t0: 123, until: 1e9, sahne: 'a' }] }); for (let i = 0; i < 3; i++) f.kare(2000);
+  ok('5.5c metin kimlikli isik (yildirim atesi, fire123) cizilir', f.silinen(120, 90) > 0.8 && f.silinen(100, 90) > 0.5, `${f.silinen(120, 90).toFixed(3)}`);
+  // Ic mekan: sabit isik 0.82, gece kurali yok; ocak tam gucle yanar
+  const ic = sahne({ isiklar: [{ x: 120, y: 90, r: 60 }], isik: 0.82 }); ic.R.world.indoor = true; for (let i = 0; i < 3; i++) ic.kare(2000);
+  const p = (x) => 1 - ic.cv.px[(90 * 240 + x) * 4 + 3] / 0.18;
+  ok('5.5d ic mekanda isik tam guc', p(120) > TAM * (1 - 2 * LIGHT_FLICKER) - 0.01 && yakin(p(10), 0, 0.01), `${p(120).toFixed(3)}`);
+  const iki = sahne({ isiklar: [{ x: 60, y: 90, r: 40 }, { x: 180, y: 90, r: 40 }] }), g = []; for (let t = 0; t < 3000; t += 210) { iki.kare(t); g.push(iki.silinen(60, 90) - iki.silinen(180, 90)); }
+  ok('5.5e iki komsu isik ayni anda titremez', Math.max(...g) - Math.min(...g) > 0.01);
+}
+
+/* --- 5.6 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.6) yuzler puruzsuz maskeden ---');
+/** Harita nesnesi olan liste ogesi (ayak x, y dunya px; tabani genislige esit). */
+const oge = (n, kam = { x: 0, y: 0 }) => ({ sx: n.x - kam.x, sy: n.y - kam.y, wx: n.x, wy: n.y, e: { id: `n${n.id ?? 1}`, t: NESNE, n } });
+const nesne = (ek) => ({ id: 1, x: 120, y: 80, w: 120, h: 24, flipX: false, tabanPx: { dx: -60, dy: -8, w: 120, h: 8 }, ...ek });
+{
+  const s = sahne({ isiklar: [{ x: 120, y: 110, r: 104 }] }), n = nesne(); for (let i = 0; i < 3; i++) s.kare(1000, [oge(n)]);
+  const sutun = (y) => Array.from({ length: 120 }, (_, i) => s.cv.px[(y * 240 + 60 + i) * 4 + 3]), fark = (v) => Math.max(...v.slice(1).map((q, i) => Math.abs(q - v[i])));
+  const yuz = [58, 66, 78].map((y) => fark(sutun(y))), yer = fark(sutun(84));
+  ok('5.6a genis nesnenin yuzunde komsu sutunlar arasi fark en cok 0.02 (yer noktali kalir)', Math.max(...yuz) <= 0.02 && yer > 0.1, `yuz ${Math.max(...yuz).toFixed(4)}, yer ${yer.toFixed(3)}`);
+  let en = 0; for (let x = 64; x < 172; x += 4) { let t = 0; for (let b = 80; b < 84; b++) for (let a = 0; a < 4; a++) t += s.cv.px[(b * 240 + x + a) * 4 + 3] / 16; en = Math.max(en, Math.abs(t - s.cv.px[(70 * 240 + x + 2) * 4 + 3])); }
+  ok('5.6b yuzun karanligi onundeki yerin ortalamasi kadar', en < 0.05, `en cok ${en.toFixed(3)}`);
+  const b = sahne({}); b.kare(1000, [oge(n)]); const q = b.kare(1000, [oge(n)]);
+  ok('5.6c isik yokken ikinci maske kurulmaz, yuz perdeden okur', (b.durum.kaynak ?? b.cv) === b.cv && q.tuval === 0 && yakin(b.silinen(120, 70), 0, 0.002));
+  const L = Array.from({ length: 8 }, (_, i) => ({ x: 20 + i * 28, y: 110, r: 50 })), liste = Array.from({ length: 20 }, (_, i) => oge(nesne({ id: i + 1, x: 12 + i * 11, y: 60 + (i % 5) * 20, w: 10, h: 16, tabanPx: { dx: -4, dy: -4, w: 8, h: 4 } })));
+  const c = sahne({ isiklar: L }); for (let i = 0; i < 8; i++) c.kare(1000, liste); const kirli = c.kare(1000, liste).kirli;
+  // Eski cizimde de 4: isik maskesi (yuzler okur), siluet sayfasi, yuz sayfasi, maskenin ekrana inisi
+  ok('5.6d karede pahali okuma eskisinden cok degil (4)', kirli <= 4, `${kirli}`);
+  // Alt kenar: ornek satiri ekranin altinda kalan nesne de aydinlik (ayagi karosunun ortasinda, karo isigi kesiyor)
+  const alt = nesne({ x: 120, y: 173, w: 14, h: 20, tabanPx: { dx: -7, dy: -10, w: 14, h: 10 } }), a = sahne({ isiklar: [{ x: 120, y: 200, r: 60 }], duvarlar: ['7,10'], h: 175 }); for (let i = 0; i < 3; i++) a.kare(1000, [oge(alt)]);
+  ok('5.6e ekranin alt kenarindaki nesnenin onu ekran disinda kalsa da yuzu aydinlik', a.silinen(120, 165) > 0.4, `${a.silinen(120, 165).toFixed(3)}`);
+  const kor = sahne({ isiklar: [{ x: 20, y: 20, r: 30 }], duvarlar: ['7,10'], h: 175 }); for (let i = 0; i < 3; i++) kor.kare(1000, [oge(alt)]);
+  ok('5.6f ayni yerde isik yoksa karanlik kalir', kor.silinen(20, 20) > 0.8 && Math.abs(kor.silinen(120, 165)) < 0.003, `${kor.silinen(120, 165).toFixed(3)}`);
+  // Alacakaranlik: guc 0 -> 1 arasinda ne yer ne yuz ziplar
+  const z = sahne({ isiklar: [{ x: 120, y: 110, r: 104 }], isik: 0.86 }), yerV = [], yuzV = []; for (let i = 0; i < 4; i++) { z.durum.isik = 0.7; z.kare(1000, [oge(n)]); }
+  for (let v = 0.86; v > 0.735; v -= 0.005) { z.durum.isik = v; z.kare(1000, [oge(n)]); const p = 1 - v, o = (x, y) => 1 - z.cv.px[(y * 240 + x) * 4 + 3] / p; yerV.push(o(120, 105)); yuzV.push(o(120, 70)); }
+  const adim = (v) => Math.max(...v.slice(1).map((x, i) => x - v[i])), artar = (v) => v.every((x, i) => !i || x >= v[i - 1] - 0.003);
+  ok('5.6g alacakaranlikta isik yavas gelir: 0.85 ustunde yok, sonra basamaksiz', [yerV, yuzV].every((v) => Math.abs(v[0]) < 0.003 && v.at(-1) > 0.6 && adim(v) < 0.06 && artar(v)), `adim ${adim(yerV).toFixed(3)} / ${adim(yuzV).toFixed(3)}, son ${yerV.at(-1).toFixed(2)} / ${yuzV.at(-1).toFixed(2)}`);
+}
+
+/* --- 5.7 ------------------------------------------------------------------------------------------------ */
+console.log('\n--- 5.7) kendi golgesinde kalan nesne ---');
+{
+  const opak = (...k) => { const s = new Set(k); return (x, y) => s.has(`${x},${y}`); }, n = (y, ek = {}) => nesne({ x: 168, y, w: 16, h: 24, tabanPx: { dx: -8, dy: -12, w: 16, h: 12 }, ...ek });
+  ok('5.7a ayak karo sinirinda: bir piksel asagisi', yuzOnu(n(80), opak('10,4', '10,5')) === 1);
+  ok('5.7b ayak karonun 13. pikselinde, taban karosu isigi kesiyor: alttaki karonun ilk satiri', yuzOnu(n(93), opak('10,5')) === 3 && Math.floor(93) + 3 === 96, `${yuzOnu(n(93), opak('10,5'))}`);
+  ok('5.7c taban karosu isigi kesmiyor: bir piksel asagisi', yuzOnu(n(93), opak()) === 1 && yuzOnu(n(93), opak('11,5', '9,5', '10,6')) === 1);
+  ok('5.7d kesirli ayak: ornek satiri yine alttaki karonun ilk satiri', Math.floor(92.6) + yuzOnu(n(92.6), opak('10,5')) === 96);
+  // Taban ayagin yanina kaymis (dx 8..24): duz halde sag karo, aynada sol karo
+  const kayik = (flipX) => n(93, { flipX, tabanPx: { dx: 8, dy: -12, w: 16, h: 12 } });
+  ok('5.7e aynali nesnede taban da aynali', yuzOnu(kayik(false), opak('11,5')) === 3 && yuzOnu(kayik(true), opak('11,5')) === 1 && yuzOnu(kayik(true), opak('9,5')) === 3);
+  ok('5.7f tabansiz nesne: bir piksel asagisi', yuzOnu(n(93, { tabanPx: null }), () => true) === 1);
+  ok('5.7g alttaki karo baskasinin: orada durur (sonsuza inmez)', yuzOnu(n(93), () => true) === 3);
+  // Kismi karo (kuyu, levha): isigi yalniz karonun ortasindaki leke keser, satir satir sorulur
+  const leke = (x, y, s) => x === 10 && y === 5 && s >= 86 && s < 92;
+  ok('5.7h karosu isigi yalniz ortasinda kesen nesne: ayak lekenin icindeyse alttaki karo, altindaysa bir piksel', yuzOnu(n(86), leke) === 10 && yuzOnu(n(91), leke) === 1 && yuzOnu(n(84), leke) === 1);
+  // Cizimde: isigin onunde, ayagi kendi isik kesen karosunun ortasinda. Kapatinca (karo isigi kesmiyor) ayni sonuc beklenir
+  const bak = (duvarlar) => { const s = sahne({ isiklar: [{ x: 168, y: 130, r: 80 }], duvarlar }), q = n(93); for (let i = 0; i < 3; i++) s.kare(1000, [oge(q)]); return s.silinen(168, 80); };
+  ok('5.7i isigin onunde kendi karosunda duran nesne, karosu isigi kesmeyen kadar aydinlik', Math.abs(bak(['10,5']) - bak([])) < 0.12 && bak(['10,5']) > 0.4, `${bak(['10,5']).toFixed(3)} / ${bak([]).toFixed(3)}`);
+}
+{
+  const REL = 'assets/maps/meadowbrook_ovasi.tmj', tmj = JSON.parse(fs.readFileSync(path.join(ROOT, REL), 'utf8'));
+  // Oyundaki gibi: kismi karolar (agac govdesi, kuyu) data/tile_shadows.json'daki lekesiyle
+  const map = new TiledMap(tmj, REL, { tilesetDefs: readTilesetDefs(tmj, path.join(ROOT, REL)), tileShadows: tileShadowTable(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/tile_shadows.json'), 'utf8'))) });
+  const nesneler = nesneleriCoz(map), kendiGolgesinde = (n, satir) => tabanHucreleri(n).some(([x, y]) => y === Math.floor(satir / 16) && map.tileShadesRow(x, y, satir)), golge = (tx, ty, y) => map.tileShadesRow(tx, ty, y);
+  const duzelen = nesneler.filter((n) => kendiGolgesinde(n, Math.floor(n.y) + 1)), kalan = nesneler.filter((n) => kendiGolgesinde(n, Math.floor(n.y) + yuzOnu(n, golge)));
+  ok('5.7j haritadaki hicbir nesnenin ornek satiri kendi karosunun golgesinde kalmaz', kalan.length === 0 && nesneler.every((n) => yuzOnu(n, golge) >= 1), `${nesneler.length} nesne, ${duzelen.length} tanesi bir piksel asagida kalirdi: ${[...new Set(duzelen.map((n) => n.ad))].join(', ')}`);
+  map.objectLayers.lights = []; map.objectLayers.nesneler = [];     // yalniz testin isigi yansin
+  /** Kendi golgesinden kurtulan ve onu acik olanlar. Harita Tiled'da elle duzenlenir: olmayan ad atlanir. */
+  const ADLAR = ['cadir_deri', 'cadir_krem', 'mezar_kapi_direk', 'kuyu', 'yol_levhasi'], ortada = duzelen.filter((n) => { const alt = Math.floor((Math.floor(n.y) + 1) / 16), t = Math.floor(n.x / 16); return ADLAR.includes(n.ad) && [1, 2, 3].every((i) => [-1, 0, 1].every((a) => !map.isOpaqueTile(t + a, alt + i))); });
+  const sonuc = ortada.map((n) => { const kam = [Math.round(n.x) - 80, Math.round(n.y) - 80], s = sahne({ map, kam, w: 160, h: 160, atesler: [{ x: n.x, y: n.y + 48, r: 104, t0: 0, until: 1e9, sahne: 'a' }] }); for (let i = 0; i < 3; i++) s.kare(1000, [oge(n, s.R.cam)]); return { ad: n.ad, v: s.silinen(80, 80 - Math.round(n.h / 2)) }; });
+  ok('5.7k haritada onunde (40 px guneyde) isik olan cadir, kapi diregi, kuyu aydinlanir', sonuc.length > 0 && sonuc.every((q) => q.v > 0.45), `${sonuc.map((q) => `${q.ad} ${q.v.toFixed(2)}`).join(', ')}`);
+}
+
+console.log(`\n${pass} gecti, ${fail} kaldi`);
+process.exit(fail ? 1 : 0);

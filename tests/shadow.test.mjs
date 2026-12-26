@@ -252,7 +252,7 @@ console.log('\n--- istemci cizimi ---');
 
   ok('27. Isik daire degil GORUS COKGENIYLE kirpiliyor',
     r.includes("from '/shared/shadow.js'") && r.includes('visibilityPolygon(x, y, r, occ)')
-    && r.includes('lc.clip()'));
+    && fs.readFileSync(`${ROOT}/client/js/render/isikResmi.js`, 'utf8').includes('g.clip()'));   // goruntusu: tests/isik-dither.test.mjs 5.4
   ok('28. Cokgen onbellekte, engel surumune bagli',
     r.includes('c.ver === col.version') && r.includes('this._golgeler'));
   ok('29. Sahne degisince onbellek bosaliyor', r.includes('this._golgeler.clear()'));
@@ -273,12 +273,12 @@ console.log('\n--- istemci cizimi ---');
    * gorunurlugu icinde. Sprite'in ustune dikey surulur, alfa kanaliyla
    * maskelenir - saydam piksellerden gorunen arkadaki zemin golgede kalir. */
   const t = fs.readFileSync(`${ROOT}/client/js/render/tilemap.js`, 'utf8');
-  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, timeMs, guc = 1, isiklar = null) {'), r.indexOf('  /**\n   * Maske uygun entity\'nin tek parca PNG'));
+  const govde = r.slice(r.indexOf('_drawLitFaces(lc, list, timeMs, guc = 1, isiklar = null, kaynak = this.lightCanvas) {'), r.indexOf('  /**\n   * Maske uygun entity\'nin tek parca PNG'));
   ok('33b. On yuz gecisi var ve isik delmesinden SONRA cagriliyor',
-    r.includes('this._drawLitFaces(lc, list, timeMs, guc, isiklar);') && govde.length > 0
-    && r.indexOf('this._drawLitFaces(lc, list, timeMs, guc, isiklar);') > r.indexOf('this._punchLight(lc, L.wx'));
+    r.includes('this._drawLitFaces(lc, list, timeMs, guc, isiklar, ') && govde.length > 0
+    && r.indexOf('this._drawLitFaces(lc, list, timeMs, guc, isiklar, ') > r.indexOf('this._punchLight(lc, L.wx'));
   ok('33c. Yuz, TABAN SERIDINDEN geliyor (isik maskesinden 1 px satir, sprite boyuna gerdirilir)',
-    govde.includes('yuz.drawImage(this.lightCanvas, kx, satir, kw, 1, p.x, p.y + ust, p.w, p.h - ust)'));
+    govde.includes('yuz.drawImage(kaynak, kx, satir, kw, 1, p.x, p.y + ust, p.w, p.h - ust)'));
   ok('33d. Serit sprite\'in KENDI alfasina hapsediliyor, sonra maskeden siliniyor',
     govde.includes("'destination-in'") && govde.includes("'destination-out'") && govde.includes('sayfa.yerlestir(gruplar.flat(), W, H)'));
   ok('33e. HARITA YUZLERI de aydinlaniyor (duvar, ucurum, cit dizileri)',
@@ -436,7 +436,7 @@ ok('54. Yaricap disindaki seritler sorguya girmiyor',
     hasLineOfSight(100, 140, 100, 101, occ3) === true);
   const r = fs.readFileSync(`${ROOT}/client/js/render/renderer.js`, 'utf8');
   ok('54d. Renderer serit satirini tabanin ONUNDEN aliyor (yuvarlama degil)',
-    r.includes('const YUZ_ONU = 1;') && r.includes('Math.floor(p.sy) + YUZ_ONU')
+    r.includes('const YUZ_ONU = 1;') && r.includes('Math.floor(p.sy) + (p.onu ?? YUZ_ONU)')
     && !r.includes('const satir = Math.round(sy);'));
 }
 

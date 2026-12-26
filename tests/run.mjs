@@ -102,6 +102,7 @@ const CEVRIMDISI = [
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],
   ['surface', 'yuzey maskesi - palet, sinif katmanlari, yon paylari, uretilen maskeler'],
   ['yuz-hizi', 'on yuz isiginin hizi - gece/yagmur/sis karesinde pahali okuma sayisi, goruntu ayni'],
+  ['isik-dither', 'gece isigi dithering - formul, dunya izgarasi, golge, saklanan resim, titreme, puruzsuz yuz, kendi golgesi'],
   ['kalabalik', 'kalabalikta cizim - karakter ve isim tek resim, gunduz yagmurda gece isi yok'],
   ['ui-gorsel', 'arayuz gorunusu - yazi tipi, palet, cerceve, ikon, giris'],
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
