@@ -12,7 +12,7 @@ import { bolgeHaritasiPikselleri, haritaOlcegi, haritaKademeleri, haritaYeri, ha
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
-import { qualityChances, masteryScore, hasQuality, valueMultiplier, stackKey } from '/shared/quality.js';
+import { qualityChances, masteryScore, hasQuality, stackKey } from '/shared/quality.js';
 import { npcBuyPriceOf, npcTakesAny } from '/shared/formulas.js';
 import { Data, loadImage, img, PATHS } from '../assets.js';
 import { FRAMES_PER_DIR } from '../render/sprites.js';
@@ -255,21 +255,34 @@ export class Panels {
       btn.addEventListener('click', () => this.toggle(btn.dataset.panel));
     }
     this._bindSign();
+    /* ESC YAZI KUTUSUNDAYKEN DE KAPATIR. Kutular tuslari oyuna birakmaz (harf yazarken yurunmesin), Esc de
+     * orada kayboluyordu: tabelaya yazan ya da tarif arayan oyuncunun penceresi kapanmiyordu. Miktar sorusunun
+     * kendi Esc'i var. */
+    document.addEventListener('keydown', (e) => {
+      const pencere = e.key === 'Escape' && /^(INPUT|TEXTAREA)$/.test(e.target?.tagName) && e.target.closest('.window');
+      if (!pencere || pencere.id === 'qty-prompt') return;
+      e.stopPropagation();
+      e.target.blur();
+      pencere.classList.add('hidden');
+    }, true);
     this.craftSearch.addEventListener('focus', () => this.hud.input.setTextFocus(true));
     this.craftSearch.addEventListener('blur', () => this.hud.input.setTextFocus(false));
     this.craftSearch.addEventListener('input', () => this.renderRecipes());
     this.craftSearch.addEventListener('keydown', (e) => e.stopPropagation());
   }
 
-  panelOf(name) {
+  /** Butun pencereler, adiyla. TEK LISTE: Esc (anyOpen/closeAll) de buradan okur, yeni pencere unutulmasin. */
+  _pencereler() {
     return {
       character: this.elChar,
       inventory: this.elInv, skills: this.elSkills, craft: this.elCraft,
       dialog: this.elDialog, shop: this.elShop, travel: this.elTravel,
       land: this.elLand, build: this.elBuild, storage: this.elStorage, stall: this.elStall, rental: this.elRental,
       map: this.elMap, sign: this.elSign,
-    }[name];
+    };
   }
+
+  panelOf(name) { return this._pencereler()[name]; }
 
   /** Panel acilmadan once icerigini tazele. */
   refresh(name) {
@@ -316,14 +329,9 @@ export class Panels {
   }
   close(name) { const p = this.panelOf(name); if (p) p.classList.add('hidden'); }
 
-  anyOpen() {
-    return [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental, this.elMap]
-      .some((p) => !p.classList.contains('hidden'));
-  }
+  anyOpen() { return Object.values(this._pencereler()).some((p) => !p.classList.contains('hidden')); }
 
-  closeAll() {
-    for (const p of [this.elChar, this.elInv, this.elSkills, this.elCraft, this.elDialog, this.elBuild, this.elStorage, this.elStall, this.elRental, this.elMap]) p.classList.add('hidden');
-  }
+  closeAll() { for (const p of Object.values(this._pencereler())) p.classList.add('hidden'); }
 
   /* ======================================================================
    * CANTA
@@ -1017,10 +1025,9 @@ export class Panels {
       for (const b of this.shop.buys || []) {
         const slot = this.inventory.slots.findIndex((sl) => sl && sl.item === b.item);
         const adet = slot >= 0 ? this.inventory.slots[slot].qty : 0;
-        // Kaliteli mal daha cok eder - onizleme; kesin fiyati sunucu hesaplar
+        // b.price siradan malin YUVARLANMIS fiyati: kaliteyle carpilirsa odenenden sapar. Sunucunun hesabi cagrilir
         const q = slot >= 0 ? this.inventory.slots[slot].q : null;
-        const fiyat = Math.max(1, Math.floor(b.price * valueMultiplier(Data.qualityTiers, q)));
-        satir(b.item, fiyat, adet ? `Sat (${adet})` : 'Yok', (e) => {
+        satir(b.item, npcBuyPriceOf(Data.items[b.item], Data.qualityTiers, q), adet ? `Sat (${adet})` : 'Yok', (e) => {
           if (slot >= 0) sat(slot, b.item, adet, e);
         }, adet > 0, q);
       }

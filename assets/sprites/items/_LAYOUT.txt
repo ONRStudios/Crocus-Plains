@@ -106,3 +106,4 @@ Uretici: tools/gen-ikonlar.js (izgaralar tools/ikonlar/esya-*.js)
   100 : sword:iron
   101 : sword:steel
   102 : greatsword:steel
+  103 : glowcap

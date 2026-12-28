@@ -139,6 +139,29 @@ export class Collider {
     return { tile: (tx, ty) => this.map.isOpaqueTile(tx, ty), rects };
   }
 
+  /**
+   * Iki ayak noktasi arasinda SIPER var mi? Yakin dovus icin (sunucu): cit, kapali kapi, haritanin duvari.
+   * Ince bir serit bir ayaktan otekine 2 px adimla suruklenir. Serit ayak kutusu boyundadir (h): dikine
+   * dizilen cit parcalarinin arasindaki 6 px bosluktan isirik sizmasin, ayni yanda duranlari da bolmesin.
+   */
+  siperVar(x0, y0, x1, y1, h = 6) {
+    const adim = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (let i = 0; i <= adim; i++) {
+      const x = x0 + (x1 - x0) * i / adim, y = y0 + (y1 - y0) * i / adim;
+      const l = x - 1, r = x + 1, t = y - h;
+      if (this.map.rectBlocked(l, t, r, y)) return true;
+      for (let ty = Math.floor(t / TILE_SIZE); ty <= Math.floor((y - 0.001) / TILE_SIZE); ty++) {
+        for (let tx = Math.floor(l / TILE_SIZE); tx <= Math.floor((r - 0.001) / TILE_SIZE); tx++) {
+          for (const id of this.buckets.get(`${tx},${ty}`) || []) {
+            const b = this.blockers.get(id);
+            if (b?.siper && b.w > 0 && l < b.x + b.w / 2 && r > b.x - b.w / 2 && t < b.y && y > b.y - b.h) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   /** Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi? */
   blocked(left, top, right, bottom, ignoreId = null) {
     if (this.map.rectBlocked(left, top, right, bottom)) return true;

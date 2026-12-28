@@ -46,6 +46,14 @@ export function collisionBoxFor(type, def, opts = {}) {
 }
 
 /**
+ * SIPER MI? Yakin dovus arkasina islemez: cit ve kapi (haritanin duvari ayrica, Collider.siperVar).
+ * Agac, sandik, tezgah siper DEGIL: ince bir govdenin arkasinda durmak dokunulmazlik vermesin.
+ */
+export function siperMi(type, def) {
+  return type === ENTITY.BUILD && (def?.kind === 'barrier' || def?.kind === 'gate');
+}
+
+/**
  * BU SEY ISIGI KESER MI? (BLOK W - golgeli isik)
  *
  * Kati olmakla golge dusurmek ayni sey degil. Agac govdesi, kaya, tezgah,

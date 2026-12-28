@@ -222,6 +222,10 @@ export function attackMob(scene, player, mob) {
   const skillId = mainDef?.skill ?? 'one_handed';
 
   if (dist(player.x, player.y, mob.x, mob.y) > saldiriMenzili(mainDef)) return fail(player, ERR.TOO_FAR);
+  // Canavar citin arkasindan isiramiyor (scene._mobAttack); oyuncu da kilicla vuramaz, yoksa cit bedava av olur
+  if (!uzaktanVurur(mainDef) && scene.collider.siperVar(player.x, player.y, mob.x, mob.y)) {
+    return fail(player, ERR.BLOCKED, { message: 'Arada engel var.' });
+  }
 
   /* YAY OK ISTER (BLOK V). Ok item'i bastan beri vardi ama hicbir sey
    * yapmiyordu: uretiliyor, kusaniliyor, atilmiyordu. Kontrol MENZILDEN

@@ -269,6 +269,7 @@ function sahteSahne() {
       e.y += (dy / len) * speed * dtSec;
       e.moving = true;
     },
+    collider: { siperVar: () => false },      // acik alan: siper ayri testte (siper.test.mjs)
     _mobAttack() { this.saldiriSayisi++; },
 
     _tickMobs: Scene.prototype._tickMobs,

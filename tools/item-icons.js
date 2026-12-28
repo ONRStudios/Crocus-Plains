@@ -31,4 +31,6 @@ export const ITEM_ICONS = [
   'fish_carp', 'fish_eel', 'fish_grilled', 'fish_soup',
   // Kademe ikonlari (gorsel yenileme 1): ayni ikonu paylasan esyalar ayrildi
   'axe:iron', 'pickaxe:iron', 'sword:iron', 'sword:steel', 'greatsword:steel',
+  // Ay mantari: dunyada turkuaz, cantada kirmizi mantar simgesiyle duruyordu
+  'glowcap',
 ];

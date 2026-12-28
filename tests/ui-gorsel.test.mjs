@@ -241,7 +241,7 @@ const esyaGruplari = await Promise.all(['esya-1', 'esya-2', 'esya-3'].map((g) =>
   import(`../tools/ikonlar/${g}.js`).then((m) => m.IKONLAR).catch(() => ({}))));
 const IZGARALAR = Object.assign({}, ...esyaGruplari);
 {
-  ok('20. ITEM_ICONS ayri modulde ve 103 ad (98 + 5 kademe ikonu)', ITEM_ICONS.length === 103
+  ok('20. ITEM_ICONS ayri modulde ve 104 ad (98 + 5 kademe ikonu + ay mantari)', ITEM_ICONS.length === 104
     && !/const ITEM_ICONS\s*=\s*\[/.test(metin('tools/gen-placeholder-assets.js')), `${ITEM_ICONS.length} ad`);
 
   const harfler = new Set(['.', ...Object.keys(paletMod?.PALET || {})]);
@@ -287,6 +287,10 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
   const esyaListe = Array.isArray(esyalar) ? esyalar : (esyalar.items || Object.values(esyalar).find(Array.isArray));
   const KADEME = { axe_iron: 'axe:iron', pick_iron: 'pickaxe:iron', sword_iron: 'sword:iron', sword_steel: 'sword:steel', greatsword_steel: 'greatsword:steel' };
   const yanlisKademe = Object.entries(KADEME).filter(([id, ad]) => esyaListe.find((e) => e.id === id)?.icon !== ITEM_ICONS.indexOf(ad)).map(([id]) => id);
+  /* Ay mantari cantada KIRMIZI mantar simgesiyle duruyordu; dunyada turkuaz. */
+  const ay = esyaListe.find((e) => e.id === 'glowcap'), hucreRengi = (no) => { const d = pikselleri(atlas), t = [0, 0, 0]; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const o = ((Math.floor(no / 8) * 16 + y) * atlas.width + (no % 8) * 16 + x) * 4; if (d[o + 3]) for (let k = 0; k < 3; k++) t[k] += d[o + k]; } return t; };
+  const [kr, ye, ma] = hucreRengi(ay.icon);
+  ok('24d. Ay mantari kendi simgesinde ve turkuaz', ITEM_ICONS[ay.icon] === 'glowcap' && ye > kr * 1.2 && ma > kr * 1.2, `ikon ${ay.icon} (${ITEM_ICONS[ay.icon]}), r ${kr} y ${ye} m ${ma}`);
   ok('24c. Kademe esyalari kendi ikonunda', ITEM_ICONS.includes('axe:iron') && yanlisKademe.length === 0, yanlisKademe.join(', '));
 }
 

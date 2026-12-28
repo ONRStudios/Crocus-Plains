@@ -407,6 +407,31 @@ console.log('\n--- dukkan penceresi ---');
       && d.hatalar.join() === 'not_sold' && d.oyuncu.coins === 0 && d.inventory.slots[3]?.qty === 50, `${ozet()}; ${d.hatalar}, ${d.oyuncu.coins} akce`);
   }
 
+  {
+    /* Listeli dukkan: paketteki fiyat zaten yuvarlanmis; istemci onu kaliteyle carpip bir daha yuvarlayinca
+     * kaliteli malda yazan fiyat odenenden 1-3 akce sapiyordu. Her dukkan, listesindeki her mal, her kalite. */
+    const sapan = []; let bakilan = 0;
+    for (const [id, n] of Object.entries(content.npcs)) for (const item of n.shop?.buys || []) for (const { id: q } of content.qualityTiers) {
+      if (!n.dialog?.root?.options.some((o) => o.action === 'open_shop')) continue;
+      const d = dukkanAc(id, [[item, 1, q]]);
+      sekmeyeBas('buys');
+      const r = dukkanPenceresi().satirlar[n.shop.buys.indexOf(item)];
+      r.bas(HEPSI); bakilan++;
+      if (d.oyuncu.coins !== r.fiyat) sapan.push(`${n.name}: ${r.ad} yazan ${r.fiyat}, odenen ${d.oyuncu.coins}`);
+    }
+    ok('32b. Listeli dukkanda da yazan fiyat odenen fiyattir, her kalitede', bakilan > 50 && sapan.length === 0, `${bakilan} satis, ${sapan.length} sapma${sapan.length ? `: ${sapan.slice(0, 3).join(' | ')}` : ''}`);
+  }
+
+  {
+    /* ESC. Pencere listesi elle yaziliydi; dukkan, araba, tapu ve tabela unutulmustu: Esc onlari kapatmiyordu.
+     * Liste index.html'den okunur ki yeni eklenen pencere de unutulmasin. */
+    const d = dukkanAc('npc_peddler'), p = d.panel;
+    const adlar = [...fs.readFileSync(path.join(ROOT, 'client/index.html'), 'utf8').matchAll(/id="panel-([a-z]+)" class="panel window/g)].map((m) => m[1]);
+    p.closeAll();
+    const acikKalan = adlar.filter((ad) => { const e = document.querySelector(`#panel-${ad}`); e.classList.remove('hidden'); const gordu = p.anyOpen(); p.closeAll(); const kapandi = e.classList.contains('hidden'); e.classList.add('hidden'); return !gordu || !kapandi; });
+    ok('32c. Esc butun pencereleri gorur ve kapatir', adlar.length >= 14 && adlar.includes('shop') && acikKalan.length === 0 && !p.anyOpen(), `${adlar.length} pencere${acikKalan.length ? `, kapanmayan: ${acikKalan.join(', ')}` : ''}`);
+  }
+
   for (const [no, id] of [['33', 'npc_merchant'], ['34', 'npc_miner']]) {
     const { buys, sells } = content.npcs[id].shop, ilk = buys[2];
     const d = dukkanAc(id, [[ilk, 5], ['wool', 2], ['axe_copper', 1]]);

@@ -18,7 +18,7 @@ import {
   MOB_PACK_KEEP, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
-import { collisionBoxFor, occludesLight, shadowRectsFor } from '../../shared/collision.js';
+import { collisionBoxFor, occludesLight, shadowRectsFor, siperMi } from '../../shared/collision.js';
 import { hasLineOfSight } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
@@ -188,6 +188,7 @@ export class Scene {
       this.collider.addBlocker(e.id, {
         x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
         opaque: !!golge, shadow: golge,
+        siper: siperMi(e.type, e.def),
       });
     } else this.collider.removeBlocker(e.id);
   }
@@ -1151,7 +1152,9 @@ export class Scene {
 
     if (tx === null) { e.moving = false; return; }
 
-    if (dist(e.x, e.y, tx, ty) > stopAt) {
+    // Menzilde ama arada cit var: durup bekleme, ucundan dolanmayi dene
+    const siperde = e.ai === 'chase' && !e.isRanged() && dist(e.x, e.y, tx, ty) <= stopAt && this.collider.siperVar(e.x, e.y, tx, ty);
+    if (siperde || dist(e.x, e.y, tx, ty) > stopAt) {
       this._moveEntityToward(e, tx, ty, dtSec, speed);
       return;
     }
@@ -1232,6 +1235,8 @@ export class Scene {
     if (!target || target.type !== ENTITY.PLAYER) return;
     const d = dist(mob.x, mob.y, target.x, target.y);
     if (d > mob.attackRange() + 4) return;
+    // Citin, kapali kapinin, duvarin arkasini isiramaz; diken ustunden gecer
+    if (!mob.isRanged() && this.collider.siperVar(mob.x, mob.y, target.x, target.y)) return;
 
     const dmg = Math.max(1, Math.round((mob.def.damage || 1) * (buff?.damage ?? 1)));
     // Zirh: ekipman + aktif etkiler (BLOK C)

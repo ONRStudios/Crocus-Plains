@@ -49,6 +49,8 @@ export const PALET = {
   l: '#b4e486', L: '#6fb35a', d: '#3d7a3a', D: '#25502a',
   // Mavi (su, iksir)
   8: '#b0e0ff', 9: '#4a9ae0', 0: '#2a5a9a',
+  // Turkuaz (ay mantari: dunyadaki cizimin renkleri)
+  M: '#d2fff2', O: '#6fe6dc', Q: '#3aa6a8',
   // Mor (cigdem, buyu)
   x: '#cdb6f2', Z: '#a283d8', z: '#6d55a3',
   // Deri / kumas tonlari

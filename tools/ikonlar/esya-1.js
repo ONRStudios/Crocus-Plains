@@ -257,6 +257,19 @@ export const IKONLAR = {
     return bitir(konturla(g));
   })(),
 
+  // Ay mantari: dunyadaki gibi turkuaz, buyugun dibinde bir kucugu
+  glowcap: (() => {
+    const g = bos();
+    top(g, 6, 7, 5, 4, ['M', 'O', 'Q']);
+    for (let y = 8; y < 16; y++) for (let x = 0; x < 16; x++) g[y][x] = '.';
+    kutu(g, 2, 8, 9, 1, 'Q');
+    kutu(g, 5, 9, 3, 5, '2'); kutu(g, 7, 9, 1, 5, 'V');
+    nokta(g, 4, 5, '1'); nokta(g, 7, 6, 'M'); nokta(g, 6, 4, '1'); nokta(g, 9, 7, 'M');
+    kutu(g, 11, 9, 3, 1, 'O'); kutu(g, 10, 10, 5, 1, 'O'); nokta(g, 11, 9, 'M'); kutu(g, 10, 11, 5, 1, 'Q');
+    kutu(g, 12, 12, 1, 2, '2');
+    return bitir(konturla(g));
+  })(),
+
   egg: (() => bitir(konturla(top(bos(), 8, 9, 4, 5, ['1', '2', 'V']))))(),
 
   fish: (() => {

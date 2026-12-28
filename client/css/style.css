@@ -407,6 +407,9 @@ canvas#game {
   text-shadow: 1px 1px 0 var(--ink), -1px 0 0 var(--ink); margin-bottom: 6px;
   mask-image: linear-gradient(to bottom, transparent, #000 24px);
 }
+/* Kaydirma cubugu sohbet uzayinca ekranda asili kaliyordu; yalniz fare ustundeyken gorunur. Yeri hep ayrilir, yazi kaymaz. */
+#chat-log { scrollbar-color: transparent transparent; }
+#chat-log:hover { scrollbar-color: var(--crocus-dark) transparent; }
 #chat-log .from { color: var(--saffron); }
 
 /* KANAL MENUSU (BLOK U) - sohbete sag tiklayinca acilir. Komut ezberlemek

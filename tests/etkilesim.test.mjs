@@ -750,7 +750,7 @@ function bosluk(esya, ...kurtlar) {
 /** Sunucu d px otedeki kurda bu silahla vurmayi "uzak" diye geri cevirir mi? */
 function sunucuUzak(silah, d) {
   const hatalar = [], DUR = {}, kurt = new Mob(Data.mobs.mob_wolf, d, 0);
-  const scene = { entities: new Map([[kurt.id, kurt]]), markCombat: () => { throw DUR; } };            // menzil gecildi: gerisi bu testin isi degil
+  const scene = { entities: new Map([[kurt.id, kurt]]), collider: { siperVar: () => false }, markCombat: () => { throw DUR; } };            // menzil gecildi: gerisi bu testin isi degil
   const oyuncu = { x: 0, y: 0, attackReadyAt: 0, session: { send: (tur, m) => hatalar.push(m?.code) }, inventory: { equippedDefs: () => (silah ? { mainhand: silah } : {}), consumeAmmo: () => false } };
   try { handleAttack(scene, oyuncu, { targetId: kurt.id }); } catch (e) { if (e !== DUR) throw e; }
   return hatalar.includes(ERR.TOO_FAR);

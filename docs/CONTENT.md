@@ -175,6 +175,11 @@ bakmadan uygular: yanlislikla `"speed": 200` yazsan bile oyun kirilmaz.
 silahlardakiyle ayni adlar; yazmazsan diken).
 Mermi sadece cizimdir — hasar sunucuda atis aninda islenir.
 
+**Siper.** `melee` vurus citin, kapali kapinin ve haritanin dolu karosunun (duvar, kaya, su)
+arkasina islemez: canavar isiramaz, oyuncu da kilicla vuramaz ("Arada engel var.").
+Ok, buyu ve diken ustunden gecer. Kesilen agac, sandik ve tezgah siper degildir. Kural
+`shared/collision.js` `siperMi` ve `Collider.siperVar`; test `tests/siper.test.mjs`.
+
 ### Sadece gece cikan tur — `nightOnly`
 
 `true` ise canli gunduz **dunyada hic yoktur**; karanlik basinca kendi
