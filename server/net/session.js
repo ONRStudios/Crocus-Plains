@@ -33,7 +33,7 @@ import * as upkeep from '../game/upkeep.js';
 import * as build from '../game/build.js';
 import * as market from '../game/market.js';
 import * as rentals from '../game/rentals.js';
-import { enterScene as fogEnter, leaveScene as fogLeave, fogInfo } from '../game/explore.js';
+import { enterScene as fogEnter, fogInfo } from '../game/explore.js';
 import {
   findOrCreatePlayer, getCharacterByPlayer, adAlinmisMi, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
@@ -486,9 +486,7 @@ export class Session {
     const p = this.player;
     if (p) {
       const scene = world.scene(this.sceneId);
-      world.savePlayer(p, scene.id);
-      // Gezdigi yerler kaybolmasin - kesif sisi de bir kalicilik (harita paneli)
-      fogLeave(p);
+      world.savePlayer(p, scene.id);     // gezdigi yerler (kesif sisi) de bunun icinde
       scene.removePlayer(p);
       scene.broadcast(S2C.CHAT, { from: '', text: `${p.name} ayrıldı.`, channel: 'system' });
       console.log(`[cikis] ${p.name} | cevrimici: ${world.playerCount()}`);

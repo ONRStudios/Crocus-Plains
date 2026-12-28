@@ -28,6 +28,7 @@ import { Renderer } from './render/renderer.js';
 import { HEDEF_MENZILI, hedefBilgisi, saldiriHedefMenzili } from './etkilesim.js';
 import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
+import { HaritaOnbellek } from './render/haritaOnbellek.js';
 import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
 import { $ } from './ui/common.js';
@@ -199,14 +200,25 @@ function applySceneTime() {
   hud.setWeather(world.weather);
 }
 
+/** Son dis harita bellekte kalir: dukkandan cikinca yeniden inmez, cozulmez. */
+const haritaOnbellek = new HaritaOnbellek(async (adres) => {
+  const { map, tilesets } = await loadTiledMap(adres);
+  return { map, tilemap: new TilemapRenderer(map, tilesets) };
+});
+/** Son baslayan yuklemenin sirasi: gec inen eski harita yeni sahnenin ustune yazilmaz. */
+let yuklemeSirasi = 0;
+
+/** @returns sahne kuruldu mu (harita inerken baska sahneye gecildiyse false) */
 async function loadScene(info) {
+  const no = ++yuklemeSirasi;
   /* Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz).
    * Harita inmeden ONCE yazilir: vardigin yerin hucreleri harita inerken gelir ve
    * bir daha yollanmaz; sonra yazilsaydi tam maske onlari silerdi. */
   world.applyFog(info.fog, info.sis);
-  const { map, tilesets } = await loadTiledMap(`/${info.map}`);
+  const { map, tilemap } = await haritaOnbellek.getir(`/${info.map}`, { indoor: !!info.indoor });
+  if (no !== yuklemeSirasi) return false;
   world.setMap(map);
-  renderer.setTilemap(new TilemapRenderer(map, tilesets));
+  renderer.setTilemap(tilemap);
   world.sceneId = info.id;
   world.sceneName = info.name || info.id;
   world.light = info.light ?? 1;
@@ -230,6 +242,7 @@ async function loadScene(info) {
   applySceneTime();
   // Arazi sinirlari sahne bilgisiyle beraber geldi (BLOK E1)
   world.applyPlots({ sceneId: info.id, size: info.plotSize, plots: info.plots || [] });
+  return true;
 }
 
 /**
@@ -259,6 +272,8 @@ function transitionHold() {
   return kalan > 0 ? new Promise((r) => setTimeout(r, kalan)) : Promise.resolve();
 }
 
+let gecisNo = 0;            // son baslayan sahne gecisi
+
 /**
  * SUNUCU "sahne degistin" dedi.
  *
@@ -266,8 +281,12 @@ function transitionHold() {
  * snapshot'lari harita inerken cat kapi gelir; o ana kadar eski sahnenin
  * entity'leri silinmis, girdi gonderimi durmus olmalidir. Sahne kimligi de
  * oyle: harita inerken yeni sahneden gelen yildirim eski sahneye yazilmasin.
+ *
+ * UST USTE GECIS: bellekteki harita hemen gelir, once istenen dukkan ondan SONRA
+ * inebilir. Eskiyen gecis ne konumu degistirir ne de karti kaldirir.
  */
 async function enterScene(m) {
+  const no = ++gecisNo;
   transitioning = true;
   world.sceneId = m.scene.id;
   world.clearEntities();
@@ -281,18 +300,20 @@ async function enterScene(m) {
   showTransition(true, m.scene?.name || '');
 
   try {
-    await loadScene(m.scene);
+    if (!await loadScene(m.scene)) return;
     local.reset(m.you.x, m.you.y, DIRECTIONS[m.you.f] ?? 'down');
     hud.setTime({ tod: world.timeOfDay, phase: world.phase, light: world.light });
     hud.addChat({ text: `${world.sceneName}`, channel: 'system' });
   } catch (e) {
     console.error(e);
-    hud.toast('Harita yüklenemedi. Sayfayı yenile.', 'err');
+    if (no === gecisNo) hud.toast('Harita yüklenemedi. Sayfayı yenile.', 'err');
   } finally {
     // Harita hazir olsa bile kart suresini doldur - nereye vardigin okunsun
     await transitionHold();
-    showTransition(false);
-    transitioning = false;
+    if (no === gecisNo) {
+      showTransition(false);
+      transitioning = false;
+    }
   }
 }
 
@@ -504,6 +525,8 @@ function wireNet() {
   net.on(S2C.ERROR, (m) => hud.toast(m.message || m.code, 'err'));
 
   net.on('close', () => {
+    // Sunucu yeni haritayla kalkmis olabilir; giris surerken kopan da bosaltir
+    haritaOnbellek.bosalt();
     /* Oyun acik degilken gelen kapanis (bu dinleyici ONCEKI oturumdan kalma,
      * yeni bir giris denemesi reddedildi): giris akisinin gercek hata mesajini
      * "Bağlantı koptu" ile ezme. Oyun aciksa (dev dahil) davranis aynen. */

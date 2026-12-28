@@ -30,7 +30,7 @@ import { Inventory } from '../server/game/inventory.js';
 import { Skills } from '../server/game/skills.js';
 import { girisYeri } from '../server/game/girisYeri.js';
 import { requestUsePortal, checkWalkPortals } from '../server/game/portals.js';
-import { enterScene, leaveScene, tickExplore, fogInfo } from '../server/game/explore.js';
+import { enterScene, kesfiKaydet, tickExplore, fogInfo } from '../server/game/explore.js';
 import { validatePlots, loadPlots, readMapPlots, requestClaim } from '../server/game/plots.js';
 import { validateStalls, loadStalls } from '../server/game/market.js';
 import { validateBuildings, loadRentals } from '../server/game/rentals.js';
@@ -278,7 +278,7 @@ try {
     const { player, paketler } = giris(dunya, { sceneId: 'meadowbrook', ...sahne.startPoint, once: (id) => { kimlik = id; saveExplored(id, 'meadowbrook', eskiMaske); } });
     const sis = fogInfo(sahne, player).fog;
     ok('5.6 eski boyda maske: bos sis, buyuk haritanin izgarasi', player.explored.size === 0 && sis.w === 96 && sis.h === 84, `${player.explored.size} hucre, ${sis.w} x ${sis.h}`);
-    tickExplore(sahne, player, Date.now()); leaveScene(player);
+    tickExplore(sahne, player, Date.now()); kesfiKaydet(player);
     const acilan = player.explored.size;
     enterScene(player, sahne);
     ok('5.6 gezdigi yer acilir, yeni boyda saklanir ve geri gelir', acilan > 0 && player.explored.size === acilan && loadExplored(kimlik, 'meadowbrook').length > eskiMaske.length && !paketler.some((q) => q.tip === 'error'), `${acilan} hucre`);

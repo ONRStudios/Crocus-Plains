@@ -14,6 +14,7 @@ import { TiledMap } from '../../shared/tiledMap.js';
 import { readTilesetDefs } from './tilesetDefs.js';
 import { Scene } from './scene.js';
 import { executeTravel, validatePortals } from './portals.js';
+import { kesfiKaydet } from './explore.js';
 import { saveCharacter, saveSkills, saveInventory, saveEquipment } from '../db/repositories.js';
 
 const MAX_CATCHUP_STEPS = 5;
@@ -186,6 +187,9 @@ export class World {
     } catch (e) {
       console.error(`[world] kayit hatasi (${player.name}):`, e.message);
     }
+    // Kesif sisi ayri: biri hata verirse oteki yine kaydedilsin
+    try { kesfiKaydet(player); }
+    catch (e) { console.error(`[world] kesif kaydi hatasi (${player.name}):`, e.message); }
   }
 
   saveAll() {

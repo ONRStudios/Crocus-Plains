@@ -10,7 +10,8 @@
  *   sahneye girerken : veritabanindan yukle, oyuncuya TAM maskeyi yolla
  *                      (sahne bilgisinin icinde - bkz. scene.netInfo)
  *   yururken         : yeni hucre acildiysa SADECE ONU yolla (delta)
- *   sahneden cikarken: kaydet
+ *   sahneden cikarken: kaydet; ayrica oyuncuyla birlikte 30 saniyede bir ve
+ *                      cikista (world.savePlayer)
  *
  * Sisin hucre olcusu ve gorus alani shared/constants.js'te (sahne "sis" ile
  * degistirebilir); hesabin kendisi shared/fog.js icinde - istemci de ayni
@@ -35,7 +36,7 @@ const hucreSayisi = (scene) => { const g = gridOf(scene); return g.w * g.h; };
  * AYNI sahneye girerken de: iki durak arasindaki araba yolculugu boyledir.
  */
 export function enterScene(player, scene) {
-  leaveScene(player);
+  kesfiKaydet(player);
   const toplam = hucreSayisi(scene);
   player.exploredScene = scene.id;
   /* Hucre sayisini oyuncunun uzerinde tutuyoruz: kaydederken sahne nesnesi
@@ -46,8 +47,8 @@ export function enterScene(player, scene) {
   player.fogCheckAt = 0;
 }
 
-/** Oyuncu bu sahneden cikti (gecit, cikis, kapanma): kaydet. */
-export function leaveScene(player) {
+/** Son kayittan beri yeni yer acildiysa yazar. Yazma hata verirse isaret kalir, sonraki kayit yeniden dener. */
+export function kesfiKaydet(player) {
   if (!player.exploredScene || !player.exploredDirty) return;
   saveExplored(player.characterId, player.exploredScene,
     encodeFog(player.explored, player.exploredCells || 0));

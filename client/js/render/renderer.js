@@ -116,6 +116,19 @@ const ATES_SIRA_PAY = 0.01;
 /** Isikli nesnenin gece halesi (isik turune gore); burada olmayan tur fener halesi. */
 const HALE = { firepit: 'kor_isik', cigdem: 'cigdem_isik' };
 
+/**
+ * Haritanin susleri (Tiled 'nesneler') cizime hazir: zemine yatan 'yer' olanlar zemin
+ * gecisinde, digerleri karakterlerle birlikte siralanarak cizilir. Izgaralar sus
+ * kirpmasi icin: her karede butun liste degil, kameraya degen hucreler.
+ * Eski haritalarda katman yok -> listeler bos.
+ */
+function susListeleri(map) {
+  const hepsi = map ? nesneleriCoz(map) : [];
+  hepsi.forEach((n, i) => { n.sn = i; });          // izgara sonucu Tiled sirasina donsun
+  const yer = hepsi.filter((n) => n.yer), dik = hepsi.filter((n) => !n.yer);
+  return { hepsi, yer, dik, yerIzgara: izgaraKur(yer), dikIzgara: izgaraKur(dik) };
+}
+
 export class Renderer {
   constructor(canvas, world) {
     this.canvas = canvas;
@@ -214,17 +227,16 @@ export class Renderer {
 
   setTilemap(tilemapRenderer) {
     this.tilemap = tilemapRenderer;
-    /* Harita susleri (Tiled 'nesneler'): zemine yatan 'yer' olanlar zemin
-     * gecisinde, digerleri karakterlerle birlikte siralanarak cizilir.
-     * Eski haritalarda katman yok -> iki liste de bos. */
-    const hepsi = tilemapRenderer?.map ? nesneleriCoz(tilemapRenderer.map) : [];
-    hepsi.forEach((n, i) => { n.sn = i; });          // izgara sonucu Tiled sirasina donsun
-    this._yerNesneler = hepsi.filter((n) => n.yer);
-    this._dikNesneler = hepsi.filter((n) => !n.yer);
-    // Sus kirpmasi: yuzlerce nesnede her karede butun liste degil, kameraya degen hucreler
-    this._yerIzgara = izgaraKur(this._yerNesneler);
-    this._dikIzgara = izgaraKur(this._dikNesneler);
-    this._lightMap = null;           // fener isiklari harita degisince yeniden cozulsun
+    const map = tilemapRenderer?.map;
+    /* Susler TilemapRenderer'da durur: bellekte tutulan harita (haritaOnbellek.js)
+     * geri gelince on binlerce nesne yeniden cozulmez. */
+    const susler = map ? (tilemapRenderer.susler ??= susListeleri(map)) : susListeleri(null);
+    const { hepsi } = susler;
+    this._yerNesneler = susler.yer;
+    this._dikNesneler = susler.dik;
+    this._yerIzgara = susler.yerIzgara;
+    this._dikIzgara = susler.dikIzgara;
+    this._lightMap = null;           // harita degisti: isik listesi ve golgeler yenilensin (_mapLights)
     this._rozetKimlik = null;        // kapi numaralari haritaya ozel: yeni sahnede rozet bastan belirir
     this._npcYon.clear();            // entity numaralari yeni sahnede yine kullanilabilir
     /* EMIT kumeleri sahne basina: yeni haritanin nesne resimleri ve maskeleri
@@ -233,7 +245,6 @@ export class Renderer {
     this._emitNesne = new WeakMap();
     /* Canli dunya haritanin su karolarindan, 'canli' katmanindan ve nilufer
      * nesnelerinden kurulur; sahne degisince eski canlilar gider. */
-    const map = tilemapRenderer?.map;
     this.canli = map ? new CanliDunya({ map, nesneler: hepsi }) : null;
   }
 
@@ -867,14 +878,16 @@ export class Renderer {
 
   /**
    * Sahnenin STATIK isiklari - haritanin 'lights' obje katmanindan.
-   * Harita basina bir kere cozulur; her karede yeniden kurmak bosuna is.
+   * Harita basina bir kere cozulur; her karede yeniden kurmak bosuna is. Liste de
+   * susler gibi TilemapRenderer'da durur: bellekteki harita geri gelince hazirdir.
    */
   _mapLights() {
     const map = this.world.map;
     if (!map) return [];
     if (this._lightMap !== map) {
       this._lightMap = map;
-      this._lightCache = lightsFromMap(map, Data.lights);
+      const tm = this.tilemap?.map === map ? this.tilemap : {};
+      this._lightCache = tm.isiklar ??= lightsFromMap(map, Data.lights);
       this._golgeler.clear();          // yeni sahne, eski golgeler gecersiz
       this._isikDeposu?.bosalt();
     }

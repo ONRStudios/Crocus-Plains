@@ -115,6 +115,7 @@ const CEVRIMDISI = [
   ['isik-dither', 'gece isigi dithering - formul, dunya izgarasi, golge, saklanan resim, titreme, puruzsuz yuz, kendi golgesi'],
   ['kalabalik', 'kalabalikta cizim - karakter ve isim tek resim, gunduz yagmurda gece isi yok'],
   ['ui-gorsel', 'arayuz gorunusu - yazi tipi, palet, cerceve, ikon, giris'],
+  ['harita-onbellek', 'harita onbellegi - son dis harita bellekte, baglanti kopunca bosalir, ust uste gecis'],
   ['map', 'harita paneli - bolge haritasi, kesif sisi, dunya isaretleri'],
   ['sis', 'sahneye ozel kesif sisi - varsayilan birebir, buyuk harita, dogrulama'],
   ['upkeep', 'arazi aidati ve yikinti - kilitler duser, tamir, yabanci yikinti'],

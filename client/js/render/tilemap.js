@@ -173,6 +173,8 @@ export class TilemapRenderer {
     this.cache = new Map();          // "cx,cy" -> { below, above, usedAt }
     this.tasma = tasmaSatiri(tilesets, map.tileHeight);   // uzun karolar icin chunk altindaki ek satir
     this._canliOnbellek = new Map();  // katman takimi -> canliHarita (ilk pisirmede)
+    this.susler = null;               // haritanin cizime hazir nesne listeleri (renderer.setTilemap doldurur)
+    this.isiklar = null;              // haritanin duran isiklari (renderer._mapLights doldurur)
 
     // Katmanlari "oyuncunun altinda" / "ustunde" diye ayir
     this.below = map.tileLayers.filter((l) => l.visible && !l.aboveEntities);
@@ -446,6 +448,9 @@ export class TilemapRenderer {
     console.warn('Karo katmaninda resim koleksiyonu karosu var; atlandi (nesne katmanina konmali).');
   }
 
-  /** Harita degistiyse (canli yeniden yukleme) onbellegi bosalt. */
-  invalidate() { this.cache.clear(); this._canliOnbellek.clear(); }
+  /**
+   * Pisirilmis chunk resimlerini birakir (haritaOnbellek.js: oyuncu ice girdi). Canli hucre
+   * tablosu kalir: harita ayni, tablo 1 MB, yeniden hesaplanmasi donuste bir takilmadir.
+   */
+  invalidate() { this.cache.clear(); }
 }

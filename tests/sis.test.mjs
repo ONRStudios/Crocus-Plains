@@ -8,15 +8,25 @@
  *   4.5 bozuk sis (sayi degil, ya da acilan alan hucrenin yarisindan dar): icerik denetiminde Turkce hata
  *   4.6 haritaOlcegi; 4.8 yakinlik kademeleri, kaydirma ve imlece yakinlasma
  *   4.7 istemci: yeni sahnenin haritasi inerken acilan hucreler kaybolmaz (araba, kapi)
+ *   4.9 sunucu: acilan yer oyuncuyla birlikte kaydedilir; degisiklik yoksa yazilmaz, son hucreler kaybolmaz
  */
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { registerHooks } from 'node:module';
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog, sisOlcusu } from '../shared/fog.js';
 import { haritaOlcegi, haritaKademeleri, haritaYeri, haritaYakinlas } from '../shared/bolgeHaritasi.js';
 import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
-import { sahneleriAyir } from '../server/content/content.js';
-import { fogInfo, tickExplore, gridOf } from '../server/game/explore.js';
+import { Content, sahneleriAyir } from '../server/content/content.js';
+import { fogInfo, tickExplore, gridOf, enterScene } from '../server/game/explore.js';
 import { Scene } from '../server/game/scene.js';
+import { World } from '../server/game/world.js';
+import { Player } from '../server/game/entities.js';
+import { Inventory } from '../server/game/inventory.js';
+import { Skills } from '../server/game/skills.js';
+import { Session } from '../server/net/session.js';
+import { openDatabase, closeDatabase, getDb } from '../server/db/database.js';
+import { findOrCreatePlayer, createCharacter, loadExplored } from '../server/db/repositories.js';
 
 let pass = 0, fail = 0;
 const ok = (ad, kosul, ek = '') => {
@@ -126,11 +136,11 @@ ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128, 3], [96, 64, 4], [24, 1
   const metin = /async function loadScene[\s\S]*?\n}/.exec(fs.readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8').replaceAll('\r', ''))[0];
   const world = new ClientWorld(); world.setMap = () => {}; world.applyPlots = () => {};
   let indi; const inen = new Promise((r) => { indi = r; });
-  const loadScene = new Function('world', 'loadTiledMap', 'renderer', 'TilemapRenderer', 'net', 'applySceneTime', `${metin}\nreturn loadScene;`)(world, () => inen, { setTilemap() {} }, class {}, { serverTimeOffset: 0 }, () => {});
+  const loadScene = new Function('world', 'haritaOnbellek', 'renderer', 'net', 'applySceneTime', `let yuklemeSirasi = 0;\n${metin}\nreturn loadScene;`)(world, { getir: () => inen }, { setTilemap() {} }, { serverTimeOffset: 0 }, () => {});
   world.applyFog({ w: 32, h: 32, cells: encodeFog([1, 2, 3], 1024) }, null);
   const biter = loadScene({ id: 'ova', map: 'x.tmj', sis: SIS, fog: { w: 96, h: 84, cells: encodeFog([10, 11], 96 * 84) } });
   world.revealFog([500, 501]);
-  indi({ map: {}, tilesets: [] }); await biter;
+  indi({ map: {}, tilemap: {} }); await biter;
   ok('4.7 harita inerken acilan hucreler kalir, eski sahneninkiler gider', esit([...world.fog.cells].sort((a, b) => a - b), [10, 11, 500, 501]) && world.fog.w === 96 && world.fog.hucre === 8, JSON.stringify([...world.fog.cells]));
 }
 
@@ -147,6 +157,63 @@ ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128, 3], [96, 64, 4], [24, 1
   // imlecin altindaki karo yakinlasinca da imlecin altinda kalir (kenara dayanmadikca)
   const once = haritaYeri(768, 672, 444, 444, 2, 400, 300), m = haritaYakinlas(once, 2, 3, 100, 330, 444, 444), sonra = haritaYeri(768, 672, 444, 444, 3, m.cx, m.cy);
   ok('4.8g imlece yakinlasir', Math.abs((100 - once.ox) / 2 - (100 - sonra.ox) / 3) < 0.5 && Math.abs((330 - once.oy) / 2 - (330 - sonra.oy) / 3) < 0.5);
+}
+
+/* 4.9 - gercek World.savePlayer/saveAll ve Session kapanisi, gecici veritabani. Yazmalari veritabani sayar (tetikleyici). */
+{
+  const KOK = path.resolve(import.meta.dirname, '..'), gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'crocus-sis-')), { log, error } = console;
+  console.log = () => {}; openDatabase(path.join(gecici, 'sis.sqlite'), KOK); console.log = log;
+  const db = getDb(), content = new Content(KOK), w = new World(content, KOK, {});
+  db.exec('CREATE TABLE yazma (n INTEGER); INSERT INTO yazma VALUES (0)');
+  for (const olay of ['INSERT', 'UPDATE']) db.exec(`CREATE TRIGGER say_${olay} AFTER ${olay} ON map_explored BEGIN UPDATE yazma SET n = n + 1; END`);
+  const yazma = () => db.prepare('SELECT n FROM yazma').get().n;
+  const ova = { id: 'meadowbrook', ...sahne(768, 672, SIS), players: new Map(), removePlayer(p) { this.players.delete(p.id); }, broadcast() {} };
+  w.scenes.set(ova.id, ova); w.defaultScene = () => ova;
+  let no = 0;
+  const gir = (oturum = { send() {} }) => {
+    const satir = createCharacter({ playerId: findOrCreatePlayer({ provider: 'dev', uid: `sis${++no}` }).id, name: `Sis${no}`, sceneId: ova.id, x: PX, y: PY, appearance: {} });
+    const p = new Player({ session: oturum, character: satir, inventory: new Inventory(content), skills: new Skills(content), appearance: {} });
+    p.id = no; ova.players.set(p.id, p); enterScene(p, ova); return p;
+  };
+  /** Oyuncu o karoya yurumus gibi: cevresindeki hucreler acilir. */
+  const gez = (p, tx) => { Object.assign(p, { x: tx * TILE_SIZE, y: PY, fogCheckAt: 0 }); tickExplore(ova, p, Date.now()); };
+  const kayitli = (p) => esit([...decodeFog(loadExplored(p.characterId, ova.id), 96 * 84)], [...p.explored].sort((a, b) => a - b));
+
+  const p = gir();
+  w.savePlayer(p, ova.id);
+  ok('4.9a hicbir yer acilmadan kayit: sis yazilmaz', yazma() === 0 && loadExplored(p.characterId, ova.id) === '');
+  gez(p, 384); w.savePlayer(p, ova.id);
+  ok('4.9b savePlayer acilan yeri yazar', yazma() === 1 && p.explored.size > 0 && kayitli(p), `${yazma()} yazma, ${p.explored.size} hucre`);
+  w.savePlayer(p, ova.id); gez(p, 384); w.savePlayer(p, ova.id);
+  ok('4.9c degisiklik yoksa yazilmaz', yazma() === 1, `${yazma()} yazma`);
+  const once = p.explored.size; gez(p, 500); w.savePlayer(p, ova.id);
+  ok('4.9d kayittan sonra acilan hucre sonraki kayitta yazilir', yazma() === 2 && p.explored.size > once && kayitli(p), `${yazma()} yazma, ${once} -> ${p.explored.size}`);
+  gez(p, 600); console.log = () => {}; w.saveAll(); console.log = log;
+  ok('4.9e saveAll (30 saniyede bir, sunucu kapanirken) yazar', yazma() === 3 && kayitli(p), `${yazma()} yazma`);
+
+  // Yazma hata verirse "kaydedildi" sayilmaz; karakter kaydi da onu, o da karakter kaydini durdurmaz
+  const hatalar = []; console.error = (...m) => hatalar.push(m.join(' '));
+  gez(p, 700); db.exec("CREATE TRIGGER bozuk BEFORE UPDATE ON map_explored BEGIN SELECT RAISE(ABORT, 'disk dolu'); END");
+  p.coins = 77; w.savePlayer(p, ova.id);
+  const bozukken = { dirty: p.exploredDirty, akce: db.prepare('SELECT coins FROM characters WHERE id = ?').get(p.characterId).coins, hata: hatalar.length };
+  db.exec('DROP TRIGGER bozuk'); w.savePlayer(p, ova.id);
+  ok('4.9f yazma hata verirse sonraki kayitta yeniden denenir', bozukken.dirty && bozukken.akce === 77 && bozukken.hata === 1 && yazma() === 4 && kayitli(p), JSON.stringify(bozukken));
+  gez(p, 100); db.exec("CREATE TRIGGER bozuk BEFORE UPDATE ON characters BEGIN SELECT RAISE(ABORT, 'disk dolu'); END");
+  w.savePlayer(p, ova.id); db.exec('DROP TRIGGER bozuk');
+  ok('4.9g karakter kaydi hata verse de acilan yer yazilir', yazma() === 5 && kayitli(p) && hatalar.length === 2, `${yazma()} yazma, ${hatalar.length} hata`);
+  console.error = error;
+
+  // Baglanti kopusu: son acilan hucreler bir kez yazilir
+  const oturum = new Session({ on() {}, readyState: 1, send() {}, close() {} }, { world: w, content, config: {} }), q = gir(oturum);
+  Object.assign(oturum, { player: q, sceneId: ova.id });
+  gez(q, 384); w.savePlayer(q, ova.id); const kopmadan = yazma(); gez(q, 420);
+  console.log = () => {}; oturum._onClose(); oturum._onClose(); console.log = log;
+  ok('4.9h baglanti kopunca son hucreler bir kez yazilir', yazma() === kopmadan + 1 && kayitli(q) && !ova.players.has(q.id), `${yazma() - kopmadan} yazma`);
+  const r = gir(oturum); gez(r, 384); w.savePlayer(r, ova.id); const temiz = yazma();
+  console.log = () => {}; Object.assign(oturum, { player: r, closed: false }); oturum._onClose(); console.log = log;
+  ok('4.9i kopusta yeni hucre yoksa yazilmaz', yazma() === temiz, `${yazma() - temiz} yazma`);
+
+  console.log = () => {}; closeDatabase(); console.log = log; fs.rmSync(gecici, { recursive: true, force: true });
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);
