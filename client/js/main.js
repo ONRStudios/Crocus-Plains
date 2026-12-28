@@ -200,6 +200,10 @@ function applySceneTime() {
 }
 
 async function loadScene(info) {
+  /* Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz).
+   * Harita inmeden ONCE yazilir: vardigin yerin hucreleri harita inerken gelir ve
+   * bir daha yollanmaz; sonra yazilsaydi tam maske onlari silerdi. */
+  world.applyFog(info.fog, info.sis);
   const { map, tilesets } = await loadTiledMap(`/${info.map}`);
   world.setMap(map);
   renderer.setTilemap(new TilemapRenderer(map, tilesets));
@@ -220,8 +224,6 @@ async function loadScene(info) {
   /* Sunucu saatini YEREL saate cevir: cizim Date.now() ile karsilastiracak.
    * Cevrilmezse gecis, ping farki kadar erken ya da gec baslar. */
   world.weatherAt = info.weatherAt ? info.weatherAt - net.serverTimeOffset : 0;
-  // Kesif sisi sahne bilgisiyle birlikte gelir (sunucu karar verir, biz cizeriz)
-  world.applyFog(info.fog, info.sis);
   world.sceneTime = info;
   // ILK GIRISTE HUD HENUZ YOK: bu fonksiyon giris akisinda hud'dan once
   // calisiyor. Bilgi world'e yazildi; hud kurulunca applySceneTime okuyacak.

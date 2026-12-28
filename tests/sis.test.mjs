@@ -7,7 +7,10 @@
  *   4.4 acilan hucreler 40 x 22 karoluk dikdortgende (tasma en cok bir hucre)
  *   4.5 bozuk sis (sayi degil, ya da acilan alan hucrenin yarisindan dar): icerik denetiminde Turkce hata
  *   4.6 haritaOlcegi
+ *   4.7 istemci: yeni sahnenin haritasi inerken acilan hucreler kaybolmaz (araba, kapi)
  */
+import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog, sisOlcusu } from '../shared/fog.js';
 import { haritaOlcegi } from '../shared/bolgeHaritasi.js';
 import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
@@ -114,6 +117,22 @@ for (const [ad, sis, enAz] of [['genis', { hucre: 8, genis: 3, yuksek: 11 }, 4],
 ok('4.6a 768 x 672 panele sigar', haritaOlcegi(768, 672, 384, 384) === 0.5);
 ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128, 3], [96, 64, 4], [24, 18, 16], [512, 512, 0.75]]
   .every(([w, h, olcek]) => haritaOlcegi(w, h, 384, 384) === olcek));
+
+/* 4.7 - main.js'in kendi loadScene'i, gercek World ve gec inen harita ile. Sunucu tam maskeyi sahneyle, vardigin
+ * yerin hucrelerini hemen ardindan yollar; ikincisi harita inerken gelir ve bir daha yollanmaz. */
+{
+  registerHooks({ resolve(s, c, sonraki) { return s.startsWith('/shared/') ? { url: new URL(`..${s}`, import.meta.url).href, shortCircuit: true } : sonraki(s, c); } });
+  const { ClientWorld } = await import('../client/js/world.js');
+  const metin = /async function loadScene[\s\S]*?\n}/.exec(fs.readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8').replaceAll('\r', ''))[0];
+  const world = new ClientWorld(); world.setMap = () => {}; world.applyPlots = () => {};
+  let indi; const inen = new Promise((r) => { indi = r; });
+  const loadScene = new Function('world', 'loadTiledMap', 'renderer', 'TilemapRenderer', 'net', 'applySceneTime', `${metin}\nreturn loadScene;`)(world, () => inen, { setTilemap() {} }, class {}, { serverTimeOffset: 0 }, () => {});
+  world.applyFog({ w: 32, h: 32, cells: encodeFog([1, 2, 3], 1024) }, null);
+  const biter = loadScene({ id: 'ova', map: 'x.tmj', sis: SIS, fog: { w: 96, h: 84, cells: encodeFog([10, 11], 96 * 84) } });
+  world.revealFog([500, 501]);
+  indi({ map: {}, tilesets: [] }); await biter;
+  ok('4.7 harita inerken acilan hucreler kalir, eski sahneninkiler gider', esit([...world.fog.cells].sort((a, b) => a - b), [10, 11, 500, 501]) && world.fog.w === 96 && world.fog.hucre === 8, JSON.stringify([...world.fog.cells]));
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
