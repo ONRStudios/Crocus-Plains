@@ -92,15 +92,18 @@ Sonra haritada bu `id` ile bir spawn noktasi koy (bkz. bolum 7).
 
 ```json
 { "id": "mob_wolf", "name": "Kurt", "sheet": "mobs/wolf.png",
-  "hp": 90, "damage": 16, "armor": 3, "speed": 58,
-  "temperament": "neutral", "aggroRange": 70,
-  "attackType": "melee", "attackRange": 24, "attackMs": 900,
-  "leashRange": 240,
-  "wanderRadius": 120, "wanderIdleMs": [1500, 4000],
-  "xp": 40, "xpSkill": "one_handed", "respawnMs": 120000,
-  "collision": { "w": 14, "h": 8 },
-  "nightBuff": { "hp": 1.5, "damage": 1.6, "temperament": "aggressive", "aggroRange": 160 },
-  "loot": [{ "item": "meat_raw", "min": 1, "max": 2, "chance": 1.0 }] }
+  "spriteDead": "mobs/wolf_dead.png", "spriteShadow": "mobs/wolf_golge.png",
+  "hp": 30, "damage": 7, "armor": 1, "speed": 56,
+  "temperament": "aggressive", "aggroRange": 72, "pack": 112,
+  "attackType": "melee", "attackRange": 22, "attackMs": 1000,
+  "leashRange": 260,
+  "wanderRadius": 64, "wanderIdleMs": [1500, 4000],
+  "xp": 22, "respawnMs": 90000,
+  "collision": { "w": 16, "h": 7 },
+  "nightBuff": { "hp": 1.2, "damage": 1.3, "aggroRange": 120 },
+  "loot": [
+    { "item": "leather", "min": 1, "max": 2, "chance": 0.8, "skill": "skinning" },
+    { "item": "meat_raw", "min": 1, "max": 1, "chance": 0.6 }] }
 ```
 
 `"sideOnly": true` (istege bagli, karga): on/arka cizimi olmayan canli yalniz sola/saga bakar (bolum 44).
@@ -142,6 +145,9 @@ oyuncuya doner. Yazmazsan canli tek basina saldirir.
 - Oteki canlilar hedefi `aggroRange x 2.2` uzaklasinca birakir; `pack`li canli en az
   `MOB_PACK_KEEP` (280 px, `shared/constants.js`) uzakliga kadar birakmaz. Yoksa okla
   vurulan surunun uzak uyeleri doner donmez vazgecerdi. Tasma (`leashRange`) aynen gecerli.
+- **`pack`i 144 px'in ustune cikarma** (once `MOB_PACK_KEEP`i buyut). Ok 136 px'ten atilir
+  (yay 128 + pay 8): surunun oku yiyenden 144 px'ten uzaktaki uyesi oyuncuya 280 px'ten
+  uzak kalir, doner donmez vazgecer.
 - Cevre yalniz kovalama basinda taranir (`Scene#suruUyar`), her tick'te degil.
 - Test: `tests/suru.test.mjs`.
 
@@ -2259,7 +2265,7 @@ isigi 0.82, kural uygulansa ocak ve lambalar sonerdi. Yeni bir hava turune
 canli, oyuncu. Canli da bir tabeladir: duvarin dibinde duran oyuncunun kafasi,
 ekranda arkadaki duvarin golgesine denk geldi diye kararmasin. **Yerdeki cicek,
 ot ve saz girmez:** `taban` ozelligi olmayan (ustunden yurunen) ve 18 px'i
-gecmeyen sus zemin sayilir, altindaki yerin isigini alir (`YER_SUSU_BOY`).
+gecmeyen sus zemin sayilir, altindaki yerin isigini alir (`YER_SUSU_BOY`). Parsel kazigi (14 px) da boyledir.
 Yeni bir sus dik duruyorsa Tiled'da ona `taban` ver.
 
 **Harita yuzleri** `shared/tiles.js` -> `tileIsFace`: `wall_stone`,
@@ -3220,7 +3226,8 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
 - **Parsel tabelasi ve kazigi** dosya adini `data/plots.json` `gorsel` blogundan alir. Tabelada yazi
   yok, tek iri akce var; kiralik tabelasi (anahtar, zincir) ile karismaz. Haritaya KONMAZ: istemci
   parsel listesinden cizer (`client/js/render/parselSus.js`), dort kosede kazik, sahibi yoksa alt
-  kenarin ortasinda tabela. Carpismasi yoktur; kiralik bina odasinda cizilmez.
+  kenarin ortasinda tabela. Carpismasi yoktur; kiralik bina odasinda cizilmez. Kazik 18 px'ten
+  kisa oldugu icin ot gibi zemin sayilir ve gece yuz isigi almaz (bolum 39); tabela alir.
 
 ### Tarla ve ekin kurallari (`tools/dunya/ekin.js`)
 
@@ -3483,7 +3490,7 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ### Bölgede ne nerede
 
-Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). 36 yerin listesi bölüm 50'dedir. Yer adları yalnız bu belgede, `tarif.js` içinde ve küçük haritaların dosya adlarında durur; oyuna ve M haritasına ad ya da numara yazılmaz.
+Koordinatlar karodur (Tiled'ın sol altta gösterdiği sayı). 36 yerin listesi bölüm 50'dedir. Yer adları yalnız bu belgede, `tarif.js` içinde ve küçük haritaların dosya adlarında durur; oyuna ve M haritasına ad ya da numara yazılmaz (beş durağın adları hariç: araba menüsünde görünürler).
 
 | Yer | Yaklaşık karo | Not |
 |---|---|---|
@@ -3873,6 +3880,17 @@ Sırayla şunları deneyin:
 Bir adı yanlış yazarsanız da durur ve olabilecek adları sayar: `"Cayir" diye bir bölge yok; olanlar: Kuzey kayalığı, Çayır...`
 
 Bir oyuncunun çevresindeki 3x3 chunk'lık alanda (96x96 karo) en çok 100 spawn olur; sunucunun hızı buna bağlıdır. Üretici dolan alana yeni nokta koymaz, bu yüzden küçük bir bölgeye çok büyük sayı yazarsanız da "sığdı" iletisini görürsünüz.
+
+### Oyunda denemek
+
+Deneme sunucusunu bölüm 49'daki komutla açın; her giriş kasaba meydanına düşer. Uzak bir yere bakmak için at arabasına binin (3 akçe): beş durak birbirini listeler, en yakınından yürürsünüz. Denerken bilinmesi gerekenler:
+
+- **Gece çıkanlar** (gece gölgesi, iskelet, ay mantarı) gündüz haritada hiç yoktur. Sunucuyu gece başlatmak için komuta `$env:START_TOD='0.85'` ekleyin.
+- **Seviye isteyenler:** çam Odunculuk 3, huş 8, demir Madencilik 12, ay mantarı Toplayıcılık 6. Üstteki şerit eksik seviyeyi yazar.
+- **Ana yollar gündüz güvenlidir**, patikalar ve bozkır değildir. Gece fenerin ya da meşalenin ışığından çıkmayın: karanlıkta gece gölgesi zor seçilir.
+- **Kurt sürüsünden kaçmak:** kurtlar yürüyenden yavaştır; evlerinden 16 karo kadar uzaklaşınca bırakıp dönerler.
+
+Hız (2026-12-28, bu bilgisayar): bir ekranda ortalama 5-10 canlı ve kaynak çizilir; hepsi birden karede 0,1-0,3 ms tutar. 20 oyuncuyla sunucunun bir adımı ortalama 1-2 ms sürer (sınır 50 ms). Sayıları büyütürken asıl sınır yukarıdaki 100 spawn'dır.
 
 ### `npm test` kalırsa
 

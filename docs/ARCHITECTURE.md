@@ -220,12 +220,22 @@ verilmemis kapilar hata degil, "olu gecit" uyarisidir.
 - Isik katmani ayri bir canvas'ta, yalnizca `light < 0.98` iken
 
 **Buyuk bolge.** `meadowbrook_ovasi` (768x672 karo) elle cizilmez: `tools/gen-bolge.js`
-onu sayilardan (`tools/bolge/tarif.js`), arazi, kasaba ve bitki kurallarindan
-(`tools/bolge/`) ve Tiled'da duzenlenen kucuk Meadowbrook haritasindan kurar; ayni girdi
-ayni dosyayi verir. Istemcide canlilarin (balik, kus, bocek) kare isi harita boyuyla
+onu sayilardan (`tools/bolge/tarif.js`), arazi, kasaba, bitki ve canli kurallarindan
+(`tools/bolge/`; canlilar `yasam.js`) ve Tiled'da duzenlenen kucuk haritalardan (Meadowbrook
+ve `assets/maps/yer/`) kurar; ayni girdi ayni dosyayi verir. Istemcide canlilarin (balik, kus, bocek) kare isi harita boyuyla
 artmaz: 1024 pikselden buyuk haritada canlilar 1024 piksellik hucrelerde secilir
 (`client/js/canli/izgara.js`), yalniz goruse yakin olanlar ilerler, sayi tavani ekran
-basinadir. Duzenleme kurallari: `docs/CONTENT.md` bolum 49.
+basinadir. Duzenleme kurallari: `docs/CONTENT.md` bolum 49-51.
+
+**Deneme sahnesi (`DENEME_SAHNE`, `yerine`).** `data/scenes.json`da `"kapali": true` olan
+sahne yuklenmez; `"deneme": true` ise yalniz `DENEME_SAHNE=<id>` ile acilir ve her giris
+onun baslangicina duser. Kaydinda `"yerine": "<acik sahne>"` da varsa o sahnenin **yerine
+gecer**: listeden eskisi cikar, yenisi eskisinin `id`siyle yuklenir
+(`server/content/content.js`, tek yer). Buyuk bolge boyle `meadowbrook` kimligini alir:
+ic mekanlarin cikislari, tezgahlar, kiralik binalar, tapu masasi ve spawn'lar o kimlige
+bakan hicbir kod degismeden calisir. Bedeli: veritabanindaki sahne kimligi de aynidir
+(parsel sahipligi, kiracilar, sis), iki sunucu ayni veritabaniyla acilmaz. `DENEME_SAHNE`
+yokken `yerine` yalniz dogrulanir, hicbir sey degismez.
 
 ---
 

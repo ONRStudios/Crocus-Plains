@@ -33,7 +33,7 @@ const PARCA = { x: 546, y: 112, w: 64, h: 48 }; // bugunku Meadowbrook'un sol us
  * ustunden yanina, mezarligin kapisi patikanin ucuna. 34-36 fotografta yok: yolculuk duraklari, yalniz karosu var.
  */
 const KAYAN_YERLER = { 1: [149, 17], 5: [531, 483], 10: [203, 145], 11: [144, 134], 21: [580, 262], 22: [676, 274], 23: [719, 372], 24: [300, 565], 33: [170, 256], 34: [322, 66], 35: [40, 330], 36: [722, 420] };
-/** Yer adlari YALNIZ burada durur: haritaya ve M paneline yazilmaz. Merkezler tam sayi karo. */
+/** Yer adlari YALNIZ burada durur: haritaya ve M paneline yazilmaz (durak adlari haric). Merkezler tam sayi karo. */
 const YERLER = [
   ['Mağara', 405, 418], ['Kamp', 510, 838], ['Terk edilmiş kule', 868, 962], ['Değirmen', 1068, 1062],
   ['Yıkık köprü', 990, 1048], ['Eski ev kalıntısı', 222, 690], ['Arı kovanları', 1250, 500], ['Eski iskelet', 332, 1066],
