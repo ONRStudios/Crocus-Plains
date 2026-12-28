@@ -391,7 +391,9 @@ try {
     try {
       const kod = await Promise.race([s.bitti, new Promise((coz) => setTimeout(() => coz('kapanmadi'), 15000))]);
       const y = new DatabaseSync(dosya), r = y.prepare('SELECT x, y FROM characters').get(); y.close();
-      ok('2.13 tasima hatasinda sunucu acilmaz: ileti, yedegin adi, kayit eski', kod === 1 && /GEÇİŞ HATASI:\r?\nengel var\r?\nKayıtlar değişmedi\./.test(s.cikti) && s.cikti.includes(yedekler(dosya)[0]) && r.x === 488 && r.y === 376, `kod ${kod}, ${r.x},${r.y}`);
+      // docs/DEPLOYMENT.md 2.5: systemd bu kodda yeniden baslatmaz, yoksa her denemede yeni bir yedek yazilir
+      ok('2.13 tasima hatasinda cikis kodu 3', kod === 3, `kod ${kod}`);
+      ok('2.13 tasima hatasinda sunucu acilmaz: ileti, yedegin adi, kayit eski', /GEÇİŞ HATASI:\r?\nengel var\r?\nKayıtlar değişmedi\./.test(s.cikti) && s.cikti.includes(yedekler(dosya)[0]) && r.x === 488 && r.y === 376, `${r.x},${r.y}`);
     } finally { s.p.kill(); await s.bitti; }
   }
 

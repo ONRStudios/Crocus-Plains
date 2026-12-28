@@ -206,7 +206,7 @@ try {
   }
 } catch (e) {
   console.error(`\nGEÇİŞ HATASI:\n${e.message}\nKayıtlar değişmedi.${e.yedek ? ` Yedek: ${e.yedek}` : ''}\n`);
-  process.exit(1);
+  process.exit(3);          // ayri kod: servis yeniden baslatmasin, her deneme yeni bir yedek yazar (docs/DEPLOYMENT.md 2.5)
 }
 
 /* ARAZI (BLOK E1): once haritadaki parselleri DOGRULA (hepsi esit olcude mi?),
