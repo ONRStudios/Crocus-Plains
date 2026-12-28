@@ -31,11 +31,11 @@ const hucreSayisi = (scene) => { const g = gridOf(scene); return g.w * g.h; };
 
 /**
  * Oyuncu bu sahneye girdi: kaydini yukle.
- * Onceki sahnenin maskesi varsa once O kaydedilir - yoksa gecerken gezdigin
- * yerler kaybolur.
+ * Elindeki maske once kaydedilir - yoksa gecerken gezdigin yerler kaybolur.
+ * AYNI sahneye girerken de: iki durak arasindaki araba yolculugu boyledir.
  */
 export function enterScene(player, scene) {
-  if (player.exploredScene && player.exploredScene !== scene.id) leaveScene(player);
+  leaveScene(player);
   const toplam = hucreSayisi(scene);
   player.exploredScene = scene.id;
   /* Hucre sayisini oyuncunun uzerinde tutuyoruz: kaydederken sahne nesnesi

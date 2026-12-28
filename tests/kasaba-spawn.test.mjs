@@ -9,7 +9,8 @@
  *   5.4 DENEME_SAHNE=meadowbrook_ovasi: buyuk harita kucuk kasabanin yerine, onun kimligiyle yuklenir
  *   5.5 on ic mekana kapidan girilir, cikinca buyuk haritadaki kapinin onune gelinir; acilis dogrulamalari gecer;
  *       Kale'deki tapu masasindan parsel alinir
- *   5.6 kucuk kasabada kayitli konum ve eski boyda sis maskesi buyuk haritada sorun cikarmaz
+ *   5.6 kucuk kasabada kayitli konum ve eski boyda sis maskesi buyuk haritada sorun cikarmaz; arabayla bir duraktan
+ *       otekine (ayni sahne) gidince gezilen yerler silinmez, kapidan girince her sahnenin sisi kendi adiyla saklanir
  *   5.7 DENEME_SAHNE yokken sahneler, kapali liste ve yuklenen haritalar bugunku gibi
  */
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { nesneleriCoz, tabanHucreleri } from '../shared/nesne.js';
-import { encodeFog, fogGridSize } from '../shared/fog.js';
+import { decodeFog, encodeFog, fogGridSize } from '../shared/fog.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content, sahneleriAyir } from '../server/content/content.js';
 import { World } from '../server/game/world.js';
@@ -33,10 +34,11 @@ import { enterScene, leaveScene, tickExplore, fogInfo } from '../server/game/exp
 import { validatePlots, loadPlots, readMapPlots, requestClaim } from '../server/game/plots.js';
 import { validateStalls, loadStalls } from '../server/game/market.js';
 import { validateBuildings, loadRentals } from '../server/game/rentals.js';
-import { validateStops } from '../server/game/travel.js';
+import { allStops, requestTravel, validateStops } from '../server/game/travel.js';
 import { spawnAyak } from '../server/game/spawns.js';
 import { openDatabase, closeDatabase } from '../server/db/database.js';
 import { findOrCreatePlayer, createCharacter, saveExplored, loadExplored, plotOwnedBy } from '../server/db/repositories.js';
+import { S2C } from '../shared/protocol.js';
 import { TARIF } from '../tools/bolge/tarif.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -285,6 +287,39 @@ try {
     const acilan = player.explored.size;
     enterScene(player, sahne);
     ok('5.6 gezdigi yer acilir, yeni boyda saklanir ve geri gelir', acilan > 0 && player.explored.size === acilan && loadExplored(kimlik, 'meadowbrook').length > eskiMaske.length && !paketler.some((q) => q.tip === 'error'), `${acilan} hucre`);
+  }
+
+  /* --- 5.6 araba yolculugu: bes durak da ayni sahnede --- */
+  {
+    let kimlik;
+    const { player, paketler } = giris(dunya, { sceneId: 'meadowbrook', x: 500, y: 400, once: (id) => { kimlik = id; } }), duraklar = allStops(dunya).map((d) => d.station);
+    const kale = dunya.scenes.get('indoor_town_hall'), boyu = (s) => { const g = fogInfo(s, player).fog; return g.w * g.h; };
+    const kayitli = (s) => [...decodeFog(loadExplored(kimlik, s.id), boyu(s))].sort((a, b) => a - b).join(), acik = () => [...player.explored].sort((a, b) => a - b).join();
+    /** Oyuncu yurur gibi: noktanin cevresindeki hucreler acilir, henuz kaydedilmez. */
+    const gez = (s, x, y) => { Object.assign(player, { x, y, fogCheckAt: 0 }); tickExplore(s, player, Date.now()); };
+    /** Gercek yolculuk: istek, kuyruk, gecis. Istemcinin aldigi maskeyi dondurur. */
+    const bin = (nereden, nereye) => {
+      Object.assign(player, { x: nereden.x, y: nereden.y + 16, coins: 10 }); paketler.length = 0;
+      const kabul = requestTravel(dunya, sahne, player, { stationId: nereden.id, stopId: nereye.id }); dunya._drainTravel();
+      const sis = paketler.find((q) => q.tip === S2C.SCENE_CHANGE)?.p.scene.fog;
+      return kabul === true && player.coins === 7 && Math.hypot(player.x - nereye.x, player.y - nereye.y) < 40 && sis ? [...decodeFog(sis.cells, sis.w * sis.h)].sort((a, b) => a - b).join() : null;
+    };
+    for (let i = 0; i < 12; i++) gez(sahne, duraklar[0].x + i * 160, duraklar[0].y + 16);
+    const once = acik(), adet = player.explored.size, giden = bin(duraklar[0], duraklar[1]);
+    ok('5.6 ayni sahnede araba yolculugu gezilen yeri silmez', duraklar.length === 5 && adet > 50 && giden === once && acik() === once, `${adet} hucre -> ${player.explored.size}`);
+    ok('5.6 yolculuktan once acilan yerler veritabaninda', kayitli(sahne) === once, `${kayitli(sahne).split(',').filter(Boolean).length} hucre`);
+    gez(sahne, player.x, player.y);
+    const ikinci = acik(), varista = player.explored.size, donen = bin(duraklar[1], duraklar[0]);
+    ok('5.6 varista acilan yer donus yolculugunda da kalir', varista > adet && donen === ikinci && acik() === ikinci && kayitli(sahne) === ikinci, `${adet} + ${varista - adet} hucre -> ${player.explored.size}`);
+
+    // Kapidan girip cikmak: her maske kendi sahnesinin adiyla ve boyuyla
+    const kapi = sahne.map.portals.find((p) => p.to === kale.id), hazir = () => { player.portalCooldownUntil = 0; player.standingPortalId = null; };
+    gez(sahne, kapi.cx, kapi.cy);
+    const disari = acik(); hazir(); requestUsePortal(sahne, player, kapi.id); dunya._drainTravel();
+    const iceride = kale.players.has(player.id) && player.explored.size === 0; gez(kale, player.x, player.y);
+    const ic = acik(), cikis = kale.map.walkPortals.find((p) => p.to === sahne.id);
+    Object.assign(player, { x: cikis.cx, y: cikis.cy }); hazir(); checkWalkPortals(kale, player, Date.now()); dunya._drainTravel();
+    ok('5.6 kapidan girip cikinca iki sahnenin sisi de kendi adiyla saklanir', iceride && ic.length > 0 && sahne.players.has(player.id) && acik() === disari && kayitli(sahne) === disari && kayitli(kale) === ic, `disari ${disari.split(',').length}, iceri ${ic.split(',').length} hucre`);
   }
 
   /* --- 5.7 DENEME_SAHNE yokken --- */
