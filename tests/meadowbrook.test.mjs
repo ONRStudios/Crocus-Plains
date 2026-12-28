@@ -149,7 +149,7 @@ ok('8.7 kati nesnelerin tabaninda carpisma var', tabanHatalari(m).length === 0, 
 const bas = m.findZone('player_start');
 const kuyuNesne = m.spawns.find((o) => o.kind === 'station_well');
 const kuyu = kuyuNesne ? spawnAyak(kuyuNesne) : { x: Infinity, y: Infinity };
-ok('8.8 baslangic yurunur, kuyuya en cok 48 px', !!bas && !izgara('meadowbrook').solid(...kare(bas)) && uzaklik(bas, kuyu) <= 48,
+ok('8.8 baslangic yurunur, kuyuya en cok 48 px', !!bas && !izgara(REL).solid(...kare(bas)) && uzaklik(bas, kuyu) <= 48,
   bas ? `baslangic (${bas.x},${bas.y}), kuyu ${Math.round(uzaklik(bas, kuyu))} px` : 'player_start yok');
 
 /* 8.9 */
@@ -160,7 +160,7 @@ const hedefler = [
   ...(m.objectLayers.buildings || []).map((o) => ({ ad: o.name, x: o.x, y: o.y })),
   ...m.spawns.map((o) => ({ ad: `${o.kind}#${o.id}`, ...spawnAyak(o) })),
 ];
-const ulasilmayanlar = bas ? hedefler.filter((h) => yolBul('meadowbrook', ...kare(bas), ...kare(h)) === null).map((h) => h.ad) : ['player_start yok'];
+const ulasilmayanlar = bas ? hedefler.filter((h) => yolBul(REL, ...kare(bas), ...kare(h)) === null).map((h) => h.ad) : ['player_start yok'];
 ok('8.9 baslangictan her kapiya, girise, tezgaha, kiralik tabelasina ve spawn komsusuna yol var',
   hedefler.length > 0 && ulasilmayanlar.length === 0, ulasilmayanlar.join(', ') || `${hedefler.length} hedef`);
 
@@ -388,7 +388,7 @@ ok('8.17 eski ureticiler korunuyor', yeniUretecHaritasi(tmj) && !yeniUretecHarit
   for (const t of taslar) {
     const [x, y] = tasKare(t);
     if (kati(x, y)) kapalilar.push(`(${x},${y}) kati`);
-    else if (!bas || yolBul('meadowbrook', ...kare(bas), x, y) === null) kapalilar.push(`(${x},${y}) ulasilamaz`);
+    else if (!bas || yolBul(REL, ...kare(bas), x, y) === null) kapalilar.push(`(${x},${y}) ulasilamaz`);
   }
   const gecitler = [[4, 54, 58], [15, 53, 57], [22, 53, 57]];
   for (const [ty, x0, x1] of gecitler) for (const x of aralikTam(x0, x1)) if (kati(x, ty)) kapalilar.push(`gecit satir ${ty} x ${x} kati`);

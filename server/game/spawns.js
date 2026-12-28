@@ -20,15 +20,11 @@ import { TILE_SIZE } from '../../shared/constants.js';
  * Ornek:  { kind: 'tree_oak', tx: 40, ty: 30 }
  * ========================================================================== */
 export const EXTRA_SPAWNS = {
-  /* MEADOWBROOK (Gorsel 3 - yeni 64x48 harita)
-   * Bos: kasabanin butun spawnlari (kuyu, tabela, tezgah, agaclar, agil...)
+  /* MEADOWBROOK (buyuk bolge haritasi)
+   * Bos: butun spawnlar (kuyu, tabela, tezgah, agaclar, at arabasi duragi...)
    * haritanin 'spawns' katmaninda RESIMLI karo-nesnesi - Tiled'da gorulur ve
-   * tasinir (docs/CONTENT.md bolum 42). Eski 128x128 haritanin ek noktalari
-   * (at arabasi duragi, kasaba komuru, kovanlar) o haritayla birlikte kalkti:
-   * duragin ve komurun ozellikleri kapali (data/scenes.json kapaliOzellikler).
-   * Buraya yine eklenebilir; ama haritada gorunmez, Tiled'da yer secerken unutma.
-   * Deneme sunucusunda bu kimlik BUYUK haritadir (scenes.json "yerine"): buraya
-   * yazilan karo orada baska yere duser. Ikisinde de cikacak sey haritaya konur. */
+   * tasinir (docs/CONTENT.md bolum 42).
+   * Buraya yine eklenebilir; ama haritada gorunmez, Tiled'da yer secerken unutma. */
   meadowbrook: [],
 
   /* KARANLIK ORMAN (BLOK B3 + F)

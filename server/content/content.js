@@ -36,34 +36,21 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
  * denemeSahne (sunucuda DENEME_SAHNE ortam degiskeni) onun id'siyse kapalidan
  * cikar, acik listeye girer. Deneme sahnesi olmayan bir id hata.
  *
- * "yerine": "<id>" yazan deneme sahnesi acilinca o ACIK sahnenin YERINE gecer: onun
- * kimligini, sirasini ve "default" isaretini alir; haritasi ve butun ayarlari kendisinindir.
- * Eski sahne listeden duser ama KAPALI sayilmaz, cunku kimligi yuklu: ic mekanlarin
- * cikis kapilari, tezgahlar ve kiralar oldugu gibi calisir.
  * @returns {{ tum, acik, kapali: Set, ozellik: Set, denemeSahne: string, hatalar: string[] }}
- *   denemeSahne: acilan deneme sahnesinin YUKLENEN kimligi; yoksa ''
+ *   denemeSahne: acilan deneme sahnesinin kimligi; yoksa ''
  */
 export function sahneleriAyir(scenesJson, { denemeSahne = '' } = {}) {
   const kayitlar = scenesJson?.scenes || [];
   const hatalar = [];
-  const yerineGecilen = (s) => kayitlar.find((q) => q.id === s.yerine && q !== s && !q.kapali);
-  let tum = kayitlar;
   let acilan = '';
   if (denemeSahne) {
-    const istenen = kayitlar.find((s) => s.id === denemeSahne && s.deneme);
-    const eski = istenen && yerineGecilen(istenen);
-    if (!istenen) hatalar.push(`DENEME_SAHNE=${denemeSahne}: data/scenes.json'da "deneme": true olan bir sahne değil`);
-    else acilan = eski ? eski.id : istenen.id;
-    if (eski) {
-      tum = kayitlar.filter((s) => s !== istenen)
-        .map((s) => (s === eski ? { ...istenen, id: eski.id, kapali: false, default: eski.default } : s));
-    }
+    if (kayitlar.some((s) => s.id === denemeSahne && s.deneme)) acilan = denemeSahne;
+    else hatalar.push(`DENEME_SAHNE=${denemeSahne}: data/scenes.json'da "deneme": true olan bir sahne değil`);
   }
   const kapaliMi = (s) => s.kapali && s.id !== acilan;
-  const kapali = new Set(tum.filter(kapaliMi).map((s) => s.id));
-  const acik = tum.filter((s) => !kapaliMi(s));
+  const kapali = new Set(kayitlar.filter(kapaliMi).map((s) => s.id));
+  const acik = kayitlar.filter((s) => !kapaliMi(s));
   for (const s of kayitlar) {
-    if (s.yerine !== undefined && !yerineGecilen(s)) hatalar.push(`data/scenes.json: sahne "${s.id}" için "yerine": "${s.yerine}" yazıyor; bu kimlikte açık başka bir sahne yok`);
     if (s.default && s.kapali) hatalar.push(`data/scenes.json: varsayılan sahne "${s.id}" kapalı olamaz`);
     // Deneme sahnesi acik oyuna sizmasin
     if (s.deneme && !s.kapali) hatalar.push(`data/scenes.json: deneme sahnesi "${s.id}" "kapali": true olmalı`);
@@ -75,7 +62,7 @@ export function sahneleriAyir(scenesJson, { denemeSahne = '' } = {}) {
       hatalar.push(`data/scenes.json: sahne "${s.id}" için "sis" alanındaki "genis" ve "yuksek" en az "hucre" değerinin yarısı (${enAz}) olmalı`);
     }
   }
-  return { tum, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), denemeSahne: acilan, hatalar };
+  return { tum: kayitlar, acik, kapali, ozellik: new Set(scenesJson?.kapaliOzellikler || []), denemeSahne: acilan, hatalar };
 }
 
 export class Content {
@@ -128,14 +115,14 @@ export class Content {
     this.mobList = mobsFile.mobs;
     this.stationList = stationsFile.stations;
     this.npcList = npcsFile.npcs;
-    /** Kapali sahneler yuklenmez: sceneList yalniz acik olanlar, sceneListTum hepsi (yerine gecilen sahne haric). */
+    /** Kapali sahneler yuklenmez: sceneList yalniz acik olanlar, sceneListTum hepsi. */
     const ayirim = sahneleriAyir(scenesFile, { denemeSahne: this._denemeIstegi });
     this.sceneListTum = ayirim.tum;
     this.sceneList = ayirim.acik;
     this.kapaliSahneler = ayirim.kapali;
     this.kapaliOzellikler = ayirim.ozellik;
     this.sahneHatalari = ayirim.hatalar;
-    /** Acilan deneme sahnesinin yuklenen id'si (girisYeri her girisi oraya koyar); yoksa ''. "yerine" yazan sahnede eski sahnenin id'si. */
+    /** Acilan deneme sahnesinin id'si (girisYeri her girisi oraya koyar); yoksa ''. */
     this.denemeSahne = ayirim.denemeSahne;
     this.effectList = effectsFile.effects || [];
     /** Kalite kademeleri (BLOK D) - kalite item ORNEGINDE durur, bkz shared/quality.js */

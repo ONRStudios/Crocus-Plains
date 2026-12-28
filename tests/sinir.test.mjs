@@ -1,7 +1,7 @@
 /**
  * SINIR DEKORU - carpisma, isik, harita rengi ve kenar sizintisi. Sunucu gerekmez.
  *
- *   3.1/3.2 acik her sahnede kenar sizintisi yok (Meadowbrook ISTISNA)
+ *   3.1     acik her sahnede kenar sizintisi yok
  *   3.3     sentetik haritada sizinti bulucu: bant, bosluk, tek kose, gecit;
  *           3.3e bos gecme: baslangic yok ya da duvar icinde -> baslangic 0 (3.1/4.1 bunu kaldirir)
  *   3.4     carpismaOto: 2+ kose -> engel, 1 kose -> yok
@@ -56,20 +56,15 @@ const haritaYukle = (rel) => {
   return { tmj, map: new TiledMap(tmj, rel, { tileShadows: GOLGELER, tilesetDefs: readTilesetDefs(tmj, yol) }) };
 };
 
-/* 3.1 / 3.2 */
-const ISTISNA = { meadowbrook: 'kenarı henüz boyanmadı; harita kullanıcının (bölüm 48)' };
+/* 3.1 */
 const BOS_GECTI = (id) => `${id}: başlangıç noktası yok ya da duvar içinde; sızıntı testi bir şey denetlemedi`;
 for (const s of sahneler) {
   if (s.kapali) continue;
   const { map } = haritaYukle(s.map);
   const { toplam, kareler, baslangic } = sizintiBul(map);
   const ilk = kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ');
-  if (ISTISNA[s.id]) {
-    ok(`3.2 ${s.id}: istisna hâlâ sızıyor`, toplam > 0, toplam ? `${toplam} kare: ${ilk}` : `${s.id}: artık sızmıyor, ISTISNA listesinden sil`);
-  } else {
-    ok(`3.1 ${s.id}: kenar sızıntısı yok`, toplam === 0 && baslangic > 0,
-      baslangic > 0 ? `${s.id}: ${toplam} kenar karesi geçit dışında yürünür (${ilk})` : BOS_GECTI(s.id));
-  }
+  ok(`3.1 ${s.id}: kenar sızıntısı yok`, toplam === 0 && baslangic > 0,
+    baslangic > 0 ? `${s.id}: ${toplam} kenar karesi geçit dışında yürünür (${ilk})` : BOS_GECTI(s.id));
 }
 
 /* --- sentetik harita (bellekte) ------------------------------------------ */
@@ -347,10 +342,11 @@ ok('4.7 sunucu DENEME_SAHNE ortam değişkenini Content\'e verir',
   /** Sunucunun acilista gordugu iki deger: ortam (env dosyasindaki gibi) ve config. */
   const uyari = (env) => denemeDbUyarisi({ denemeSahne: env.DENEME_SAHNE, dosya: env.DB_FILE || asil, asil, kok: ROOT });
   const envDosyasi = (rel) => Object.fromEntries(fs.readFileSync(abs(rel), 'utf8').split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-  const D = 'meadowbrook_ovasi', ayni = [{ DENEME_SAHNE: D }, { DENEME_SAHNE: D, DB_FILE: asil }, { DENEME_SAHNE: D, DB_FILE: `./config/../${asil}` }, { DENEME_SAHNE: D, DB_FILE: abs(asil) }].map(uyari);
-  ok('4.7 deneme sahnesi asıl veritabanıyla: tek satır Türkçe uyarı, dosya adı ve çözümüyle', ayni.every((u) => u && u === ayni[0] && !u.includes('\n') && [asil, 'DENEME_SAHNE', 'DB_FILE', 'meadowbrook', 'config/dunya-deneme.env'].every((s) => u.includes(s))), ayni[0]);
+  const D = 'sinir_deneme', ayni = [{ DENEME_SAHNE: D }, { DENEME_SAHNE: D, DB_FILE: asil }, { DENEME_SAHNE: D, DB_FILE: `./config/../${asil}` }, { DENEME_SAHNE: D, DB_FILE: abs(asil) }].map(uyari);
+  const UYARI = `[deneme] UYARI: DENEME_SAHNE açık ama veritabanı asıl oyununki (${asil}). Giren her karakter deneme sahnesine konur ve orada kaydedilir. DB_FILE ile ayrı bir dosya verin (örnek: config/dunya-deneme.env).`;
+  ok('4.7 deneme sahnesi asıl veritabanıyla: tek satır Türkçe uyarı, dosya adı ve çözümüyle', ayni.every((u) => u === UYARI), ayni[0]);
   const sessiz = [{}, { DB_FILE: asil }, { DENEME_SAHNE: '' }, { DENEME_SAHNE: D, DB_FILE: 'data/db/baska.sqlite' }, envDosyasi('config/dunya-deneme.env'), envDosyasi('config/dunya-deneme-gece.env')];
-  ok('4.7 normal oyunda, ayrı veritabanında ve iki deneme ayar dosyasıyla uyarı yok', sessiz.every((e) => uyari(e) === '') && sessiz.slice(-2).every((e) => e.DENEME_SAHNE === D), sessiz.map(uyari).filter(Boolean).join(' | '));
+  ok('4.7 normal oyunda, ayrı veritabanında ve iki deneme ayar dosyasıyla uyarı yok', sessiz.every((e) => uyari(e) === '') && sessiz.slice(-2).every((e) => e.DB_FILE && !('DENEME_SAHNE' in e)), sessiz.map(uyari).filter(Boolean).join(' | '));
   ok('4.7 uyarı veritabanı açılmadan önce yazılır', /const dbUyarisi = denemeDbUyarisi\(\{ denemeSahne: process\.env\.DENEME_SAHNE, dosya: DB_FILE, asil: config\.db\.file, kok: ROOT \}\);\s*if \(dbUyarisi\) console\.warn\(dbUyarisi\);\s*openDatabase\(DB_FILE, ROOT\)/.test(fs.readFileSync(abs('server/index.js'), 'utf8')));
 }
 

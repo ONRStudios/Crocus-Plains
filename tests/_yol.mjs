@@ -29,9 +29,10 @@ const TEZGAH_KUTU = veri('market.json').stall?.collision;
 
 const onbellek = new Map();
 
+/** sceneId: sahne kimligi ya da '.tmj' ile biten harita yolu (sahne olmayan kaynak harita). */
 export function izgara(sceneId) {
   if (onbellek.has(sceneId)) return onbellek.get(sceneId);
-  const def = veri('scenes.json').scenes.find((s) => s.id === sceneId);
+  const def = sceneId.endsWith('.tmj') ? { map: sceneId } : veri('scenes.json').scenes.find((s) => s.id === sceneId);
   if (!def) throw new Error(`Sahne yok: ${sceneId}`);
   const abs = path.join(ROOT, def.map);
   const json = JSON.parse(fs.readFileSync(abs, 'utf8'));

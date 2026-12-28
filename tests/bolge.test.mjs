@@ -1,7 +1,7 @@
 /**
  * ILK BUYUK BOLGE (meadowbrook_ovasi, 768 x 672) - tools/gen-bolge.js ciktisi. Sunucu gerekmez.
  *
- *   6.1  olcu, katman sirasi, sahne kaydi; DENEME_SAHNE olmadan yuklenmez, onunla kasabanin yerine gecer;
+ *   6.1  olcu, katman sirasi, sahne kaydi: asil meadowbrook sahnesi bu haritayla acilir;
  *        zonlar: baslangic, kasaba siniri, kasabanin kapilari ve giris noktalari
  *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 35 yere, kasabanin her kapisina, tezgahina,
  *        kiralik tabelasina, her spawn'a (olta yerleri yasam testinde) ve 22 parselin her karesine yurunur
@@ -116,15 +116,13 @@ const varilir = (x, y) => icinde(x, y) && meydandan[y * W + x] === 1;
 {
   ok('6.1 768 x 672 karo', tmj.width === 768 && tmj.height === 672 && tmj.tilewidth === 16);
   ok('6.1 katman sirasi', tmj.layers.map((l) => l.name).join() === KATMANLAR.join(), tmj.layers.map((l) => l.name).join());
-  const s = oku('data/scenes.json').scenes.find((q) => q.id === 'meadowbrook_ovasi');
-  ok('6.1 sahne kaydi: kapali deneme sahnesi, kasabanin yerine gecer, ad Meadowbrook, sis olcusu', !!s && s.name === 'Meadowbrook' && s.map === REL && s.kapali === true && s.deneme === true && s.yerine === 'meadowbrook'
-    && s.pvp === false && s.dayLengthMin === 48 && s.ambient === 'meadow' && JSON.stringify(s.sis) === '{"hucre":8,"genis":20,"yuksek":11}', JSON.stringify(s));
-  const acik = new Content(ROOT, { denemeSahne: 'meadowbrook_ovasi' }), normal = new Content(ROOT);
-  const haritalar = (c) => c.sceneList.map((q) => q.map);
-  ok('6.1 DENEME_SAHNE verilince kucuk kasabanin yerine yuklenir', acik.denemeSahne === 'meadowbrook' && acik.defaultScene().id === 'meadowbrook' && acik.defaultScene().map === REL && !haritalar(acik).includes(PARCA_REL) && !acik.sahneHatalari.length, acik.sahneHatalari.join());
-  ok('6.1 verilmeyince yuklenmez', !haritalar(normal).includes(REL) && normal.kapaliSahneler.has('meadowbrook_ovasi'));
-  for (const f of ['config/dunya-deneme.env', 'config/dunya-deneme-gece.env']) {
-    ok(`6.1 ${f}: DENEME_SAHNE`, /^DENEME_SAHNE=meadowbrook_ovasi\r?$/m.test(fs.readFileSync(abs(f), 'utf8')));
+  const sahneler = oku('data/scenes.json').scenes, s = sahneler.find((q) => q.id === 'meadowbrook');
+  ok('6.1 sahne kaydi: meadowbrook buyuk haritada, sis olcusu; ayri deneme kaydi yok', JSON.stringify(s) === '{"id":"meadowbrook","name":"Meadowbrook","map":"assets/maps/meadowbrook_ovasi.tmj","default":true,"pvp":false,"dayLengthMin":48,"ambient":"meadow","sis":{"hucre":8,"genis":20,"yuksek":11}}' && !sahneler.some((q) => q.id === 'meadowbrook_ovasi'), JSON.stringify(s));
+  const oyun = new Content(ROOT);
+  ok('6.1 oyun buyuk haritayla acilir, kucuk harita hicbir sahnede degil', oyun.defaultScene().id === 'meadowbrook' && oyun.defaultScene().map === REL && !oyun.sceneListTum.some((q) => q.map === PARCA_REL) && !oyun.sahneHatalari.length, oyun.sahneHatalari.join());
+  for (const [f, port] of [['config/dunya-deneme.env', 8096], ['config/dunya-deneme-gece.env', 8093]]) {
+    const env = fs.readFileSync(abs(f), 'utf8').split(/\r?\n/);
+    ok(`6.1 ${f}: asil harita, ayri port ve veritabani`, !env.some((l) => l.startsWith('DENEME_SAHNE=')) && env.includes(`PORT=${port}`) && env.includes('DB_FILE=data/db/dunya-deneme.sqlite'));
   }
   const zonAdlari = (kosul) => map.zones.filter(kosul).map((z) => z.name).sort().join(), kasabada = oku(PARCA_REL).layers.find((l) => l.name === 'zones').objects.filter((z) => z.properties.some((p) => p.name === 'kind' && ['door', 'portal', 'entry'].includes(p.value))).map((z) => z.name).sort();
   ok('6.1 zonlar: baslangic, tek guvenli bolge kasabanin siniri, kasabanin kapilari ve giris noktalari; baska zon yok', zonAdlari((z) => z.kind === 'safe') === 'kasaba' && zonAdlari((z) => z.kind === 'player_start') === 'player_start'

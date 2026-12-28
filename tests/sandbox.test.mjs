@@ -26,7 +26,7 @@ import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
 import { izgara, yolBul } from './_yol.mjs';
 
 /* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
-if (kapaliSahne('homestead')) kapaliDogrula('arazi ici sandbox', { sahneler: ['homestead'], ozellikler: ['station_coach'] });
+if (kapaliSahne('homestead')) kapaliDogrula('arazi ici sandbox', { sahneler: ['homestead'] });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;

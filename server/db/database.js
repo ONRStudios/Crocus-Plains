@@ -16,14 +16,13 @@ let db = null;
 
 /**
  * Deneme sahnesi (DENEME_SAHNE) asil oyunun veritabaniyla aciliyorsa tek satirlik uyari, yoksa ''.
- * Buyuk bolge 'meadowbrook' kimligiyle yuklenir (scenes.json "yerine"): denemede alinan arsa asil
- * oyunda da alinmis olur. Sunucu yine acilir, karar kullanicinindir.
+ * Orada her giris deneme sahnesine konur ve kaydedilir. Sunucu yine acilir, karar kullanicinindir.
  * @param dosya  acilacak veritabani; asil: config'teki; ikisi de `kok`e gore ya da tam yol
  */
 export function denemeDbUyarisi({ denemeSahne, dosya, asil, kok }) {
   // path.relative Windows'ta buyuk/kucuk harf ayirmaz: ayni dosya baska yazilsa da taninir
   if (!denemeSahne || path.relative(path.resolve(kok, dosya), path.resolve(kok, asil))) return '';
-  return `[deneme] UYARI: DENEME_SAHNE açık ama veritabanı asıl oyununki (${asil}). Arsalar, kiralar ve gezilen yerler iki haritada da "meadowbrook" kimliğiyle saklanır, birbirine karışır. DB_FILE ile ayrı bir dosya verin (örnek: config/dunya-deneme.env).`;
+  return `[deneme] UYARI: DENEME_SAHNE açık ama veritabanı asıl oyununki (${asil}). Giren her karakter deneme sahnesine konur ve orada kaydedilir. DB_FILE ile ayrı bir dosya verin (örnek: config/dunya-deneme.env).`;
 }
 
 export function openDatabase(fileRelPath, rootDir) {

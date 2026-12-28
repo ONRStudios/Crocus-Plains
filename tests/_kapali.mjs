@@ -1,8 +1,8 @@
 /**
  * tests/_kapali.mjs - kapali sahne/ozellige dayanan testler icin BEKCI.
  *
- * Bir test dosyasi kapali bir sahneye (ya da yeni haritalar gelene kadar
- * hicbir acik sahneye konmayan bir ozellige) dayaniyorsa, dosyanin en basinda
+ * Bir test dosyasi kapali bir sahneye (ya da henuz hicbir
+ * acik haritada olmayan bir ozellige) dayaniyorsa, dosyanin en basinda
  * (sunucuya BAGLANMADAN) sorar:
  *
  *   if (kapaliSahne('homestead')) kapaliDogrula('arazi bolgesi', { sahneler: ['homestead'] });
@@ -40,6 +40,16 @@ function haritaOku(sahne) {
   const abs = path.join(ROOT, sahne.map);
   const json = JSON.parse(fs.readFileSync(abs, 'utf8'));
   return new TiledMap(json, sahne.map, { tilesetDefs: readTilesetDefs(json, abs) });
+}
+
+/** Dunyaya konmus spawn turleri: acik sahnelerin haritalari ve EXTRA_SPAWNS kayitlari. */
+export function acikSpawnTurleri() {
+  const turler = new Set();
+  for (const s of sahneleriAyir(sahneVerisi()).acik) {
+    for (const o of haritaOku(s).spawns) turler.add(o.kind);
+    for (const e of EXTRA_SPAWNS[s.id] || []) turler.add(e.kind);
+  }
+  return turler;
 }
 
 /** Kapali durumu dogrular, GECTI/KALDI satirlarini ve ozeti yazar, cikar. */

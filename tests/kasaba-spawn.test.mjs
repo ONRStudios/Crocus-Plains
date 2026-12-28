@@ -1,17 +1,17 @@
 /**
- * KASABA BUYUK HARITADA CALISIR - tools/bolge/kasabaSpawn.js, data/scenes.json "yerine", 22 parsel. Sunucu gerekmez.
+ * KASABA BUYUK HARITADA CALISIR - tools/bolge/kasabaSpawn.js, data/scenes.json, 22 parsel. Sunucu gerekmez.
  *
  *   5.1 kucuk haritanin kapilari, giris noktalari, tezgahlari, kiralik binalari ve spawn'lari (dusman balcik
  *       haric) kaymis yerinde; baska hicbir ozellikleri degismemis; eski guvenli bolge gelmez
  *   5.2 buyuk haritanin bir engeline dusen ya da taninmayan nesne uretimi durdurur; tur ve kare yazilir;
  *       dikdortgen cizilen tezgah ve bina, oyunun koydugu yerden (alt kenar) sinanir
  *   5.3 22 parsel: olcu, ad, sira; icinde kati kare, su, spawn yok; eksik ya da iki kez yazilan ad uretimi durdurur
- *   5.4 DENEME_SAHNE=meadowbrook_ovasi: buyuk harita kucuk kasabanin yerine, onun kimligiyle yuklenir
+ *   5.4 DENEME_SAHNE=sinir_deneme: deneme sahnesi kendi kimligiyle acilir, oteki sahneler degismez
  *   5.5 on ic mekana kapidan girilir, cikinca buyuk haritadaki kapinin onune gelinir; acilis dogrulamalari gecer;
  *       Kale'deki tapu masasindan parsel alinir
- *   5.6 kucuk kasabada kayitli konum ve eski boyda sis maskesi buyuk haritada sorun cikarmaz; arabayla bir duraktan
- *       otekine (ayni sahne) gidince gezilen yerler silinmez, kapidan girince her sahnenin sisi kendi adiyla saklanir
- *   5.7 DENEME_SAHNE yokken sahneler, kapali liste ve yuklenen haritalar bugunku gibi
+ *   5.6 eski boyda sis maskesi buyuk haritada sorun cikarmaz; arabayla bir duraktan otekine (ayni sahne)
+ *       gidince gezilen yerler silinmez, kapidan girince her sahnenin sisi kendi adiyla saklanir
+ *   5.7 DENEME_SAHNE yokken sahneler, kapali liste, yuklenen haritalar; kayitli konumda giris duzeltilmez
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -198,24 +198,12 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
 
 /* ------------------------------------------------------------------ 5.4 */
 const normal = new Content(ROOT);
-let deneme = null;
 {
-  const veri = oku('data/scenes.json'), hata = dene(() => { deneme = new Content(ROOT, { denemeSahne: 'meadowbrook_ovasi' }); });
-  ok('5.4 DENEME_SAHNE=meadowbrook_ovasi ile acilir', !hata && !deneme.sahneHatalari.length, hata);
-  const kayit = veri.scenes.find((s) => s.id === 'meadowbrook_ovasi'), mb = deneme.sceneList.filter((s) => s.id === 'meadowbrook');
-  ok('5.4 denemeSahne meadowbrook; tek meadowbrook var, varsayilan sahne o', deneme.denemeSahne === 'meadowbrook' && mb.length === 1 && deneme.defaultScene() === mb[0] && deneme.scenes.meadowbrook === mb[0], `"${deneme.denemeSahne}", ${mb.length}`);
-  const { id, default: varsayilan, kapali, yerine, ...ayar } = mb[0] ?? {}, { id: _i, kapali: _k, yerine: hedef, ...beklenen } = kayit;
-  ok('5.4 haritasi, sisi ve butun ayarlari buyuk haritanin kaydindan', hedef === 'meadowbrook' && mb[0]?.map === BUYUK && !kapali && JSON.stringify(ayar) === JSON.stringify(beklenen), JSON.stringify(ayar));
-  ok('5.4 kucuk kasaba kapali degil, yerine gecilmis: ne listede ne kapalida', !deneme.sceneListTum.some((s) => s.map === KUCUK) && !deneme.sceneListTum.some((s) => s.id === 'meadowbrook_ovasi') && !deneme.kapaliSahneler.has('meadowbrook') && !deneme.kapaliSahneler.has('meadowbrook_ovasi'), [...deneme.kapaliSahneler].join());
-  const oteki = (c) => JSON.stringify([c.sceneList.filter((s) => s.id !== 'meadowbrook'), [...c.kapaliSahneler].filter((s) => s !== 'meadowbrook_ovasi')]);
-  ok('5.4 oteki sahneler ve kapali liste degismez', oteki(deneme) === oteki(normal));
-
-  /** meadowbrook_ovasi kaydinin `yerine` alani degisince cikan hatalar; DENEME_SAHNE'li ve onsuz. */
-  const hatalar = (deg) => { const s = structuredClone(veri); s.scenes.find((q) => q.id === 'meadowbrook_ovasi').yerine = deg; return ['', 'meadowbrook_ovasi'].map((d) => sahneleriAyir(s, { denemeSahne: d }).hatalar); };
-  for (const [ad, deg] of [['bilinmeyen', 'yok_boyle'], ['kapali', 'darkwood'], ['kendisi', 'meadowbrook_ovasi']]) {
-    ok(`5.4 yerine: ${ad} sahne hatadir, iki kipte de`, hatalar(deg).every((h) => h.length === 1 && h[0].includes('"meadowbrook_ovasi"') && h[0].includes(`"yerine": "${deg}"`)), hatalar(deg).flat().join(' | '));
-  }
-  ok('5.4 dogru yerine hata degil', hatalar('meadowbrook').every((h) => !h.length));
+  let deneme = null;
+  const hata = dene(() => { deneme = new Content(ROOT, { denemeSahne: 'sinir_deneme' }); });
+  ok('5.4 DENEME_SAHNE=sinir_deneme ile acilir, kimligi kendisinin', !hata && !deneme.sahneHatalari.length && deneme.denemeSahne === 'sinir_deneme', hata || deneme.denemeSahne);
+  const oteki = (c) => JSON.stringify([c.sceneList.filter((s) => s.id !== 'sinir_deneme'), [...c.kapaliSahneler].filter((s) => s !== 'sinir_deneme')]);
+  ok('5.4 oteki sahneler ve kapali liste degismez', !hata && oteki(deneme) === oteki(normal));
 }
 
 /* ------------------------------------------------------------------ 5.5, 5.6, 5.7: gercek dunya, gecici veritabani */
@@ -232,7 +220,7 @@ try {
     ok('5.5 arazi olcusu beklenen: acilista uyari yok', !uyarilar.some((m) => m.includes('[arazi]')), uyarilar.join(' | '));
     return { w, hata };
   };
-  const { w: dunya, hata } = ac(deneme), sahne = dunya.scenes.get('meadowbrook');
+  const { w: dunya, hata } = ac(normal), sahne = dunya.scenes.get('meadowbrook');
   ok('5.5 acilis dogrulamalari gecer: gecit, durak, parsel, tezgah, kiralik bina', !hata && sahne?.map.sourcePath === BUYUK, hata);
   ok('5.5 dort tezgah, uc kiralik bina, 44 satilik parsel yuklenir', sahne.stalls?.length === nesneleri(kucuk, 'stalls').length && sahne.rentals?.length === nesneleri(kucuk, 'buildings').length && sahne.plots?.filter((p) => p.type === 'land').length === 44, `${sahne.stalls?.length}, ${sahne.rentals?.length}, ${sahne.plots?.length}`);
 
@@ -267,29 +255,28 @@ try {
       if (burada !== sahne || uzak > 40 || player.y <= kapi.cy || sahne.map.isSolidTile(kx, ky)) eksik.push(`${ic} cikisi: ${burada.id} ${kx},${ky} (kapiya ${Math.round(uzak)} px)`);
       else donen.push(ic);
     }
-    const icler = deneme.sceneList.filter((s) => s.id.startsWith('indoor_')).map((s) => s.id);
+    const icler = normal.sceneList.filter((s) => s.id.startsWith('indoor_')).map((s) => s.id);
     ok('5.5 her ic mekana kapisindan girilir, cikinca buyuk haritadaki kapinin onunde', !eksik.length && donen.includes('indoor_town_hall') && donen.sort().join() === icler.sort().join(), eksik.length ? ilk(eksik) : donen.join());
   }
 
   /* --- 5.5 tapu masasi --- */
   {
-    const { player, paketler } = giris(dunya, { sceneId: 'meadowbrook', x: 500, y: 400 }), kale = dunya.scenes.get('indoor_town_hall'), memur = [...kale.entities.values()].find((e) => e.def?.id === deneme.plots.office.npc);
+    const { player, paketler } = giris(dunya, { sceneId: 'meadowbrook', x: 500, y: 400 }), kale = dunya.scenes.get('indoor_town_hall'), memur = [...kale.entities.values()].find((e) => e.def?.id === normal.plots.office.npc);
     sahne.removePlayer(player);
     Object.assign(player, { x: memur.x, y: memur.y + 12, chunkKey: null, removed: false, coins: 1000, playtimeMs: 3600e3 });
     player.skills.grant('woodcutting', 1e5);
     kale.addPlayer(player);
-    const alindi = requestClaim(dunya, kale, player, { sceneId: 'meadowbrook', plotKey: 'Doğu 1' }), satir = plotOwnedBy(player.characterId), { w: yeniden } = ac(deneme);
+    const alindi = requestClaim(dunya, kale, player, { sceneId: 'meadowbrook', plotKey: 'Doğu 1' }), satir = plotOwnedBy(player.characterId), { w: yeniden } = ac(normal);
     const p = yeniden.scenes.get('meadowbrook').plots.find((q) => q.key === 'Doğu 1');
-    ok('5.5 Kale\'den parsel alinir; ada ve meadowbrook kimligine yazilir, yeniden acilista sahibinin', alindi !== false && satir?.scene_id === 'meadowbrook' && satir.plot_key === 'Doğu 1' && p?.ownerId === player.characterId && player.coins === 1000 - deneme.plots.price, `${satir?.scene_id}/${satir?.plot_key} ${paketler.filter((q) => q.tip === 'error').map((q) => JSON.stringify(q.p)).join()}`);
+    ok('5.5 Kale\'den parsel alinir; ada ve meadowbrook kimligine yazilir, yeniden acilista sahibinin', alindi !== false && satir?.scene_id === 'meadowbrook' && satir.plot_key === 'Doğu 1' && p?.ownerId === player.characterId && player.coins === 1000 - normal.plots.price, `${satir?.scene_id}/${satir?.plot_key} ${paketler.filter((q) => q.tip === 'error').map((q) => JSON.stringify(q.p)).join()}`);
   }
 
-  /* --- 5.6 kucuk kasabanin kaydi --- */
+  /* --- 5.6 kucuk kasabanin sisi --- */
   {
     const eskiIzgara = fogGridSize(64, 48), adet = eskiIzgara.w * eskiIzgara.h, eskiMaske = encodeFog(new Set([0, 1, 50, adet - 1]), adet);
     let kimlik;
-    const { player, yer, paketler } = giris(dunya, { sceneId: 'meadowbrook', x: 300, y: 300, once: (id) => { kimlik = id; saveExplored(id, 'meadowbrook', eskiMaske); } });
-    const bas = sahne.startPoint, sis = fogInfo(sahne, player).fog;
-    ok('5.6 kucuk kasabada kayitli karakter buyuk haritanin baslangicinda', yer.scene === sahne && yer.neden === 'deneme' && Math.hypot(player.x - bas.x, player.y - bas.y) < 48 && bas.x > px * 16, `${player.x},${player.y}`);
+    const { player, paketler } = giris(dunya, { sceneId: 'meadowbrook', ...sahne.startPoint, once: (id) => { kimlik = id; saveExplored(id, 'meadowbrook', eskiMaske); } });
+    const sis = fogInfo(sahne, player).fog;
     ok('5.6 eski boyda maske: bos sis, buyuk haritanin izgarasi', player.explored.size === 0 && sis.w === 96 && sis.h === 84, `${player.explored.size} hucre, ${sis.w} x ${sis.h}`);
     tickExplore(sahne, player, Date.now()); leaveScene(player);
     const acilan = player.explored.size;
@@ -333,14 +320,12 @@ try {
   /* --- 5.7 DENEME_SAHNE yokken --- */
   {
     const ACIK = ['meadowbrook', 'indoor_town_hall', 'indoor_smithy', 'indoor_general_shop', 'indoor_kitchen', 'indoor_lodge', 'indoor_seed_shop', 'indoor_butcher', 'indoor_rent_west', 'indoor_rent_east', 'indoor_rent_south'];
-    const KAPALI = ['darkwood', 'stonepass', 'mirefen', 'homestead', 'sinir_deneme', 'meadowbrook_ovasi'];
-    ok('5.7 acik sahneler, kapali liste bugunku gibi', normal.sceneList.map((s) => s.id).join() === ACIK.join() && [...normal.kapaliSahneler].join() === KAPALI.join() && normal.sceneListTum.length === ACIK.length + KAPALI.length && normal.denemeSahne === '', `${normal.sceneList.map((s) => s.id).join()} / ${[...normal.kapaliSahneler].join()}`);
-    const mb = oku('data/scenes.json').scenes.find((s) => s.id === 'meadowbrook');
-    ok('5.7 varsayilan sahne kucuk kasaba, kaydi oldugu gibi', JSON.stringify(normal.defaultScene()) === JSON.stringify(mb) && JSON.stringify(mb) === '{"id":"meadowbrook","name":"Meadowbrook","map":"assets/maps/meadowbrook.tmj","default":true,"pvp":false,"dayLengthMin":48,"ambient":"meadow"}', JSON.stringify(normal.defaultScene()));
-    const { w, hata: h } = ac(normal);
-    ok('5.7 yuklenen haritalar bugunku gibi, satilik parsel yok', !h && [...w.scenes].map(([id, s]) => `${id}=${s.map.sourcePath}`).join() === ACIK.map((id) => `${id}=assets/maps/${id}.tmj`).join() && ![...w.scenes.values()].some((s) => s.plots?.some((p) => p.type === 'land')), h || [...w.scenes.keys()].join());
-    const kucukSahne = w.scenes.get('meadowbrook'), { x, y } = kucukSahne.startPoint, { yer, player } = giris(w, { sceneId: 'meadowbrook', x: x + 20, y, once: (id) => saveExplored(id, 'meadowbrook', encodeFog(new Set([5]), 96 * 84)) });
-    ok('5.7 giris kayitli konumda; buyuk haritanin maskesi kucukte bos sis', yer.scene === kucukSahne && !yer.duzeltildi && yer.x === x + 20 && player.explored.size === 0, `${yer.neden} ${yer.x}`);
+    const KAPALI = ['darkwood', 'stonepass', 'mirefen', 'homestead', 'sinir_deneme'];
+    ok('5.7 acik sahneler ve kapali liste', normal.sceneList.map((s) => s.id).join() === ACIK.join() && [...normal.kapaliSahneler].join() === KAPALI.join() && normal.sceneListTum.length === ACIK.length + KAPALI.length && normal.denemeSahne === '', `${normal.sceneList.map((s) => s.id).join()} / ${[...normal.kapaliSahneler].join()}`);
+    const { w, hata: h } = ac(normal), yol = (id) => (id === 'meadowbrook' ? BUYUK : `assets/maps/${id}.tmj`);
+    ok('5.7 varsayilan sahne buyuk harita; yuklenen haritalar ve 44 satilik parsel', !h && normal.defaultScene().map === BUYUK && [...w.scenes].map(([id, s]) => `${id}=${s.map.sourcePath}`).join() === ACIK.map((id) => `${id}=${yol(id)}`).join() && [...w.scenes.values()].flatMap((s) => s.plots ?? []).filter((p) => p.type === 'land').length === 44, h || [...w.scenes.keys()].join());
+    const mbSahne = w.scenes.get('meadowbrook'), { x, y } = mbSahne.startPoint, { yer } = giris(w, { sceneId: 'meadowbrook', x: x + 20, y });
+    ok('5.7 giris kayitli konumda, duzeltilmez', yer.scene === mbSahne && !yer.duzeltildi && yer.x === x + 20 && yer.y === y, `${yer.neden} ${yer.x}`);
   }
 } finally {
   if (hazir) closeDatabase();

@@ -184,7 +184,7 @@
           ]
         },
         "terms": {
-          "text": "Herhangi bir uğraşta elin işi öğrenmiş olacak, biraz da bu topraklarda vakit geçirmiş olacaksın. Kim olduğun değil, ne yapabildiğin önemli. Bedeli tek seferlik - kira değil, tapu.",
+          "text": "Herhangi bir uğraşta elin işi öğrenmiş olacak, biraz da bu topraklarda vakit geçirmiş olacaksın. Kim olduğun değil, ne yapabildiğin önemli. Bedelini bir kere ödersin, sonra haftalık küçük bir aidatı var. Aksatırsan arazi yıkıntıya döner.",
           "options": [
             { "text": "Anladım, boş arazilere bakayım.", "action": "land_office" },
             { "text": "Düşüneceğim.", "goto": null }
