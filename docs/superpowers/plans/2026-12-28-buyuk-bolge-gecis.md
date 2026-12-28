@@ -81,16 +81,16 @@ Tasarim bolum 6, 7 (ilk giris), 8.
 
 **Files:**
 - Create: `server/db/gecis.js`, `server/db/yedek.js`, `server/net/port.js`, `tests/gecis.test.mjs`
-- Modify: `server/index.js`, `server/db/database.js` (`closeDatabase` ifade onbellegini bosaltir), `server/net/session.js` (WELCOME'dan sonra mesaj), `tools/admin.js`, `tools/admin-islemler.js`, `tests/run.mjs` (CEVRIMDISI: `['gecis', 'buyuk haritaya gecis - konum, sis, arazi, yedek, port, ilk giris mesaji']`), `tests/admin.test.mjs`
+- Modify: `server/index.js`, `server/db/database.js` (`closeDatabase` ifade onbellegini bosaltir), `server/net/session.js` (WELCOME'dan sonra mesaj), `tools/admin.js`, `tools/admin-islemler.js`, `tests/run.mjs` (CEVRIMDISI: `['gecis', 'buyuk haritaya gecis - konum, sis, yedek, port, ilk giris mesaji']`), `tests/admin.test.mjs`
 
 **Interfaces:**
-- Consumes: Task 1'in `new Content(ROOT)`'u; `prep`, `tx`, `getDb` (`database.js`); `releasePlotToPool`, `logTransaction`, `getWorldState`, `setWorldState` (`repositories.js`); `encodeFog`, `decodeFog` (`shared/fog.js`).
+- Consumes: Task 1'in `new Content(ROOT)`'u; `prep`, `tx`, `getDb` (`database.js`); `getWorldState`, `setWorldState` (`repositories.js`); `encodeFog`, `decodeFog` (`shared/fog.js`).
 - Produces:
   - `yedekAl(db, dosya, etiket): string` (yedegin tam yolu; ad `<dosya>.<etiket>-<YYYY-MM-DD-HH-MM-SS>.bak`; `VACUUM INTO ?` ile, boylece WAL'daki degisiklik de girer; hata firlatir)
   - `portuDene(port, host): Promise<void>` (doluysa `EADDRINUSE` kodlu hatayla reddeder, bos ise dinlemeyi kapatip cozer)
   - `KAYMA = { x: 546, y: 112 }`, `ESKI = { en: 64, boy: 48, sisHucre: 4 }`
-  - `buyukHaritayaGec({ dosya, world, content, simdi = Date.now() }): null | { konum, baslangic, sis, iade, yedek }` (null: kayit eski haritanin degil)
-  - `gecisMesajlari(karakter, gecis, yeniMi): string[]` (saf; 0, 1 ya da 2 satir)
+  - `buyukHaritayaGec({ dosya, world, content, simdi = Date.now() }): null | { konum, baslangic, sis, yedek }` (null: kayit eski haritanin degil)
+  - `gecisMesajlari(karakter, gecis, yeniMi): string[]` (saf; 0 ya da 1 satir)
 
 - [ ] **Step 1: `tests/gecis.test.mjs`'i yaz.** Gecici klasor, gercek `World`/`Content`, veritabani eski surumun yazacagi satirlarla kurulur (tezgah satirlari kucuk haritadan: `pazar_01` 27,21 ...). Testler:
   - 2.1 `KAYMA`, iki haritanin ayni adli `door_*` zonlarinin farkindan hesaplanan degerle ayni (10 kapi, hepsi).
@@ -99,18 +99,18 @@ Tasarim bolum 6, 7 (ilk giris), 8.
   - 2.4 Dukkandaki (`indoor_smithy`) ve kapali sahnedeki (`darkwood`) karakterin satiri degismez; dukkandaki `girisYeri` ile iceride uyanir ve cikis kapisi onu buyuk haritadaki `from_indoor_smithy` noktasina koyar.
   - 2.5 Sis: eski maskede acik hucre (0,0) ve (7,5) -> yeni maskede yalniz merkez karolarinin (2+546, 2+112) ve (30+546, 22+112) dustugu hucreler acik; 1344 harflik yeni maske ve bozuk maske degismez.
   - 2.6 Ikinci cagri null doner, veritabani dokumu ayni. Tezgahi (573,133)'te olan veritabani -> null, yedek yok. Tezgahi eskiye donmus karisik kayitta (500,400) tasinir, (9300,2200) yerinde kalir.
-  - 2.7 Kapali `homestead`'de sahipli `land`: akce +300, `owner_id` NULL, `plot_objects` satirlari (sandik `state`'i dahil) ayni, `transactions`'ta `grant`, `world_state` `iade` = `[{karakter, sahne:'homestead', parsel}]`; `plotOwnedBy` artik null. Sahipli `building` parseline dokunulmaz.
+  - 2.7 `world_state` `gecis:buyuk-meadowbrook` = `{ at: simdi }`; `plots`, `plot_objects`, `buildings` ve `transactions` satirlari gecisten once ve sonra ayni.
   - 2.8 Kiralik tezgah (suresi ileride), kiralik bina ve icindeki sandik: gecis + `loadPlots`/`loadBuilds`/`loadStalls`/`loadRentals` sonrasi ayni sahip, ayni icerik.
   - 2.9 Port dolu: `net` sunucusuyla bos bir port tutulur, `server/index.js` o porta ve eski kayitli gecici `DB_FILE`'a baslatilir -> cikis kodu 1, ciktida "PORT DOLU", veritabani dosyasinin ozeti ayni, `.bak` yok.
   - 2.10 Yedek: acilir, eski koordinatlari tasir. Yedek hedefi yazilamiyorsa (klasor yerine dosya) `buyukHaritayaGec` hata firlatir, satirlar ayni. Tasima ortasinda hata (or. `world_state`'e engel tetikleyici) -> butun satirlar eski.
   - 2.11 Bos veritabani: null, yedek yok. Tezgah satiri olmayan ama `meadowbrook`'ta karakteri olan kayit eski sayilir.
-  - 2.12 `gecisMesajlari`: `updated_at < at` -> ["Meadowbrook büyüdü! Haritaya bakmak için M tuşuna bas."]; `iade`'deyse ikinci satir "Çayır Arazileri kapalı olduğu için oradaki arazin bırakıldı, 300 akçen geri verildi. Yapıların kayıtta duruyor. Kale'deki tapu memurundan yeni arazi alabilirsin."; `updated_at >= at`, `gecis` null ya da yeni karakter -> [].
+  - 2.12 `gecisMesajlari`: `updated_at < at` -> ["Meadowbrook büyüdü! Haritaya bakmak için M tuşuna bas."]; `updated_at >= at`, `gecis` null ya da yeni karakter -> [].
   - 2.13 Uctan uca: `server/index.js` bos bir portta eski kayitla acilir, gunlukte tek `[gecis]` satiri, `/status` cevap verir; ikinci acilista `[gecis]` satiri yok.
 - [ ] **Step 2: Kos, kaldigini gor.** `node tests/gecis.test.mjs` -> modul bulunamadi / KALDI.
 - [ ] **Step 3: Uygula.**
   - `index.js` sirasi: `await portuDene(PORT, HOST)` -> `openDatabase` -> ... -> `kapaliSaatleriniIsle` -> `buyukHaritayaGec` -> `validatePlots`. "PORT DOLU" metni tek yerde durur, iki yol da onu yazar. Tasima hatasinda `\nGEÇİŞ HATASI:\n<mesaj>\nKayıtlar değişmedi.` ve varsa yedegin adi, `process.exit(1)`.
-  - Eski kayit karari ve adimlar tasarim bolum 6'daki gibi; 2-5 tek `tx`.
-  - `session.js`: `S2C.WELCOME`, envanter ve statlardan sonra her satir `S2C.CHAT { from: '', text, channel: 'system' }`; ilk satir ayrica `S2C.TOAST`.
+  - Eski kayit karari ve adimlar tasarim bolum 6'daki gibi; 2-4 tek `tx`.
+  - `session.js`: `S2C.WELCOME`, envanter ve statlardan sonra her satir `S2C.CHAT { from: '', text, channel: 'system' }`; ayni satir ayrica `S2C.TOAST`.
   - Yonetim araci: `yedekAl` ortak koddan; konum sifirlama hedefi `admin-islemler.js`'te yeni `varsayilanBaslangic(kok): { sahne, x, y }` ile `scenes.json`'un `default` kaydindan.
 - [ ] **Step 4: Kos.** `gecis`, `admin`, `giris`, `kapali`, `market`, `rentals`, `plots`, `build` ayni anda -> hepsi gecer. `admin`: `varsayilanBaslangic(ROOT)` buyuk haritanin `player_start` noktasini verir.
 - [ ] **Step 5: Butun cevrimdisi testler, commit.**

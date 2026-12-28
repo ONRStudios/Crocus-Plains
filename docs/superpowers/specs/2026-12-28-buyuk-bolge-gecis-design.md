@@ -45,7 +45,6 @@ o yuzden acilista kendiliginden.
   orada, kasabadan cok uzakta uyanir; `girisYeri` bunu fark edemez.
 - Tezgah (4), kiralik bina (3) ve kapi adlari iki haritada ayni; kiracilik ada bagli, kendiliginden gelir.
 - Sis: eski maske 192 hucre (32 harf), yeni izgara 96x84 = 8064 hucre. `decodeFog` boyu tutmayan maskeyi bos sayar.
-- `plotOwnedBy` sahne ayirmaz: kapali Cayir Arazileri'nde arazisi olan bugun yenisini alamaz.
 - Sunucu: acilis 0,55 -> 1,2 sn; bellek 68 -> 345 MB. Harita 1,1 MB iner (gzip), sonra 304.
 - Kapidan cikis (2 sn'lik karttan ayri): yukleme 180-500 ms + cizime hazirlama 65-80 ms;
   4 kat yavas islemcide 700-2700 ms + 280 ms.
@@ -77,22 +76,20 @@ tezgah yerini tutar. `meadowbrook` tezgahlarindan biri 64x48 karonun icindeyse k
 (deneme veritabanlari, bir kez gecmis olanlar) hic dokunulmaz. Hic tezgah satiri yoksa: `meadowbrook`'ta karakter varsa eski, yoksa
 bos kayittir. Boylece eski surume donup yeniden guncelleyen de dogru tasinir, yarida kapanan acilis da zarar vermez.
 
-1. **Yedek.** Tasinacak satir varsa (`meadowbrook`'ta 128x128 karonun icinde karakter, eski boyda sis ya da kapali sahnede sahipli
-   arazi) once `<dosya>.gecis-<damga>.bak`. `tools/admin.js` `yedekAl` ile ortak kod: `server/db/yedek.js`. Yedek alinamazsa sunucu
+1. **Yedek.** Tasinacak satir varsa (`meadowbrook`'ta 128x128 karonun icinde karakter ya da eski boyda sis) once `<dosya>.gecis-<damga>.bak`. `tools/admin.js` `yedekAl` ile ortak kod: `server/db/yedek.js`. Yedek alinamazsa sunucu
    acilmaz, veritabanina dokunulmaz.
 2. **Konum.** `scene_id = 'meadowbrook'` satirlari, px: x < 1024 ve y < 768 ise (+8736, +1792); degilse x < 2048 ve y < 2048 ise
    (Aralik'tan onceki 128x128 haritanin kaydi) yeni haritanin baslangici; daha uzaktaki zaten yeni koordinattir, dokunulmaz.
    Ic mekandakiler ve kapali sahnedekiler oldugu gibi kalir (`girisYeri` halleder). `characters.updated_at` DEGISMEZ (bkz. 7).
 3. **Sis.** Uzunlugu eski izgaraya (192 hucre) uyan `meadowbrook` maskeleri: acik her eski hucrenin merkez karosu
    kaydirilir, dustugu yeni hucre acilir. Baska boydaki maskeye dokunulmaz.
-4. **Eski araziler.** Kapali bir sahnede sahibi olan `land` parselleri: sahibine `plots.json` `price` (300) akce,
-   `releasePlotToPool`, `logTransaction` `grant`. Yapilar ve sandiklar kayitta kalir; bolge bir gun acilirsa kimin
-   oldugu 5'teki listeden okunur. Kullanici boyle bir arazi olup olmadigini soylemedi; yoksa adim hicbir sey yapmaz.
-5. **Not.** `world_state` `gecis:buyuk-meadowbrook` = `{ at, iade: [{ karakter, sahne, parsel }] }`. Daha once yazilmissa `iade`
-   listesine eklenir. Yalniz ilk giris mesaji icindir, isi baslatan ya da durduran o degildir.
+4. **Not.** `world_state` `gecis:buyuk-meadowbrook` = `{ at }`. Yalniz ilk giris mesaji icindir, isi baslatan ya da durduran o
+   degildir.
 
-2-5 tek islemdir (`tx`): hata olursa hepsi geri alinir, sunucu Turkce mesajla ve yedegin adiyla durur.
-Gunluge tek satir: `[gecis] 3 karakter tasindi, 1 baslangica kondu, 2 sis, 0 arazi iadesi; yedek: ...`.
+Kapali Cayir Arazileri'nde arazisi olan kimse yok (kullanici, 2026-12-28: "arazisi olan kimse yok"); arazi iadesi yapilmaz.
+
+2-4 tek islemdir (`tx`): hata olursa hepsi geri alinir, sunucu Turkce mesajla ve yedegin adiyla durur.
+Gunluge tek satir: `[gecis] 3 karakter tasindi, 1 baslangica kondu, 2 sis; yedek: ...`.
 
 Kayma sayilari kodda sabittir ve yalniz bu gecise aittir; bir test onlari iki haritanin kapilarindan yeniden hesaplar.
 `closeDatabase` hazir ifade onbellegini de bosaltir (testler bir surecte birden cok veritabani acar).
@@ -102,8 +99,7 @@ Kayma sayilari kodda sabittir ve yalniz bu gecise aittir; bir test onlari iki ha
 ## 7. Oyuncunun gordugu
 
 - **Ilk giris.** `character.updated_at < gecis.at` ise sistem mesaji (sohbet) ve bildirim balonu: "Meadowbrook büyüdü!
-  Haritaya bakmak için M tuşuna bas." Karakteri `iade` listesindeyse sohbete ek satir: "Çayır Arazileri kapalı olduğu
-  için oradaki arazin bırakıldı, 300 akçen geri verildi. Yapıların kayıtta duruyor. Kale'deki tapu memurundan yeni arazi alabilirsin." Karakter ilk kez kaydedilince `updated_at` ilerler, mesaj bir daha
+  Haritaya bakmak için M tuşuna bas." Karakter ilk kez kaydedilince `updated_at` ilerler, mesaj bir daha
   cikmaz. Yeni karakter gormez. (Yonetim araciyla arada akcesi ya da yeri degistirilen karakter de gormez; kabul.)
 - **Tapu memuru** ("Bedeli tek seferlik - kira değil, tapu."): "Bedelini bir kere ödersin, sonra haftalık küçük bir aidatı
   var. Aksatırsan arazi yıkıntıya döner."
@@ -124,12 +120,12 @@ haritanin baslangicini yazar; gecisten sonra oyunculari kuzeybati kosesine yolla
 
 - `tests/gecis.test.mjs` (cevrimdisi, gecici veritabani): kayma iki haritanin 10 kapisindan hesaplananla ayni; eski kasabada
   yurunen her karo kayinca yurunur; kasabadaki, eski haritanin disindaki, dukkandaki ve kapali sahnedeki karakter; eski,
-  yeni ve bozuk boyda sis; kapali arazinin iadesi ve yapilarin kalmasi; kiralik tezgah, bina ve sandik `loadStalls`/
+  yeni ve bozuk boyda sis; kiralik tezgah, bina ve sandik `loadStalls`/
   `loadRentals`/`loadBuilds` sonrasi ayni sahipte; ikinci calisma hicbir sey degistirmez; tezgahi yeni yerde olan
   (deneme) veritabanina dokunulmaz; eski surume donus sonrasi karisik koordinatlar; ortada hata -> hicbir sey degismez;
   yedek acilir ve eski degerleri tasir; yedek alinamazsa hicbir sey yazilmaz; bos veritabaninda yedek yok;
   port doluyken veritabani degismez.
-- Ilk giris mesaji bir kere cikar; yeni karakterde cikmaz; iade satiri yalniz iade alana.
+- Ilk giris mesaji bir kere cikar; yeni karakterde cikmaz.
 - Kesif 30 saniyelik kayitla yazilir, degismediyse yazilmaz. Harita onbellegi: ayni adres ikinci kez indirilmez, `close` bosaltir.
 - Cevrimici testler kasaba koordinatini `scenes.json`'daki haritadan okur (`tests/_harita.mjs`): `economy`, `indoor`, `character`,
   `bazaar`, `landlord` ve digerleri.
