@@ -512,10 +512,12 @@ try {
     degis(26, (l, t) => { l.length = 0; t.tilesets = t.tilesets.filter((q) => setAdi(q) !== 'meadow_spawn'); });
     const izler = () => fs.readdirSync(klasor).map((f) => `${f} ${fs.statSync(path.join(klasor, f)).mtimeMs} ${fs.readFileSync(path.join(klasor, f), 'latin1').length}`).join(), once = izler(), k = kos(klasor);
     ok('6.3 `spawns` varsa tasinmis, silinmis ya da bos olsa bile dosyaya dokunulmaz', k.status === 0 && izler() === once && (k.stdout.match(/- değişmedi: /g) || []).length === ADET, k.stdout.split('\n').filter((q) => /[~+!] /.test(q)).join(' | '));
-    const harita = bolgeKur(undefined, klasor), hepsi = spawnlari(harita), { x: kx, y: ky } = yerKosesi(yerNo(4)), icinde = (no) => { const q = yerKosesi(yerNo(no)); return hepsi.filter((s) => s.x > q.x * 16 && s.x < (q.x + YER_W) * 16 && s.y > q.y * 16 && s.y <= (q.y + YER_H) * 16).map((s) => s.kind).sort().join(); };
+    const harita = bolgeKur(undefined, klasor), hepsi = spawnlari(harita), { x: kx, y: ky } = yerKosesi(yerNo(4));
+    // Pencerenin kenarina serpilenler de duser (yasam.js): yerin ilk spawn'larindan hala yerinde duranlara bakilir
+    const duran = (no) => { const q = yerKosesi(yerNo(no)), ilki = new Set(spawnlari(ilkler.get(no)).map((s) => `${s.kind} ${q.x * 16 + s.x} ${q.y * 16 + s.y}`)); return hepsi.filter((s) => ilki.has(`${s.kind} ${s.x} ${s.y}`)).map((s) => s.kind).sort().join(); };
     const eski = spawnlari(ilkler.get(4)).find((s) => s.kind === 'station_coach'), araba = hepsi.filter((s) => s.label === eski.label);
     ok('6.3 tasinan araba buyuk haritada yeni yerinde, adiyla; eskisi kalmaz', araba.length === 1 && araba[0].kind === 'station_coach' && araba[0].x === kx * 16 + eski.x - 48 && araba[0].y === ky * 16 + eski.y + 16, JSON.stringify(araba));
-    ok('6.3 silinen spawn buyuk haritada da yok', icinde(19) === 'mob_sheep,mob_sheep,mob_sheep,mob_sheep,npc_shepherd' && icinde(26) === '', `${icinde(19)} / ${icinde(26)}`);
+    ok('6.3 silinen spawn buyuk haritada da yok', duran(19) === 'mob_sheep,mob_sheep,mob_sheep,mob_sheep,npc_shepherd' && spawnlari(ilkler.get(26)).length > 0 && duran(26) === '', `${duran(19)} / ${duran(26)}`);
   }
 
   /* ---------------------------------------------------------------- 6.4 */

@@ -3516,7 +3516,7 @@ npm run gen:bolge -- --pencere 484,122,40,22   # x,y,en,boy: o yer oyundaki karo
 
 Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`), `nesneler` (Tiled'da nesneye verdiğiniz özelliklerle birlikte), `canli`, `spawns` (insanlar, istasyonlar, kaynaklar, hayvanlar), `stalls` (tezgahlar), `buildings` (kiralık binalar), `zones` içindeki kapılar, varış noktaları ve başlangıç noktası (`player_start`). Hepsi olduğu gibi gelir, yalnız yerleri kayar. **Geçmeyenler**: `cim` ve `collision_oto` (büyük haritada yeniden üretilir), `lights`, `collision_elle`; düşman balçıklar (`mob_slime`); kasabanın eski güvenli bölgesi (yerine bütün mahalleleri saran `kasaba` bölgesi geçerlidir); yolları kapatan `bariyer` ve `devrik`; eski harita kenarını tutan ağaç sıralarının çoğu. Çevredeki otlar ve ağaçlar kasabaya göre yeniden yerleşir. Küçük haritanın boyunu (64x48) değiştirmeyin: üretici parçayı bu ölçüde oturtur.
 
-**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 36 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
+**Büyük haritayı (`meadowbrook_ovasi.tmj`) Tiled'da düzenlemeyin**; açıp bakmak serbesttir. Kasabanın ortası için `meadowbrook.tmj` haritasını, 36 yer için `assets/maps/yer/` içindeki haritaları (bölüm 50), serpilen canlı ve kaynaklar için `yasam.js` dosyasını (bölüm 51), geri kalanı için `tarif.js` dosyasını değiştirip yeniden üretin. Büyük haritada elle yapılan değişiklik `npm test`'i "commitli dosya guncel" satırında bırakır ve üreticiyi durdurur (aşağıda). Çarpışmasını da üretici yazar: `npm run harita:carpisma` büyük haritayı denetler, `npm run harita:carpisma:force` ise "atlandı" deyip geçer. Bir karonun `taban` ya da `engel` özelliğini değiştirdiyseniz büyük harita için `npm run gen:bolge:force` çalıştırın.
 
 Üretici şu durumlarda durur ve hiçbir şey yazmaz:
 
@@ -3524,6 +3524,7 @@ Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`),
 - **Kasaba haritasında taşınamayacak bir şey varsa.** Zemin katmanlarına yalnız `meadow_zemin` karoları konur ve haritaya yeni katman eklenmez. Başka bir setin karosunu ya da tanımadığı bir katmanı (örneğin `yukselti`) görünce adını ve karesini yazar (`"yol" katmanı 30,20: "tas_yol" karosu (bolge_zemin)`); o kareyi `meadow_zemin` fırçasıyla boyayın ya da katmanı silin. `spawns` katmanına yalnız `meadow_spawn` karosu, `zones` katmanına yalnız bilinen türde nesne konur.
 - **Kasabanın bir spawn'ı, tezgahı, tabelası, kapısı ya da varış noktası büyük haritanın bir engeline düşüyorsa** (yeni ev, sur, su, kat duvarı). Katmanı, küçük haritadaki kareyi, türü ve büyük haritada orada ne olduğunu yazar: `"spawns" katmanı 60,46: station_well buraya konamaz, büyük haritada 606,158 karesinde su var`. Nesneyi `meadowbrook.tmj` içinde boş bir kareye taşıyın.
 - **36 yerin haritalarından biri eksik ya da sorunluysa.** Dosyayı, katmanı ve kareyi yazar; iletiler ve çözümleri bölüm 50'dedir.
+- **Bir canlıya ya da kaynağa yer kalmamışsa.** Bölgeyi, türü, istenen ve sığan sayıyı yazar; çözümü bölüm 51'dedir.
 - **Kasaba tarifi çakışıyorsa.** Bir ev, bahçe ya da inşaat yeri yola, suya veya başka birine binerse hangisi olduğunu ve karosunu yazar (`ev 621,125 bahçesi: 629,124 yola çok yakın`); `tarif.js` içindeki `kasaba` sayılarını düzeltin. İnşaat yerinin genişliği çift olmalıdır: kapı ortadaki iki karodur, bariyer onu kapatır.
 - **Balık ya da ördek elipsi karaya taşıyorsa.** `tarif.js` içindeki `canli` sayılarını düzeltin.
 
@@ -3677,6 +3678,7 @@ Bilinmesi gerekenler:
 - Gelen yolcu arabanın **bir karo altına** iner. Orayı boş bırakın, yakınında bir ateş ya da fener olsun.
 - İnsanı arabadan en az iki karo uzağa koyun; yakın durursa E tuşu insan yerine arabayı açabilir.
 - İskelet (`mob_skeleton`) yalnız gece çıkar.
+- Buraya koyduğunuz canlı ve maden bölgenin sayısına dahildir: üretici çevreye o kadar az serper (bölüm 51).
 - Koyunlar doğdukları yerin çevresinde beş buçuk karo gezinir. Ağılda onları kapıdan uzağa koyun, yoksa aralığı tutarlar.
 - Bir yerde hiç spawn istemiyorsanız katmanın **içini boşaltın, katmanı silmeyin.** `npm run gen:yerler` yalnız katmanı hiç olmayan dosyaya ilk kuruluştaki spawn'ları yeniden ekler; var olan katmana, boş bile olsa, dokunmaz.
 
@@ -3786,3 +3788,100 @@ Işık haritaya ayrıca yazılmaz, nesnenin kendisinden çıkar. Işıklı nesne
 - `yel_degirmeni` ve `oduncu_kulubesi` pencereleri gece parlar ama çevreyi aydınlatmaz.
 - **Yarasa:** `canli` (string) özelliği `yarasa` olan nesneden gece, yağış yokken yarasa çıkar. `magara_agzi` ve `yarasa_kovugu` böyledir; başka bir nesneye de verebilirsiniz.
 - **Arı:** kovanlar ve çiçekler `ari` özelliğini setten alır (bölüm 49, "Böcekler").
+
+## 51. Bölgenin canlıları ve kaynakları: sayılar ve uzaklıklar
+
+Büyük bölgedeki (bölüm 49) canavarların, hayvanların, madenlerin, kesilen ağaçların, olta yerlerinin, ay mantarının, meyve, lif, ot ve kovanların çoğu elle konmaz. Kaç tane olacaklarını siz yazarsınız, yerlerini üretici seçer. Bütün sayılar `tools/bolge/yasam.js` dosyasının başındadır. Tasarım: `docs/superpowers/specs/2026-12-26-buyuk-bolge-yasam-design.md`.
+
+Belli bir noktada durması gerekenler (ağıldaki koyunlar, kuledeki iskeletler, iskeledeki olta yerleri) o yerin küçük haritasındadır (bölüm 50). **Onlar da sayıya dahildir:** Çayır'da 30 koyun yazıyorsa ve ağılda 5 koyun varsa üretici 25 koyun serper. Kasabanın içindekiler sayılmaz, üretici kasabaya da bir şey koymaz.
+
+### Bölgeler
+
+| Bölge | Düzey | Canlılar |
+|---|---|---|
+| Çayır | 1 | koyun, domuz, karga, balçık |
+| Kuzey kayalığı | 1 | karga, balçık |
+| Kuzey ormanı | 2 | yaban domuzu, bir iki kurt, karga; gece gölge |
+| Doğu ormanı | 2 | yaban domuzu, ikili kurtlar; gece gölge |
+| Batı kayalığı | 2 | iki kurt, karga; gece taş çemberde iskelet |
+| Kuzey bozkırı | 3 | püskürten, karga |
+| Vadi bozkırı | 3 | püskürten |
+| Delta ormanı | 3 | yaban domuzu, ikili kurtlar; gece gölge, kulede iskelet |
+| Büyük bozkır | 4 | üçlü kurt sürüleri, püskürten; gece gölge |
+| Güney kayalığı | 4 | üçlü kurt sürüleri, püskürten; gece gölge |
+| Bölgesiz | - | koyun, domuz, karga, balçık (yukarıdakilerin dışında kalan yeşil yerler) |
+
+Bölgelerin sınırları `tools/bolge/tarif.js` içindeki `tehlike` listesindedir; köşeler karodur. Canlı yalnız bölgesinin kendi zeminine konur (`doga`): Güney kayalığı içindeki çimene kurt gelmez.
+
+### Sayı değiştirmek
+
+1. `tools/bolge/yasam.js` dosyasını açın. Canlılar `TEHLIKE_SAYILARI`, kaynaklar `KAYNAK_SAYILARI` listesindedir. Satır bölgenin adıyla başlar:
+
+   ```js
+   'Büyük bozkır': { mob_wolf: 36, mob_spitter: 50, mob_nightshade: 12 },
+   ```
+
+2. Sayıyı değiştirin. Türü o bölgeden kaldırmak için yazısını silin. Yeni bir tür eklemek için adını yazın: `mob_pig: 10`. Tür Tiled'daki `meadow_spawn` setinde olmalıdır.
+3. `npm run gen:bolge:force`
+4. Aynı sayıyı `tests/yasam.test.mjs` dosyasının başındaki tablolarda da değiştirin (canlı için `CANLI`, kaynak için `KAYNAK` ve `TOPLAM`, ağaç için bir de `KESILEN_TOPLAM`).
+5. `npm test`.
+
+Bilmeniz gerekenler:
+
+- **Kurt sayısını sürünün boyuna bölünecek şekilde yazın:** Büyük bozkır ve Güney kayalığında 3'ün, Doğu ve Delta ormanında 2'nin katı. Sürü boyları `SURU` satırındadır.
+- **Kesilen ağaç yeni ağaç değildir.** Üretici haritadaki bir süs ağacını kesilen ağaca çevirir: `tree_oak` bir meşenin, `tree_pine` bir `cam`ın, `tree_birch` bir `hus`un yerine geçer. Yabanda kesilene benzeyen süs ağacı kalmaz, kalanlar iri türe döner; oyuncu kesilecek ağacı boyundan tanır. Bir bölgede ne kadar uygun süs ağacı varsa en çok o kadar kesilen ağaç olabilir.
+- **`Her yer` satırı** (meyve, lif, ot) bütün bölgeye birden dağılır. Bozkır ve kayalık seyrek kalır; ne kadar seyrek olduğu `CORAK` sayısıdır (küçüldükçe seyrekleşir).
+- **Madenler, meyveler, otlar ve mantarlar küçük öbek halinde konur;** öbek boyları `OBEK` listesindedir ve sırayla döner.
+- **İskelet bu listelere yazılmaz.** Kulenin, taş çemberin ve mezarlığın küçük haritasındadır.
+- Bir sayıyı değiştirince başka noktalar da biraz yer değiştirir; bu olağandır. Aynı sayılar her zaman aynı haritayı verir.
+
+### Uzaklık değiştirmek
+
+Hepsi aynı dosyadadır ve karo cinsindendir.
+
+| Ad | Bugün | Ne demek |
+|---|---|---|
+| `UZAKLIK` içinde `guvenli` | 24 | saldıran canlının evi kasabaya, parsellere, duraklara, kamp ateşlerine ve insanlara en az bu kadar uzaktır |
+| `UZAKLIK` içinde `yolKenari` | 12 | saldıran canlının evi ana yolun kenarına en az bu kadar uzaktır (patikalar sayılmaz) |
+| `UZAKLIK` içinde `kapi` | 3 | hiçbir nokta arabadan inilen yere ve bölge çıkışına bundan yakın olmaz |
+| `SURULER_ARASI` | 20 | iki kurt sürüsünün arası; küçülürse bir sürüye vurunca öteki de gelebilir |
+| `SURU_ARASI` | 2.1 - 3.9 | aynı sürüdeki kurtların arası |
+| `MADEN_ARASI`, `BITKI_ARASI` | 3 - 5, 1.6 - 3.6 | aynı öbekteki madenlerin ve bitkilerin arası |
+
+Gündüz sakin olup **gece saldıran** canlılar da saldıran sayılır: yaban domuzu ve balçık. Tür listesini üretici `data/mobs.json` dosyasındaki huydan (`temperament` ve `nightBuff` içindeki `temperament`) çıkarır; huyunu değiştirdiğiniz canlı bir sonraki üretimde kurala girer ya da çıkar. İskelette bu kurallar aranmaz, yerini siz seçersiniz; yalnız ana yola 12 karodan yakın koymayın.
+
+`UZAKLIK` sayılarını ve `SURULER_ARASI`nı test de bilir (`tests/yasam.test.mjs`, 7.3, 7.5 ve 7.7): küçültürseniz oradakini de değiştirin.
+
+### Üretici durursa
+
+Bir sayı tutturulamazsa üretici hiçbir şey yazmaz; nerede, neyin, kaç tane istendiğini ve kaç tane sığdığını söyler:
+
+```
+! büyük bölgede istenen sayıda yer bulunamadı; sayıyı azaltın ya da kuralı gevşetin (tools/bolge/yasam.js):
+  Batı kayalığı: mob_wolf 400 istendi, 14 sığdı
+```
+
+Sırayla şunları deneyin:
+
+1. Sayıyı, "sığdı" denen sayıya ya da altına indirin.
+2. Türü daha geniş bir bölgeye taşıyın.
+3. Yakındaki bir yerin haritasına yeni bir insan, durak ya da kamp ateşi koyduysanız çevresindeki 24 karo saldıran canlılara kapanmıştır; onu taşıyın.
+4. Uzaklığı küçültün. `guvenli` ve `yolKenari` oyuncuyu koruyan sayılardır, en son bunlara dokunun.
+
+Bir adı yanlış yazarsanız da durur ve olabilecek adları sayar: `"Cayir" diye bir bölge yok; olanlar: Kuzey kayalığı, Çayır...`
+
+Bir oyuncunun çevresindeki 3x3 chunk'lık alanda (96x96 karo) en çok 100 spawn olur; sunucunun hızı buna bağlıdır. Üretici dolan alana yeni nokta koymaz, bu yüzden küçük bir bölgeye çok büyük sayı yazarsanız da "sığdı" iletisini görürsünüz.
+
+### `npm test` kalırsa
+
+`yasam` testinin satırları:
+
+| Satır | Anlamı | Ne yapmalı |
+|---|---|---|
+| `7.1` | haritadaki sayı testteki tablodan farklı; satırda bölge, tür, haritadaki ve tablodaki sayı yazar | sayıyı bilerek değiştirdiyseniz testin tablosunu da değiştirin; bir yerin haritasına elle çok canlı koyduysanız birkaçını silin |
+| `7.2` | bir maden, kovan ya da mantar yanlış bölgede; genellikle bir yerin haritasına elle konmuştur | başka bölgeye taşıyın |
+| `7.5` | saldıran bir canlı güvenli bir yere ya da ana yola çok yakın; satırda canlı, karesi ve uzaklığı yazar | o canlı bir yerin haritasındaysa uzağa alın |
+| `7.6` | bir alanda 100'den çok spawn var | o alandaki yerin haritasından birkaçını silin |
+| `7.7` | kurtlar sürü olmaktan çıkmış | bir yere elle kurt koyduysanız silin; sayıyı sürü boyunun katı yapın |
+| `7.8 yabanda sus cam, hus, agac_mese kalmadi` | satırdaki ağaç iri türüne dönseydi bir yeri ya da yolu örtecekti, olduğu gibi kaldı | yanındaki nesneyi bir iki karo uzaklaştırın |
+| `7.9 ikinci uretim diskteki baytlari verir` | bir sayı, kural ya da küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |

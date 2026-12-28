@@ -4,7 +4,7 @@
  *   6.1  olcu, katman sirasi, sahne kaydi; DENEME_SAHNE olmadan yuklenmez, onunla kasabanin yerine gecer;
  *        zonlar: baslangic, kasaba siniri, kasabanin kapilari ve giris noktalari
  *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 35 yere, kasabanin her kapisina, tezgahina,
- *        kiralik tabelasina, spawn'ina ve 22 parselin her karesine yurunur
+ *        kiralik tabelasina, her spawn'a (olta yerleri yasam testinde) ve 22 parselin her karesine yurunur
  *   6.3  harita kenari ne yuruyerek ne isikla sizar; cikislar bariyerle kapali
  *   6.4  katlar yalniz gecitlerden bagli
  *   6.5  her yol ve patika bastan sona yurunur; kati yalniz kendi gecidinde degistirir
@@ -149,7 +149,7 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
   // Kasabanin calisan parcalari: kendi karesine ya da dort komsusundan birine varilir (kucuk haritada meadowbrook 8.9)
   const parcalar = [
     ...map.portals.map((p) => ({ ad: p.name, x: p.cx, y: p.cy })), ...map.entries.map((e) => ({ ad: e.name, x: e.x, y: e.y })),
-    ...[...map.objectLayers.stalls, ...map.objectLayers.buildings].map((o) => ({ ad: o.name, x: o.x, y: o.y })), ...map.spawns.map((o) => ({ ad: `${o.kind} #${o.id}`, ...spawnAyak(o) })),
+    ...[...map.objectLayers.stalls, ...map.objectLayers.buildings].map((o) => ({ ad: o.name, x: o.x, y: o.y })), ...map.spawns.filter((o) => o.kind !== 'fish_spot_river').map((o) => ({ ad: `${o.kind} #${o.id}`, ...spawnAyak(o) })),
   ];
   const uzak = parcalar.filter(({ x, y }) => { const a = Math.floor(x / 16), b = Math.floor((y - 1) / 16); return ![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => varilir(a + i, b + j)); });
   ok('6.2 kasabanin her kapisina, girisine, tezgahina, kiralik tabelasina ve spawn komsusuna varilir', map.portals.length > 0 && map.entries.length > 0 && map.objectLayers.stalls.length > 0 && map.objectLayers.buildings.length > 0 && map.spawns.length > 0 && !uzak.length, `${parcalar.length} nesne; ${ilk(uzak.map((p) => p.ad))}`);
@@ -670,7 +670,7 @@ const dogaKare = (x, y) => karo('doga', x, y)?.name || 'cayir';
   }
   ok('7.4 bitki yerine uyar', !yanlis.length, ilk(yanlis));
   const turler = new Set(yeniler.map((n) => n.ad));
-  const eksik = ['cam', 'cam_buyuk', 'yaban_mese', 'yaban_mese2', 'hus', 'akasya', 'akasya2', 'kuru_agac', 'kuru_agac2', 'kuru_ot', 'kuru_ot2', 'bozkir_calisi', 'kaya_b', 'sogut', 'agac_pembe'].filter((t) => !turler.has(t));
+  const eksik = ['cam_buyuk', 'yaban_mese', 'yaban_mese2', 'hus2', 'akasya', 'akasya2', 'kuru_agac', 'kuru_agac2', 'kuru_ot', 'kuru_ot2', 'bozkir_calisi', 'kaya_b', 'sogut', 'agac_pembe'].filter((t) => !turler.has(t));
   ok('7.4 her dogal alanin kendi bitkileri var', !eksik.length, eksik.join());
 }
 

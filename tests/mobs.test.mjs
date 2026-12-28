@@ -25,7 +25,8 @@ import { Mob } from '../server/game/entities.js';
 import { Scene } from '../server/game/scene.js';
 import { karanlikSahne, sahtePlayer } from './_sahne-stub.mjs';
 import { EXTRA_SPAWNS } from '../server/game/spawns.js';
-import { SPAWN_TURLERI } from '../tools/dunya/spawnSeti.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { TiledMap } from '../shared/tiledMap.js';
 import { Content } from '../server/content/content.js';
 import { darkEffectFor, syncEffects } from '../server/game/effects.js';
 import { Inventory } from '../server/game/inventory.js';
@@ -114,11 +115,15 @@ ok('11. Gece huyu degisen canli var (gunduz notr, gece agresif)', geceAgresifles
   geceAgresiflesen.map((m) => m.name).join(', '));
 
 /* Yeni turler dunyaya gercekten konmus mu? Tanimi olup spawn'i olmayan canli
- * oyunda hic gorunmez - sessiz bir bosluk olur. Gece canlisi iki yoldan gelir: kodun
- * kapali haritaya koydugu (EXTRA_SPAWNS) ya da haritanin spawn karosu (SPAWN_TURLERI). */
-const konanlar = new Set(Object.values(EXTRA_SPAWNS).flat().map((s) => s.kind));
+ * oyunda hic gorunmez - sessiz bir bosluk olur. Canli iki yoldan gelir: kodun kapali
+ * haritaya koydugu (EXTRA_SPAWNS) ya da bir haritanin spawns katmani. */
+const haritalar = fs.readdirSync(`${ROOT}/assets/maps`).filter((ad) => ad.endsWith('.tmj')).map((ad) => {
+  const yol = `${ROOT}/assets/maps/${ad}`, tmj = JSON.parse(fs.readFileSync(yol, 'utf8'));
+  return new TiledMap(tmj, `assets/maps/${ad}`, { tilesetDefs: readTilesetDefs(tmj, yol) });
+});
+const konanlar = new Set([...Object.values(EXTRA_SPAWNS).flat(), ...haritalar.flatMap((m) => m.spawns)].map((s) => s.kind));
 ok('12. Gece yaratigi ve menzilli canli dunyaya yerlestirilmis',
-  geceCanlilari.every((m) => konanlar.has(m.id) || SPAWN_TURLERI.includes(m.id)) && menzilliler.every((m) => konanlar.has(m.id)),
+  [...geceCanlilari, ...menzilliler].every((m) => konanlar.has(m.id)),
   [...konanlar].filter((k) => k.startsWith('mob_')).join(', '));
 
 /* Kurt ve iskelet: sayilar tasarim tablosuyla (buyuk bolge 3. asama, bolum 4) birebir. */

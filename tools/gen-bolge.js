@@ -14,7 +14,8 @@
  *               geri kalani (bolge/kasaba.js), yerlerin nesneleri ve bitki ortusu (bolge/bitki.js)
  *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
  *   spawns, zones, stalls, buildings : kasabanin insanlari, kapilari, tezgahlari ve kiralik
- *               binalari (bolge/kasabaSpawn.js); spawns'ta onlardan sonra yerlerinkiler (bolge/yer.js)
+ *               binalari (bolge/kasabaSpawn.js); spawns'ta onlardan sonra yerlerinkiler (bolge/yer.js),
+ *               en sonda bolgeye serpilen canlilar ve kaynaklar (bolge/yasam.js)
  *   plots     : 22 satilik parsel (tarif.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
@@ -28,7 +29,8 @@
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
  * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi, bir engelin ustune gelen kasaba
- * nesnesi, eksik ya da iki kez yazilmis parsel adi: sorun soylenir, hicbir sey yazilmaz.
+ * nesnesi, eksik ya da iki kez yazilmis parsel adi, yer bulunamayan canli ya da kaynak: sorun
+ * soylenir, hicbir sey yazilmaz.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -39,6 +41,7 @@ import { TiledMap } from '../shared/tiledMap.js';
 import { nesneleriCoz, siraAnahtari } from '../shared/nesne.js';
 import { tileColor } from '../shared/tiles.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { spawnAyak } from '../server/game/spawns.js';
 import { decodePNG, encodePNG } from './png.js';
 import { hash } from './dunya/firca.js';
 import { carpismaOto } from './dunya/harita.js';
@@ -51,6 +54,7 @@ import { kasabaNesneleri } from './bolge/kasaba.js';
 import { kasabaTasi, cakisanlar, SPAWN_SETI } from './bolge/kasabaSpawn.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
 import { canliKatmani } from './bolge/canli.js';
+import { yasamKur } from './bolge/yasam.js';
 
 export { yapiNesneleri };
 
@@ -132,6 +136,20 @@ function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
   return cikis;
 }
 
+/**
+ * Bolgenin arazisi ve konmus her sey: kurulu (kasaba, yapilar, yerler) ve bitki ortusu, sirayla. Bitkilerde kesilecek
+ * agaclar daha secilmemistir (yasam.js). olcu(ad) -> { w, h } px.
+ */
+function kur(parca, tarif, olcu, yerKlasoru) {
+  const { arazi, yerNesne, yerSpawn } = yerliArazi(tarif, yerKlasoru);
+  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu), ...yerNesne];
+  const kilit = nesneKilidi(arazi, [...kurulu, ...yerSpawn.map((s) => ({ ...s, ad: s.kind }))], olcu);
+  return { arazi, yerSpawn, kurulu, kilit, bitkiler: bitkiNesneleri(arazi, tarif, kilit) };
+}
+
+/** Bitki ortusu, agaclarin bir kismi kesilen agaca donmeden once: [{ ad, x, y, flipX? }], ayak noktasi, KARO. */
+export const bitkiOrtusu = () => { const parca = parcaOku(), { karolar } = setleriOku(SETLER); return kur(parca, parcaliTarif(parca), (ad) => karolar.get(ad)).bitkiler; };
+
 /* ------------------------------------------------------------------ parseller */
 /** Tarifin parsel adlari. Adsiz parseli sunucu sessizce atlar, ayni ad iki kez varsa hic acilmaz: ikisinde de burada hata atar. */
 function parselAdlari() {
@@ -149,25 +167,23 @@ export const ozetHesapla = (tmj) => crypto.createHash('sha256')
 
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
-/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde hata atar. */
+/** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde, yeri bulunamayan canlida hata atar. */
 export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const adlar = parselAdlari();
-  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { arazi, yerNesne, yerSpawn } = yerliArazi(tarif, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
-
-  const { tilesets, ilkGid, karolar } = setleriOku(SETLER), zemin = zeminVerileri(arazi, ilkGid, P);
+  const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { tilesets, ilkGid, karolar } = setleriOku(SETLER), olcu = (ad) => karolar.get(ad);
+  const { arazi, yerSpawn, kurulu, kilit, bitkiler } = kur(parca, tarif, olcu, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
+  const zemin = zeminVerileri(arazi, ilkGid, P);
 
   /* --- nesneler --- */
   let sonId = 0;
   const yeniId = () => ++sonId, AYNA = 0x80000000;
-  const nesne = ({ ad, x, y, flipX, properties }) => {
+  const nesne = ({ id = yeniId(), ad, x, y, flipX, properties }) => {
     const k = karolar.get(ad);
     if (!k) throw new Error(`nesne setlerinde '${ad}' karosu yok`);
-    return { id: yeniId(), gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K + k.pay, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
+    return { id, gid: flipX ? k.gid + AYNA : k.gid, x: x * K - k.w / 2, y: y * K + k.pay, width: k.w, height: k.h, rotation: 0, visible: true, name: '', type: '', ...(properties && { properties }) };
   };
-  const olcu = (ad) => karolar.get(ad);
-  const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu), ...yerNesne];
-  const bitkiler = bitkiNesneleri(arazi, tarif, nesneKilidi(arazi, [...kurulu, ...yerSpawn.map((s) => ({ ...s, ad: s.kind }))], olcu));
-  const nesneler = [...kurulu, ...bitkiler].map(nesne);
+  // Bitkinin numarasi agac secilmeden verilir: kesilen agaca donenin numarasi bos kalir, otekilerin ruzgar fazi kaymaz
+  const kuruluNesneler = kurulu.map(nesne), numarali = bitkiler.map((b) => ({ ...b, id: yeniId() }));
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
   const [gx, gy] = [Math.min(...xs), Math.min(...ys)];
   const zon = (name, kind, ek) => ({ id: yeniId(), name, type: 'zone', point: false, width: 0, height: 0, rotation: 0, visible: true, ...ek, properties: [ozellik('kind', kind)] });
@@ -201,14 +217,22 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
       karo('cim', zemin.cim), karo('acik_cim', zemin.acik_cim), karo('doga', zemin.doga), karo('yol', zemin.yol), karo('tas_yol', zemin.tas_yol),
       karo('kum', zemin.kum), karo('su', zemin.su), karo('derin', zemin.derin),
       karo('yukselti', zemin.yukselti), karo('sinir', zemin.sinir),
-      grup('nesneler', nesneler), grup('spawns', [...spawnlar, ...yerdekiler]), grup('canli', canlilar), grup('zones', [...zonlar, ...kapilar]),
+      grup('nesneler', [...kuruluNesneler, ...numarali.map(nesne)]), grup('spawns', [...spawnlar, ...yerdekiler]), grup('canli', canlilar), grup('zones', [...zonlar, ...kapilar]),
       grup('stalls', tezgahlar), grup('buildings', binalar), grup('plots', parseller), grup('lights', []),
       karo('collision_elle', bos(), carpisma()), karo('collision_oto', bos(), carpisma()),
     ],
   };
   tmj.nextlayerid = katmanNo + 1;
+  const carpismaYaz = () => { const map = haritaAc(tmj, REL); tmj.layers.at(-1).data = carpismaOto(tmj, map); return map; };
+
+  /* --- serpilen canlilar ve kaynaklar: oyunun okuyacagi carpismaya bakarak; sonra kesilen agaclarin kareleri acilir --- */
+  const sabitSpawnlar = carpismaYaz().spawns.map((o) => { const a = spawnAyak(o); return { kind: o.kind, x: a.x / K, y: a.y / K }; });
+  const yasam = yasamKur({ arazi, tarif, nesneler: kurulu, bitkiler: numarali, sabitSpawnlar, kati: tmj.layers.at(-1).data, kilit, baslangic: { x: zonlar[0].x / K, y: zonlar[0].y / K }, olcu });
+  const katman = (ad) => tmj.layers.find((l) => l.name === ad);
+  katman('nesneler').objects = [...kuruluNesneler, ...yasam.bitkiler.map(nesne)];
+  katman('spawns').objects.push(...yasam.spawnlar.map((s) => nesne({ ...s, ad: s.kind })));
   tmj.nextobjectid = sonId + 1;
-  tmj.layers.at(-1).data = carpismaOto(tmj, haritaAc(tmj, REL));
+  carpismaYaz();
   const sorunlar = [...kasaba.sorunlar, ...cakisanlar(parca.tmj, haritaAc(tmj, REL), P)];
   if (sorunlar.length) throw new Error(`${PARCA_REL} büyük bölgeye taşınamıyor:\n  ${sorunlar.slice(0, 40).join('\n  ')}`);
   tmj.properties.find((p) => p.name === 'ozet').value = ozetHesapla(tmj);

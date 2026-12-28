@@ -40,7 +40,7 @@ const CICEK_KOMSU = { gelincik: 'papatya', lavanta: 'cigdem', papatya: 'kantaron
 const TARLA_SIRASI = ['gelincik', 'lavanta', 'papatya', 'safran', 'kantaron', 'cigdem'];
 /** Tek cicekli kucuk turler: ayni sikligi gostermek icin oyege 2-3 tane konur. */
 const KUCUK = new Set(['papatya', 'cigdem', 'safran', 'karahindiba', 'karahindiba_s']);
-const YER_BOSLUK = 7.9;                      // 36 yerin cevresi: 7 karo + govde payi
+export const YER_BOSLUK = 7.9;               // 36 yerin cevresi: 7 karo + govde payi
 
 /**
  * @param arazi araziKur ciktisi

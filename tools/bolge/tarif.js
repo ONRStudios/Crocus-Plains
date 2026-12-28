@@ -149,6 +149,24 @@ export const TARIF = {
     foto([830, 1215], [990, 1145], [1160, 1150], [1320, 1170], [1320, 1360], [850, 1360]),
   ],
 
+  /* ---------------------------------------------------------------- tehlike bolgeleri */
+  /**
+   * Canavarlarin ve kaynaklarin dagildigi on bolge (yasam.js; sayilar orada). duzey: 1 sakin, 2 dikkatli,
+   * 3 tehlikeli, 4 en zor. doga: o bolgede noktalarin kondugu zemin (arazi.js DOGA). Cokgen disi "bolgesiz"dir.
+   */
+  tehlike: [
+    { ad: 'Kuzey kayalığı', duzey: 1, doga: 'kayalik', sinir: [[455, 10], [667, 10], [660, 48], [620, 61], [540, 63], [478, 64], [452, 58]] },
+    { ad: 'Çayır', duzey: 1, doga: 'cayir', sinir: [[440, 70], [686, 66], [706, 190], [712, 330], [560, 352], [410, 338], [345, 268], [330, 196], [398, 150], [440, 128]] },
+    { ad: 'Kuzey ormanı', duzey: 2, doga: 'orman', sinir: [[105, 48], [440, 44], [440, 128], [398, 150], [300, 172], [205, 190], [150, 178], [150, 100]] },
+    { ad: 'Doğu ormanı', duzey: 2, doga: 'orman', sinir: [[672, 10], [762, 10], [762, 186], [716, 186], [690, 66]] },
+    { ad: 'Batı kayalığı', duzey: 2, doga: 'kayalik', sinir: [[10, 46], [98, 56], [98, 78], [60, 112], [58, 150], [10, 158]] },
+    { ad: 'Kuzey bozkırı', duzey: 3, doga: 'bozkir', sinir: [[10, 250], [112, 246], [204, 282], [206, 330], [196, 368], [10, 372]] },
+    { ad: 'Delta ormanı', duzey: 3, doga: 'orman', sinir: [[406, 362], [530, 368], [534, 440], [490, 450], [514, 498], [390, 522], [312, 478], [322, 420], [372, 388]] },
+    { ad: 'Vadi bozkırı', duzey: 3, doga: 'bozkir', sinir: [[648, 420], [762, 404], [762, 500], [672, 500], [640, 478]] },
+    { ad: 'Büyük bozkır', duzey: 4, doga: 'bozkir', sinir: [[10, 436], [312, 440], [288, 500], [260, 520], [282, 664], [10, 664]] },
+    { ad: 'Güney kayalığı', duzey: 4, doga: 'kayalik', sinir: [[444, 576], [560, 540], [630, 530], [762, 544], [762, 664], [448, 664]] },
+  ],
+
   /* ---------------------------------------------------------------- cicek ve canlilar */
   /** Adli cicek tarlalari [x, y, yaricap, tur]: yol boyunda gorulen yerler. Gerisi gurultudan cikar (bitki.js). */
   cicekTarlalari: [

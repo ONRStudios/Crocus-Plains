@@ -62,6 +62,7 @@ const CEVRIMDISI = [
   ['yerler', 'yer haritalari - 36 kucuk Tiled haritasi, denetim iletileri, altlik tazeleme, el emegi korumasi'],
   ['bolge-yerler', 'yerler buyuk haritada - her nesne yerinde, yollar acik, varilir, isiklar, bitki binmez, arac'],
   ['kasaba-spawn', 'kasaba buyuk haritada - kapi, tezgah, bina, spawn yerinde; 22 parsel; deneme sahnesi kasabanin yerine gecer'],
+  ['yasam', 'bolgenin canlilari - sayilar, uzakliklar, varilirlik, suruler, kesilen agaclar, uretim'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],
   ['canli-cizim', 'canli cizimleri - olcu, kare, iz ve toz rengi, bulut ditheri, isik yumusakligi'],

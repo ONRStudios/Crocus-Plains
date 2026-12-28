@@ -37,7 +37,7 @@ function icinde(cokgen, x, y) {
 }
 
 /** Cokgenin sinav fonksiyonu (x, y) => icinde mi; kutusunun disi hemen elenir. */
-function cokgenIci(cokgen) {
+export function cokgenIci(cokgen) {
   const xs = cokgen.map((p) => p[0]), ys = cokgen.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   return (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && icinde(cokgen, x, y);

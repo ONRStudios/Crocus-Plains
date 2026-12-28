@@ -182,11 +182,11 @@ const yaninda = (n, varis) => katiKareler(n).some(([x, y]) => DORT.some(([a, b])
 }
 
 /* ------------------------------------------------------------------ 6.1 */
-/** Yer dosyalarindaki spawn'lar: { no, o, x, y, oz }. Haritada kasabanin spawn'larindan sonra, ayni sirayla dururlar. */
+/** Yer dosyalarindaki spawn'lar: { no, o, x, y, oz }. Haritada kasabanin spawn'larindan sonra, ayni sirayla dururlar; arkalarindan serpilenler gelir (yasam.test.mjs). */
 const yerSpawn = dosyalar.flatMap(({ no, spawnlar }) => spawnlar.map((q) => ({ no, ...q }))), spawnYeri = ({ no, o, x, y }) => `${no} ${o.kind} ${(x / 16).toFixed(1)},${(y / 16).toFixed(1)}`;
 {
   const kasabadan = oku('assets/maps/meadowbrook.tmj'), kasabaSpawn = haritaAc(kasabadan, 'assets/maps/meadowbrook.tmj').spawns.filter((o) => o.kind !== 'mob_slime').length;
-  const uyar = buyukSpawn.length === kasabaSpawn + yerSpawn.length && yerSpawn.every((q, i) => buyukSpawn[kasabaSpawn + i]?.oz === q.oz), orada = new Set(buyukSpawn.map((q) => q.oz));
+  const uyar = yerSpawn.every((q, i) => buyukSpawn[kasabaSpawn + i]?.oz === q.oz), orada = new Set(buyukSpawn.map((q) => q.oz));
   ok('6.1 yer dosyalarindaki her spawn haritada: kasabaninkilerden sonra, yerinde, turu, yonu ve ozellikleriyle', yerSpawn.length > 0 && uyar, `${kasabaSpawn} kasabadan, ${yerSpawn.length} yerlerden, ${buyukSpawn.length} haritada; olmayan ${ilk(yerSpawn.filter((q) => !orada.has(q.oz)).map(spawnYeri))}`);
   const uretecin = yerSpawnlari(), pay = new Map(yerSpawn.map((q) => [q.oz, q]));
   ok('6.1 yerSpawnlari ayni listeyi verir (ayak, karo)', uretecin.length === yerSpawn.length && uretecin.every((s, i) => s.no === yerSpawn[i].no && pay.has(JSON.stringify([s.kind, s.x * 16, s.y * 16, s.flipX, s.properties ?? []]))), `${uretecin.length}`);
