@@ -2,17 +2,19 @@
 
 Tarih: 2026-12-28 - Dal: `bolge-gecis` (main 9aeeeaf ustunde) - Proje boyu, tam tasarim.
 Cerceve: `2026-12-24-buyuk-bolge-arazi-design.md` (4 asama), 3. asama `2026-12-26-buyuk-bolge-yasam-design.md`.
-Durum: ONAY BEKLIYOR. Taslak onaylandi (kullanici, 2026-12-28: "tek seferde gecelim ayrintili tasarimi yaz").
+Durum: ONAYLANDI. Taslak: "tek seferde gecelim ayrintili tasarimi yaz"; yapim: "denetim bitince alt ajanlarla basla" (kullanici,
+2026-12-28). Bagimsiz denetim yapildi, bulgular asagida islendi.
 
 ## 1. Amac ve neden
 
 Buyuk Meadowbrook uc asamadir hazir ama yalniz deneme sunucusunda aciliyor. Bu asama onu
 asil oyun yapar: guncelleyip sunucuyu acan herkes yeni haritada olur, kimse esyasini,
-yerini, kirasini kaybetmez.
+yerini, suren kirasini kaybetmez.
 
-**Basari:** kasabada cikis yapmis oyuncu guncellemeden sonra ayni yerde uyanir, tezgahi ve
+**Basari:** kasabada cikis yapmis oyuncu guncellemeden sonra ayni yerde uyanir, kirasi suren tezgahi ve
 kiralik binasi yerindedir, sandigi doludur, sinirdan yuruyup ovaya cikar. Kullanici `git pull`
-ve yeniden baslatmadan baska bir sey yapmaz.
+ve yeniden baslatmadan baska bir sey yapmaz. (Tezgah kirasi 30 gercek dakikadir ve sunucu kapaliyken de isler;
+suresi dolan tezgahin bosalmasi bugunku kuraldir, degismez.)
 
 ## 2. Kapsam
 
@@ -23,7 +25,7 @@ istemcide bellekte tutulmasi, kesfin duzenli kaydi, iki yazi, yonetim araci, tes
 (kapali kalir); yilan baligi; 2 saniyelik sahne karti; harita icerigi (dosya bu asamada degismez);
 Oracle kurulumu.
 **Basarisizlik olur:** birinin haritanin kosesinde, kirin ortasinda uyanmasi; yedeksiz tasima;
-yarim kalan tasima; tasimanin ikinci acilista yinelenmesi; esya, akce, kira ya da sandik kaybi.
+yarim kalan tasima; ikinci acilisin yerleri yeniden kaydirmasi; esya, akce, kira ya da sandik kaybi.
 
 ## 3. Yaklasimlar
 
@@ -53,8 +55,9 @@ o yuzden acilista kendiliginden.
 - `meadowbrook`: `"map": "assets/maps/meadowbrook_ovasi.tmj"`, `"sis": { "hucre": 8, "genis": 20, "yuksek": 11 }`.
   Kimlik, ad, `default` ve sirasi ayni. `meadowbrook_ovasi` kaydi silinir.
 - `kapaliOzellikler`: yalniz `["fish_spot_swamp"]` kalir (yeni haritada yok). Otekiler acilir.
-- `yerine` alani ve kodu (`sahneleriAyir`), `denemeDbUyarisi` silinir: kullanan kalmaz. `deneme` ve
-  `DENEME_SAHNE` durur (`sinir_deneme` ve sonraki bolgeler icin).
+- `yerine` alani ve kodu (`sahneleriAyir`) silinir: kullanan kalmaz. `deneme` ve `DENEME_SAHNE` durur (`sinir_deneme` ve
+  sonraki bolgeler icin). `denemeDbUyarisi` da durur ama metni degisir: asil veritabaniyla acilan deneme sahnesinde her
+  giren deneme sahnesine konur ve oraya kaydedilir.
 - `config/dunya-deneme.env`, `dunya-deneme-gece.env`: `DENEME_SAHNE` satiri kalkar, aciklama yenilenir. Port ve
   veritabani ayni; bu sunucular asil haritayi ayri kayitla acar. `.claude/launch.json` degismez.
 - `assets/maps/meadowbrook.tmj` KALIR ve degismez: ureticinin okudugu kasaba kaynagidir, artik sahne degildir.
@@ -62,35 +65,46 @@ o yuzden acilista kendiliginden.
 
 ## 6. Kayitlarin tasinmasi (`server/db/gecis.js`)
 
-`buyukHaritayaGec({ db, dosya, world, content, simdi })`. `server/index.js`'te `kapaliSaatleriniIsle`'den
-sonra, `validatePlots`'tan once cagrilir. Is, `world_state` `gecis:buyuk-meadowbrook` kaydi varsa yapilmaz.
+`buyukHaritayaGec({ db, dosya, world, content, simdi })`. `server/index.js`'te `kapaliSaatleriniIsle`'den sonra,
+`validatePlots`'tan once cagrilir.
 
-1. **Yedek.** Tasinacak satir varsa (meadowbrook'ta karakter, eski boyda sis ya da kapali sahnede sahipli arazi)
-   once `<dosya>.gecis-<damga>.bak`. `tools/admin.js` `yedekAl` ile ortak kod: `server/db/yedek.js`. Yedek
-   alinamazsa sunucu acilmaz, veritabanina dokunulmaz. Tasinacak satir yoksa yedek de yok, yalniz isaret konur.
-2. **Konum.** `scene_id = 'meadowbrook'` satirlari: 0 <= x < 1024 ve 0 <= y < 768 px ise (+8736, +1792) px; degilse yeni
-   haritanin baslangici. Ic mekandakiler ve kapali sahnedekiler oldugu gibi kalir (`girisYeri` halleder).
-   `characters.updated_at` DEGISMEZ (bkz. 7).
+**Once port.** Bugun "port dolu" hatasi en sonda, `listen`'de cikiyor. Eski sunucu acik unutulursa yeni surec tasir, sonra
+kapanir; eski sunucu 30 saniyede bir eski koordinatlari geri yazar. Bu yuzden veritabani acilmadan once ayni HOST ve PORT
+denenir; doluysa bugunku "PORT DOLU" mesajiyla cikilir, hicbir sey yazilmaz.
+
+**Kayit eski haritaya mi ait?** Isaret degil, veritabaninin kendisi soyler: `market_stalls` her acilista haritadan tazelenen
+tezgah yerini tutar. `meadowbrook` tezgahlarindan biri 64x48 karonun icindeyse kayit eski haritanindir ve is yapilir; degilse
+(deneme veritabanlari, bir kez gecmis olanlar) hic dokunulmaz. Hic tezgah satiri yoksa: `meadowbrook`'ta karakter varsa eski, yoksa
+bos kayittir. Boylece eski surume donup yeniden guncelleyen de dogru tasinir, yarida kapanan acilis da zarar vermez.
+
+1. **Yedek.** Tasinacak satir varsa (`meadowbrook`'ta 128x128 karonun icinde karakter, eski boyda sis ya da kapali sahnede sahipli
+   arazi) once `<dosya>.gecis-<damga>.bak`. `tools/admin.js` `yedekAl` ile ortak kod: `server/db/yedek.js`. Yedek alinamazsa sunucu
+   acilmaz, veritabanina dokunulmaz.
+2. **Konum.** `scene_id = 'meadowbrook'` satirlari, px: x < 1024 ve y < 768 ise (+8736, +1792); degilse x < 2048 ve y < 2048 ise
+   (Aralik'tan onceki 128x128 haritanin kaydi) yeni haritanin baslangici; daha uzaktaki zaten yeni koordinattir, dokunulmaz.
+   Ic mekandakiler ve kapali sahnedekiler oldugu gibi kalir (`girisYeri` halleder). `characters.updated_at` DEGISMEZ (bkz. 7).
 3. **Sis.** Uzunlugu eski izgaraya (192 hucre) uyan `meadowbrook` maskeleri: acik her eski hucrenin merkez karosu
    kaydirilir, dustugu yeni hucre acilir. Baska boydaki maskeye dokunulmaz.
 4. **Eski araziler.** Kapali bir sahnede sahibi olan `land` parselleri: sahibine `plots.json` `price` (300) akce,
-   `releasePlotToPool`, `logTransaction` `grant`. Yapilar ve sandiklar silinmez. Kullanici boyle bir arazi olup
-   olmadigini soylemedi; adim kucuk, yoksa hicbir sey yapmaz.
-5. **Isaret.** `gecis:buyuk-meadowbrook` = `{ at, iade: [karakter kimlikleri] }`.
+   `releasePlotToPool`, `logTransaction` `grant`. Yapilar ve sandiklar kayitta kalir; bolge bir gun acilirsa kimin
+   oldugu 5'teki listeden okunur. Kullanici boyle bir arazi olup olmadigini soylemedi; yoksa adim hicbir sey yapmaz.
+5. **Not.** `world_state` `gecis:buyuk-meadowbrook` = `{ at, iade: [{ karakter, sahne, parsel }] }`. Daha once yazilmissa `iade`
+   listesine eklenir. Yalniz ilk giris mesaji icindir, isi baslatan ya da durduran o degildir.
 
 2-5 tek islemdir (`tx`): hata olursa hepsi geri alinir, sunucu Turkce mesajla ve yedegin adiyla durur.
 Gunluge tek satir: `[gecis] 3 karakter tasindi, 1 baslangica kondu, 2 sis, 0 arazi iadesi; yedek: ...`.
 
-**Sinir:** kayma sayilari kodda sabittir ve yalniz bu gecise aittir; bir test onlari iki haritanin kapilarindan yeniden
-hesaplar. Ayni veritabanini kullanan eski surum bir sunucu acikken gecis yapilirsa eski surum eski koordinat yazar:
-belge "once butun sunuculari kapat" der.
+Kayma sayilari kodda sabittir ve yalniz bu gecise aittir; bir test onlari iki haritanin kapilarindan yeniden hesaplar.
+`closeDatabase` hazir ifade onbellegini de bosaltir (testler bir surecte birden cok veritabani acar).
+
+**Sinir:** ayni veritabanini BASKA portta kullanan eski bir sunucu fark edilmez; belge "once butun sunuculari kapat" der.
 
 ## 7. Oyuncunun gordugu
 
 - **Ilk giris.** `character.updated_at < gecis.at` ise sistem mesaji (sohbet) ve bildirim balonu: "Meadowbrook büyüdü!
-  Haritaya bakmak için M tuşuna bas." Kimligi `iade` listesindeyse sohbete ek satir: "Çayır Arazileri'ndeki arazin için 300 akçe geri
-  verildi. Kale'deki tapu memurundan yenisini alabilirsin." Karakter ilk kez kaydedilince `updated_at` ilerler, mesaj bir daha
-  cikmaz. Yeni karakter gormez.
+  Haritaya bakmak için M tuşuna bas." Karakteri `iade` listesindeyse sohbete ek satir: "Çayır Arazileri kapalı olduğu
+  için oradaki arazin bırakıldı, 300 akçen geri verildi. Yapıların kayıtta duruyor. Kale'deki tapu memurundan yeni arazi alabilirsin." Karakter ilk kez kaydedilince `updated_at` ilerler, mesaj bir daha
+  cikmaz. Yeni karakter gormez. (Yonetim araciyla arada akcesi ya da yeri degistirilen karakter de gormez; kabul.)
 - **Tapu memuru** ("Bedeli tek seferlik - kira değil, tapu."): "Bedelini bir kere ödersin, sonra haftalık küçük bir aidatı
   var. Aksatırsan arazi yıkıntıya döner."
 - **Kapidan cikis.** Istemci son dis haritayi (cozulmus harita, karo setleri, cizime hazir nesne listeleri) bellekte tutar;
@@ -111,14 +125,20 @@ haritanin baslangicini yazar; gecisten sonra oyunculari kuzeybati kosesine yolla
 - `tests/gecis.test.mjs` (cevrimdisi, gecici veritabani): kayma iki haritanin 10 kapisindan hesaplananla ayni; eski kasabada
   yurunen her karo kayinca yurunur; kasabadaki, eski haritanin disindaki, dukkandaki ve kapali sahnedeki karakter; eski,
   yeni ve bozuk boyda sis; kapali arazinin iadesi ve yapilarin kalmasi; kiralik tezgah, bina ve sandik `loadStalls`/
-  `loadRentals`/`loadBuilds` sonrasi ayni sahipte; ikinci calisma hicbir sey degistirmez; ortada hata -> hicbir sey degismez;
-  yedek acilir ve eski degerleri tasir; yedek alinamazsa hicbir sey yazilmaz; bos veritabaninda yedek yok.
+  `loadRentals`/`loadBuilds` sonrasi ayni sahipte; ikinci calisma hicbir sey degistirmez; tezgahi yeni yerde olan
+  (deneme) veritabanina dokunulmaz; eski surume donus sonrasi karisik koordinatlar; ortada hata -> hicbir sey degismez;
+  yedek acilir ve eski degerleri tasir; yedek alinamazsa hicbir sey yazilmaz; bos veritabaninda yedek yok;
+  port doluyken veritabani degismez.
 - Ilk giris mesaji bir kere cikar; yeni karakterde cikmaz; iade satiri yalniz iade alana.
 - Kesif 30 saniyelik kayitla yazilir, degismediyse yazilmaz. Harita onbellegi: ayni adres ikinci kez indirilmez, `close` bosaltir.
 - Cevrimici testler kasaba koordinatini `scenes.json`'daki haritadan okur (`tests/_harita.mjs`): `economy`, `indoor`, `character`,
-  `bazaar`, `landlord` ve digerleri. Kapali diye atlanan `fishing` ve `economy` 13+ (at arabasi) yeni haritada gercekten kosar.
-  `biome`, `homestead`, `sandbox` kapali dogrulamada kalir.
-- Kucuk haritayi kaynak olarak sinayan testler (`meadowbrook`, `bolge`) kalir.
+  `bazaar`, `landlord` ve digerleri.
+- Kapali diye atlanan iki test yeni haritaya gore YENIDEN yazilir. `fishing`: olta yerleri `EXTRA_SPAWNS`'tan degil haritanin spawn'larindan.
+  `economy` 13+: en yakin durak gorus disinda, oyuncu duraga konur; bes sehir ici durak, 3 akce, varis; baska acik bolgede durak
+  olmadigi icin karavan (sehir disi) hatti bos dogrulanir.
+- Kapali listeye ve deneme kaydina bakan denetimler yenilenir: `homestead`, `sandbox` (`station_coach` kapali sayiyor), `kapali` 2.3, `content` 19e
+  (olta yeri haritada da olabilir), `bolge` 6.x (kayit, `yerine`, env satirlari), `kasaba-spawn` 5.4 ve 5.7, `sinir` 4.7, `yasam`, `parsel-sus`.
+- `meadowbrook` testi kucuk haritayi kasabanin kaynagi olarak sinar. `biome`, `homestead`, `sandbox` kapali dogrulamada kalir.
 - **Prova:** 9aeeeaf surumunu gecici klasorden acip gercek oturumla kasabada dur, tezgah ve bina kirala, sandiga esya koy, sis ac;
   ayni veritabanini yeni surumle ac; ayni yerde uyanildigini ekran goruntusuyle goster. Ayrica bu calisma klasorundeki eski `crocus.sqlite`'in
   KOPYASIYLA ac. Kullanicinin ana klasorundeki veritabanlarina dokunulmaz.
@@ -126,9 +146,9 @@ haritanin baslangicini yazar; gecisten sonra oyunculari kuzeybati kosesine yolla
 ## 10. Belge
 
 - `docs/CONTENT.md` 48-49: deneme bolgesi degil asil harita; haritayi degistirme yolu (kasaba `meadowbrook.tmj`, yerler
-  `assets/maps/yer/`, sonra `npm run gen:bolge:force`; buyuk dosya elle duzenlenmez).
+  `assets/maps/yer/`, sonra `npm run gen:bolge:force`; buyuk dosya elle duzenlenmez). `docs/ARCHITECTURE.md`'deki deneme anlatimi da.
 - `docs/DEPLOYMENT.md`: gecis adimlari (butun sunuculari kapat, `git pull`, ac, gunlukteki `[gecis]` satirina bak), geri donus
-  (sunucuyu kapat, yedegi `crocus.sqlite` adiyla geri koy, eski surume don), bellek ~350 MB.
+  (sunucuyu kapat, `crocus.sqlite`, `-wal` ve `-shm` dosyalarini kenara al, yedegi `crocus.sqlite` adiyla koy, eski surume don), bellek ~350 MB.
 
 ## 11. Yapim sirasi
 
