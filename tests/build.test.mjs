@@ -18,12 +18,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ENTITY } from '../shared/constants.js';
+import { ERR, ERR_TEXT } from '../shared/protocol.js';
 import { entityStationKey } from '../shared/stations.js';
 import { collisionBoxFor, shadowRectsFor } from '../shared/collision.js';
 import { SIGN_MAX_CHARS } from '../shared/constants.js';
 import { signTemizle } from '../server/game/build.js';
 import { Inventory } from '../server/game/inventory.js';
-import { footprintOf, anchorOf, tileOf } from '../server/game/build.js';
+import { footprintOf, anchorOf, tileOf, parselDoldu } from '../server/game/build.js';
 import { stationFee } from '../server/game/economy.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -181,6 +182,26 @@ ok('24. Ayak noktasi alanin ALT-ORTASI',
  * ========================================================================== */
 ok('25. Parsel basina yapi siniri var',
   BUILD.maxPerPlot >= 1, `${BUILD.maxPerPlot} yapi`);
+{
+  // 60 iken 20 x 9 parselin cevre citi (54) hakkin tamamini yiyordu: iceri 6 parca kaliyordu
+  const icKare = 18 * 7, cit = 2 * (20 + 9) - 4, kalan = BUILD.maxPerPlot - cit;
+  ok('25b. Cevresi citle kapanan 20 x 9 arazinin icinin en az ucte ikisi dolabilir',
+    kalan >= icKare * 2 / 3, `${kalan} parca, ic ${icKare} kare`);
+  const mesale = OBJ.find((o) => o.light), citDef = OBJ.find((o) => o.id === 'fence_wood');
+  const dizi = (def, n) => Array.from({ length: n }, () => ({ def }));
+  const dolu = (m, def) => parselDoldu(BUILD, m, def);
+  ok('25c. Parca siniri: son parca kurulur, bir fazlasi reddedilir',
+    dolu(dizi(citDef, BUILD.maxPerPlot - 1), citDef) === null
+    && dolu(dizi(citDef, BUILD.maxPerPlot), citDef)?.kod === ERR.PLOT_FULL
+    && dolu(dizi(citDef, BUILD.maxPerPlot), citDef)?.max === BUILD.maxPerPlot);
+  // Her isik ayri cizilir: 150 mesaleli tek arazi komsularin da kare hizini dorde bolerdi (olculdu)
+  ok('25d. Isik siniri ayri: isiklar dolunca mesale reddedilir, cit yine kurulur',
+    BUILD.maxLightsPerPlot >= 20 && BUILD.maxLightsPerPlot <= 60
+    && dolu(dizi(mesale, BUILD.maxLightsPerPlot - 1), mesale) === null
+    && dolu(dizi(mesale, BUILD.maxLightsPerPlot), mesale)?.kod === ERR.PLOT_LIGHTS
+    && dolu(dizi(mesale, BUILD.maxLightsPerPlot), citDef) === null
+    && /ışık/.test(ERR_TEXT[ERR.PLOT_LIGHTS] || ''));
+}
 ok('26. Sokum iadesi 0 ile 1 arasinda',
   BUILD.refundRatio >= 0 && BUILD.refundRatio <= 1, `${BUILD.refundRatio}`);
 

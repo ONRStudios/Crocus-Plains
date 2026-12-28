@@ -945,7 +945,8 @@ bunu saglar; sunucu acilista bunu **zorunlu tutar**, unutamazsin.
 
 | Alan | Ne yapar |
 |---|---|
-| `maxPerPlot` | bir parsele kac yapi sigar |
+| `maxPerPlot` | bir parsele kac yapi sigar (150; 20x9 parselin cevresi 54 cit) |
+| `maxLightsPerPlot` | bunlarin en cok kaci isik verebilir (60). Her isik ayri cizilir: bastan sona mesale dikilmis arazi yanindaki herkesi yavaslatir |
 | `refundRatio` | sokunce malzemenin ne kadari geri gelir (1.0 = hepsi) |
 
 ### Kalicilik
@@ -1191,6 +1192,10 @@ oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
 | `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
 | `LIGHT_FLICKER` | alevin titremesi, isigin parlakligi en cok bunun iki kati kisilir — goz yormamali; yaricap oynamaz |
 | `CAM_TITREME` | camin ardindaki isik (`weatherProof`: fener, pencere) alevin bu kati kadar titrer |
+
+Titremenin dalgasi `client/js/canli/gece.js` icindeki `alevKisilmasi`: yarisi duzensiz, yarisi yavas soluk.
+Lambanin basindaki hale (`titreme`) ayni tohumu kullanir, yerdeki isikla birlikte oynar. 0.03 ve 0.07
+denendi, oyunda secilmedi; `tests/isik-dither.test.mjs` 5.5g en az oynamayi, 5.5h en cok sertligi sinar.
 
 **DITHERING (2026-12-26).** Basamaklar eskiden ic ice bes keskin halkaydi;
 meydanda fenerlerin halkalari kesisip yerde ag gibi bir desen birakiyordu.
@@ -3561,7 +3566,7 @@ Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`),
 
 ### Satılık parseller
 
-Bölgede 44 parsel vardır, hepsi yatay 20x9 karo: `Kuzey 1`-`Kuzey 12`, `Doğu 1`-`Doğu 6`, `Batı 1`-`Batı 6`, `Güney 1`-`Güney 20`. `tarif.js` içindeki `parseller` listesi 22 alanın (20x20) köşesini tutar; her alan üst üste iki parseldir, aralarında iki karo patika payı kalır (`parselYarisi`). `parselAdlari` önce üst, sonra aynı sırada alt yarıların adlarıdır; üretici onları `plots` katmanına yazar. Boy bilerek küçük: 20x20'nin çevresi 76 çit ister, parsel başına yapı sınırı 60 (`maxPerPlot`); 20x9 54 çitle kapanır.
+Bölgede 44 parsel vardır, hepsi yatay 20x9 karo: `Kuzey 1`-`Kuzey 12`, `Doğu 1`-`Doğu 6`, `Batı 1`-`Batı 6`, `Güney 1`-`Güney 20`. `tarif.js` içindeki `parseller` listesi 22 alanın (20x20) köşesini tutar; her alan üst üste iki parseldir, aralarında iki karo patika payı kalır (`parselYarisi`). `parselAdlari` önce üst, sonra aynı sırada alt yarıların adlarıdır; üretici onları `plots` katmanına yazar. Boy bilerek küçük: 20x20'nin çevresi 76 çit ister, parsel başına yapı sınırı 150 (`maxPerPlot`); 20x9 54 çitle kapanır.
 
 **Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Bir ad eksikse ya da iki kez yazılmışsa üretici kaç parsel ve kaç ad olduğunu söyleyip durur. Yalnız yeri değişen parselin sahibi aynı kalır.
 

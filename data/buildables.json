@@ -24,7 +24,13 @@
     "  slots   : SADECE sandikta. Kac esya yigini alir."
   ],
 
-  "maxPerPlot": 60,
+  "maxPerPlot": 150,
+  "maxLightsPerPlot": 60,
+  "_limitComment": [
+    "maxPerPlot: bir araziye kac parca sigar. 20 x 9 arazinin cevresi 54 cit ister.",
+    "maxLightsPerPlot: bunlarin en cok kaci isik verebilir. Her isik ayri cizilir;",
+    "bir arazi bastan sona mesale olursa yanindaki herkesin oyunu yavaslar."
+  ],
   "refundRatio": 1.0,
   "_refundComment": [
     "Soktugunde malzemenin ne kadari geri gelir (1.0 = hepsi). Kendi arazin,",

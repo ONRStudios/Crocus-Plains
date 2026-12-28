@@ -35,7 +35,7 @@ import { PAY as CANLI_PAY } from '../canli/zaman.js';
 /** _agaclariTopla kaba elemesi: ayakPay'in ustu (px) ve alt kenarda uzun tac payi (px). */
 const AGAC_AYAK_PAY = 64;
 const AGAC_TAC_PAY = 256;
-import { HAVUZ_DY, emitKumeleri, geceGucu, parlamaAlfa, titreme } from '../canli/gece.js';
+import { HAVUZ_DY, alevKisilmasi, emitKumeleri, geceGucu, isikTohumu, parlamaAlfa, titreme } from '../canli/gece.js';
 import { YAGIS, Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
@@ -115,19 +115,6 @@ const ATES_E = { t: ATES };
 const ATES_SIRA_PAY = 0.01;
 /** Isikli nesnenin gece halesi (isik turune gore); burada olmayan tur fener halesi. */
 const HALE = { firepit: 'kor_isik', cigdem: 'cigdem_isik' };
-
-/**
- * Titreme tohumu: isik anahtarindan (metin) kucuk bir sayi. Ayni anahtar
- * hep ayni tohum; komsu anahtarlar ('e12' / 'e21') farkli tohum - yan yana
- * iki mesale ayni anda titremesin.
- */
-function tohumSayisi(t) {
-  if (typeof t === 'number') return t;
-  let n = 5381;
-  const m = String(t);
-  for (let i = 0; i < m.length; i++) n = ((n * 33) ^ m.charCodeAt(i)) >>> 0;
-  return n % 1000;
-}
 
 export class Renderer {
   constructor(canvas, world) {
@@ -898,10 +885,9 @@ export class Renderer {
    * Karanlik maskesinde bir isik deligi acar: hazir isik resmi, golge
    * cokgeninin icinde (isikResmi.js). lc'nin alfasi isiklarin ortak gucudur.
    *
-   * TITREME: PARLAKLIKTA (en cok 2 x LIGHT_FLICKER kisilir). Yaricap
-   * oynasaydi kenardaki noktalar yanip sonerdi, goz yorar. Agirligi yavas
-   * dalgada (2,6 sn), hizlilar kucuk: goz kirpma degil, soluyan bir alev. Tohum kaynak
-   * kimliginden geliyor - yan yana iki mesale ayni anda titrerse alev degil
+   * TITREME: PARLAKLIKTA (en cok 2 x LIGHT_FLICKER kisilir, canli/gece.js
+   * alevKisilmasi). Yaricap oynasaydi kenardaki noktalar yanip sonerdi, goz
+   * yorar. Tohum kaynak kimliginden geliyor - yan yana iki mesale ayni anda titrerse alev degil
    * nabiz gibi gorunur.
    *
    * @param duran  yeri degismeyen isik (fener, ocak, yildirim atesi); tasinan mesalede false
@@ -909,17 +895,12 @@ export class Renderer {
    * @param titreme LIGHT_FLICKER'in kati: alev 1, camin ardindaki isik CAM_TITREME
    */
   _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, titreme = 1) {
-    /* Tohum sayi da olabilir (entity id) metin de (yildirim atesi: 'fire123').
-     * Eskiden metin dogrudan % 89'a giriyordu: NaN cikiyor ve isik sessizce
-     * HIC CIZILMIYORDU - yildirim ateslerinin isigi sunucuda sayiliyor ama
-     * ekranda gorunmuyordu. */
-    const tohum = (tohumSayisi(tohum0) % 89) * 0.7;
-    const dalga = 0.5 * Math.sin(timeMs / 410 + tohum) + 0.3 * Math.sin(timeMs / 205 + tohum * 3) + 0.2 * Math.sin(timeMs / 97 + tohum * 2);   // -1..1
+    const kisik = alevKisilmasi(timeMs, isikTohumu(tohum0));
     const guc = lc.globalAlpha, r = Math.max(1, Math.round(taban));
     const x = Math.round(sx) + this.cam.x, y = Math.round(sy) + this.cam.y;
     // +1: cokgenin kenari resmin en dis noktalarini yarim kesmesin
     const kayit = this._golgeBilgisi(tohum0, x, y, r + 1);
-    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r, duran, t: timeMs }, guc * (1 - LIGHT_FLICKER * titreme * (1 + dalga)), this.cam);
+    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r, duran, t: timeMs }, guc * (1 - 2 * LIGHT_FLICKER * titreme * kisik), this.cam);
     lc.globalAlpha = guc;
   }
 
@@ -1159,7 +1140,8 @@ export class Renderer {
       const n = e.n, K = this._emitNoktalari(n);
       if (!K || !K.length) continue;
       P.ad = n.isik ? (HALE[n.isik] || 'fener_isik') : 'pencere_isik';
-      P.alfa = n.isik ? a * titreme(t, n.faz) : a;
+      // Tohum yerdeki isiginkiyle ayni (_isiklariIsle: m + nesne numarasi): hale ve isik birlikte oynar
+      P.alfa = n.isik ? a * titreme(t, n.isikTohum ??= isikTohumu(`m${n.id}`)) : a;
       for (let j = 0; j < K.length; j++) {
         P.x = n.x + (n.flipX ? -K[j].dx : K[j].dx);
         P.y = n.y + K[j].dy;

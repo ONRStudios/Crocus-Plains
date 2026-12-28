@@ -29,6 +29,7 @@
 import { TILE_SIZE, INTERACT_RANGE, SIGN_MAX_CHARS } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
+import { yapiIsigi } from '../../shared/light.js';
 import { PlotObject } from './entities.js';
 import { plotAt } from './plots.js';
 import {
@@ -163,6 +164,19 @@ export function openBuildMenu(world, scene, player) {
 /* ==========================================================================
  * KURMA
  * ========================================================================== */
+/**
+ * Bu yapi parsele sigar mi? Isiklarin siniri ayridir: her isik ayri cizilir, bastan sona
+ * mesale dikilmis tek arazi yanindan gecen herkesin kare hizini dusurur.
+ * @returns {null|{kod: string, max: number}} null = sigar
+ */
+export function parselDoldu(ayar, mevcut, def) {
+  if (mevcut.length >= ayar.maxPerPlot) return { kod: ERR.PLOT_FULL, max: ayar.maxPerPlot };
+  if (yapiIsigi(def) && mevcut.filter((e) => yapiIsigi(e.def)).length >= ayar.maxLightsPerPlot) {
+    return { kod: ERR.PLOT_LIGHTS, max: ayar.maxLightsPerPlot };
+  }
+  return null;
+}
+
 export function requestBuild(world, scene, player, { objectId, tx, ty }) {
   const def = world.content.buildable(String(objectId || ''));
   if (!def) return fail(player, ERR.NOT_FOUND);
@@ -210,8 +224,8 @@ export function requestBuild(world, scene, player, { objectId, tx, ty }) {
   }
 
   // 4) Parsel doldu mu?
-  const cfg = world.content.buildSettings;
-  if (mevcut.length >= cfg.maxPerPlot) return fail(player, ERR.PLOT_FULL, { max: cfg.maxPerPlot });
+  const doldu = parselDoldu(world.content.buildSettings, mevcut, def);
+  if (doldu) return fail(player, doldu.kod, { max: doldu.max });
 
   // 5) Ugras seviyesi ve malzeme
   const seviye = player.skills.level(def.skill);

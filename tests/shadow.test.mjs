@@ -266,7 +266,7 @@ console.log('\n--- istemci cizimi ---');
   /* Titreme tohumu metin anahtarla da calismali. Eskiden 'fire123' % 89
    * NaN veriyordu ve yildirim ateslerinin isigi hic cizilmiyordu. */
   ok('33. Metin anahtarli isik (yildirim atesi) artik NaN yaricap uretmiyor',
-    r.includes('tohumSayisi(tohum0)') && !r.includes('const tohum = (tohum0 % 89)'));
+    r.includes('isikTohumu(tohum0)') && !r.includes('const tohum = (tohum0 % 89)'));
 
   /* ON YUZLER (BLOK W2): her sprite, AYAGININ DIBINDEKI zemin satirinin
    * isigini alir. Satir cokgenden geliyor: surekli, butun isiklarin toplami,

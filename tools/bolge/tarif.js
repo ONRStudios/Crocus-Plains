@@ -197,7 +197,7 @@ export const TARIF = {
   parselBoy: 20,
   /**
    * Her alan ust uste iki YATAY parseldir (20 x 9), aralarinda iki karo patika payi kalir.
-   * Boy bilerek kucuk: 20 x 20'nin cevresi 76 cit ister, parsel basina yapi siniri 60 (data/buildables.json).
+   * Boy bilerek kucuk: 20 x 20'nin cevresi 76 cit ister, 20 x 9'unki 54 (sinir: data/buildables.json).
    */
   parselYarisi: { h: 9, ara: 2 },
   /** 22 alanin sol ust karosu. */

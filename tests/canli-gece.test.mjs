@@ -24,7 +24,7 @@ registerHooks({
 });
 
 const yukle = (p) => import(pathToFileURL(`${ROOT}/${p}`).href);
-const { ATES_ESIGI, atesVakti, AtesBocekleri, emitKumeleri, HAVUZ_DY, titreme, parlamaAlfa } = await yukle('client/js/canli/gece.js');
+const { ATES_ESIGI, atesVakti, AtesBocekleri, emitKumeleri, HAVUZ_DY, titreme, isikTohumu, parlamaAlfa } = await yukle('client/js/canli/gece.js');
 const { CanliDunya } = await yukle('client/js/canli/dunya.js');
 const { TAVAN, tohumluRng } = await yukle('client/js/canli/zaman.js');
 const { Renderer } = await yukle('client/js/render/renderer.js');
@@ -234,10 +234,10 @@ ok('7.7 gercek bina maskesi: en az 2 pencere, hepsi resmin icinde', hanKume.leng
 /* --- 7.8: PARLAMA VE TITREME ------------------------------------------------ */
 const titremeler = [];
 for (let t = 0; t < 30; t += 0.013) for (const faz of [0, 1.7, 4.2]) titremeler.push(titreme(t, faz));
-ok('7.8 parlama: gunduz 0, aksam ~0.49, gece 1; titreme 0.82-0.98', parlamaAlfa(1) === 0 && yakin(parlamaAlfa(0.55), 0.489, 0.01)
-  && parlamaAlfa(0.1) === 1 && titremeler.every((v) => v >= 0.82 && v <= 0.98)
-  && parlamaAlfa(0.98) === 0 && parlamaAlfa(0) === 1 && yakin(titreme(2, 1), 0.9 + Math.sin(15) * 0.05 + Math.sin(27) * 0.03)
-  && Math.max(...titremeler) - Math.min(...titremeler) > 0.1);
+ok('7.8 parlama: gunduz 0, aksam ~0.49, gece 1; titreme 0.65-1', parlamaAlfa(1) === 0 && yakin(parlamaAlfa(0.55), 0.489, 0.01)
+  && parlamaAlfa(0.1) === 1 && titremeler.every((v) => v >= 0.65 && v <= 1)
+  && parlamaAlfa(0.98) === 0 && parlamaAlfa(0) === 1
+  && Math.max(...titremeler) - Math.min(...titremeler) > 0.2);
 
 /* --- 7.9: CIZIM SIRASI (kaynak denetimi) ----------------------------------- */
 const dl = govde(R, '_isiklariIsle'), perde = govde(R, '_drawLight'), r = govde(R, 'render');      // yardimcilar Task 4'teki gibi
@@ -363,14 +363,14 @@ const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;
   const pencereDogru = pencere.length === beklenenPencere.length && pencere.every((k, i) => ayniYer(k, beklenenPencere[i])
     && k.kip === 'lighter' && k.alfa === 1);
   const fenerDogru = fenerIsik.length === 1 && fenerIsik[0].kip === 'lighter'
-    && yakin(fenerIsik[0].alfa, titreme(t, fener.faz)) && ayniYer(fenerIsik[0], hedef('fener_isik', fener.x + fenerKume[0].dx, fener.y + fenerKume[0].dy));
+    && yakin(fenerIsik[0].alfa, titreme(t, isikTohumu(`m${fener.id}`))) && ayniYer(fenerIsik[0], hedef('fener_isik', fener.x + fenerKume[0].dx, fener.y + fenerKume[0].dy));
   const sonda = ates.length === 1 && ates[0].kip === 'source-over' && ctx.log.indexOf(ates[0]) === ctx.log.length - 1;
 
   const ctx2 = kayitci(); const s2 = sahteR(0.55); s2.ctx = ctx2;
   Renderer.prototype._drawParilti.call(s2, ogeler, t * 1000);
   const a = parlamaAlfa(0.55);
   const aksam = ctx2.log.filter((k) => k.ad === 'pencere_isik').every((k) => yakin(k.alfa, a))
-    && ctx2.log.filter((k) => k.ad === 'fener_isik').every((k) => yakin(k.alfa, a * titreme(t, fener.faz)));
+    && ctx2.log.filter((k) => k.ad === 'fener_isik').every((k) => yakin(k.alfa, a * titreme(t, isikTohumu(`m${fener.id}`))));
   const ctx3 = kayitci(); const s3 = sahteR(0.99); s3.ctx = ctx3;
   Renderer.prototype._drawParilti.call(s3, ogeler, t * 1000);
   ok('7.12 parilti: pencere halesi (lighter, alfa a), fenere titreyen hale, sonra ates bocekleri source-over; gunduz hic; kip geri doner',
@@ -390,7 +390,7 @@ const ayniYer = (k, h) => k.dx === h.dx && k.dy === h.dy;
   };
   const dogru = [['lantern', 'fener_isik'], ['firepit', 'kor_isik'], ['cigdem', 'cigdem_isik']].every(([isik, ad]) => {
     const l = hale(isik);
-    return l.length === 1 && l[0].ad === ad && l[0].kip === 'lighter' && yakin(l[0].alfa, titreme(t, fener.faz))
+    return l.length === 1 && l[0].ad === ad && l[0].kip === 'lighter' && yakin(l[0].alfa, titreme(t, isikTohumu(`m${fener.id}`)))
       && ayniYer(l[0], hedef(ad, fener.x + fenerKume[0].dx, fener.y + fenerKume[0].dy));
   });
   const isiksiz = hale('');

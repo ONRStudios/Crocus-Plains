@@ -34,8 +34,32 @@ export const HAVUZ_DY = 48;
 /** Ates bocegi vakti mi? Yalniz disarida ve gunun karanliginda. */
 export const atesVakti = (ortam) => !!ortam && ortam.disari === true && ortam.ambiyans <= ATES_ESIGI;
 
-/** Fener halesinin canli titremesi: iki periyot ust uste, 0.82-0.98 arasi. */
-export const titreme = (tSn, faz) => 0.9 + Math.sin(tSn * 7 + faz) * 0.05 + Math.sin(tSn * 13 + faz) * 0.03;
+/** Isigin anahtarindan (metin ya da sayi) titreme tohumu: ayni anahtar hep ayni, komsu anahtarlar farkli. */
+export function isikTohumu(anahtar) {
+  let n = 5381;
+  if (typeof anahtar === 'number') n = anahtar;
+  else { const m = String(anahtar); for (let i = 0; i < m.length; i++) n = ((n * 33) ^ m.charCodeAt(i)) >>> 0; n %= 1000; }
+  return (n % 89) * 0.7;
+}
+
+/** Tekrar etmeyen gibi duran ama hep ayni sayi, 0..1. */
+const rast = (n, tohum) => { const s = Math.sin(n * 127.1 + tohum * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/**
+ * ALEV: isik o anda ne kadar kisik, 0 (tam parlak) .. 1 (en sonuk).
+ * Yarisi duzensiz bir oynama (saniyede ~6 rastgele nokta, arasi yumusak), yarisi iki yavas soluk.
+ * Yalniz duzenli dalga olsaydi goz onu alev degil nabiz sanir ya da hic secmezdi. Us, alevi cogu
+ * zaman parlak tutar: isik ara ara cokup toparlar.
+ */
+export function alevKisilmasi(ms, tohum) {
+  const g = ms / 170 + tohum * 7, n = Math.floor(g), k = g - n, y = k * k * (3 - 2 * k);
+  const duzensiz = 2 * (rast(n, tohum) * (1 - y) + rast(n + 1, tohum) * y) - 1;
+  const dalga = 0.5 * duzensiz + 0.3 * Math.sin(ms / 330 + tohum) + 0.2 * Math.sin(ms / 150 + tohum * 3);
+  return Math.pow(0.5 + 0.5 * dalga, 1.6);
+}
+
+/** Lamba basindaki halenin gucu, 0.65-1: yerdeki isikla AYNI tohumla birlikte oynar. */
+export const titreme = (tSn, tohum) => 1 - 0.35 * alevKisilmasi(tSn * 1000, tohum);
 
 /**
  * Gece isinin (isik delikleri, on yuz isigi, parlama) gucu: 0 iken renderer o isi HIC yapmaz.

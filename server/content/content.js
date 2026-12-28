@@ -215,7 +215,8 @@ this.mobSettings = {
     this.buildableList = buildFile.objects || [];
     this.buildables = byId(this.buildableList);
     this.buildSettings = {
-      maxPerPlot: buildFile.maxPerPlot ?? 60,
+      maxPerPlot: buildFile.maxPerPlot ?? 150,
+      maxLightsPerPlot: buildFile.maxLightsPerPlot ?? 60,
       refundRatio: buildFile.refundRatio ?? 1,
     };
     /**

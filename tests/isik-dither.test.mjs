@@ -46,6 +46,8 @@ Data.lights = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lights.json'), 'u
 const BASAMAK = Array.from({ length: LIGHT_BANDS + 1 }, (_, k) => 1 - (1 - LIGHT_BAND_ALPHA) ** k);
 const ISINMA = 9;
 const TAM = BASAMAK[LIGHT_BANDS], yakin = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+/** Isigin ortasi titremenin en sonuk aninda bile bundan cok karanlik siler. */
+const EN_SONUK = TAM * (1 - 2 * LIGHT_FLICKER) - 0.03;
 
 /* --- 5.1 ------------------------------------------------------------------------------------------------ */
 console.log('--- 5.1) formul ---');
@@ -189,7 +191,7 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
   // Tavandan cok isik ayni ekranda: fazlasi kirpilarak cizilir, saklananlar her karede birbirini atmaz
   const COKLU = DEPO_TAVANI + 12, dizi = (n) => Array.from({ length: n }, (_, i) => ({ x: 8 + (i % 14) * 16, y: 8 + Math.floor(i / 14) * 16, r: 6 }));
   const e = sahne({ isiklar: dizi(COKLU), w: 230, h: 100 }); for (let i = 0; i < COKLU; i++) e.kare(); const f1 = e.kare(), f2 = e.kare();
-  ok('5.4h ekranda tavandan cok isik: fazlasi kirpilir, saklanan resimler donup durmaz, hepsi yanar', DEPO_TAVANI <= 96 && [f1, f2].every((q) => q.tuval === 0 && q.kirp === 12 * 2) && dizi(COKLU).every((l) => e.silinen(l.x, l.y) > 0.7), `tavan ${DEPO_TAVANI}, ${f1.kirp} kirpma, ${f1.tuval} tuval`);
+  ok('5.4h ekranda tavandan cok isik: fazlasi kirpilir, saklanan resimler donup durmaz, hepsi yanar', DEPO_TAVANI <= 96 && [f1, f2].every((q) => q.tuval === 0 && q.kirp === 12 * 2) && dizi(COKLU).every((l) => e.silinen(l.x, l.y) > EN_SONUK), `tavan ${DEPO_TAVANI}, ${f1.kirp} kirpma, ${f1.tuval} tuval`);
   // Uzun yuruyus: 400 isikli yol. Kurulan tuval sayisi isik sayisiyla degil tavanla sinirli
   const yol = sahne({ isiklar: Array.from({ length: 400 }, (_, i) => ({ x: 60 + i * 60, y: 25 + (i % 4), r: 20 + (i % 3) })), w: 70, h: 50 }); let toplam = 0;
   for (let x = 0; x < 24000; x += 60) { yol.R.cam.x = x; toplam += yol.kare().tuval; }
@@ -206,7 +208,7 @@ console.log('\n--- 5.5) titreme ---');
   ok('5.5a isigin kapladigi pikseller titremeyle degismez', ayni);
   ok('5.5b silinen karanlik en cok 2 x LIGHT_FLICKER oraninda kisilir, tam gucu asmaz, gercekten titrer', alt >= 1 - 2 * LIGHT_FLICKER - 0.002 && ust <= TAM + 0.002 && oynar > LIGHT_FLICKER * 0.8, `en az ${alt.toFixed(3)}, en cok ${ust.toFixed(4)} / ${TAM.toFixed(4)}, oynama ${oynar.toFixed(3)}`);
   const f = sahne({ atesler: [{ x: 120, y: 98, r: 60, t0: 123, until: 1e9, sahne: 'a' }] }); for (let i = 0; i < 3; i++) f.kare(2000);
-  ok('5.5c metin kimlikli isik (yildirim atesi, fire123) cizilir', f.silinen(120, 90) > 0.8 && f.silinen(100, 90) > 0.5, `${f.silinen(120, 90).toFixed(3)}`);
+  ok('5.5c metin kimlikli isik (yildirim atesi, fire123) cizilir', f.silinen(120, 90) > EN_SONUK && f.silinen(100, 90) > 0.3, `${f.silinen(120, 90).toFixed(3)}`);
   // Ic mekan: sabit isik 0.82, gece kurali yok; ocak tam gucle yanar
   const ic = sahne({ isiklar: [{ x: 120, y: 90, r: 60 }], isik: 0.82 }); ic.R.world.indoor = true; for (let i = 0; i < 3; i++) ic.kare(2000);
   const p = (x) => 1 - ic.cv.px[(90 * 240 + x) * 4 + 3] / 0.18;
@@ -217,6 +219,12 @@ console.log('\n--- 5.5) titreme ---');
   const oyna = (tur) => { const q = sahne({ isiklar: [{ x: 120, y: 90, r: 60, tur }] }), v = []; q.kare(0); for (let t = 0; t < 9000; t += 130) { q.kare(t); v.push(q.silinen(120, 90)); } return Math.max(...v) - Math.min(...v); };
   const alev = oyna('torch'), cam = oyna('lantern');
   ok('5.5f camin ardindaki isik (fener) alevin CAM_TITREME kati titrer', yakin(cam / alev, CAM_TITREME, 0.02) && alev > LIGHT_FLICKER, `alev ${alev.toFixed(3)}, fener ${cam.toFixed(3)}`);
+  // Kullanici 0.07'lik yavas dalgayi goremedi: titreme GOZLE GORULSUN, ama flas gibi carpmasin.
+  // 12 sn, 30 Hz; oynama = en parlak ve en sonuk %5'in disi (tek tuk uc degil, surekli gorulen fark)
+  const izle = (tur) => { const q = sahne({ isiklar: [{ x: 120, y: 90, r: 60, tur }] }), v = []; q.kare(0); for (let t = 0; t < 12000; t += 33) { q.kare(t); v.push(q.silinen(120, 90)); } const z = [...v].sort((m, n) => m - n), n = v.length; let don = 0, yon = 0, son = v[0]; for (const k of v) { if (Math.abs(k - son) > 0.05) { const y = Math.sign(k - son); if (y !== yon) don++; yon = y; son = k; } } return { oynama: 1 - z[Math.floor(n * 0.05)] / z[Math.floor(n * 0.95)], adim: Math.max(...v.slice(1).map((k, i) => Math.abs(k - v[i]))), don: don / 12, orta: v.reduce((m, k) => m + k, 0) / n }; };
+  const A = izle('torch'), F = izle('lantern'), yaz = (q) => `oynama %${(q.oynama * 100).toFixed(1)}, kare basi en cok ${q.adim.toFixed(3)}, saniyede ${q.don.toFixed(1)} donus, ortalama ${q.orta.toFixed(3)}`;
+  ok('5.5g titreme gozle gorulur: alev en az %20, fener en az %13 oynar', A.oynama >= 0.2 && F.oynama >= 0.13, `${yaz(A)} | ${yaz(F)}`);
+  ok('5.5h ama flas gibi carpmaz: kareler arasi yumusak, saniyede en cok 6 donus, isik ortalamada sonuk kalmaz', A.adim < 0.07 && A.don > 1 && A.don <= 6 && A.orta > TAM * 0.85, yaz(A));
 }
 
 /* --- 5.6 ------------------------------------------------------------------------------------------------ */
@@ -242,7 +250,7 @@ const nesne = (ek) => ({ id: 1, x: 120, y: 80, w: 120, h: 24, flipX: false, taba
   const alt = nesne({ x: 120, y: 173, w: 14, h: 20, tabanPx: { dx: -7, dy: -10, w: 14, h: 10 } }), a = sahne({ isiklar: [{ x: 120, y: 200, r: 60 }], duvarlar: ['7,10'], h: 175 }); for (let i = 0; i < 3; i++) a.kare(1000, [oge(alt)]);
   ok('5.6e ekranin alt kenarindaki nesnenin onu ekran disinda kalsa da yuzu aydinlik', a.silinen(120, 165) > 0.4, `${a.silinen(120, 165).toFixed(3)}`);
   const kor = sahne({ isiklar: [{ x: 20, y: 20, r: 30 }], duvarlar: ['7,10'], h: 175 }); for (let i = 0; i < 3; i++) kor.kare(1000, [oge(alt)]);
-  ok('5.6f ayni yerde isik yoksa karanlik kalir', kor.silinen(20, 20) > 0.8 && Math.abs(kor.silinen(120, 165)) < 0.003, `${kor.silinen(120, 165).toFixed(3)}`);
+  ok('5.6f ayni yerde isik yoksa karanlik kalir', kor.silinen(20, 20) > EN_SONUK && Math.abs(kor.silinen(120, 165)) < 0.003, `${kor.silinen(120, 165).toFixed(3)}`);
   // Alacakaranlik: guc 0 -> 1 arasinda ne yer ne yuz ziplar
   const z = sahne({ isiklar: [{ x: 120, y: 110, r: 104 }], isik: 0.86 }), yerV = [], yuzV = []; for (let i = 0; i < 4; i++) { z.durum.isik = 0.7; z.kare(1000, [oge(n)]); }
   for (let v = 0.86; v > 0.735; v -= 0.005) { z.durum.isik = v; z.kare(1000, [oge(n)]); const p = 1 - v, o = (x, y) => 1 - z.cv.px[(y * 240 + x) * 4 + 3] / p; yerV.push(o(120, 105)); yuzV.push(o(120, 70)); }

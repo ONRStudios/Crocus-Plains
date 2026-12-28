@@ -23,7 +23,7 @@ export const Data = {
   skills: {}, skillList: [], maxSkillLevel: 50,
   nodes: {}, mobs: {}, stations: {}, npcs: {},
   /** Araziye kurulabilen yapilar (BLOK E2) */
-  buildables: {}, buildableList: [], buildSettings: { maxPerPlot: 60, refundRatio: 1 },
+  buildables: {}, buildableList: [], buildSettings: { maxPerPlot: 150, refundRatio: 1 },
   /** Pazar standlari (BLOK E3) */
   market: { rent: 8, leaseMin: 30, maxListings: 10, maxUnitPrice: 100000 }, stallDef: null,
   /** Kiralik binalar (BLOK E4) */
@@ -124,7 +124,7 @@ export async function loadContentData() {
     const st = Data.stations[b.station];
     if (st?.collision) b.collision = st.collision;
   }
-  Data.buildSettings = { maxPerPlot: builds.maxPerPlot ?? 60, refundRatio: builds.refundRatio ?? 1 };
+  Data.buildSettings = { maxPerPlot: builds.maxPerPlot ?? 150, refundRatio: builds.refundRatio ?? 1 };
   // Pazar: kira ve sinirlar SUNUCUDA da var - istemci sadece gosterim icin okur
   Data.market = {
     rent: market.rent ?? 8, leaseMin: market.leaseMin ?? 30,
