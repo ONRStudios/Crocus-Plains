@@ -18,6 +18,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { izgara, yolBul } from './_yol.mjs';
+import { baslangic } from './_harita.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -138,8 +139,9 @@ const bfs = yolBul;
 function hazirla(characterId, { coins, esyalar }) {
   const db = new DatabaseSync(DB_PATH);
   try {
-    db.prepare("UPDATE characters SET coins = ?, scene_id = 'meadowbrook', x = 1024, y = 1056 WHERE id = ?")
-      .run(coins, characterId);
+    const { x, y } = baslangic();
+    db.prepare("UPDATE characters SET coins = ?, scene_id = 'meadowbrook', x = ?, y = ? WHERE id = ?")
+      .run(coins, x, y, characterId);
     db.prepare('DELETE FROM inventory WHERE character_id = ?').run(characterId);
     const st = db.prepare('INSERT INTO inventory (character_id, slot, item_id, qty, durability, meta) VALUES (?, ?, ?, ?, NULL, NULL)');
     esyalar.forEach((e, i) => st.run(characterId, i, e.item, e.qty));

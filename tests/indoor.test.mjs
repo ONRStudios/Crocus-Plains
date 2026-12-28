@@ -15,6 +15,7 @@ import { EXTRA_SPAWNS } from '../server/game/spawns.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { izgara, yolBul } from './_yol.mjs';
+import { acikHarita } from './_harita.mjs';
 /** Proje koku - testin nereden calistirildigindan bagimsiz. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -28,7 +29,7 @@ const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name,
 const zonesOf = (m) => m.layers.find((l) => l.name === 'zones').objects;
 const spawnsOf = (m) => m.layers.find((l) => l.name === 'spawns').objects;
 
-const base = readMap('assets/maps/meadowbrook.tmj');
+const base = acikHarita().json;
 const scenes = JSON.parse(fs.readFileSync(`${ROOT}/data/scenes.json`, 'utf8')).scenes;
 
 const BINALAR = zonesOf(base)
@@ -184,8 +185,8 @@ ws.onopen = async () => {
     //
     // Sahne degisiminden SONRA eski sahnenin geciken bir snapshot'i gelebilir;
     // o entity'ler bu odanin sinirlarinin disinda kalir. Ic mekan haritasi
-    // kucuk (ornegin 384x288 px), Meadowbrook ise 2048x2048 - sinir kontrolu
-    // ikisini temiz sekilde ayirir.
+    // kucuk (ornegin 384x288 px), Meadowbrook'taki kasaba ise 8700 px'ten
+    // ileride - sinir kontrolu ikisini temiz sekilde ayirir.
     await sleep(500);
     const icM = readMap(`assets/maps/${b.sahne}.tmj`);
     const eninde = (e) => e.x >= 0 && e.y >= 0 &&

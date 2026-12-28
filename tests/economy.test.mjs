@@ -5,6 +5,9 @@
  * Bu test zincirin tamamini yuruyor:
  *   agac kes -> kutugu tuccara sat -> akce kazan -> at arabasiyla yolculuk yap
  *
+ * KISAYOL: en yakin durak gorus disinda; karakter cikisken veritabaninda
+ * duragin yanina konuyor (fishing gibi). Sinanan sey yuruyus degil YOLCULUK.
+ *
  * Ayrica ANTI-CHEAT: uzaktan yolculuk, fiyat uydurma, parasiz yolculuk.
  */
 import fs from 'node:fs';
@@ -15,7 +18,11 @@ import { Content } from '../server/content/content.js';
 
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { kapaliOzellik } from './_kapali.mjs';
+import { DatabaseSync } from 'node:sqlite';
+
+import { sahneleriAyir } from '../server/content/content.js';
+import { EXTRA_SPAWNS, spawnAyak } from '../server/game/spawns.js';
+import { acikHarita, baslangic, zon } from './_harita.mjs';
 import { izgara, yolBul } from './_yol.mjs';
 /** Proje koku - testin nereden calistirildigindan bagimsiz. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,14 +32,14 @@ const TICK_MS = 50, TS = 16;
 
 const readMap = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
 const readData = (f) => JSON.parse(fs.readFileSync(`${ROOT}/data/${f}`, 'utf8'));
-const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value]));
 
 const TRAVEL = readData('travel.json');
 const ITEMS = Object.fromEntries(readData('items.json').items.map((i) => [i.id, i]));
 const NODES = Object.fromEntries(readData('resource_nodes.json').nodes.map((n) => [n.id, n]));
 const CONFIG = JSON.parse(fs.readFileSync(`${ROOT}/config/server.config.json`, 'utf8'));
+const DB_PATH = path.join(ROOT, process.env.DB_FILE || CONFIG.db.file);
 
-const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
+let ws = null, characterId = null;
 const send = (t, p = {}) => ws.send(JSON.stringify({ ...p, t }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,10 +53,10 @@ const ok = (l, c, d = '') => {
   else { fail++; console.log(`KALDI  ${l}  ${d}`); }
 };
 
-ws.onmessage = (ev) => {
+function mesaj(ev) {
   const m = JSON.parse(ev.data.toString());
   switch (m.t) {
-    case 'welcome': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; break;
+    case 'welcome': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; characterId = m.you.characterId; break;
     case 'sceneChange': sceneId = m.scene.id; self = { x: m.you.x, y: m.you.y }; entities.clear(); break;
     case 'self': self = { x: m.x, y: m.y }; if (m.coins !== undefined) coins = m.coins; break;
     case 'inventory': inv = m.slots || []; equip = m.equip || {}; break;
@@ -63,7 +70,29 @@ ws.onmessage = (ev) => {
       for (const d of m.del || []) entities.delete(d);
       break;
   }
-};
+}
+
+async function baglan() {
+  entities.clear(); travelMenu = null; errors.length = 0;
+  ws = new WebSocket(`ws://localhost:${PORT}/ws`);
+  ws.onmessage = mesaj;
+  await new Promise((r) => { ws.onopen = r; });
+  send('hello', { v: 1, name: NAME, appearance: {} });
+  await sleep(1000);
+}
+
+/** Cikis yap, karakter satirini degistir, yeniden gir (sunucu cikista kaydeder, sonra yazilir). */
+async function yenidenGir(alanlar) {
+  await new Promise((r) => { ws.onclose = r; ws.close(); });
+  await sleep(500);
+  const db = new DatabaseSync(DB_PATH);
+  try {
+    const adlar = Object.keys(alanlar);
+    db.prepare(`UPDATE characters SET ${adlar.map((a) => `${a} = ?`).join(', ')} WHERE id = ?`)
+      .run(...adlar.map((a) => alanlar[a]), characterId);
+  } finally { db.close(); }
+  await baglan();
+}
 
 /* --- yol bulma (biyom testindekiyle ayni) ------------------------------ */
 const bfs = yolBul;
@@ -96,9 +125,8 @@ async function walkTo(px, py) {
 const nearest = (t) => [...entities.values()].filter((e) => e.t === t)
   .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
 
-ws.onopen = async () => {
-  send('hello', { v: 1, name: NAME, appearance: {} });
-  await sleep(1000);
+async function kos() {
+  await baglan();
 
   console.log('=== BLOK B4 - PARA DONGUSU VE ULASIM ===\n');
 
@@ -123,8 +151,7 @@ ws.onopen = async () => {
   ok('3. Agac kesildi, kutuk cantaya girdi', !!kutuk, kutuk ? `${kutuk.qty} x ${kutuk.item}` : 'kutuk yok');
 
   /* --- 3) Tuccara sat: PARA GIRISI ----------------------------------- */
-  const kapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
-    .objects.find((o) => props(o).building === 'general_shop');
+  const kapi = zon('door_general_shop');
   await walkTo(kapi.x, kapi.y + 32);
   await walkTo(kapi.x, kapi.y + 10);
   send('usePortal', { id: kapi.id });
@@ -198,8 +225,7 @@ ws.onopen = async () => {
 
   /* --- 4b) PARA CIKISI: ONARIM (BLOK D4) ------------------------------
    * Agac keserken balta yiprandi. Demirci onu para karsiligi yeniler. */
-  const demirciKapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
-    .objects.find((o) => props(o).building === 'smithy');
+  const demirciKapi = zon('door_smithy');
   await walkTo(demirciKapi.x, demirciKapi.y + 32);
   await walkTo(demirciKapi.x, demirciKapi.y + 10);
   send('usePortal', { id: demirciKapi.id });
@@ -240,19 +266,21 @@ ws.onopen = async () => {
 
   await sleep(500);
 
-  /* Kapali ozellik bekcisi: yalniz ulasim bolumu. Duraklar yeni haritalara
-   * konana kadar (kapaliOzellikler) yolculuk adimlari atlanir. */
-  if (kapaliOzellik('station_coach')) {
-    ok('13. ulasim kapali (kapaliOzellikler: station_coach)', true);
-    ok('14. yolculuk adimlari atlandi (ulasim kapali)', true);
-    console.log(`\n${pass}/${pass + fail} gecti`);
-    ws.close();
-    process.exit(fail ? 1 : 0);
-  }
+  /* --- 4c) Duraga gec -------------------------------------------------- */
+  const kasaba = baslangic();
+  const uzaklik = (p) => Math.hypot(p.x - kasaba.x, p.y - kasaba.y);
+  const duraklar = acikHarita().map.spawns.filter((s) => s.kind === 'station_coach')
+    .map((s) => ({ ...spawnAyak(s), ad: s.props.label }))
+    .sort((a, b) => uzaklik(a) - uzaklik(b));
+  const durak = duraklar[0];
+  /* Menzilin disinda ama gorus alaninda: uzaktan yolculuk da denensin. */
+  await yenidenGir({ scene_id: 'meadowbrook', x: durak.x, y: durak.y + 96, coins: 40 });
 
-  const durakEnt =[...entities.values()].filter((e) => e.k === 'station_coach')
+  const durakBul = () => [...entities.values()].filter((e) => e.k === 'station_coach')
     .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
-  ok('13. Ulasim duragi dunyada var', !!durakEnt);
+  const durakEnt = durakBul();
+  ok('13. Ulasim duragi dunyada var',
+    !!durakEnt && Math.hypot(durakEnt.x - durak.x, durakEnt.y - durak.y) < 2, durak.ad);
 
   /* --- 5) ANTI-CHEAT: uzaktan yolculuk ------------------------------- */
   errors.length = 0;
@@ -272,67 +300,55 @@ ws.onopen = async () => {
     travelMenu?.lines?.map((l) => l.image).join(' / '));
   const cityLine = travelMenu?.lines?.find((l) => l.id === 'city');
   const roadLine = travelMenu?.lines?.find((l) => l.id === 'road');
-  ok('18. Sehir ici UCUZ, sehir disi ORTA',
-    cityLine?.stops[0]?.price === TRAVEL.prices.city && roadLine?.stops[0]?.price === TRAVEL.prices.road,
-    `sehir ici ${TRAVEL.prices.city}, sehir disi ${TRAVEL.prices.road} akce`);
+  const sehirIci = cityLine?.stops || [];
+  ok('18. Sehir ici: binilen disindaki 4 durak, hepsi 3 akce',
+    TRAVEL.prices.city === 3 && duraklar.length === 5 && sehirIci.length === 4
+    && sehirIci.every((s) => s.price === 3 && s.stopId !== durakEnt.id),
+    sehirIci.map((s) => `${s.name}=${s.price}`).join(', '));
   ok('19. Ayni sahnedeki duraklar sehir ici hattinda',
-    cityLine?.stops.every((s) => s.sceneId === 'meadowbrook'), `${cityLine?.stops.length} durak`);
-  ok('20. Baska sahnedeki duraklar karavan hattinda',
-    roadLine?.stops.every((s) => s.sceneId !== 'meadowbrook'),
-    roadLine?.stops.map((s) => s.name).join(', '));
+    sehirIci.length === 4 && sehirIci.every((s) => s.sceneId === 'meadowbrook'), `${sehirIci.length} durak`);
+  ok('20. Karavan hatti bos (baska acik sahnede durak yok)',
+    !!roadLine && roadLine.stops.length === 0, roadLine?.stops.map((s) => s.name).join(', '));
 
   /* --- 7) PARA CIKISI: sehir ici yolculuk ---------------------------- */
   const akceOnce = coins, yerOnce = { ...self };
-  const hedef = cityLine.stops[0];
-  send('travel', { stationId: durakEnt.id, stopId: hedef.stopId });
+  const hedef = sehirIci[0];
+  send('travel', { stationId: durakEnt.id, stopId: hedef?.stopId });
   await sleep(900);
   ok('21. PARA CIKISI: sehir ici yolculuk yapildi, ucret dusuldu',
     coins === akceOnce - TRAVEL.prices.city,
-    `${akceOnce} -> ${coins} (${hedef.name})`);
+    `${akceOnce} -> ${coins} (${hedef?.name})`);
   ok('22. Ayni sahne icinde tasindi (at arabasi)',
     sceneId === 'meadowbrook' && Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y) > 100,
     `${Math.hypot(self.x - yerOnce.x, self.y - yerOnce.y).toFixed(0)} px`);
 
-  /* --- 8) Karavan: baska sahneye --------------------------------------- */
-  await sleep(400);
-  const durak2 = [...entities.values()].filter((e) => e.k === 'station_coach')
-    .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+  const ayir = sahneleriAyir(readData('scenes.json'));
+  const digerleri = ayir.acik.filter((s) => s.id !== 'meadowbrook');
+  const durakli = digerleri.filter((s) => [...acikHarita(s.id).map.spawns, ...(EXTRA_SPAWNS[s.id] || [])]
+    .some((o) => o.kind === 'station_coach')).map((s) => s.id);
+  ok('23. Baska acik sahnede durak yok', digerleri.length > 0 && durakli.length === 0,
+    durakli.join(', ') || `${digerleri.length} sahne bakildi`);
+
+  /* --- 8) Parasiz yolculuk -------------------------------------------- */
+  await yenidenGir({ coins: 0 });
+  const durak2 = durakBul();
   await walkTo(durak2.x, durak2.y + 18);
   send('interact', { targetId: durak2.id });
   await sleep(600);
-  const karavan = travelMenu?.lines?.find((l) => l.id === 'road');
-  const akceOnce2 = coins;
-  if (karavan?.stops.length) {
-    send('travel', { stationId: durak2.id, stopId: karavan.stops[0].stopId });
-    await sleep(1000);
-  }
-  ok('23. Karavan: baska sahneye gecildi',
-    sceneId !== 'meadowbrook', `sahne=${sceneId}`);
-  ok('24. Karavan ucreti dusuldu',
-    coins === akceOnce2 - TRAVEL.prices.road, `${akceOnce2} -> ${coins}`);
-
-  /* --- 9) Parasiz yolculuk -------------------------------------------- */
-  await sleep(300);
-  const durak3 = [...entities.values()].find((e) => e.k === 'station_coach');
-  if (durak3) {
-    await walkTo(durak3.x, durak3.y + 18);
-    send('interact', { targetId: durak3.id });
-    await sleep(500);
-    // Parayi tuketene kadar git-gel yapmak yerine dogrudan kontrol:
-    const road = travelMenu?.lines?.find((l) => l.id === 'road');
-    errors.length = 0;
-    if (coins < TRAVEL.prices.road && road?.stops.length) {
-      send('travel', { stationId: durak3.id, stopId: road.stops[0].stopId });
-      await sleep(400);
-      ok('25. Parasiz yolculuk reddedildi', errors.includes('no_coins'), errors.join(', '));
-    } else {
-      ok('25. Parasiz yolculuk kontrolu (akce yeterli, atlandi)', true, `${coins} akce`);
-    }
-  }
+  const parasizHedef = travelMenu?.lines?.find((l) => l.id === 'city')?.stops[0];
+  const parasizOnce = { ...self };
+  errors.length = 0;
+  send('travel', { stationId: durak2.id, stopId: parasizHedef?.stopId });
+  await sleep(600);
+  ok('24. Parasiz yolculuk reddedildi',
+    coins === 0 && !!parasizHedef && errors.includes('no_coins')
+    && Math.hypot(self.x - parasizOnce.x, self.y - parasizOnce.y) < 2,
+    errors.join(', ') || `${coins} akce, hata yok`);
 
   console.log(`\n${pass}/${pass + fail} gecti`);
   ws.close();
   process.exit(fail ? 1 : 0);
-};
+}
 
 setTimeout(() => { console.log('\nZAMAN ASIMI'); process.exit(1); }, 180000);
+await kos();

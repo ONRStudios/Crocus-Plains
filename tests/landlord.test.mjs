@@ -20,6 +20,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { izgara, yolBul } from './_yol.mjs';
+import { acikHarita, baslangic } from './_harita.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -230,7 +231,7 @@ class Client {
 }
 
 /* --- harita noktalari: HER kiralik bina icin -------------------------- */
-const cityMap = readMap('assets/maps/meadowbrook.tmj');
+const cityMap = acikHarita().json;
 const cityZones = cityMap.layers.find((l) => l.name === 'zones').objects;
 
 const BINALAR = cityMap.layers.find((l) => l.name === 'buildings').objects.map((o) => {
@@ -265,8 +266,9 @@ const bfs = yolBul;
 function hazirla(characterId, coins) {
   const db = new DatabaseSync(DB_PATH);
   try {
-    db.prepare("UPDATE characters SET coins = ?, scene_id = 'meadowbrook', x = 1024, y = 1056 WHERE id = ?")
-      .run(coins, characterId);
+    const { x, y } = baslangic();
+    db.prepare("UPDATE characters SET coins = ?, scene_id = 'meadowbrook', x = ?, y = ? WHERE id = ?")
+      .run(coins, x, y, characterId);
     db.prepare(`INSERT INTO skill_lines (character_id, skill_id, xp, level) VALUES (?, 'construction', 400, 4)
                 ON CONFLICT(character_id, skill_id) DO UPDATE SET xp=400, level=4`).run(characterId);
     db.prepare('DELETE FROM inventory WHERE character_id = ?').run(characterId);

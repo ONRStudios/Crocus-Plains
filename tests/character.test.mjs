@@ -13,15 +13,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { izgara, yolBul } from './_yol.mjs';
+import { zon } from './_harita.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
 const NAME = process.env.NAME || 'KarakterTest';
 const TICK_MS = 50, TS = 16;
 
-const readMap = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
 const readData = (f) => JSON.parse(fs.readFileSync(`${ROOT}/data/${f}`, 'utf8'));
-const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value]));
 
 const EFFECTS = Object.fromEntries(readData('effects.json').effects.map((e) => [e.id, e]));
 
@@ -136,8 +135,7 @@ ws.onopen = async () => {
     ekmekSonra === ekmekOnce - 1, `${ekmekOnce} -> ${ekmekSonra} ekmek`);
 
   /* --- 4) ALKOL: buff -> debuff  (BLOK C ihtiyac sistemi) ----------- */
-  const kapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
-    .objects.find((o) => props(o).building === 'general_shop');
+  const kapi = zon('door_general_shop');
   await walkTo(kapi.x, kapi.y + 32);
   await walkTo(kapi.x, kapi.y + 10);
   send('usePortal', { id: kapi.id });

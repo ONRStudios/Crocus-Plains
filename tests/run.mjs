@@ -15,6 +15,7 @@
  *   npm test              butun testler - KENDI sunucusunu kurar ve kapatir
  *   npm run test:offline  sadece sunucu gerektirmeyenler
  *   npm test -- --running ZATEN ayakta olan sunucuya baglanir (varsayilan 8080)
+ *   node tests/run.mjs --online --yalniz=fishing,economy   yalniz adi gecenler
  *
  * KENDI SUNUCUSU NEDEN?
  *   1. Testler HER ZAMAN diskteki guncel kodu olcer. Elle baslatilmis bir
@@ -43,6 +44,9 @@ const PORT = Number(process.env.PORT || (AYAKTAKINI_KULLAN ? 8080 : 8099));
 const TEST_DB = 'data/db/test.sqlite';
 /** Sunucuyu biz mi kaldiriyoruz? Oyleyse veritabani da bizim. */
 const kendiSunucumuz = !SADECE_CEVRIMDISI && !AYAKTAKINI_KULLAN;
+/** --yalniz=a,b : yalniz adi gecen paketler. null: hepsi. */
+const YALNIZ = process.argv.find((a) => /^--yalniz(=|$)/.test(a))
+  ?.slice('--yalniz='.length).split(',').filter(Boolean) ?? null;
 
 const CEVRIMDISI = [
   ['statik', 'statik dosya sunumu - etag, 304, gzip, onbellek'],
@@ -240,12 +244,31 @@ function sunucuKapat(p) {
   });
 }
 
+const SADECE_CEVRIMICI = process.argv.includes('--online');   // yalniz sunuculu paketler (--offline ile ayni anda kosabilir)
+const secili = ([ad]) => !YALNIZ || YALNIZ.includes(ad);
+
+/* Yanlis ad sessizce "0 paket gecti" demesin - sunucu kurulmadan once dur. */
+if (YALNIZ) {
+  const kosulabilir = [...(SADECE_CEVRIMICI ? [] : CEVRIMDISI), ...(SADECE_CEVRIMDISI ? [] : CEVRIMICI)]
+    .map(([ad]) => ad);
+  const bilinmeyen = YALNIZ.filter((ad) => !kosulabilir.includes(ad));
+  if (!YALNIZ.length || bilinmeyen.length) {
+    console.log(YALNIZ.length
+      ? `\nBu koşuda böyle bir test paketi yok: ${bilinmeyen.join(', ')}`
+      : '\n--yalniz en az bir paket adı ister: --yalniz=fishing,economy');
+    console.log(`Koşulabilen adlar: ${kosulabilir.join(', ')}\n`);
+    process.exit(1);
+  }
+}
+
 let sunucu = null;
-const liste = process.argv.includes('--online') ? [] : [...CEVRIMDISI];      // --online: yalniz sunuculu paketler (--offline ile ayni anda kosabilir)
-if (!SADECE_CEVRIMDISI) {
+const liste = SADECE_CEVRIMICI ? [] : CEVRIMDISI.filter(secili);
+/* Secilenler arasinda sunuculu paket yoksa sunucu hic kurulmaz. */
+const cevrimici = SADECE_CEVRIMDISI ? [] : CEVRIMICI.filter(secili);
+if (cevrimici.length) {
   if (AYAKTAKINI_KULLAN) {
     if (await sunucuAyaktaMi()) {
-      liste.push(...CEVRIMICI);
+      liste.push(...cevrimici);
       console.log(`\nAyaktaki sunucu kullanilacak (port ${PORT}) - GERCEK veritabanina yazilir.`);
     } else {
       console.log(`\nSunucu ${PORT} portunda yok - cevrimici testler ATLANIYOR.`);
@@ -254,7 +277,7 @@ if (!SADECE_CEVRIMDISI) {
     }
   } else {
     sunucu = await sunucuKur();
-    liste.push(...CEVRIMICI);
+    liste.push(...cevrimici);
     console.log(`\nTest sunucusu kuruldu (port ${PORT}, ${TEST_DB}) - kayitli oyunun ETKILENMEZ.`);
   }
 }

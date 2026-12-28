@@ -15,7 +15,7 @@
  *   1. OLTASIZ oyuncu balik tutamaz  (yoksa olta olu bir esya olurdu)
  *   2. OLTALI oyuncu tutar, balik cantaya girer, XP balikciliga yazilir
  *
- * KISAYOL: nehir kasabaya 38 tile uzakta. Yurumek testi dakikalarca
+ * KISAYOL: nehir kasabadan uzakta. Yurumek testi dakikalarca
  * uzatirdi; karakter cikisken veritabaninda kiyiya tasiniyor. Sinanan sey
  * yuruyus degil BALIK TUTMA.
  */
@@ -24,13 +24,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
-import { TiledMap } from '../shared/tiledMap.js';
 import { TILE_SIZE } from '../shared/constants.js';
-import { EXTRA_SPAWNS } from '../server/game/spawns.js';
-import { kapaliOzellik, kapaliDogrula } from './_kapali.mjs';
-
-/* Kapali ozellik bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
-if (kapaliOzellik('fish_spot_river')) kapaliDogrula('balikcilik', { ozellikler: ['fish_spot_river'] });
+import { spawnAyak } from '../server/game/spawns.js';
+import { acikHarita } from './_harita.mjs';
+import { izgara } from './_yol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -122,18 +119,19 @@ function hazirla(characterId, { x, y, esyalar = [] }) {
  * noktaya bagli kalsaydi test arka arkaya kosunca "cok uzaksin" derdi -
  * kural bozuldugu icin degil, balik daha donmedigi icin.
  * ========================================================================== */
-const harita = new TiledMap(
-  JSON.parse(fs.readFileSync(`${ROOT}/assets/maps/meadowbrook.tmj`, 'utf8')), 'meadowbrook');
+const kiyi = izgara('meadowbrook');
 
-const noktalar = EXTRA_SPAWNS.meadowbrook
+const noktalar = acikHarita().map.spawns
   .filter((s) => s.kind === 'fish_spot_river')
   .map((s) => {
+    const a = spawnAyak(s);
+    const tx = Math.floor(a.x / TILE_SIZE), ty = Math.floor((a.y - 1) / TILE_SIZE);
     const k = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-      .find(([dx, dy]) => !harita.isSolidTile(s.tx + dx, s.ty + dy));
+      .find(([dx, dy]) => !kiyi.solid(tx + dx, ty + dy));
     return k && {
-      tx: s.tx, ty: s.ty,
-      kiyiX: (s.tx + k[0]) * TILE_SIZE + TILE_SIZE / 2,
-      kiyiY: (s.ty + k[1] + 1) * TILE_SIZE - 2,
+      tx, ty,
+      kiyiX: (tx + k[0]) * TILE_SIZE + TILE_SIZE / 2,
+      kiyiY: (ty + k[1] + 1) * TILE_SIZE - 2,
     };
   })
   .filter(Boolean);
