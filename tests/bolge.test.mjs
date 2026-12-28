@@ -154,7 +154,7 @@ const gecitler = TARIF.gecitler.map((g) => ({ ...g, ...gecitAcikligi(g) }));
   const uzak = parcalar.filter(({ x, y }) => { const a = Math.floor(x / 16), b = Math.floor((y - 1) / 16); return ![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => varilir(a + i, b + j)); });
   ok('6.2 kasabanin her kapisina, girisine, tezgahina, kiralik tabelasina ve spawn komsusuna varilir', map.portals.length > 0 && map.entries.length > 0 && map.objectLayers.stalls.length > 0 && map.objectLayers.buildings.length > 0 && map.spawns.length > 0 && !uzak.length, `${parcalar.length} nesne; ${ilk(uzak.map((p) => p.ad))}`);
   const kopuk = map.objectLayers.plots.filter((p) => { for (let y = p.y / 16; y < (p.y + p.height) / 16; y++) for (let x = p.x / 16; x < (p.x + p.width) / 16; x++) if (!varilir(x, y)) return true; return false; });
-  ok('6.2 22 parselin her karesine varilir', map.objectLayers.plots.length === 22 && !kopuk.length, ilk(kopuk.map((p) => p.name)));
+  ok('6.2 44 parselin her karesine varilir', map.objectLayers.plots.length === 44 && !kopuk.length, ilk(kopuk.map((p) => p.name)));
 }
 
 /* ------------------------------------------------------------------ 6.3 */
@@ -346,7 +346,7 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
       for (const ad of ['doga', 'yol', 'tas_yol', 'kum', 'su', 'yukselti', 'sinir']) if (veri[ad][y * W + x]) bozuk.push(`${no} ${ad} ${x},${y}`);
     }
   }
-  ok('6.8 22 parsel 20 x 20 duz acik cim, yurunur, yolsuz', TARIF.parseller.length === 22 && !bozuk.length, ilk(bozuk));
+  ok('6.8 22 arazi alani 20 x 20 duz acik cim, yurunur, yolsuz', TARIF.parseller.length === 22 && !bozuk.length, ilk(bozuk));
 }
 
 /* ------------------------------------------------------------------ 6.8b */

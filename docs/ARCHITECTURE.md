@@ -215,7 +215,10 @@ verilmemis kapilar hata degil, "olu gecit" uyarisidir.
 **Istemci**
 - Tilemap chunk'lari offscreen canvas'a **bir kez** cizilir, sonra blit edilir
   (tile basina `drawImage` yok) — 96 chunk'lik LRU onbellek
-- Kamera **tam piksele** oturur → pixel-art titremez
+- Kamera **tam piksele** oturur → pixel-art titremez. Kendi karakterin de kamerayla
+  AYNI yuvarlanmis konumda cizilir (`_kamerayiOturt`), yoksa ekranda bir piksel oynar
+- Sunucu paketi ara kare capasini **silmez**, adimin iki ucunu birlikte kaydirir
+  (`onServerSelf`): silseydi saniyede 10 kez adim yarida kesilirdi
 - Gorus alani disindaki entity cizilmez
 - Isik katmani ayri bir canvas'ta, yalnizca `light < 0.98` iken
 

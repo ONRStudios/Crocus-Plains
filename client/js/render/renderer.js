@@ -291,6 +291,27 @@ export class Renderer {
     return { x: sx / this.cssScale + this.cam.x, y: sy / this.cssScale + this.cam.y };
   }
 
+  /**
+   * Kamera kendi karakterinin YUVARLANMIS konumunu izler; karakter de ayni
+   * yuvarlanmis konumda cizilir (_collectVisible). Ikisi ayri yuvarlansaydi
+   * karakter yururken ekranda bir piksel ileri geri oynardi.
+   *
+   * CAPRAZDA iki eksen ayni hizda ilerler ama ayri karelerde bir piksel atlar: zemin
+   * merdiven gibi titrer. O yuzden y, x'in atlamasini bekler (en cok bir piksel geriden
+   * gelir); durunca ya da duz yururken hemen gercek yerine oturur.
+   */
+  _kamerayiOturt(local) {
+    const x = local.renderX(), y = local.renderY(), B = this._ben ||= { x: Math.round(x), y: Math.round(y), hamX: x, hamY: y };
+    const dx = Math.abs(x - B.hamX), dy = Math.abs(y - B.hamY), yeniX = Math.round(x);
+    const bekle = dx > 0 && Math.abs(dx - dy) < 0.02 && yeniX === B.x;
+    if (!bekle) B.y = Math.round(y);
+    B.x = yeniX; B.hamX = x; B.hamY = y;
+    this._updateCamera(B.x, B.y - 4);
+  }
+
+  /** Kendi karakterinin cizildigi tam piksel: son oturan kameranin izledigi yer. */
+  _benYeri(local) { return this._ben || { x: Math.round(local.renderX()), y: Math.round(local.renderY()) }; }
+
   _updateCamera(cx, cy) {
     const map = this.world.map;
     let x = cx - this.cam.w / 2;
@@ -348,7 +369,7 @@ export class Renderer {
     const scale = this.pixelScale;
 
     this._local = local;
-    this._updateCamera(local.renderX(), local.renderY() - 4);
+    this._kamerayiOturt(local);
 
     /* Canli dunya: kamera oturduktan sonra bir adim (dogum, durum, listeler).
      * ambiyans gunun KENDI karanligi (hava carpansiz): firtina gunduzu ates
@@ -447,8 +468,8 @@ export class Renderer {
 
     for (const e of this.world.entities.values()) {
       const isSelf = e.id === this.world.selfId;
-      const wx = isSelf ? local.renderX() : e.rx;
-      const wy = isSelf ? local.renderY() : e.ry;
+      const ben = isSelf ? this._benYeri(local) : null;
+      const wx = ben ? ben.x : e.rx, wy = ben ? ben.y : e.ry;
       /* Resmi biliniyorsa CIZIM KUTUSUYLA kirp: ayagi ekran disinda kalan uzun
        * bir entity'nin tepesi gorunuyorsa cizilsin. Yoksa eski ayak + 64 kurali. */
       const kutu = this._spriteBoxOf(e);
@@ -1065,8 +1086,8 @@ export class Renderer {
     const yerel = this._local;
     for (const e of this.world.entities.values()) {
       const isSelf = e.id === this.world.selfId;
-      const wx = isSelf ? yerel.renderX() : e.rx;
-      const wy = isSelf ? yerel.renderY() : e.ry;
+      const ben = isSelf ? this._benYeri(yerel) : null;
+      const wx = ben ? ben.x : e.rx, wy = ben ? ben.y : e.ry;
       const taban = this._lightRadiusOf({ e, isSelf, wx, wy });
       if (taban && ekranda(wx - this.cam.x, wy - 8 - this.cam.y, taban)) {
         isiklar.push({ wx, wy: wy - 8, r: taban, key: `e${e.id}`, duran: e.t !== ENTITY.PLAYER });

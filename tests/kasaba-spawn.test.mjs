@@ -158,11 +158,16 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
 /* ------------------------------------------------------------------ 5.3 */
 {
   const ADLAR = ['Kuzey 1', 'Kuzey 2', 'Kuzey 3', 'Kuzey 4', 'Kuzey 5', 'Kuzey 6', 'Doğu 1', 'Doğu 2', 'Doğu 3', 'Batı 1', 'Batı 2', 'Batı 3',
-    'Güney 1', 'Güney 2', 'Güney 3', 'Güney 4', 'Güney 5', 'Güney 6', 'Güney 7', 'Güney 8', 'Güney 9', 'Güney 10'];
+    'Güney 1', 'Güney 2', 'Güney 3', 'Güney 4', 'Güney 5', 'Güney 6', 'Güney 7', 'Güney 8', 'Güney 9', 'Güney 10',
+    // alttaki yarilar: eski adlar oldugu gibi kalir, yeniler sona eklenir
+    'Kuzey 7', 'Kuzey 8', 'Kuzey 9', 'Kuzey 10', 'Kuzey 11', 'Kuzey 12', 'Doğu 4', 'Doğu 5', 'Doğu 6', 'Batı 4', 'Batı 5', 'Batı 6',
+    'Güney 11', 'Güney 12', 'Güney 13', 'Güney 14', 'Güney 15', 'Güney 16', 'Güney 17', 'Güney 18', 'Güney 19', 'Güney 20'];
   const parseller = readMapPlots(harita), ham = nesneleri(buyuk, 'plots');
-  ok('5.3 22 parsel, kalici adlari sirasiyla ve tekil', parseller.map((p) => p.key).join() === ADLAR.join(), parseller.map((p) => p.key).join());
-  ok('5.3 her ad tarifteki yerinde (sahiplik ada bagli)', parseller.length === TARIF.parseller.length && parseller.every((p, i) => p.tileX === TARIF.parseller[i][0] && p.tileY === TARIF.parseller[i][1]));
-  ok('5.3 hepsi 20 x 20 karo, satilik arazi', ham.length === 22 && parseller.every((p) => p.w === 20 && p.h === 20 && p.type === 'land') && ham.every((o) => o.type === 'plot' && deger(o, 'kind') === 'plot' && o.width === 320 && o.height === 320));
+  ok('5.3 44 parsel, kalici adlari sirasiyla ve tekil', parseller.map((p) => p.key).join() === ADLAR.join(), parseller.map((p) => p.key).join());
+  ok('5.3 her ad tarifteki yerinde (sahiplik ada bagli)', parseller.length === 2 * TARIF.parseller.length && parseller.every((p, i) => { const [x, y] = TARIF.parseller[i % 22]; return p.tileX === x && p.tileY === (i < 22 ? y : y + 11); }));
+  ok('5.3 hepsi 20 x 9 yatay parsel, satilik arazi', ham.length === 44 && parseller.every((p) => p.w === 20 && p.h === 9 && p.type === 'land') && ham.every((o) => o.type === 'plot' && deger(o, 'kind') === 'plot' && o.width === 320 && o.height === 144));
+  const cit = JSON.parse(fs.readFileSync(new URL('../data/buildables.json', import.meta.url), 'utf8')).maxPerPlot;
+  ok('5.3 cevresi citle kapanabilir (parsel basina yapi siniri yeter)', parseller.every((p) => 2 * (p.w + p.h) - 4 <= cit), `${2 * (20 + 9) - 4} cit, sinir ${cit}`);
   const su = ['su', 'derin'].map((ad) => buyuk.layers.find((l) => l.name === ad).data), dolu = [];
   for (const p of parseller) for (let y = p.tileY; y < p.tileY + p.h; y++) for (let x = p.tileX; x < p.tileX + p.w; x++) {
     if (harita.isSolidTile(x, y)) dolu.push(`${p.key} ${x},${y} kati`);
@@ -172,16 +177,16 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
     const { x, y } = spawnAyak(o), p = parseller.find((q) => x >= q.px && x <= q.px + q.pw && y >= q.py && y <= q.py + q.ph);
     if (p) dolu.push(`${p.key} ${o.kind}`);
   }
-  ok('5.3 hicbirinde kati kare, su, spawn yok', parseller.length === 22 && !dolu.length, ilk(dolu));
+  ok('5.3 hicbirinde kati kare, su, spawn yok', parseller.length === 44 && !dolu.length, ilk(dolu));
 
   // Adsiz parseli sunucu sessizce atlar: uretec durmali. Tarif, arac acilmadan once yuklenen kucuk bir dosyayla bozulur
   const klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'crocus-parsel-'));
   try {
     const boz = path.join(klasor, 'boz.mjs'), hedef = path.join(klasor, 'bolge.tmj');
     for (const [ad, is, ...beklenen] of [
-      ['bir ad eksik', 'a.pop()', '22 parsel', '21 ad'], ['bir ad fazla', 'a.push("Güney 11")', '22 parsel', '23 ad'], ['bos ad', 'a[7] = " "', '22 parsel', '21 ad'],
-      ['ayni ad iki kez', 'a[21] = "Doğu 1"', '22 parsel', '22 ad', '"Doğu 1"'],
-      ['ayni ad iki kez, biri bosluklu (sunucu boslugu atar)', 'a[21] = " Doğu 1 "', '22 parsel', '22 ad', '"Doğu 1"'],
+      ['bir ad eksik', 'a.pop()', '44 parsel', '43 ad'], ['bir ad fazla', 'a.push("Güney 21")', '44 parsel', '45 ad'], ['bos ad', 'a[7] = " "', '44 parsel', '43 ad'],
+      ['ayni ad iki kez', 'a[21] = "Doğu 1"', '44 parsel', '44 ad', '"Doğu 1"'],
+      ['ayni ad iki kez, biri bosluklu (sunucu boslugu atar)', 'a[21] = " Doğu 1 "', '44 parsel', '44 ad', '"Doğu 1"'],
     ]) {
       fs.writeFileSync(boz, `import { TARIF } from ${JSON.stringify(pathToFileURL(abs('tools/bolge/tarif.js')).href)};\nconst a = TARIF.parselAdlari;\n${is};\n`);
       fs.rmSync(hedef, { force: true });
@@ -221,12 +226,15 @@ try {
   /** server/index.js'in acilis sirasi. Hata metni, yoksa ''. */
   const ac = (content) => {
     const w = new World(content, ROOT, {});
+    const uyarilar = [], warn = console.warn; console.warn = (m) => uyarilar.push(String(m));
     const hata = dene(() => { w.load(); validateStops(w); validatePlots(w); loadPlots(w); validateStalls(w); loadStalls(w); validateBuildings(w); loadRentals(w); });
+    console.warn = warn;
+    ok('5.5 arazi olcusu beklenen: acilista uyari yok', !uyarilar.some((m) => m.includes('[arazi]')), uyarilar.join(' | '));
     return { w, hata };
   };
   const { w: dunya, hata } = ac(deneme), sahne = dunya.scenes.get('meadowbrook');
   ok('5.5 acilis dogrulamalari gecer: gecit, durak, parsel, tezgah, kiralik bina', !hata && sahne?.map.sourcePath === BUYUK, hata);
-  ok('5.5 dort tezgah, uc kiralik bina, 22 satilik parsel yuklenir', sahne.stalls?.length === nesneleri(kucuk, 'stalls').length && sahne.rentals?.length === nesneleri(kucuk, 'buildings').length && sahne.plots?.filter((p) => p.type === 'land').length === 22, `${sahne.stalls?.length}, ${sahne.rentals?.length}, ${sahne.plots?.length}`);
+  ok('5.5 dort tezgah, uc kiralik bina, 44 satilik parsel yuklenir', sahne.stalls?.length === nesneleri(kucuk, 'stalls').length && sahne.rentals?.length === nesneleri(kucuk, 'buildings').length && sahne.plots?.filter((p) => p.type === 'land').length === 44, `${sahne.stalls?.length}, ${sahne.rentals?.length}, ${sahne.plots?.length}`);
 
   let no = 0;
   /** Gercek karakter satiri ve oyuncu; server/net/session.js'in girisi gibi. */

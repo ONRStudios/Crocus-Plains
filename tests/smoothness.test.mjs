@@ -233,5 +233,63 @@ ok('45. Trafik tur bazinda ayriliyor (nerede israf var)',
 ok('46. /status trafigi bildiriyor',
   fs.readFileSync(`${ROOT}/server/index.js`, 'utf8').includes('perPlayerBytesPerSec'));
 
+
+/* ==========================================================================
+ * SUNUCU HER YAZDIGINDA ADIM YARIDA KESILMESIN
+ *
+ * Hata neydi: her SELF paketi (saniyede 10) ara kare capasini siliyordu. Tahmin
+ * tam dogruyken bile karakter adimin sonuna firlayip sonraki adimi bekliyordu:
+ * sabit hizda yururken ekrandaki hiz 0 ile 367 px/sn arasinda oynuyordu.
+ * ========================================================================== */
+console.log("\n--- sunucuyla konusurken yuruyus ---");
+/** 144 Hz cizim, 40 ms gidis, 40 ms donus, saniyede 10 paket; konum sunucudaki gibi 0.1 px'e yuvarlanir. Kare basi hizlar. */
+function sunucuyla(tuslar, { sapma = 0 } = {}) {
+  const giden = [], donen = [], p = new LocalPlayer(world, { send: (t, m) => giden.push({ t: simdi + 40, m }) }), hz = 1000 / 144, hizlar = [];
+  const s = { x: 1000.37, y: 1000.81, seq: 0 }; let simdi = 0, onceki = null, paket = 0;
+  p.reset(s.x, s.y);
+  for (let i = 0; i < 144 * 4; i++) {
+    simdi += hz;
+    while (giden[0]?.t <= simdi) { const { m } = giden.shift(), v = PLAYER_SPEED * (TICK_MS / 1000) * (m.r && m.d ? Math.SQRT1_2 : 1); s.seq = m.seq; s.x += m.r * v; s.y += m.d * v; }
+    if (simdi - paket >= 100) { paket += 100; if (i > 300 && sapma) { s.x += sapma; sapma = 0; } donen.push({ t: simdi + 40, m: { seq: s.seq, x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, st: 100 } }); }
+    while (donen[0]?.t <= simdi) p.onServerSelf(donen.shift().m);
+    p.update(hz, tuslar, false);
+    const k = [p.renderX(), p.renderY()];
+    if (onceki && i > 60) hizlar.push(Math.hypot(k[0] - onceki[0], k[1] - onceki[1]) / hz * 1000 * Math.sign(k[0] - onceki[0] || 1));
+    onceki = k;
+  }
+  return { hizlar, fark: Math.hypot(p.state.x - s.x, p.state.y - s.y) };
+}
+const sag = { right: true, up: false, down: false, left: false, run: false };
+for (const [ad, t] of [['saga', sag], ['capraz', { ...sag, down: true }]]) {
+  const { hizlar } = sunucuyla(t), az = Math.min(...hizlar), cok = Math.max(...hizlar);
+  ok(`50. Sunucu paketleri yuruyusu bolmuyor (${ad}): her karede ayni hiz`, az > PLAYER_SPEED * 0.97 && cok < PLAYER_SPEED * 1.03, `${az.toFixed(1)} - ${cok.toFixed(1)} px/sn, beklenen ${PLAYER_SPEED}`);
+}
+{
+  const { hizlar, fark } = sunucuyla(sag, { sapma: -5 });
+  ok('51. Gercek bir duzeltme de geri sicratmaz, birkac karede erir', Math.min(...hizlar) > -30 && hizlar.slice(-60).every((v) => Math.abs(v - PLAYER_SPEED) < 3) && fark < 8, `en az ${Math.min(...hizlar).toFixed(0)} px/sn, son fark ${fark.toFixed(1)} px`);
+}
+
+/* --- Kamera ve karakter AYNI yuvarlansin ----------------------------------
+ * Gorus genisligi 426.67 px iken kamera round(x - 213.33), karakter round(x) idi:
+ * yururken karakter ekranda bir piksel ileri geri oynuyordu (karelerin yarisinda). */
+await import('./_sahte-tuval.mjs');
+const { Renderer } = await import(pathToFileURL(`${ROOT}/client/js/render/renderer.js`).href);
+const { ENTITY } = await import(pathToFileURL(`${ROOT}/shared/constants.js`).href);
+{
+  const ben = { id: 1, t: ENTITY.PLAYER, rx: 0, ry: 0 }, yer = { x: 0, y: 0 }, yerel = { renderX: () => yer.x, renderY: () => yer.y };
+  const R = Object.assign(Object.create(Renderer.prototype), { cam: { x: 0, y: 0, w: 1280 / 3, h: 721 / 3 }, _local: yerel, _agacDizi: [], _agacNesne: [], world: { selfId: 1, entities: new Map([[1, ben]]), map: { pixelWidth: 9000, pixelHeight: 9000 } }, fires: [], _spriteBoxOf: () => null });
+  const gorulen = new Set();
+  for (let i = 0; i < 400; i++) { yer.x = 3000 + i * 0.43; yer.y = 3000 + i * 0.31; R._kamerayiOturt(yerel); const o = R._collectVisible(yerel, 0).find((it) => it.isSelf); gorulen.add(`${o.sx},${o.sy}`); }
+  // Capraz: iki eksen ayni hizda ilerler ama kesirleri ayri; ayri karelerde kayarlarsa zemin merdiven gibi titrer
+  for (const [ad, dx, dy] of [['sag asagi', 0.305, 0.305], ['sol yukari', -0.305, -0.305], ['sag yukari', 0.305, -0.305]]) {
+    let tek = 0, ikisi = 0, sapma = 0, son = null; yer.x = 3000.2; yer.y = 3000.7;
+    for (let i = 0; i < 300; i++) { yer.x += dx; yer.y += dy; R._kamerayiOturt(yerel); const o = R._collectVisible(yerel, 0).find((it) => it.isSelf), a = [R.cam.x, R.cam.y]; if (son && i > 5) { const n = (a[0] !== son[0]) + (a[1] !== son[1]); if (n === 1) tek++; if (n === 2) ikisi++; } son = a; sapma = Math.max(sapma, Math.abs(o.wx - yer.x), Math.abs(o.wy - yer.y)); gorulen.add(`${o.sx},${o.sy}`); }
+    for (let i = 0; i < 3; i++) R._kamerayiOturt(yerel);
+    const dur = R._collectVisible(yerel, 0).find((it) => it.isSelf);
+    ok(`53. Caprazda (${ad}) kamera iki eksende birlikte kayar, durunca gercek yerine oturur`, tek === 0 && ikisi > 80 && sapma <= 1.5 && dur.wx === Math.round(yer.x) && dur.wy === Math.round(yer.y), `tek eksen ${tek}, ikisi ${ikisi}, en cok sapma ${sapma.toFixed(2)} px`);
+  }
+  ok('52. Yururken karakter (golgesi, adi, isigi) ekranda hep ayni pikselde', gorulen.size === 1 && [...gorulen][0].split(',').every((v) => Number.isInteger(+v)), [...gorulen].slice(0, 4).join(' | '));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -20,6 +20,7 @@ import { C2S } from '/shared/protocol.js';
 
 const MAX_PENDING = 120;
 const SNAP_DISTANCE = 48;      // bu kadar buyuk fark = isinlanma, aninda uygula
+const YUVARLAMA = 0.06;        // sunucu konumu 0.1 px'e yuvarlar: bu kadar fark duzeltme degil, gurultudur
 
 export class LocalPlayer {
   constructor(world, net) {
@@ -84,10 +85,11 @@ export class LocalPlayer {
    * ve sunucuya gonderilir - sunucu ile AYNI adim boyutu kullanilir.
    */
   update(dtMs, keys, locked) {
-    // Hata payini yumusakca sifirla
-    this.errX *= 0.82; this.errY *= 0.82;
-    if (Math.abs(this.errX) < 0.05) this.errX = 0;
-    if (Math.abs(this.errY) < 0.05) this.errY = 0;
+    // Hata payini yumusakca sifirla - 60 Hz'de kare basina 0.82, baska ekranlarda ayni surede ayni kadar
+    const kalan = Math.pow(0.82, dtMs / (1000 / 60));
+    this.errX *= kalan; this.errY *= kalan;
+    if (Math.abs(this.errX) < 0.01) this.errX = 0;
+    if (Math.abs(this.errY) < 0.01) this.errY = 0;
 
     this.acc += dtMs;
     let steps = 0;
@@ -126,9 +128,8 @@ export class LocalPlayer {
 
   /** Sunucudan otoriter durum geldi -> uzlastir. */
   onServerSelf(s) {
-    // Duzeltmeden onceki EKRANDAKI konum - hata payi buna gore hesaplanir ki
-    // oyuncu bir sicrama gormesin
-    const before = { x: this.renderX(), y: this.renderY() };
+    // Duzeltmeden onceki TAHMIN - sunucunun soyledigi bundan ne kadar farkli?
+    const tahminX = this.state.x, tahminY = this.state.y;
 
     // Sunucunun bildirdigi konumdan basla
     this.state.x = s.x; this.state.y = s.y;
@@ -143,14 +144,20 @@ export class LocalPlayer {
       applyInput(this.state, p.input, TICK_MS / 1000, p.speed, PLAYER_HITBOX, this.world.collider, this.world.selfId);
     }
 
-    // Interpolasyon capasini tazele: yeniden oynatma sonrasi eski prev anlamsiz.
-    // Gorsel sureklilik artik errX/errY'nin isi.
-    this.prev.x = this.state.x; this.prev.y = this.state.y;
-
-    // Fark buyukse aninda uygula (isinlanma/olum), kucukse yumusat
-    const dx = before.x - this.state.x, dy = before.y - this.state.y;
-    if (Math.hypot(dx, dy) > SNAP_DISTANCE) { this.errX = 0; this.errY = 0; }
-    else { this.errX = dx; this.errY = dy; }
+    /* Fark buyukse aninda uygula (isinlanma/olum). Kucukse adimin IKI UCUNU da
+     * ayni kadar kaydir, farki errX/errY erisin: ekrandaki konum degismez ve
+     * yarim kalan adim kaldigi yerden surer. Capayi burada SILME: tahmin dogruyken
+     * bile her pakette (saniyede 10) karakter adimin sonuna firlayip bekliyordu. */
+    const dx = this.state.x - tahminX, dy = this.state.y - tahminY;
+    if (Math.abs(dx) <= YUVARLAMA && Math.abs(dy) <= YUVARLAMA) {
+      this.state.x = tahminX; this.state.y = tahminY;   // tahmin dogru: birikmez, her pakette yeniden bakilir
+    } else if (Math.hypot(dx, dy) > SNAP_DISTANCE) {
+      this.prev.x = this.state.x; this.prev.y = this.state.y;
+      this.errX = 0; this.errY = 0;
+    } else {
+      this.prev.x += dx; this.prev.y += dy;
+      this.errX -= dx; this.errY -= dy;
+    }
 
     this.stamina = s.st ?? this.stamina;
   }

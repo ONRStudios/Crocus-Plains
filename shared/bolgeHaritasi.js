@@ -41,3 +41,37 @@ export function bolgeHaritasiPikselleri(m) {
 export function haritaOlcegi(mapW, mapH, panelW, panelH) {
   return Math.min(panelW / mapW, panelH / mapH);
 }
+
+/** En yakin kademe: karo basina bu kadar piksel (sik ekranda `birim` kati). */
+const EN_YAKIN = 4;
+
+/**
+ * M haritasinin yakinlik kademeleri, karo basina tuval pikseli. Ilki bolgenin TAMAMI;
+ * sonrakiler tam sayidir ki pixel art bozulmasin. Sigan kucuk harita da tam sayi olcekte durur.
+ * birim: sik ekranda (dpr 2) bir "harita pikseli" kac tuval pikseli.
+ */
+export function haritaKademeleri(mapW, mapH, panelW, panelH, birim = 1) {
+  const sigan = haritaOlcegi(mapW, mapH, panelW, panelH), ilk = sigan >= birim ? Math.floor(sigan / birim) * birim : sigan;
+  const out = [ilk];
+  for (let k = 1; k <= EN_YAKIN; k++) if (k * birim > ilk) out.push(k * birim);
+  return out;
+}
+
+/**
+ * (cx, cy) karosu ortada olacak sekilde haritanin tuvaldeki yeri. Kenardan disari kaydirilmaz,
+ * sigan eksen ortalanir. @returns {{ox, oy, cx, cy}} ox/oy tam piksel; cx/cy gercekte ortada kalan karo
+ */
+export function haritaYeri(mapW, mapH, panelW, panelH, k, cx, cy) {
+  const eksen = (boy, panel, c) => {
+    if (boy * k <= panel) return [Math.round((panel - boy * k) / 2), boy / 2];
+    const o = Math.round(Math.min(0, Math.max(panel - boy * k, panel / 2 - c * k)));
+    return [o, (panel / 2 - o) / k];
+  };
+  const [ox, x] = eksen(mapW, panelW, cx), [oy, y] = eksen(mapH, panelH, cy);
+  return { ox, oy, cx: x, cy: y };
+}
+
+/** k'den yeniK'ye gecerken tuvaldeki (mx, my) noktasinin altindaki karo yerinde kalsin: yeni orta karo. */
+export function haritaYakinlas(yer, k, yeniK, mx, my, panelW, panelH) {
+  return { cx: (mx - yer.ox) / k + (panelW / 2 - mx) / yeniK, cy: (my - yer.oy) / k + (panelH / 2 - my) / yeniK };
+}

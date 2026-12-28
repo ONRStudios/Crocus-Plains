@@ -8,7 +8,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INVENTORY_SLOTS, MAX_INVENTORY_SLOTS, EQUIP_SLOTS, ENTITY, TILE_SIZE, MAX_TRADE_QTY, SIGN_MAX_CHARS } from '/shared/constants.js';
-import { bolgeHaritasiPikselleri, haritaOlcegi } from '/shared/bolgeHaritasi.js';
+import { bolgeHaritasiPikselleri, haritaOlcegi, haritaKademeleri, haritaYeri, haritaYakinlas } from '/shared/bolgeHaritasi.js';
 import { fogIndexAt } from '/shared/fog.js';
 import { C2S } from '/shared/protocol.js';
 import { STAT_LABELS } from '/shared/stats.js';
@@ -1649,8 +1649,11 @@ export class Panels {
       b.onclick = () => { this.mapTab = id; this.renderMap(); };
       tabs.appendChild(b);
     }
+    this._haritaIzle = true;                 // her acilista oyuncunun yerinden baslar
+    $('#map-zoom').classList.toggle('hidden', this.mapTab !== 'region');
     this._loadWorldImage();
     this._bindMapHover();
+    this._bindMapZoom();
     this.drawMap();
   }
 
@@ -1712,13 +1715,14 @@ export class Panels {
     this._mapHoverBound = true;
 
     cv.addEventListener('mousemove', (e) => {
+      if (e.buttons) { ipucu.classList.add('hidden'); return; }      // surukluyor
       const kutu = cv.getBoundingClientRect();
       // Tuval CSS ile olcekleniyor: fareyi tuvalin kendi koordinatina cevir
       const olcek = cv.width / kutu.width;
       const mx = (e.clientX - kutu.left) * olcek;
       const my = (e.clientY - kutu.top) * olcek;
 
-      let en = null, enD = 9;
+      let en = null, enD = 9 * this._haritaBirimi();
       for (const m of this._mapMarks || []) {
         const d = Math.hypot(m.x - mx, m.y - my);
         if (d < enD) { en = m; enD = d; }
@@ -1732,6 +1736,87 @@ export class Panels {
     cv.addEventListener('mouseleave', () => ipucu.classList.add('hidden'));
   }
 
+  /** Bir "harita pikseli" kac tuval pikseli: sik ekranda (dpr 2) simgeler ve kademeler de buyur. */
+  _haritaBirimi() { return Math.max(1, Math.round(Math.min(devicePixelRatio || 1, 2))); }
+
+  /** Tuval ekranda kac CIHAZ pikseliyse o kadar: tarayici bir daha olceklemez, pikseller esit kalir. */
+  _haritaTuvali(cv) {
+    const n = Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2));
+    if (n && cv.width !== n) { cv.width = n; cv.height = n; }
+  }
+
+  /**
+   * YAKINLIK: tekerlek imlecin oldugu yere, dugmeler ekranin ortasina yakinlasir; surukleyince
+   * harita kayar ve oyuncuyu izlemeyi birakir, "Ben" dugmesi geri doner. Hesap shared/bolgeHaritasi.js'te.
+   */
+  _bindMapZoom() {
+    if (this._mapZoomBound) return;
+    const cv = $('#map-canvas');
+    if (!cv) return;
+    this._mapZoomBound = true;
+    const yeri = (e) => { const r = cv.getBoundingClientRect(), o = cv.width / r.width; return [(e.clientX - r.left) * o, (e.clientY - r.top) * o]; };
+
+    let teker = 0;                          // dokunmatik yuzey cok sayida kucuk olay yollar: biriktir
+    cv.addEventListener('wheel', (e) => {
+      if (this.mapTab !== 'region') return;
+      e.preventDefault();
+      teker += e.deltaMode ? Math.sign(e.deltaY) * 100 : e.deltaY;
+      if (Math.abs(teker) < 50) return;
+      this._haritaKademe(teker < 0 ? 1 : -1, ...yeri(e));
+      teker = 0;
+    }, { passive: false });
+
+    let son = null;
+    cv.addEventListener('pointerdown', (e) => { if (this.mapTab === 'region' && e.button === 0) { son = yeri(e); cv.setPointerCapture(e.pointerId); } });
+    cv.addEventListener('pointermove', (e) => {
+      const G = this._harita;
+      if (!son || !G) return;
+      const [x, y] = yeri(e);
+      if (!this._haritaIzle || Math.hypot(x - son[0], y - son[1]) > 3) {      // tiklama kaydirma sayilmaz
+        this._haritaIzle = false;
+        this._haritaOrta = { cx: G.cx - (x - son[0]) / G.k, cy: G.cy - (y - son[1]) / G.k };
+        son = [x, y];
+        this.drawMap();
+      }
+    });
+    for (const olay of ['pointerup', 'pointercancel']) cv.addEventListener(olay, () => { son = null; });
+
+    $('#map-yakin').onclick = () => this._haritaKademe(1);
+    $('#map-uzak').onclick = () => this._haritaKademe(-1);
+    $('#map-ben').onclick = () => { this._haritaIzle = true; this.drawMap(); };
+  }
+
+  /** Bir kademe yakinlas (1) ya da uzaklas (-1); (mx, my) tuvalde yerinde kalacak nokta. */
+  _haritaKademe(yon, mx, my) {
+    const G = this._harita, cv = $('#map-canvas'), yeni = G && G.kademeler[G.no + yon];
+    if (!yeni) return;
+    /* Oyuncuyu izlerken dugmeyle yakinlasmak izlemeyi bozmaz; tekerlek imlece gider. */
+    if (mx !== undefined) {
+      this._haritaOrta = haritaYakinlas(G, G.k, yeni, mx, my, cv.width, cv.height);
+      this._haritaIzle = false;
+    }
+    this._haritaNo = G.no + yon;
+    this.drawMap();
+  }
+
+  /** Bolge haritasinin su anki gorunumu: kademe, tuvaldeki yer, ortadaki karo. */
+  _haritaGorunumu(cv, m) {
+    const birim = this._haritaBirimi(), kademeler = haritaKademeleri(m.width, m.height, cv.width, cv.height, birim);
+    /* Yeni bolgede: tamami karo basina bir piksele sigmiyorsa oyuncunun cevresinden (2. kademe) baslar. */
+    if (this._haritaSahne !== this.world.sceneId) {
+      this._haritaSahne = this.world.sceneId;
+      this._haritaNo = kademeler[0] < birim ? 2 : 0;
+      this._haritaIzle = true;
+    }
+    const no = Math.min(this._haritaNo, kademeler.length - 1), k = kademeler[no];
+    const o = this._haritaIzle || !this._haritaOrta
+      ? { cx: this.local.renderX() / TILE_SIZE, cy: this.local.renderY() / TILE_SIZE } : this._haritaOrta;
+    this._harita = { k, no, kademeler, ...haritaYeri(m.width, m.height, cv.width, cv.height, k, o.cx, o.cy) };
+    $('#map-yakin').disabled = no >= kademeler.length - 1;
+    $('#map-uzak').disabled = no <= 0;
+    return this._harita;
+  }
+
   /** Panel acikken her karede cagrilir (main.js dongusu). */
   tickMap() {
     if (this.elMap.classList.contains('hidden')) return;
@@ -1742,6 +1827,7 @@ export class Panels {
     const cv = $('#map-canvas');
     const bos = $('#map-placeholder');
     if (!cv || !this.world) return;
+    this._haritaTuvali(cv);
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, cv.width, cv.height);
@@ -1767,8 +1853,12 @@ export class Panels {
     const m = this.world.map;
     if (!bm || !m) return;
 
-    const { k, ox, oy } = this._mapFit(cv, m.width, m.height);
+    const { k, ox, oy } = this._haritaGorunumu(cv, m);
+    // Bolgenin tamami kuculerek siger: komsu pikseli atlamak yerine ortalamasini al, yoksa yollar kopar
+    g.imageSmoothingEnabled = k < 1;
+    g.imageSmoothingQuality = 'high';
     g.drawImage(bm, ox, oy, m.width * k, m.height * k);
+    g.imageSmoothingEnabled = false;
 
     /* Isaretler SISTEN ONCE cizilir: gezmedigin yerdeki kapiyi gormemelisin.
      * Sis onlarin uzerini kapatir, sonra en uste senin noktan gelir. */
@@ -1784,9 +1874,8 @@ export class Panels {
    * gosteren beyaz nokta gibi. Yani simge cizimini degistirmek haritayi
    * yeniden uretmeyi gerektirmez.
    *
-   * Boyut haritanin olceginden BAGIMSIZ sabittir: 128 tile'lik haritada
-   * olcekle buyuseydi simge kocaman, kucuk bir dukkan icinde ise gorunmez
-   * olurdu. Harita yakinlassa da simge hep ayni buyuklukte okunur.
+   * Boyut haritanin olcegiyle BUYUMEZ: 128 tile'lik haritada olcekle
+   * buyuseydi simge kocaman, kucuk bir dukkan icinde ise gorunmez olurdu.
    *
    * Ustune gelince adi cikar - ad haritadaki objenin "label" ozelliginden
    * gelir, ayrica bir yere yazilmaz.
@@ -1796,7 +1885,9 @@ export class Panels {
     const TS = 16;
     const sheet = img(PATHS.mapIcons(Data.mapIcons?.sheet || ''));
     const hucre = Data.mapIcons?.cell ?? 16;
-    const BOY = 11;                       // simgenin ekrandaki olcusu (px)
+    const birim = this._haritaBirimi();
+    // Simgenin ekrandaki olcusu (px): yakinda kendi 16 pikseli, bolgenin tamaminda ust uste binmesin diye kucuk
+    const BOY = (k < birim ? 11 : 16) * birim;
 
     /** Hover icin: bu karede nereye ne cizdik. */
     this._mapMarks = [];
@@ -1869,8 +1960,11 @@ export class Panels {
     const m = this.world.map;
     const hucre = fog.hucre * k;
     g.fillStyle = '#0d1020';
-    for (let cy = 0; cy < fog.h; cy++) {
-      for (let cx = 0; cx < fog.w; cx++) {
+    // Yalniz tuvale degen hucreler
+    const x0 = Math.max(0, Math.floor(-ox / hucre)), x1 = Math.min(fog.w - 1, Math.floor((cv.width - ox) / hucre));
+    const y0 = Math.max(0, Math.floor(-oy / hucre)), y1 = Math.min(fog.h - 1, Math.floor((cv.height - oy) / hucre));
+    for (let cy = y0; cy <= y1; cy++) {
+      for (let cx = x0; cx <= x1; cx++) {
         if (fog.cells.has(cy * fog.w + cx)) continue;
         g.fillRect(Math.round(ox + cx * hucre), Math.round(oy + cy * hucre),
           Math.ceil(hucre), Math.ceil(hucre));
@@ -1888,11 +1982,12 @@ export class Panels {
     const TS = 16;
     const x = ox + (this.local.renderX() / TS) * k;
     const y = oy + (this.local.renderY() / TS) * k;
+    const b = this._haritaBirimi(), r = Math.min(5 * b, Math.max(3 * b, k * 1.2));
     g.fillStyle = '#ffffff';
-    g.beginPath(); g.arc(x, y, Math.max(2.5, k * 1.2), 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#c8342f';
-    g.lineWidth = 1.5;
-    g.beginPath(); g.arc(x, y, Math.max(4.5, k * 2.2), 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2 * b;
+    g.beginPath(); g.arc(x, y, r + 2 * b, 0, Math.PI * 2); g.stroke();
   }
 
   /* --- Dunya sekmesi ----------------------------------------------------

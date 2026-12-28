@@ -681,9 +681,9 @@ canvas#game {
  * Bolge haritasi tuvale cizilir (pixel art, yumusatma kapali); dunya sekmesi
  * ayni tuvali kullanir. Cizim yoksa yerine aciklama kutusu gecer. */
 /* .window'un 560px'lik alt siniri burada gecersiz: harita KARE bir tuval ve
- * panel ne kadar genisse o kadar yuksek oluyor. 560'ta panel ekrana sigmiyor
- * ve KOORDINAT SATIRI katlanip gorunmez oluyordu. */
-#panel-map { min-width: 0; width: min(420px, 94vw); }
+ * panel ne kadar genisse o kadar yuksek oluyor. Genislik ekranin YUKSEKLIGINDEN
+ * cikar: kisa ekranda koordinat satiri gorunur kalir, hizli kutular ortulmez. */
+#panel-map { min-width: 0; width: min(672px, 94vw, calc(100vh - 288px)); }
 #panel-map .shop-tabs { margin: 10px 14px 0; }
 #map-body {
   position: relative;
@@ -691,7 +691,16 @@ canvas#game {
   background: #0d1020;
   box-shadow: var(--cerceve-kutu);
 }
-#map-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+#map-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; touch-action: none; }
+#map-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+#map-zoom.hidden { display: none; }
+#map-zoom button {
+  min-width: 30px; height: 28px; padding: 0 8px; cursor: pointer;
+  font-family: var(--metin); font-size: 20px; line-height: 1;
+  color: var(--text); background: var(--panel-2); border: 0; box-shadow: 0 0 0 2px var(--ink);
+}
+#map-zoom button:hover:not(:disabled) { filter: brightness(1.2); }
+#map-zoom button:disabled { color: var(--muted); opacity: .55; cursor: default; }
 #map-placeholder {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: center; gap: 8px;

@@ -399,7 +399,7 @@ ok('4.11 cizim sirasi: su alti zemin animasyonundan sonra, yer nesnelerinden onc
   sira(r, "drawAnimated(ctx, this.cam, 'below'") < sira(r, 'suAlti') && sira(r, 'suAlti') < sira(r, 'yerGorunen')
   && ['_drawShadow', '_drawLitFaces', '_drawLabels'].every((f) => govde(R, f).includes('CANLI')));
 ok('4.11b canli adimi kameradan sonra; hava ve bulut mermilerden sonra, catidan once; hepsi isiktan once',
-  sira(r, '_updateCamera(') < sira(r, 'this.canli?.adim(') && sira(r, 'this.canli?.adim(') < sira(r, "draw(ctx, this.cam, 'below')")
+  sira(r, '_kamerayiOturt(') < sira(r, 'this.canli?.adim(') && sira(r, 'this.canli?.adim(') < sira(r, "draw(ctx, this.cam, 'below')")
   && sira(r, 'yerGorunen') < sira(r, '.yer,') && sira(r, '.yer,') < sira(r, 'this._collectVisible(')
   && sira(r, 'this._drawShots(ctx)') < sira(r, '.hava,') && sira(r, '.hava,') < sira(r, '.bulut,')
   && sira(r, '.bulut,') < sira(r, "draw(ctx, this.cam, 'above')") && sira(r, '.bulut,') < sira(r, 'this._drawLight(')

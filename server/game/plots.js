@@ -84,7 +84,7 @@ export function validatePlots(world) {
   const warn = [];
   let toplam = 0;
 
-  const beklenen = world.content.plots?.layout?.expectedTiles || null;
+  const olcu = world.content.plots?.layout || {};
 
   for (const scene of world.scenes.values()) {
     const hepsi = readMapPlots(scene.map);
@@ -104,6 +104,7 @@ export function validatePlots(world) {
     }
 
     // b) Araziler esit olcude mi?
+    const beklenen = olcu.sahneler?.[scene.id] || olcu.expectedTiles || null;
     if (!list.length) { toplam += hepsi.length; continue; }
     const ilk = list[0];
     const farkli = list.filter((p) => p.w !== ilk.w || p.h !== ilk.h);

@@ -6,13 +6,13 @@
  *   4.3 768 x 672, hucre 8: 96 x 84, maske <= 1400 karakter
  *   4.4 acilan hucreler 40 x 22 karoluk dikdortgende (tasma en cok bir hucre)
  *   4.5 bozuk sis (sayi degil, ya da acilan alan hucrenin yarisindan dar): icerik denetiminde Turkce hata
- *   4.6 haritaOlcegi
+ *   4.6 haritaOlcegi; 4.8 yakinlik kademeleri, kaydirma ve imlece yakinlasma
  *   4.7 istemci: yeni sahnenin haritasi inerken acilan hucreler kaybolmaz (araba, kapi)
  */
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fogGridSize, fogIndexAt, fogCellsAround, encodeFog, decodeFog, sisOlcusu } from '../shared/fog.js';
-import { haritaOlcegi } from '../shared/bolgeHaritasi.js';
+import { haritaOlcegi, haritaKademeleri, haritaYeri, haritaYakinlas } from '../shared/bolgeHaritasi.js';
 import { FOG_CELL_TILES, FOG_REVEAL_TILES, TILE_SIZE } from '../shared/constants.js';
 import { sahneleriAyir } from '../server/content/content.js';
 import { fogInfo, tickExplore, gridOf } from '../server/game/explore.js';
@@ -132,6 +132,21 @@ ok('4.6b bugunku haritalarda bugunku olcek', [[128, 128, 3], [96, 64, 4], [24, 1
   world.revealFog([500, 501]);
   indi({ map: {}, tilesets: [] }); await biter;
   ok('4.7 harita inerken acilan hucreler kalir, eski sahneninkiler gider', esit([...world.fog.cells].sort((a, b) => a - b), [10, 11, 500, 501]) && world.fog.w === 96 && world.fog.hucre === 8, JSON.stringify([...world.fog.cells]));
+}
+
+/* 4.8 - M haritasi yakinlasir: ilk kademe bolgenin tamami, sonrakiler karo basina TAM SAYI piksel */
+{
+  const K = haritaKademeleri(768, 672, 444, 444);
+  ok('4.8a buyuk bolge: tamami, sonra 1 2 3 4', K[0] === 444 / 768 && esit(K.slice(1), [1, 2, 3, 4]), JSON.stringify(K));
+  ok('4.8b kucuk harita tam sayi olcekte durur', esit(haritaKademeleri(128, 128, 444, 444), [3, 4]) && esit(haritaKademeleri(24, 18, 444, 444), [18]));
+  ok('4.8c sik ekranda kademeler de iki kat', esit(haritaKademeleri(768, 672, 888, 888, 2).slice(1), [2, 4, 6, 8]));
+  ok('4.8d sigan harita ortada', esit(haritaYeri(128, 128, 444, 444, 3, 5, 5), { ox: 30, oy: 30, cx: 64, cy: 64 }));
+  const orta = haritaYeri(768, 672, 444, 444, 2, 566, 128), kose = haritaYeri(768, 672, 444, 444, 2, 0, 9999);
+  ok('4.8e izlenen karo ortada, konum tam piksel', orta.ox === 222 - 1132 && orta.oy === 222 - 256 && orta.cx === 566 && orta.cy === 128, JSON.stringify(orta));
+  ok('4.8f harita kenarindan disari kaydirilmaz', kose.ox === 0 && kose.oy === 444 - 1344 && kose.cx === 111, JSON.stringify(kose));
+  // imlecin altindaki karo yakinlasinca da imlecin altinda kalir (kenara dayanmadikca)
+  const once = haritaYeri(768, 672, 444, 444, 2, 400, 300), m = haritaYakinlas(once, 2, 3, 100, 330, 444, 444), sonra = haritaYeri(768, 672, 444, 444, 3, m.cx, m.cy);
+  ok('4.8g imlece yakinlasir', Math.abs((100 - once.ox) / 2 - (100 - sonra.ox) / 3) < 0.5 && Math.abs((330 - once.oy) / 2 - (330 - sonra.oy) / 3) < 0.5);
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

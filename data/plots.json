@@ -100,7 +100,7 @@
 
   "office": {
     "npc": "npc_land_clerk",
-    "listLimit": 24,
+    "listLimit": 60,
     "_comment": [
       "Arazi SEHIR MERKEZINDEN alinir (BLOK E). Tapu memuru Kale'nin icinde;",
       "listLimit menude bir seferde gosterilecek bos parsel sayisi."
@@ -109,12 +109,15 @@
 
   "layout": {
     "expectedTiles": { "w": 20, "h": 20 },
+    "sahneler": { "meadowbrook": { "w": 20, "h": 9 } },
     "_comment": [
       "Haritadan okunan parsellerin BEKLENEN olcusu (tile). Sunucu acilirken",
       "butun parsellerin BIRBIRIYLE esit oldugunu dogrular - bu sayi ise sadece",
       "'beklenen olcu bu muydu?' uyarisi icindir. Tiled'da bilerek buyutursen",
       "burayi da guncelle. Master prompt'un onerisi 24x24 idi; ilk bolge",
-      "20x20 + 3 tile yol ile uretildi (bkz. tools/gen-plots.js PLOT_LAYOUT)."
+      "20x20 + 3 tile yol ile uretildi (bkz. tools/gen-plots.js PLOT_LAYOUT).",
+      "sahneler: olcusu baska olan bolgeler. Buyuk bolge deneme acikken 'meadowbrook' adiyla yuklenir; arazisi yatay",
+      "20x9 (tools/bolge/tarif.js parselYarisi): cevresi maxPerPlot ile citlenebilir."
     ]
   }
 }

@@ -816,7 +816,7 @@ Sunucu acilirken parselleri denetler; bozuksa **acilmaz**:
 | Ust uste binmiyor | iki kisi ayni topragi alamaz |
 | Harita disina tasmiyor | erisilemeyen arazi satilmasin |
 
-Beklenen olcu `data/plots.json` → `layout.expectedTiles` icinde; tutmuyorsa
+Beklenen olcu `data/plots.json` → `layout.expectedTiles` icinde (bolgeye ozel olcu: `layout.sahneler`); tutmuyorsa
 hata degil **uyari** verir (bilerek buyutmus olabilirsin).
 
 ### Bedel ve sartlar
@@ -1466,6 +1466,13 @@ Tabloyu silmek veri kaybi degildir — sadece herkesin haritasi yeniden kapanir.
 ---
 
 ## 28. Harita simgeleri (M paneli)
+
+**Yakinlik.** Harita tekerlekle ya da + / - dugmeleriyle yakinlasir, surukleyince
+kayar, "Ben" oyuncunun yerine doner. Ilk kademe bolgenin tamami, sonrakiler karo
+basina 1, 2, 3, 4 piksel: hep tam sayi, yoksa pixel art bozulur. Buyuk bolge
+oyuncunun cevresinden (2 piksel) acilir, sigan kucuk harita eskisi gibi durur.
+Hesap `shared/bolgeHaritasi.js` (`haritaKademeleri`, `haritaYeri`,
+`haritaYakinlas`), test `tests/sis.test.mjs` 4.8.
 
 Simgeler haritaya **islenmez** - bolge haritasi tile'lardan cizilir, simgeler
 onun uzerine ayri konur (tipki seni gosteren beyaz nokta gibi). Yani cizimi
@@ -3554,7 +3561,7 @@ Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`),
 
 ### Satılık parseller
 
-Bölgede 22 parsel vardır, hepsi 20x20 karo: `Kuzey 1`-`Kuzey 6`, `Doğu 1`-`Doğu 3`, `Batı 1`-`Batı 3`, `Güney 1`-`Güney 10`. Yerleri `tarif.js` içindeki `parseller` listesinde, adları aynı sırayla `parselAdlari` listesindedir; üretici onları `plots` katmanına yazar.
+Bölgede 44 parsel vardır, hepsi yatay 20x9 karo: `Kuzey 1`-`Kuzey 12`, `Doğu 1`-`Doğu 6`, `Batı 1`-`Batı 6`, `Güney 1`-`Güney 20`. `tarif.js` içindeki `parseller` listesi 22 alanın (20x20) köşesini tutar; her alan üst üste iki parseldir, aralarında iki karo patika payı kalır (`parselYarisi`). `parselAdlari` önce üst, sonra aynı sırada alt yarıların adlarıdır; üretici onları `plots` katmanına yazar. Boy bilerek küçük: 20x20'nin çevresi 76 çit ister, parsel başına yapı sınırı 60 (`maxPerPlot`); 20x9 54 çitle kapanır.
 
 **Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Bir ad eksikse ya da iki kez yazılmışsa üretici kaç parsel ve kaç ad olduğunu söyleyip durur. Yalnız yeri değişen parselin sahibi aynı kalır.
 

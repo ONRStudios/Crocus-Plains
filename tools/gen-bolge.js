@@ -151,11 +151,13 @@ function kur(parca, tarif, olcu, yerKlasoru) {
 export const bitkiOrtusu = () => { const parca = parcaOku(), { karolar } = setleriOku(SETLER); return kur(parca, parcaliTarif(parca), (ad) => karolar.get(ad)).bitkiler; };
 
 /* ------------------------------------------------------------------ parseller */
+/** Satilan parseller, karo: her alanin ust yarisi, sonra ayni sirada alt yarilari (tarif.js parselYarisi). */
+const PARSELLER = [0, TARIF.parselYarisi.h + TARIF.parselYarisi.ara].flatMap((dy) => TARIF.parseller.map(([x, y]) => [x, y + dy]));
 /** Tarifin parsel adlari. Adsiz parseli sunucu sessizce atlar, ayni ad iki kez varsa hic acilmaz: ikisinde de burada hata atar. */
 function parselAdlari() {
-  const { parseller, parselAdlari: adlar } = TARIF, dolu = adlar.map((ad) => ad?.trim()).filter(Boolean), ikiz = [...new Set(dolu.filter((ad, i) => dolu.indexOf(ad) !== i))];
-  const sayi = `tools/bolge/tarif.js: ${parseller.length} parsel, ${dolu.length} ad var`;
-  if (adlar.length !== parseller.length || dolu.length !== adlar.length) throw new Error(`${sayi}; "parseller" listesindeki her parselin "parselAdlari" listesinde, aynı sırada bir adı olmalı`);
+  const { parselAdlari: adlar } = TARIF, dolu = adlar.map((ad) => ad?.trim()).filter(Boolean), ikiz = [...new Set(dolu.filter((ad, i) => dolu.indexOf(ad) !== i))];
+  const sayi = `tools/bolge/tarif.js: ${PARSELLER.length} parsel, ${dolu.length} ad var`;
+  if (adlar.length !== PARSELLER.length || dolu.length !== adlar.length) throw new Error(`${sayi}; "parseller" listesindeki her parselin "parselAdlari" listesinde, aynı sırada bir adı olmalı`);
   if (ikiz.length) throw new Error(`${sayi} ama ${ikiz.map((ad) => `"${ad}"`).join(', ')} birden çok kez yazılmış; her parselin adı ayrı olmalı`);
   return adlar;
 }
@@ -197,8 +199,7 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
   /* --- kasabanin calisan parcalari, parseller ve yerlerin spawn'lari (numaralari sonda: bitkilerin ruzgar fazi numarasindan gelir) --- */
   const kasaba = kasabaTasi(parca.tmj, P, ilkGid[SPAWN_SETI]), kimlikli = (liste) => liste.map((o) => ({ ...o, id: yeniId() }));
   const [spawnlar, kapilar, tezgahlar, binalar] = [kasaba.spawnlar, kasaba.zonlar, kasaba.tezgahlar, kasaba.binalar].map(kimlikli);
-  const boy = TARIF.parselBoy * K;
-  const parseller = TARIF.parseller.map(([x, y], i) => ({ id: yeniId(), name: adlar[i], type: 'plot', point: false, x: x * K, y: y * K, width: boy, height: boy, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
+  const parseller = PARSELLER.map(([x, y], i) => ({ id: yeniId(), name: adlar[i], type: 'plot', point: false, x: x * K, y: y * K, width: TARIF.parselBoy * K, height: TARIF.parselYarisi.h * K, rotation: 0, visible: true, properties: [ozellik('kind', 'plot')] }));
   const yerdekiler = yerSpawn.map((s) => nesne({ ...s, ad: s.kind }));
 
   /* --- katmanlar --- */
