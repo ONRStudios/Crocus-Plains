@@ -9,7 +9,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
-import { gatherDuration, craftDuration, bonusYieldChance, mitigate, saldiriMenzili } from '../../shared/formulas.js';
+import { gatherDuration, craftDuration, bonusYieldChance, mitigate, saldiriMenzili, uzaktanVurur } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
 import { istasyonUzakligi, istasyonMenzili } from '../../shared/stations.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
@@ -240,6 +240,8 @@ export function attackMob(scene, player, mob) {
   /* Vuran da dovuse girmis sayilir: kacarken degil, KACTIKTAN SONRA
    * iyilesirsin. Hasar alan taraf icin ayni cagri scene._mobAttack'te. */
   scene.markCombat(player, now);
+  // Ok ya da buyu gorunsun; hasar beklemez, asagida hemen islenir
+  if (uzaktanVurur(mainDef)) scene.mermiUcur(player, mob, mainDef.projectile);
 
   /* Hasar KARAKTER PENCERESINDEKI sayidan gelir (shared/stats.js): silah +
    * o silahin ugras seviyesi + aktif etkiler. Buradaki tek fark hedefin zirhi.

@@ -4,6 +4,7 @@
     "Yeni item eklemek icin buraya bir nesne ekle. KOD DEGISMEZ.",
     "icon      : assets/sprites/items/items.png icindeki hucre indeksi (bkz _LAYOUT.txt)",
     "paperdoll : giyildiginde karakterin uzerine cizilecek PNG (assets/sprites/characters/*.png)",
+    "projectile: uzaktan vuran silahin ucan mermisi - arrow | bolt | thorn (yalniz gorunus)",
     "equip     : null | head | chest | legs | feet | hands | mainhand | offhand | ring | neck | tool",
     "tier      : 1-8 (ekonomi kademesi; yuksek tier hammadde olmadan yuksek tier ekipman yok)",
     "value     : NPC referans fiyati. Oyuncu pazarinda fiyat SERBEST - bu sadece tavan/taban hissi icin."
@@ -101,12 +102,12 @@
     { "id": "greatsword_iron",  "name": "Demir Pala",        "icon": 87, "tier": 2, "stack": 1, "category": "weapon", "value": 500, "weight": 6.0, "equip": "mainhand", "paperdoll": "held_sword", "skill": "two_handed", "twoHanded": true, "stats": { "damage": 26, "attackMs": 1500 } },
     { "id": "greatsword_steel", "name": "Çelik Büyük Kılıç", "icon": 102, "tier": 3, "stack": 1, "category": "weapon", "value": 1150, "weight": 6.8, "equip": "mainhand", "paperdoll": "held_sword", "skill": "two_handed", "twoHanded": true, "stats": { "damage": 38, "attackMs": 1600 } },
 
-    { "id": "bow_simple",   "name": "Basit Yay",       "icon": 41, "tier": 1, "stack": 1, "category": "weapon", "value": 85,  "weight": 1.6, "equip": "mainhand", "paperdoll": "held_bow",   "skill": "archery",    "stats": { "damage": 6, "attackMs": 1100, "range": 128 } },
+    { "id": "bow_simple",   "name": "Basit Yay",       "icon": 41, "tier": 1, "stack": 1, "category": "weapon", "value": 85,  "weight": 1.6, "equip": "mainhand", "paperdoll": "held_bow",   "skill": "archery",    "projectile": "arrow", "stats": { "damage": 6, "attackMs": 1100, "range": 128 } },
     { "id": "arrow_wood",   "name": "Ahşap Ok",        "icon": 42, "tier": 1, "stack": 200, "category": "ammo",  "value": 1,   "weight": 0.05, "equip": "offhand", "paperdoll": "back_quiver_wood", "stats": { "damage": 2 },
       "_comment": "OK ARTIK GERCEKTEN ATILIYOR: yay her atista sol eldeki oktan bir tane harcar ve okun hasari atisa eklenir. Oncesinde ok tamamen olu bir esyaydi - uretiliyor, kusaniliyor, hicbir sey yapmiyordu." },
     { "id": "arrow_iron",   "name": "Demir Uçlu Ok",   "icon": 86, "tier": 2, "stack": 200, "category": "ammo",  "value": 4,   "weight": 0.08, "equip": "offhand", "paperdoll": "back_quiver_iron", "stats": { "damage": 7 } },
-    { "id": "staff_apprentice", "name": "Çırak Asası", "icon": 43, "tier": 1, "stack": 1, "category": "weapon", "value": 110, "weight": 2.0, "equip": "mainhand", "paperdoll": "held_staff_apprentice", "skill": "magic",      "stats": { "damage": 8, "attackMs": 1200, "range": 112 } },
-    { "id": "staff_birch",  "name": "Huş Asa",         "icon": 92, "tier": 2, "stack": 1, "category": "weapon", "value": 420, "weight": 2.2, "equip": "mainhand", "paperdoll": "held_staff_birch", "skill": "magic",      "stats": { "damage": 19, "attackMs": 1200, "range": 128 } },
+    { "id": "staff_apprentice", "name": "Çırak Asası", "icon": 43, "tier": 1, "stack": 1, "category": "weapon", "value": 110, "weight": 2.0, "equip": "mainhand", "paperdoll": "held_staff_apprentice", "skill": "magic",      "projectile": "bolt", "stats": { "damage": 8, "attackMs": 1200, "range": 112 } },
+    { "id": "staff_birch",  "name": "Huş Asa",         "icon": 92, "tier": 2, "stack": 1, "category": "weapon", "value": 420, "weight": 2.2, "equip": "mainhand", "paperdoll": "held_staff_birch", "skill": "magic",      "projectile": "bolt", "stats": { "damage": 19, "attackMs": 1200, "range": 128 } },
     { "id": "shield_wood",  "name": "Ahşap Kalkan",    "icon": 44, "tier": 1, "stack": 1, "category": "armor",  "value": 70,  "weight": 3.0, "equip": "offhand", "paperdoll": "off_shield_wood", "skill": "one_handed",    "stats": { "armor": 4, "block": 12 } },
     { "id": "shield_iron",  "name": "Demir Kalkan",    "icon": 85, "tier": 2, "stack": 1, "category": "armor",  "value": 340, "weight": 4.5, "equip": "offhand", "paperdoll": "off_shield_iron", "skill": "one_handed",    "stats": { "armor": 8, "block": 20 } },
     { "id": "bucket",       "name": "Kova",            "icon": 65, "tier": 1, "stack": 1, "category": "tool",  "value": 24,  "weight": 1.2, "equip": "offhand", "paperdoll": "off_bucket",  "water": { "uses": 8 } },

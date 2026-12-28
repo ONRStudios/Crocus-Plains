@@ -140,6 +140,8 @@ export const MOB_FLEE_SAFE_MULT  = 1.8;    // urkme mesafesinin bu katina cikinc
 export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzili
 export const MOB_RANGED_RANGE    = 96;     // px - varsayilan uzak menzil
 export const PROJECTILE_SPEED    = 240;    // px/sn - atisin GORSEL ucus hizi
+/** Mermi gorunusleri: mobs.json ve items.json `projectile`. Cizimleri client/js/render/mermi.js'te. */
+export const PROJECTILE_KINDS    = ['thorn', 'arrow', 'bolt'];
 
 /* --- Gun / gece / isik (BLOK H) ------------------------------------------
  * GUN FAZLARI ARTIK BURADA DEGIL: data/daycycle.json icinde.

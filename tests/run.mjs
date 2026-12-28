@@ -102,6 +102,7 @@ const CEVRIMDISI = [
   ['rentals', 'kiralik binalar - kira kademeleri ve ic mekan sandbox'],
   ['mobs', 'canli davranisi ve gece tehlikesi - mizac, tasma, kacis, karanlik'],
   ['suru', 'kurt surusu birlikte saldirir ve birakir, puskurten gunduz de saldirir'],
+  ['mermi', 'ucan ok, buyu ve diken - sunucu ne zaman yollar, veri denetimi, cizim'],
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],
   ['surface', 'yuzey maskesi - palet, sinif katmanlari, yon paylari, uretilen maskeler'],

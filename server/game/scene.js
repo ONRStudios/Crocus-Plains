@@ -1266,24 +1266,28 @@ export class Scene {
     const dx = target.x - mob.x, dy = target.y - mob.y;
     mob.facing = mob.def.sideOnly || Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
 
-    /**
-     * Menzilli vurusun GORUNEN bir atisi olur. Hasar atis aninda islenir,
-     * merminin varmasi beklenmez: beklenseydi oyuncu ekranda merminin gelisini
-     * gorup kacabilirdi ama sunucu zaten vurmus olurdu - sunucu ile ekran
-     * arasinda ikinci bir gerceklik dogardi. Mermi bu yuzden SADECE gorseldir.
-     */
-    if (mob.isRanged()) {
-      this.broadcastNear(mob.x, mob.y, S2C.SHOT, {
-        x: Math.round(mob.x), y: Math.round(mob.y - 8),
-        tx: Math.round(target.x), ty: Math.round(target.y - 10),
-        ms: Math.max(60, Math.round((d / PROJECTILE_SPEED) * 1000)),
-        k: mob.def.projectile || 'thorn',
-      });
-    }
+    if (mob.isRanged()) this.mermiUcur(mob, target, mob.def.projectile);
 
     target.session.send(S2C.TOAST, { text: `-${applied} can (${mob.def.name})`, kind: 'damage' });
 
     if (target.hp <= 0) this._playerDown(target);
+  }
+
+  /**
+   * Menzilli vurusun GORUNEN atisi: canlininki de oyuncununki de (actions.js
+   * attackMob) buradan gecer. Hasar atis aninda islenir, merminin varmasi
+   * beklenmez: beklenseydi oyuncu ekranda merminin gelisini gorup kacabilirdi
+   * ama sunucu zaten vurmus olurdu - sunucu ile ekran arasinda ikinci bir
+   * gerceklik dogardi. Mermi bu yuzden SADECE gorseldir.
+   * @param tur  PROJECTILE_KINDS'ten biri; yazilmamissa diken
+   */
+  mermiUcur(atan, hedef, tur) {
+    this.broadcastNear(atan.x, atan.y, S2C.SHOT, {
+      x: Math.round(atan.x), y: Math.round(atan.y - 8),
+      tx: Math.round(hedef.x), ty: Math.round(hedef.y - 10),
+      ms: Math.max(60, Math.round((dist(atan.x, atan.y, hedef.x, hedef.y) / PROJECTILE_SPEED) * 1000)),
+      k: tur || 'thorn',
+    });
   }
 
   _playerDown(p) {

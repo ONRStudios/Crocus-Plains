@@ -28,10 +28,17 @@ tum cizimler. Hepsi `data/*.json` ve `assets/` icinde.
 | `paperdoll` | giyildiginde karakterin uzerine cizilecek PNG adi |
 | `tool` | `{ type, power, durability }` — alet ise |
 | `stats` | `armor`, `damage`, `attackMs`, `range`, `moveSpeed`, `gatherSpeed`… |
+| `projectile` | uzaktan vuran silahin ucan mermisi: `arrow`, `bolt`, `thorn` |
 | `food` / `use` | `{ hp, stamina, hunger }` — yenebilir/kullanilabilirse |
 
 Silahin `range`i px'tir (yazmazsan 24). Sunucu 8 px pay ekler; Bosluk da eldeki silahin
 uzandigi yere kadar, en az 36 px, hedef arar (`shared/formulas.js` → `saldiriMenzili`).
+
+`range`i 24'ten buyuk silahin **gorunen bir mermisi** olur (`projectile`): `arrow` yayin oku,
+`bolt` asanin buyusu, `thorn` puskurtenin dikeni. Yalniz gorunustur: hasar atis aninda islenir,
+mermi isik vermez. Alani yazmazsan diken ucar ve sunucu acilista uyarir; yanlis ad yazarsan sunucu
+acilmaz. Yeni bir gorunus icin adini `shared/constants.js` → `PROJECTILE_KINDS`e, cizimini
+`client/js/render/mermi.js`e ekle. Test: `tests/mermi.test.mjs`.
 
 Sunucu acilista **dogrular**: olmayan bir ugras ya da item'a referans verdiysen
 hemen soyler.
@@ -164,7 +171,8 @@ bakmadan uygular: yanlislikla `"speed": 200` yazsan bile oyun kirilmaz.
 ### Menzil tipi — `attackType`
 
 `melee` (varsayilan) dibine girip vurur. `ranged` uzaktan atis yapar; menzili
-`attackRange` px'dir ve atisin **gorunen bir mermisi** olur (`projectile`).
+`attackRange` px'dir ve atisin **gorunen bir mermisi** olur (`projectile`,
+silahlardakiyle ayni adlar; yazmazsan diken).
 Mermi sadece cizimdir — hasar sunucuda atis aninda islenir.
 
 ### Sadece gece cikan tur — `nightOnly`

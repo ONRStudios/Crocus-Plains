@@ -39,6 +39,7 @@ import { HAVUZ_DY, emitKumeleri, geceGucu, parlamaAlfa, titreme } from '../canli
 import { YAGIS, Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
+import { mermiCiz } from './mermi.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
 import { IsikDeposu } from './isikResmi.js';
 import { Onbellek } from './onbellek.js';
@@ -1636,6 +1637,7 @@ export class Renderer {
    * Sunucu "su noktadan su noktaya, su kadar surede bir atis oldu" der; hasar
    * o an zaten islenmistir. Mermi bu yuzden tamamen gorseldir - carpisma da,
    * hedef sorgusu da yoktur. Suresi dolan kendini listeden siler.
+   * Turune gore cizim (diken, ok, buyu): mermi.js.
    */
   addShot(m) {
     this.shots.push({ ...m, t0: performance.now() });
@@ -1648,21 +1650,8 @@ export class Renderer {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i];
       const k = (now - s.t0) / Math.max(1, s.ms);
-      if (k >= 1) { this.shots.splice(i, 1); continue; }
-
-      const at = (u) => ({ x: s.x + (s.tx - s.x) * u - this.cam.x, y: s.y + (s.ty - s.y) * u - this.cam.y });
-      const uc = at(k);
-      const kuyruk = at(Math.max(0, k - 0.14));   // nereden geldigi okunsun
-
-      ctx.strokeStyle = 'rgba(154, 190, 96, .5)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(kuyruk.x, kuyruk.y);
-      ctx.lineTo(uc.x, uc.y);
-      ctx.stroke();
-
-      ctx.fillStyle = '#cfe487';
-      ctx.fillRect(Math.round(uc.x) - 1, Math.round(uc.y) - 1, 2, 2);
+      if (k >= 1) this.shots.splice(i, 1);
+      else mermiCiz(ctx, s, k, this.cam);
     }
   }
 

@@ -11,7 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EQUIP_STAT_KEYS } from '../../shared/stats.js';
-import { MOB_TEMPERAMENTS } from '../../shared/constants.js';
+import { MOB_TEMPERAMENTS, PROJECTILE_KINDS } from '../../shared/constants.js';
+import { uzaktanVurur } from '../../shared/formulas.js';
 import { buildableStationKey } from '../../shared/stations.js';
 import { tileShadowTable } from '../../shared/tiles.js';
 
@@ -264,6 +265,8 @@ this.mobSettings = {
     const warn = (m) => this.warnings.push(m);
     const needItem = (id, where) => { if (id && !this.items[id]) err.push(`${where}: bilinmeyen item "${id}"`); };
     const needSkill = (id, where) => { if (id && !this.skills[id]) err.push(`${where}: bilinmeyen uğraş "${id}"`); };
+    // Yanlis yazilan mermi sessizce diken cizilirdi
+    const needProjectile = (tur, where) => { if (tur && !PROJECTILE_KINDS.includes(tur)) err.push(`${where}: bilinmeyen mermi "${tur}" (${PROJECTILE_KINDS.join(' | ')})`); };
 
     for (const r of this.recipeList) {
       needSkill(r.skill, `recipes/${r.id}`);
@@ -299,6 +302,7 @@ this.mobSettings = {
       if (m.attackType === 'ranged' && !(m.attackRange > 0)) {
         err.push(`mobs/${m.id}: menzilli canlının "attackRange" değeri olmalı`);
       }
+      needProjectile(m.projectile, `mobs/${m.id}`);
       // Suru mesafesi yanlis yazilirsa suru sessizce tek tek saldirir
       if (m.pack !== undefined && !(typeof m.pack === 'number' && m.pack > 0)) {
         err.push(`mobs/${m.id}: "pack" 0'dan büyük bir sayı olmalı`);
@@ -312,6 +316,8 @@ this.mobSettings = {
     for (const it of this.itemList) {
       if (it.icon === undefined) warn(`items/${it.id}: "icon" alanı yok, bilinmeyen ikon kullanılacak`);
       if (it.skill) needSkill(it.skill, `items/${it.id}`);
+      needProjectile(it.projectile, `items/${it.id}`);
+      if (uzaktanVurur(it) && !it.projectile) warn(`items/${it.id}: uzaktan vuran silahta "projectile" yok, atışı diken çizilir`);
       // Yiyecek/iksir bir etki veriyorsa o etki gercekten tanimli olmali
       if (it.buff?.id && !this.effects[it.buff.id]) {
         err.push(`items/${it.id}.buff: bilinmeyen etki "${it.buff.id}" (data/effects.json)`);

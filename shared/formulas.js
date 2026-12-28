@@ -104,13 +104,19 @@ export function moveSpeed(base, speedBonusPct = 0, weight = 0, maxWeight = BASE_
  * Yani savas gucu SADECE savas ugraslari + ekipmandan gelir.
  * ========================================================================== */
 
+/** Yakin dovus menzili, px: `stats.range` yazmayan silahta ve bos elde. */
+const YAKIN_MENZIL = 24;
+
+/** Silah uzaktan mi vuruyor (yay, asa)? Oyleyse vurusun gorunen bir mermisi olur (actions.js attackMob). */
+export const uzaktanVurur = (silah) => (silah?.stats?.range ?? 0) > YAKIN_MENZIL;
+
 /**
  * Saldirinin en uzun mesafesi, px: silahin `stats.range`i (yazmayan silahta ve
  * bos elde 24) + 8 pay. Sunucu bununla dogrular (actions.js attackMob), istemci
  * bununla hedef arar (etkilesim.js saldiriHedefMenzili).
  * @param silah  data/items.json kaydi ya da bos
  */
-export const saldiriMenzili = (silah) => (silah?.stats?.range ?? 24) + 8;
+export const saldiriMenzili = (silah) => (silah?.stats?.range ?? YAKIN_MENZIL) + 8;
 
 export function attackDamage(weaponDamage, combatLevel, targetArmor) {
   const levelBonus = 1 + (combatLevel - 1) * 0.028;         // 50. sv -> ~%137
