@@ -28,6 +28,8 @@ export const Data = {
   market: { rent: 8, leaseMin: 30, maxListings: 10, maxUnitPrice: 100000 }, stallDef: null,
   /** Kiralik binalar (BLOK E4) */
   buildings: { periodMin: 336, graceMin: 60, tiers: {} }, rentSign: null,
+  /** Arazinin kose kazigi ve satilik tabelasi: { kazik, tabela } (render/parselSus.js) */
+  parselGorsel: null,
   qualityTiers: [], qualityDefault: 'common',
   /** Dinamik hava (BLOK H): istemci sadece ADINI ve IKONUNU bilir - havayi sunucu secer. */
   weatherTypes: {},
@@ -49,7 +51,7 @@ const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
 
 /** data/*.json dosyalarini yukler. */
 export async function loadContentData() {
-  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, tileShadows, daycycle, crops] = await Promise.all([
+  const [items, recipes, skills, nodes, mobs, stations, npcs, quality, builds, market, rentals, weather, worldMap, mapIcons, scenes, lights, tileShadows, daycycle, crops, plots] = await Promise.all([
     getJson('/data/items.json'),
     getJson('/data/recipes.json'),
     getJson('/data/skills.json'),
@@ -69,6 +71,7 @@ export async function loadContentData() {
     getJson('/data/tile_shadows.json'),
     getJson('/data/daycycle.json'),
     getJson('/data/crops.json'),
+    getJson('/data/plots.json'),
   ]);
 
   Data.itemList = items.items;      Data.items = byId(items.items);
@@ -133,6 +136,7 @@ export async function loadContentData() {
     tiers: rentals.tiers || {},
   };
   Data.rentSign = rentals.sign || null;
+  Data.parselGorsel = plots.gorsel || null;   // bedel ve sartlar SUNUCUDA; burada yalniz resim adlari
   return Data;
 }
 
@@ -283,7 +287,10 @@ export function surfaceOf(url) {
   return s;
 }
 
-/** Maske aranacak sprite URL'leri: node, istasyon, yapi (tarla haric), stant, tabela. */
+/** Arazinin kazik ve tabela resimleri: iki on yukleme listesinin ortak parcasi. */
+const parselUrlleri = () => [Data.parselGorsel?.kazik, Data.parselGorsel?.tabela].filter(Boolean).map(PATHS.sprite);
+
+/** Maske aranacak sprite URL'leri: node, istasyon, yapi (tarla haric), stant, tabela, parsel kazigi. */
 export function buildMaskManifest() {
   const urls = [];
   for (const n of Object.values(Data.nodes)) {
@@ -297,6 +304,7 @@ export function buildMaskManifest() {
   }
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
+  urls.push(...parselUrlleri());
   return [...new Set(urls)];
 }
 
@@ -366,6 +374,7 @@ export function buildImageManifest(appearanceOptions) {
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
+  urls.push(...parselUrlleri());
   for (const c of Object.values(Data.crops)) if (c.sprite) urls.push(PATHS.sprite(c.sprite));
   for (const m of Object.values(Data.mobs)) {
     if (m.sheet) urls.push(PATHS.sprite(m.sheet));

@@ -5,8 +5,8 @@
  *
  *   1. zemin tile katmanlari (chunk onbellekli)
  *   1c. tarla topragi - zemin sayilir, siralamaya girmez (ekini 2'de siralanir)
- *   2. golge + entity sprite'lari, susler, canlilar ve yildirim atesleri (ayak
- *      y'sine gore siralanir = derinlik)
+ *   2. golge + entity sprite'lari, susler, canlilar, yildirim atesleri, parsel
+ *      kaziklari ve tabelalari (ayak y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
  *   4a. gece parlamasi (pencere/fener halesi, ates bocekleri) - perdenin ustunde
@@ -38,6 +38,7 @@ const AGAC_TAC_PAY = 256;
 import { HAVUZ_DY, emitKumeleri, geceGucu, parlamaAlfa, titreme } from '../canli/gece.js';
 import { YAGIS, Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
+import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
 import { IsikDeposu } from './isikResmi.js';
 import { Onbellek } from './onbellek.js';
@@ -204,6 +205,9 @@ export class Renderer {
     this._agacNesne = [];
     /** Sirali canlilarin cizim ogeleri: kalici havuz, her karede yerinde yazilir. */
     this._canliOgeler = [];
+    /** Parsel kaziklari ve tabelalari (parselSus.js) ile cizim ogeleri: kalici havuzlar. */
+    this._parselHavuz = parselHavuzu();
+    this._parselOgeler = [];
     /** Pencere/fener EMIT kumeleri: 'dosya|rx|w' -> [{dx, dy, n}] (cizim basina bir kez). */
     this._emitler = new Map();
     /** Ayni sonuc nesne basina: kare basina anahtar metni kurulmaz (nesne -> kumeler). */
@@ -492,6 +496,8 @@ export class Renderer {
       }
     }
     if (this.fires?.length) this._atesleriTopla(out, timeMs);
+    // Kiralik bina odasi da bir parsel kaydidir ama arazi degildir: ic mekanda kazik ve tabela yok
+    if (this.world.plots?.length && !this.world.indoor) this._parselleriTopla(out);
     return out;
   }
 
@@ -510,6 +516,17 @@ export class Renderer {
       const o = H[n] || (H[n] = { e: ATES_E, f: null, sx: 0, sy: 0, sira: 0 });
       n++;
       o.f = f; o.sx = f.x - this.cam.x; o.sy = f.y - this.cam.y; o.sira = o.sy + ATES_SIRA_PAY;
+      out.push(o);
+    }
+  }
+
+  /** Parsel kaziklari ve satilik tabelalari: entity degiller, ayaklarina gore ayni listede siralanirlar. */
+  _parselleriTopla(out) {
+    const L = parselOgeleri(this.world.plots, this.cam, this._parselHavuz), H = this._parselOgeler;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i];
+      const o = H[i] || (H[i] = { e: null, sx: 0, sy: 0, sira: 0 });
+      o.e = p; o.sx = p.x - this.cam.x; o.sy = p.y - this.cam.y; o.sira = p.sira - this.cam.y;
       out.push(o);
     }
   }
@@ -628,7 +645,7 @@ export class Renderer {
   _drawShadow(ctx, it) {
     const e = it.e;
     if (e.t === ENTITY.DROP || e.t === NESNE) return;   // sus golgesi cizimin icinde
-    if (e.t === CANLI || e.t === ATES) return;          // canli ve ates: lekesiz, cizimi yeter
+    if (e.t === CANLI || e.t === ATES || e.t === PARSEL) return;   // canli, ates, kazik: lekesiz, cizimi yeter
     /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
      * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
      * kesildigi yer (BLOK W4, shared/collision.js). Ikisi ayri sey. */
@@ -734,6 +751,9 @@ export class Renderer {
         break;
       case ATES:
         this._drawAtes(ctx, it, timeMs);
+        break;
+      case PARSEL:
+        drawWorldSprite(ctx, e.dosya, x, y);
         break;
       case ENTITY.PLAYER:
       case ENTITY.NPC: {
@@ -1357,6 +1377,7 @@ export class Renderer {
   _spriteFileOf(e) {
     switch (e.t) {
       case NESNE: return e.n.dosya;
+      case PARSEL: return e.dosya;
       case ENTITY.NODE: return nodeSpriteFile(Data.nodes[e.k] || {}, e.s) || null;
       case ENTITY.STATION: return Data.stations[e.k]?.sprite || null;
       case ENTITY.BUILD: {
@@ -1725,7 +1746,7 @@ export class Renderer {
 
     for (const it of list) {
       const e = it.e;
-      if (e.t === NESNE || e.t === CANLI || e.t === ATES) continue;
+      if (e.t === NESNE || e.t === CANLI || e.t === ATES || e.t === PARSEL) continue;
       const sx = it.sx * z, sy = it.sy * z;
 
       // Mob can cubugu (yaralandiysa)

@@ -3218,7 +3218,9 @@ Hava cizimleri (yagmur, sis, simsek) canli dunya tablosundan gelir: asagida 'Hav
   ayagin tam 16 px guneyinde belirir: carpisma kutusu (66x12) o noktayi kapatmaz. `"shadow": []`
   duragin fenerini kesmesin diye (bolum 39); at saga bakar. `boxRange` 24: iki ucundan da binilir (bolum 6).
 - **Parsel tabelasi ve kazigi** dosya adini `data/plots.json` `gorsel` blogundan alir. Tabelada yazi
-  yok, tek iri akce var; kiralik tabelasi (anahtar, zincir) ile karismaz.
+  yok, tek iri akce var; kiralik tabelasi (anahtar, zincir) ile karismaz. Haritaya KONMAZ: istemci
+  parsel listesinden cizer (`client/js/render/parselSus.js`), dort kosede kazik, sahibi yoksa alt
+  kenarin ortasinda tabela. Carpismasi yoktur; kiralik bina odasinda cizilmez.
 
 ### Tarla ve ekin kurallari (`tools/dunya/ekin.js`)
 
