@@ -171,9 +171,10 @@ export const PROJECTILE_KINDS    = ['thorn', 'arrow', 'bolt'];
  */
 export const LIGHT_BANDS = 5;
 export const LIGHT_BAND_ALPHA = 0.34;
-/** Mesale titremesi - COK HAFIF olmali, goz yormamali. Isigin PARLAKLIGI en cok bunun iki kati
- *  kisilir; yaricap oynamaz (noktalar yanip sonerdi). */
-export const LIGHT_FLICKER = 0.03;
+/** Alevin titremesi - goz yormamali. Isigin PARLAKLIGI en cok bunun iki kati kisilir; yaricap oynamaz
+ *  (noktalar yanip sonerdi). Camin ardindaki isik (weatherProof: fener, pencere) bunun CAM_TITREME kati titrer. */
+export const LIGHT_FLICKER = 0.07;
+export const CAM_TITREME = 0.4;
 
 /* --- Yon ----------------------------------------------------------------- */
 export const DIRECTIONS = ['down', 'left', 'right', 'up'];

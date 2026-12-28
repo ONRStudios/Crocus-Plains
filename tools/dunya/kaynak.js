@@ -96,26 +96,30 @@ export function kutukKesik(tur) {
 }
 
 // ---------------------------------------------------------------------------
-// OTLAR: lif otu tutami (saman renkli uzun yapraklar, tohum puskulu) ve kesik saplari;
+// OTLAR: lif otu (ince uzun yapraklar, uclarinda ak pamuk puskulleri) ve kesik saplari;
 // sifali ot (cay yesili yaprak rozeti, minik papatyalar) ve yolunmus saplari.
 // ---------------------------------------------------------------------------
 const LIF = ['#3e5a2a', '#5f7f36', '#86a446', '#b5c46a', '#e0d890'];
-const TOHUM = ['#8a6a34', '#c9a45a'];
+const PAMUK = ['#ffffff', '#f6efd8', '#d8c99e'];
+/** Pamuk puskulleri: [sapin dibi x, puskulun ortasi x, ust satiri]. Lif otunu sus otlarindan bunlar ayirir. */
+const PUSKUL = [[7, 3, 5], [8, 7, 1], [10, 12, 0], [11, 16, 4], [9, 10, 6]];
 const LIF_YAPRAK = [[7, 13, -1.6], [8, 15, -0.9], [9, 16, -0.2], [9, 14, 0.5], [10, 15, 1.1], [10, 12, 1.8], [8, 11, -2.4], [11, 11, 2.6], [6, 9, -3], [12, 9, 3]];
 // Ince saplar suslerdeki otlar gibi KONTURSUZ: kontur saplari kalinlastirip koyu bir yigin yapar.
 export function lifOtu() {
   const W = 20, H = 19, t = new Tuval(W, H), zemin = 17;
   golge(t, 10, zemin + 0.6, 6.5, 1.6, 80);
-  LIF_YAPRAK.forEach(([x, boy, egim], i) => {
-    let ux = x, uy = zemin - boy + 1;
+  LIF_YAPRAK.forEach(([x, boy, egim]) => {
+    const kenar = Math.abs(x - 9) > 2 ? 1 : 0;                    // dip yuvarlak: kenardaki yapraklar bir satir yukaridan baslar
     for (let j = 0; j < boy; j++) {
-      const u = j / boy, xx = x + Math.round(egim * u * u * 2.2), y = zemin - j;
+      const u = j / boy, xx = x + Math.round(egim * u * u * 2.2), y = zemin - kenar - j;
       t.koy(xx, y, u > 0.84 ? LIF[4] : u > 0.6 ? LIF[3] : u > 0.3 ? LIF[2] : u > 0.12 ? LIF[1] : LIF[0]);
-      if (u < 0.45) t.koy(xx + (egim < 0 ? 1 : -1), y, u < 0.15 ? LIF[0] : LIF[1]);             // yapragin kalin dibi
-      ux = xx; uy = y;
+      if (u < 0.45 && j) t.koy(xx + (egim < 0 ? 1 : -1), y, u < 0.15 ? LIF[1] : LIF[2]);             // yapragin kalin dibi
     }
-    if (i % 3 === 1) { t.koy(ux, uy - 1, TOHUM[1]); t.koy(ux + (egim < 0 ? -1 : 1), uy, TOHUM[1]); t.koy(ux + (egim < 0 ? -1 : 1), uy + 1, TOHUM[0]); }
   });
+  for (const [x0, x1, y0] of PUSKUL) {
+    for (let y = y0 + 4; y <= zemin - 2; y++) { const u = (zemin - y) / (zemin - y0); t.koy(Math.round(x0 + (x1 - x0) * u * u), y, LIF[2]); }
+    for (let y = 0; y < 4; y++) for (let x = -1; x <= 1; x++) if (x === 0 || (y > 0 && y < 3)) t.koy(x1 + x, y0 + y, PAMUK[y === 3 ? 2 : y === 2 || x === 1 ? 1 : 0]);
+  }
   return t;
 }
 export function lifKesik() {

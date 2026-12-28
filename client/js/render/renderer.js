@@ -18,7 +18,7 @@
  * imageSmoothing kapalidir.
  * ---------------------------------------------------------------------------
  */
-import { ENTITY, DIRECTIONS, TILE_SIZE, LIGHT_FLICKER } from '/shared/constants.js';
+import { ENTITY, DIRECTIONS, TILE_SIZE, LIGHT_FLICKER, CAM_TITREME } from '/shared/constants.js';
 import { Data, surfaceOf, ustBosluk, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
 import { KAPI_TEPE, HEDEF_MENZILI, NPC_BIRAKMA, rozetKaresi, npcYonu } from '../etkilesim.js';
 import { SURFACE } from '/shared/surface.js';
@@ -57,7 +57,7 @@ import {
  * karakterini bile goremezdi. Kenarlarin tamamen kararmasini vinyet
  * saglar (bkz. _drawLight), duz perde degil.
  */
-const DUZ_PERDE_TAVANI = 0.92;
+const DUZ_PERDE_TAVANI = 0.96;
 
 /**
  * YUZ ORNEGININ AYAKTAN KAYMASI (BLOK W2 duzeltmesi).
@@ -81,6 +81,11 @@ const YUZ_ONU = 1;
 /** Cati (maskede kirmizi) ayak seridinin ORTALAMASINI duz alir: serit her 24 px'te bir, en az 2 en cok 4 noktadan
  *  ornek alinir. Dikine gerilen serit catida keskin isik cizgisi birakiyordu (kullanici bildirdi). */
 const CATI_ARA = 24, CATI_ORNEK = 4;
+/** TACLI sprite (agac): resmi tabaninin en az bu kati genis. Isigini govdenin onundeki 10 px'ten degil butun eninin
+ *  ortalamasindan alir. Mesale arkadayken o 10 px govdenin golgesidir: aydinlik cimende simsiyah bir agac
+ *  duruyordu (kullanici bildirdi). Ornekler govdenin iki yaninda, biri ayagin onunde biri TAC_ARKA px arkasinda:
+ *  hicbiri govdenin golgesine denk gelmez, yandaki agacin golgesi de tepeyi tek basina karartmaz. */
+const TAC_ORANI = 2, TAC_ARKA = 14;
 /** Tabani olmayan (ustunden yurunen) ve boyu bunu gecmeyen sus - cicek, ot, saz - ZEMIN
  *  sayilir: yuz gecisine girmez, altindaki yerin isigini alir. Ormanda nesnelerin ucte ikisi.
  *  Parsel kazigi da (14 px) boyledir: arazide gece FPS +%6. Tabela uzundur, yuzunu alir. */
@@ -872,27 +877,28 @@ export class Renderer {
    * Karanlik maskesinde bir isik deligi acar: hazir isik resmi, golge
    * cokgeninin icinde (isikResmi.js). lc'nin alfasi isiklarin ortak gucudur.
    *
-   * TITREME: cok hafif, PARLAKLIKTA (en cok 2 x LIGHT_FLICKER kisilir). Yaricap
-   * oynasaydi kenardaki noktalar yanip sonerdi, goz yorar. Iki farkli periyot
-   * ust uste binince duzenli bir nabiz yerine canli bir alev olur. Tohum kaynak
+   * TITREME: PARLAKLIKTA (en cok 2 x LIGHT_FLICKER kisilir). Yaricap
+   * oynasaydi kenardaki noktalar yanip sonerdi, goz yorar. Agirligi yavas
+   * dalgada (2,6 sn), hizlilar kucuk: goz kirpma degil, soluyan bir alev. Tohum kaynak
    * kimliginden geliyor - yan yana iki mesale ayni anda titrerse alev degil
    * nabiz gibi gorunur.
    *
    * @param duran  yeri degismeyen isik (fener, ocak, yildirim atesi); tasinan mesalede false
    * @param duz    yuzlerin okudugu puruzsuz maskenin baglami (_duzPerde) | null
+   * @param titreme LIGHT_FLICKER'in kati: alev 1, camin ardindaki isik CAM_TITREME
    */
-  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null) {
+  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, titreme = 1) {
     /* Tohum sayi da olabilir (entity id) metin de (yildirim atesi: 'fire123').
      * Eskiden metin dogrudan % 89'a giriyordu: NaN cikiyor ve isik sessizce
      * HIC CIZILMIYORDU - yildirim ateslerinin isigi sunucuda sayiliyor ama
      * ekranda gorunmuyordu. */
     const tohum = (tohumSayisi(tohum0) % 89) * 0.7;
-    const dalga = 0.6 * Math.sin(timeMs / 205 + tohum) + 0.4 * Math.sin(timeMs / 89 + tohum * 2);   // -1..1
+    const dalga = 0.5 * Math.sin(timeMs / 410 + tohum) + 0.3 * Math.sin(timeMs / 205 + tohum * 3) + 0.2 * Math.sin(timeMs / 97 + tohum * 2);   // -1..1
     const guc = lc.globalAlpha, r = Math.max(1, Math.round(taban));
     const x = Math.round(sx) + this.cam.x, y = Math.round(sy) + this.cam.y;
     // +1: cokgenin kenari resmin en dis noktalarini yarim kesmesin
     const kayit = this._golgeBilgisi(tohum0, x, y, r + 1);
-    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r, duran, t: timeMs }, guc * (1 - LIGHT_FLICKER * (1 + dalga)), this.cam);
+    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r, duran, t: timeMs }, guc * (1 - LIGHT_FLICKER * titreme * (1 + dalga)), this.cam);
     lc.globalAlpha = guc;
   }
 
@@ -1046,7 +1052,7 @@ export class Renderer {
     const ekranda = (sx, sy, r) => !(sx < -r || sy < -r || sx > W + r || sy > H + r);
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
-      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true });
+      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, titreme: l.weatherProof ? CAM_TITREME : 1 });
     }
     for (const f of this.fires) {
       if (timeMs < f.t0 || timeMs >= f.until || f.sahne !== this.world.sceneId) continue;
@@ -1069,7 +1075,7 @@ export class Renderer {
 
     (this._isikDeposu ||= new IsikDeposu()).yeniKare();
     const duz = isiklar.length && Data.lights?.shadows !== false ? this._duzPerde(light) : null;
-    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz);
+    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz, L.titreme);
 
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
     this._drawLitFaces(lc, list, timeMs, guc, isiklar, duz ? duz.canvas : this.lightCanvas);
@@ -1191,8 +1197,8 @@ export class Renderer {
    * Yuz sayfasi KARANLIK tasir (isik maskesinin kendisi gibi).
    *
    * ORNEKLEME GENISLIGI: entity'de ayak izi (carpisma kutusu) genisligi,
-   * sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
-   * arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik.
+   * sprite'a yatay gerdirilir. Tacli agac (TAC_ORANI) haric: tepesi 32 px,
+   * govdesi 10 px; o butun eninin ortalamasini duz alir.
    *
    * kaynak: seritlerin okundugu maske - isik varken PURUZSUZ ikizi (_duzPerde).
    * Noktali maskenin tek satiri sprite boyuna gerilince dikey cizgi olurdu.
@@ -1238,6 +1244,7 @@ export class Renderer {
         // Serit: kaynak agacinin / susun bu karesinin dilimi (susta flipX ise aynali)
         p.kx = it.e.t === NESNE ? (it.e.n.rx ?? 0) + (it.kare ?? 0) * w : it.e.t === ENTITY.NODE ? (it.kare ?? 0) * w : 0;
         p.ayna = it.e.t === NESNE && !!it.e.n.flipX;
+        if (w >= TAC_ORANI * fw) { p.tac = true; p.fw = w; }
       } else {
         // Oyuncu ve NPC: birlesik sayfadan tek kare; kirpma ve katman katman cizim gerekmez
         const hal = this._karakterHali(it, timeMs), sayfa = hal && karakterSayfasi(hal.ly);
@@ -1264,8 +1271,9 @@ export class Renderer {
       const kx = Math.max(0, Math.min(W - 1, Math.round(p.sx - p.fw / 2)));
       p.serit = { kx, satir, kw: Math.max(1, Math.min(p.fw, W - kx)) };
       const yz = p.yuzey;
-      if (!yz?.cati || (isiklar && !isikDeger(p.serit))) continue;
-      if (yz.catiSatir) p.ust = Math.min(p.h, yz.catiSatir);
+      if ((!yz?.cati && !p.tac) || (isiklar && !isikDeger(p.serit) && !(p.tac && isikDeger({ ...p.serit, satir: satir - TAC_ARKA })))) continue;
+      if (p.tac) p.ust = p.h;
+      else if (yz.catiSatir) p.ust = Math.min(p.h, yz.catiSatir);
       else { p.resim = yz.govde; p.cati = yz.cati; p.c = { w: p.w, h: p.h }; }
     }
 
@@ -1329,9 +1337,12 @@ export class Renderer {
     for (const p of P) {
       if (!p.c && !p.ust) continue;
       const { x, y, w } = p.c ?? p, h = p.c ? p.c.h : p.ust;      // kendi hucresi ya da hucrenin ust bandi
-      const { kx, satir, kw } = p.serit, n = Math.max(2, Math.min(CATI_ORNEK, Math.ceil(kw / CATI_ARA)));
+      const { kx, satir, kw } = p.serit, n = p.tac ? 4 : Math.max(2, Math.min(CATI_ORNEK, Math.ceil(kw / CATI_ARA)));
       yuz.globalAlpha = 1 / n;
-      for (let i = 0; i < n; i++) yuz.drawImage(kaynak, kx + Math.floor((i + 0.5) * kw / n), satir, 1, 1, x, y, w, h);
+      if (p.tac) {
+        const arka = Math.max(0, satir - (p.onu ?? YUZ_ONU) - TAC_ARKA);
+        for (let i = 0; i < n; i++) yuz.drawImage(kaynak, kx + Math.floor((i & 1 ? 0.75 : 0.25) * kw), i < 2 ? satir : arka, 1, 1, x, y, w, h);
+      } else for (let i = 0; i < n; i++) yuz.drawImage(kaynak, kx + Math.floor((i + 0.5) * kw / n), satir, 1, 1, x, y, w, h);
     }
     yuz.globalAlpha = 1;
     yuz.globalCompositeOperation = 'source-over';

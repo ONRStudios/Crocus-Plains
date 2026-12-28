@@ -52,7 +52,7 @@
       },
       "interactRange": 28,
       "light": {
-        "radius": 96,
+        "radius": 120,
         "color": "#ffb45a"
       },
       "fee": 1

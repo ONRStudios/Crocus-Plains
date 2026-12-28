@@ -34,7 +34,7 @@ const { Tuval, SAYAC, icinde } = await import('./_sahte-tuval.mjs');
 const { Renderer } = await import('../client/js/render/renderer.js');
 const { BAYER4, isikAlfasi, isikResmi, RESIM_TAVANI, DEPO_TAVANI, DURMA_MS } = await import('../client/js/render/isikResmi.js');
 const { Data } = await import('../client/js/assets.js');
-const { ENTITY, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER } = await import('../shared/constants.js');
+const { ENTITY, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER, CAM_TITREME } = await import('../shared/constants.js');
 const { NESNE, nesneleriCoz, tabanHucreleri, yuzOnu } = await import('../shared/nesne.js');
 const { Collider } = await import('../shared/movement.js');
 const { hasLineOfSight } = await import('../shared/shadow.js');
@@ -88,11 +88,11 @@ console.log('\n--- 5.2) isik resmi ---');
 }
 
 /* --- Sahne: gercek _drawLight, gercek Collider; harita, dunya ve tuval sahte ------------------------------ */
-const RENK = [10, 16, 40], KARANLIK = 0.92;
+const RENK = [10, 16, 40], KARANLIK = 0.95;
 /** isiklar: { x, y, r } haritanin duran isiklari; duvarlar: 'tx,ty'; varliklar: entity'ler; atesler: yildirim atesleri. */
 function sahne({ isiklar = [], duvarlar = [], varliklar = [], atesler = [], kam = [0, 0], w = 240, h = 180, isik = 0.05, map = null } = {}) {
   const duvar = new Set(duvarlar);
-  map ||= { objectLayers: { lights: isiklar.map((l, i) => ({ id: i + 1, kind: 'torch', x: l.x, y: l.y, props: { radius: l.r } })) }, isOpaqueTile: (x, y) => duvar.has(`${x},${y}`), tileShadesRow: (x, y) => duvar.has(`${x},${y}`) };
+  map ||= { objectLayers: { lights: isiklar.map((l, i) => ({ id: i + 1, kind: l.tur ?? 'torch', x: l.x, y: l.y, props: { radius: l.r } })) }, isOpaqueTile: (x, y) => duvar.has(`${x},${y}`), tileShadesRow: (x, y) => duvar.has(`${x},${y}`) };
   const cv = new Tuval(), ana = new Tuval(); cv.width = ana.width = w; cv.height = ana.height = h;
   const lc = cv.getContext('2d'), durum = { isik, hava: null, kaynak: null, cizim: 0 };
   const R = Object.assign(Object.create(Renderer.prototype), {
@@ -213,6 +213,10 @@ console.log('\n--- 5.5) titreme ---');
   ok('5.5d ic mekanda isik tam guc', p(120) > TAM * (1 - 2 * LIGHT_FLICKER) - 0.01 && yakin(p(10), 0, 0.01), `${p(120).toFixed(3)}`);
   const iki = sahne({ isiklar: [{ x: 60, y: 90, r: 40 }, { x: 180, y: 90, r: 40 }] }), g = []; for (let t = 0; t < 3000; t += 210) { iki.kare(t); g.push(iki.silinen(60, 90) - iki.silinen(180, 90)); }
   ok('5.5e iki komsu isik ayni anda titremez', Math.max(...g) - Math.min(...g) > 0.01);
+  // Fener camin ardinda: alev gibi oynamaz, hafifce soluklanir
+  const oyna = (tur) => { const q = sahne({ isiklar: [{ x: 120, y: 90, r: 60, tur }] }), v = []; q.kare(0); for (let t = 0; t < 9000; t += 130) { q.kare(t); v.push(q.silinen(120, 90)); } return Math.max(...v) - Math.min(...v); };
+  const alev = oyna('torch'), cam = oyna('lantern');
+  ok('5.5f camin ardindaki isik (fener) alevin CAM_TITREME kati titrer', yakin(cam / alev, CAM_TITREME, 0.02) && alev > LIGHT_FLICKER, `alev ${alev.toFixed(3)}, fener ${cam.toFixed(3)}`);
 }
 
 /* --- 5.6 ------------------------------------------------------------------------------------------------ */

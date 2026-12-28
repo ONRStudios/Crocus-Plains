@@ -239,7 +239,7 @@ function sunucuKapat(p) {
 }
 
 let sunucu = null;
-const liste = [...CEVRIMDISI];
+const liste = process.argv.includes('--online') ? [] : [...CEVRIMDISI];      // --online: yalniz sunuculu paketler (--offline ile ayni anda kosabilir)
 if (!SADECE_CEVRIMDISI) {
   if (AYAKTAKINI_KULLAN) {
     if (await sunucuAyaktaMi()) {

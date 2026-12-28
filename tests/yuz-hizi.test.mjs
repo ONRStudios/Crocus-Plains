@@ -40,9 +40,10 @@ Data.lights = { shadows: true, surfaces: { enabled: true } };
 const RENK = [10, 16, 40], KARANLIK = 0.8;
 /** Sprite'lar: w x h dolu dikdortgen, icinde `delik` sutunu saydam; e.alfa verilirse yari saydam. sx, sy = ayak (alt orta). */
 const sprite = (id, sx, sy, w = 8, h = 12, delik = -1) => ({ sx, sy, wx: sx, wy: sy, e: { id, t: ENTITY.PLAYER, w, h, delik } });
-function ciz(list, { W = 120, H = 80, acik = 60, yuzler = [], dosya = null, guc, isiklar, kam = { x: 0, y: 0 } } = {}) {
+function ciz(list, { W = 120, H = 80, acik = 60, bant = null, yuzler = [], dosya = null, guc, isiklar, kam = { x: 0, y: 0 } } = {}) {
   const isik = new Tuval(); isik.width = W; isik.height = H; const lc = isik.getContext('2d');
   lc.fillStyle = `rgba(${RENK}, ${KARANLIK})`; lc.fillRect(0, 0, W, H); lc.clearRect(acik, 0, W - acik, H);
+  if (bant) lc.fillRect(bant[0], bant[2] ?? 0, bant[1], H);       // aydinligin icinde dar golge: govdenin attigi
   const R = Object.assign(Object.create(Renderer.prototype), {
     lightCanvas: isik, lightCtx: lc, cam: { ...kam, w: W, h: H },
     world: { currentTint: () => RENK, _collisionBoxOf: () => null }, _spriteFileOf: () => dosya, _spriteBoxOf: (e) => ({ w: e.w, h: e.h }),
@@ -191,8 +192,23 @@ console.log('\n--- 3) yuzey maskeli sprite ---');
   const acik = ciz([nesne(1, 45, AYAK)], { acik: 0, dosya }).alfa;
   ok('3.7 Isigin onundeki bina TAMAMEN aydinlik: catisi ve agac tepesi kararmaz', yuzler.every(([x, y]) => acik(x, y) < 0.01));
   ok('3.8 Yari saydam (soluk) sprite maskeyi yarim deler', yakin(ciz([nesne(1, 45, AYAK, { soluk: true })], { acik: 120, dosya }).alfa(48, Y0 + 40), KARANLIK / 2));
+  /* TACLI AGAC: tepesi 32 px, govdesi 10 px. Mesale arkadayken yalniz govdenin onu golgede kalir; tepe o 10 pikselin
+   * degil, eninin iki yanindaki yerin ortalamasini alir. Eskiden aydinlik cimende simsiyah bir siluet duruyordu. */
+  const tacR = new Tuval(), tacM = new Tuval(); for (const cv of [tacR, tacM]) { cv.width = 32; cv.height = BOY; }
+  kutu(tacR.getContext('2d'), 'rgb(60, 110, 50)', 0, 0, 32, 34); kutu(tacR.getContext('2d'), 'rgb(90, 60, 40)', 11, 34, 10, 14);
+  kutu(tacM.getContext('2d'), 'rgb(255, 0, 0)', 0, 0, 32, 20); kutu(tacM.getContext('2d'), 'rgb(0, 255, 0)', 0, 20, 4, 14);
+  RESIM.set('deneme_tac.png', tacR); RESIM.set('deneme_tac.yuzey.png', tacM); await loadImages([PATHS.sprite('deneme_tac.png')]); await loadSurfaceMasks([PATHS.sprite('deneme_tac.png')]);
+  const agac = (id, sx) => ({ sx, sy: AYAK, wx: sx, wy: AYAK, kare: 0, e: { id, t: NESNE, w: 32, h: BOY, n: { dosya: 'deneme_tac.png', rx: 0, w: 32, h: BOY, flipX: false, tabanPx: { w: 10, h: 6 } } } });
+  const TEPE = [45, 50, 60, 70, 75].flatMap((x) => [2, 15, 25, 33].map((y) => [x, Y0 + y])), tepe = (r) => TEPE.map(([x, y]) => r.alfa(x, y)), ayniMi = (v) => Math.max(...v) - Math.min(...v) < 0.012;
+  const arka = tepe(ciz([agac(1, 60)], { acik: 0, bant: [54, 12], dosya: 'deneme_tac.png' }));
+  ok('3.11 Mesale agacin arkasinda: tepe govdenin golgesiyle kararmaz, her yani ayni', Math.max(...arka) < 0.05 && ayniMi(arka), `en koyu ${Math.max(...arka)}`);
+  const karanlikta = tepe(ciz([agac(1, 60)], { acik: 120, dosya: 'deneme_tac.png' })), sinirda = tepe(ciz([agac(1, 60)], { acik: 60, dosya: 'deneme_tac.png' }));
+  ok('3.12 Karanliktaki agac karanlik; isigin sinirindaki yari aydinlik ve duz (dikey cizgi yok)', karanlikta.every((v) => yakin(v, KARANLIK)) && ayniMi(sinirda) && yakin(sinirda[0], KARANLIK / 2), `${karanlikta[0]} / ${sinirda[0]}`);
+  // Onu butunuyle golgede (yandaki agacin golgesi), arkasi aydinlik: tepe yere en yakin iki siranin ortasinda kalir
+  const onuGolge = tepe(ciz([agac(1, 60)], { acik: 0, bant: [0, 120, AYAK - 4], dosya: 'deneme_tac.png' }));
+  ok('3.13 Onu golgede, arkasi aydinlik agac yari aydinlik kalir', ayniMi(onuGolge) && yakin(onuGolge[0], KARANLIK / 2), `${onuGolge[0]}`);
   // Onde duran maskesiz sayilan degil, AYNI turden nesne: arkadakinin catisi ondekinin on yuzunun ustune binmez
-  const on = nesne(2, 45, AYAK), arka = nesne(1, 45, AYAK - 20), iki = sahne([arka, on]).isik, tek = sahne([on]).isik; let f = 0;
+  const on = nesne(2, 45, AYAK), geri = nesne(1, 45, AYAK - 20), iki = sahne([geri, on]).isik, tek = sahne([on]).isik; let f = 0;
   for (let y = Y0; y < AYAK; y++) for (let x = 40; x < 49; x++) for (let n = 0; n < 4; n++) if (Math.abs(iki.px[(y * 120 + x) * 4 + n] - tek.px[(y * 120 + x) * 4 + n]) > 1e-6) f++;
   ok('3.9 Onde duran nesne arkadakinin BUTUN yuzlerini ezer (arka cati ondekinin ustune binmez)', f === 0, `${f} farkli deger`);
   const n10 = sahne(Array.from({ length: 10 }, (_, i) => nesne(i + 1, 10 + i * 10, AYAK))).cagri, n40 = sahne(Array.from({ length: 40 }, (_, i) => nesne(i + 1, 10 + (i % 10) * 10, AYAK - i % 4))).cagri, basi = (n40 - n10) / 30;

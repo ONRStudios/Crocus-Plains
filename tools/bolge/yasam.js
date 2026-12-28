@@ -58,7 +58,7 @@ export const KAYNAK_SAYILARI = {
   'Kuzey gölü': { fish_spot_river: 5 },
   'Güney gölü': { fish_spot_river: 6 },
   [NEHIRLER]: { fish_spot_river: 15 },
-  [HER_YER]: { bush_berry: 60, plant_fiber: 70, herb_patch: 45 },
+  [HER_YER]: { bush_berry: 60, plant_fiber: 180, herb_patch: 45 },
 };
 
 /** Kurt grubunun boyu; liste sirayla doner. Yazmayan bolgede tek gezer. */
@@ -77,6 +77,8 @@ const KESILEN = { tree_oak: ['agac_mese', 'yaban_mese'], tree_pine: ['cam'], tre
 const IRISI = { agac_mese: 'yaban_mese', cam: 'cam_buyuk', hus: 'hus2' };
 const PENCERE_ENCOK = 100;                   // 3 x 3 chunk'ta spawn
 const DENEME = 20;                           // nokta basina karsilastirilan aday
+/** Lif ilk mesalenin ve ipin malzemesi: yoldan gecen gorsun. Yola bu kadar yakin (karo) aday bu kat 'uzak' sayilir, once o secilir. */
+const YOL_KENARI = [1, 9], YOL_PAYI = 2;
 const CORAK = 0.45;                          // 'Her yer' kaynaklari bozkirda ve kayalikta bu oranda "yakin" sayilir: seyrek
 
 const oku = (rel) => JSON.parse(fs.readFileSync(new URL(`../../data/${rel}`, import.meta.url), 'utf8'));
@@ -358,9 +360,10 @@ export function yasamKur({ arazi, tarif, nesneler, bitkiler, sabitSpawnlar, kati
   });
 
   /* ================================================================ ay mantari, meyve, lif, ot */
+  const yolKenari = (p) => { const u = yolUzak[p.ty * M + p.tx]; return u >= YOL_KENARI[0] && u <= YOL_KENARI[1]; };
   tamamla(suzgec(KAYNAK_SAYILARI, (t) => ['glowcap', 'bush_berry', 'plant_fiber', 'herb_patch'].includes(t)), (tur, bolge, adet) => serp(tur, bolge, adet, {
     ...karada(tur, bolge, gorunur), boylar: OBEK[tur], agirlik: (k) => (k === tur ? 1 : OBEK[k] && !k.startsWith('ore_') ? 1.6 : 0),
-    ...(bolge === HER_YER && { puanla: (p, v) => (dogasi(p.tx, p.ty) >= DOGA.bozkir ? v * CORAK : v) }),
+    ...(bolge === HER_YER && { puanla: (p, v) => v * (dogasi(p.tx, p.ty) >= DOGA.bozkir ? CORAK : 1) * (tur === 'plant_fiber' && yolKenari(p) ? YOL_PAYI : 1) }),
   }));
 
   /* ================================================================ olta yerleri */

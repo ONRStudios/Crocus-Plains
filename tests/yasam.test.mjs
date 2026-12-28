@@ -74,7 +74,7 @@ const KAYNAK = [
   [['ore_copper'], ['Kuzey kayalığı'], 8], [['ore_copper'], ['Batı kayalığı'], 6], [['ore_copper'], ['Güney kayalığı'], 12],
   [['ore_coal'], ['Batı kayalığı'], 8], [['ore_coal'], ['Güney kayalığı'], 26], [['ore_iron'], ['Güney kayalığı'], 18],
 ];
-const TOPLAM = { ore_stone: 40, ore_copper: 26, ore_coal: 34, ore_iron: 18, fish_spot_river: 26, hive_wild: 12, glowcap: 40, bush_berry: 60, plant_fiber: 70, herb_patch: 45 };
+const TOPLAM = { ore_stone: 40, ore_copper: 26, ore_coal: 34, ore_iron: 18, fish_spot_river: 26, hive_wild: 12, glowcap: 40, bush_berry: 60, plant_fiber: 180, herb_patch: 45 };
 const KESILEN_TOPLAM = 443, PAY = 0.15, tutar = (n, hedef) => Math.abs(n - hedef) <= hedef * PAY;
 
 /* ------------------------------------------------------------------ yukleme */

@@ -73,7 +73,7 @@ const sapan = saatler.filter(([id, h]) => Math.abs(saate(FAZ[id].from) - h) > 0.
 ok('3. Faz baslangiclari tasarimdaki saatlere oturuyor', sapan.length === 0,
   saatler.map(([id]) => `${id}=${ss(FAZ[id].from)}`).join(' '));
 
-ok('4. Gece parlakligi 0.10', FAZ.night.light === 0.10, `${FAZ.night.light}`);
+ok('4. Gece parlakligi 0.05', FAZ.night.light === 0.05, `${FAZ.night.light}`);
 ok('5. Gece gunduzden belirgin karanlik', FAZ.night.light <= FAZ.day.light * 0.2,
   `gece ${FAZ.night.light} / gunduz ${FAZ.day.light}`);
 
@@ -313,7 +313,7 @@ console.log('\n--- golge: isik duvardan gecmez ---');
 
 /* --- Sehir aydinlatmasi -------------------------------------------------
  * BLOK H: "Sehir ici: bol isik -> karanlik nokta az."
- * Gece 0.10'a inince bu bir suslemeden cikip ZORUNLULUK oldu: isiksiz bir
+ * Gece 0.05'e inince bu bir suslemeden cikip ZORUNLULUK oldu: isiksiz bir
  * kasaba, yeni oyuncuyu dogdugu yerde karanlikta birakir.
  *
  * ISIKLAR ARTIK ENTITY DEGIL. Eskiden station_torch direkleriydi: 92 tanesi

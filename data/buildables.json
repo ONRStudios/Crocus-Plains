@@ -201,7 +201,7 @@
       "sprite": "resources/torch_post.png", "spriteRuined": "resources/torch_post_ruined.png",
       "tiles": { "w": 1, "h": 1 },
       "collision": { "w": 6, "h": 4 },
-      "light": { "radius": 84, "color": "#ffb45a" },
+      "light": { "radius": 108, "color": "#ffb45a" },
       "cost": [{ "item": "stick", "qty": 2 }, { "item": "fiber", "qty": 1 }],
       "skill": "construction",
       "reqLevel": 1,

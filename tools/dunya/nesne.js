@@ -687,11 +687,12 @@ export function uzunOt(tohum = 1) {
   return seritKur(3, 20, 18, (t, ox, k) => {
     const egim = [0, -1, 1][k];
     for (let i = 0; i < 22; i++) {
-      const x = 2 + Math.floor(hash(i, 1, tohum + 20) * 16), boy = 9 + Math.floor(hash(i, 2, tohum + 21) * 8), yon = (hash(i, 3, tohum + 22) - 0.5) * 2;
+      // Dip yuvarlak: kenardaki saplar yukaridan baslar, en koyu renk yalniz ortada. Duz ve koyu dip gece otun altinda dikdortgen golge gibi duruyordu.
+      const x = 2 + Math.floor(hash(i, 1, tohum + 20) * 16), orta = Math.abs(x - 9.5) / 8, dip = 17 - Math.round(orta * orta * 2.6 + hash(i, 4, tohum + 23) * 0.9), boy = 9 + Math.floor(hash(i, 2, tohum + 21) * 8), yon = (hash(i, 3, tohum + 22) - 0.5) * 2;
       for (let j = 0; j < boy; j++) {
         const u = j / boy, x2 = x + Math.round((yon + egim * 1.5) * u * u * 2.2);
-        t.koy(ox + x2, 17 - j, u > 0.86 ? R[4] : u > 0.62 ? R[3] : u > 0.32 ? R[2] : u > 0.12 ? R[1] : R[0]);
-        if (j < 3) t.koy(ox + x2 + 1, 17 - j, R[j === 0 ? 0 : 1]);
+        t.koy(ox + x2, dip - j, u > 0.86 ? R[4] : u > 0.62 ? R[3] : u > 0.32 ? R[2] : u > 0.12 || orta > 0.45 ? R[1] : R[0]);
+        if (j < 3 && orta < 0.8) t.koy(ox + x2 + 1, dip - j, R[j === 0 && orta < 0.3 ? 0 : j === 2 ? 2 : 1]);
       }
     }
   });

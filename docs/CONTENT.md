@@ -1152,7 +1152,7 @@ Fazlar **kodda degil** `data/daycycle.json` icinde:
     { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55 },
     { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00 },
     { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55 },
-    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.10 }
+    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.05 }
   ]
 }
 ```
@@ -1189,7 +1189,8 @@ oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
 |---|---|
 | `LIGHT_BANDS` | isigin merkezden kenara kac basamakta sondugu; basamaklar birbirine nokta nokta gecer (az = kaba, cok = airbrush) |
 | `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
-| `LIGHT_FLICKER` | mesale titremesi, isigin parlakligi en cok bunun iki kati kisilir — **cok hafif** olmali, goz yormamali |
+| `LIGHT_FLICKER` | alevin titremesi, isigin parlakligi en cok bunun iki kati kisilir — goz yormamali; yaricap oynamaz |
+| `CAM_TITREME` | camin ardindaki isik (`weatherProof`: fener, pencere) alevin bu kati kadar titrer |
 
 **DITHERING (2026-12-26).** Basamaklar eskiden ic ice bes keskin halkaydi;
 meydanda fenerlerin halkalari kesisip yerde ag gibi bir desen birakiyordu.
@@ -1285,7 +1286,7 @@ yayar:
 
 ```json
 { "id": "torch", "equip": "offhand", "paperdoll": "held_torch",
-  "light": { "radius": 76, "color": "#ffb45a" } }
+  "light": { "radius": 100, "color": "#ffb45a" } }
 ```
 
 **ISIKLAR PAYLASILIR:** yaricap oyuncunun ag durumuna (`lt`) girer, yani
@@ -2288,9 +2289,12 @@ karanlik kalirlar. Yeni bir duvar tile'i eklersen listeye yaz, yoksa
 karanlik kalir.
 
 **Ornekleme genisligi** entity'de AYAK IZI (carpisma kutusu) genisligi,
-sprite'a yatay gerdirilir. Agacin tepesi 32 px ama govdesi 10 px: isik
-arkadaysa govdenin onundeki 10 px golgede, agac butunuyle karanlik. Tepenin
-ucundaki lekelere bakilsaydi arkadan aydinlanan agacin kenarlari parlardi.
+sprite'a yatay gerdirilir. **Tacli agac haric** (resmi tabaninin en az iki
+kati genis): tepesi 32 px, govdesi 10 px. Govdenin onundeki o 10 px, mesale
+arkadayken govdenin kendi golgesidir; agac aydinlik cimende simsiyah
+duruyordu. Tacli agac govdesinin iki yanindaki dort noktanin (ikisi ayagin
+onunde, ikisi 14 px arkasinda) ortalamasini duz alir: `renderer.js` ->
+`TAC_ORANI`, `TAC_ARKA`.
 
 
 ### YUZEY MASKESI (W3): sanatci hangi pikselin hangi yuz oldugunu soyler
@@ -2463,7 +2467,7 @@ tekrar bakariz").
 
 `data/lights.json` -> `player.aura: 0`. Kullanici karari: mesale yoksa
 isik yok. Isiksiz oyuncu gece sadece perdenin altindan kalan kadarini gorur
-(`renderer.js` -> `DUZ_PERDE_TAVANI` = 0.92, yani %8). Geri istersen sayiyi
+(`renderer.js` -> `DUZ_PERDE_TAVANI` = 0.96; gece `light` 0.05, yani %5). Geri istersen sayiyi
 yaz - kod degismez.
 
 ### YAN BULGU: yildirim atesinin isigi hic cizilmiyormus
@@ -3851,7 +3855,7 @@ Bilmeniz gerekenler:
 
 - **Kurt sayısını sürünün boyuna bölünecek şekilde yazın:** Büyük bozkır ve Güney kayalığında 3'ün, Doğu ve Delta ormanında 2'nin katı. Sürü boyları `SURU` satırındadır.
 - **Kesilen ağaç yeni ağaç değildir.** Üretici haritadaki bir süs ağacını kesilen ağaca çevirir: `tree_oak` bir meşenin, `tree_pine` bir `cam`ın, `tree_birch` bir `hus`un yerine geçer. Yabanda kesilene benzeyen süs ağacı kalmaz, kalanlar iri türe döner; oyuncu kesilecek ağacı boyundan tanır. Bir bölgede ne kadar uygun süs ağacı varsa en çok o kadar kesilen ağaç olabilir.
-- **`Her yer` satırı** (meyve, lif, ot) bütün bölgeye birden dağılır. Bozkır ve kayalık seyrek kalır; ne kadar seyrek olduğu `CORAK` sayısıdır (küçüldükçe seyrekleşir).
+- **`Her yer` satırı** (meyve, lif, ot) bütün bölgeye birden dağılır. Bozkır ve kayalık seyrek kalır; ne kadar seyrek olduğu `CORAK` sayısıdır (küçüldükçe seyrekleşir). Lif önce yol kenarına konur, ilk meşalenin malzemesini yoldan geçen görsün: `YOL_KENARI` (yola uzaklık, karo) ve `YOL_PAYI`.
 - **Madenler, meyveler, otlar ve mantarlar küçük öbek halinde konur;** öbek boyları `OBEK` listesindedir ve sırayla döner.
 - **İskelet bu listelere yazılmaz.** Kulenin, taş çemberin ve mezarlığın küçük haritasındadır.
 - Bir sayıyı değiştirince başka noktalar da biraz yer değiştirir; bu olağandır. Aynı sayılar her zaman aynı haritayı verir.
