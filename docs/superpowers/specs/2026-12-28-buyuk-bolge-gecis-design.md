@@ -72,7 +72,8 @@ kapanir; eski sunucu 30 saniyede bir eski koordinatlari geri yazar. Bu yuzden ve
 denenir; doluysa bugunku "PORT DOLU" mesajiyla cikilir, hicbir sey yazilmaz.
 
 **Kayit eski haritaya mi ait?** Isaret degil, veritabaninin kendisi soyler: `market_stalls` her acilista haritadan tazelenen
-tezgah yerini tutar. `meadowbrook` tezgahlarindan biri 64x48 karonun icindeyse kayit eski haritanindir ve is yapilir; degilse
+tezgah yerini tutar. `meadowbrook` tezgahlarindan biri 128x128 karonun icindeyse (Aralik'tan onceki haritada (59,70)'teydiler; yeni
+haritada hepsi x >= 572) kayit eski haritanindir ve is yapilir; degilse
 (deneme veritabanlari, bir kez gecmis olanlar) hic dokunulmaz. Hic tezgah satiri yoksa: `meadowbrook`'ta karakter varsa eski, yoksa
 bos kayittir. Boylece eski surume donup yeniden guncelleyen de dogru tasinir, yarida kapanan acilis da zarar vermez.
 
