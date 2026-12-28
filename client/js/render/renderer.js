@@ -81,7 +81,8 @@ const YUZ_ONU = 1;
  *  ornek alinir. Dikine gerilen serit catida keskin isik cizgisi birakiyordu (kullanici bildirdi). */
 const CATI_ARA = 24, CATI_ORNEK = 4;
 /** Tabani olmayan (ustunden yurunen) ve boyu bunu gecmeyen sus - cicek, ot, saz - ZEMIN
- *  sayilir: yuz gecisine girmez, altindaki yerin isigini alir. Ormanda nesnelerin ucte ikisi. */
+ *  sayilir: yuz gecisine girmez, altindaki yerin isigini alir. Ormanda nesnelerin ucte ikisi.
+ *  Parsel kazigi da (14 px) boyledir: arazide gece FPS +%6. Tabela uzundur, yuzunu alir. */
 const YER_SUSU_BOY = 18;
 
 /**
@@ -1219,7 +1220,7 @@ export class Renderer {
       const kutu = this._spriteBoxOf(it.e);
       if (!kutu) continue;
       const { w, h } = kutu;
-      if (it.e.t === NESNE && !it.e.n.tabanPx && h <= YER_SUSU_BOY) continue;
+      if (h <= YER_SUSU_BOY && (it.e.t === PARSEL || (it.e.t === NESNE && !it.e.n.tabanPx))) continue;
       const dx = Math.round(it.sx - w / 2), dy = Math.round(it.sy - h);
       if (!ekranda(dx, dy, w, h)) continue;
       const fw = it.e.t === NESNE

@@ -13,7 +13,7 @@
  *   8.5 kare basina yeni nesne uretilmez (havuz)
  *   8.6 `gorsel` yoksa, resim yuklenmediyse, parsel yoksa oge de hata da yok
  *   8.7 listeyi gezen oteki yerler: leke yok, etiket yok; oge basina tek resim
- *   8.8 gece: haritadaki dik nesneyle ayni yuz isigi, ek pahali okuma yok
+ *   8.8 gece: tabela haritadaki dik nesneyle ayni yuz isigini alir, kazik (kisa sus) hic almaz; ek pahali okuma yok
  *   8.9 kiralik bina odasi da bir parsel kaydidir ama arazi degildir: kazik da tabela da yok
  *
  * Gercek istemci: Renderer, ClientWorld, assets; resimler diskteki PNG'ler, tuval pikseli hesaplayan
@@ -237,10 +237,12 @@ console.log('\n--- gece ---');
   const fark = (a, b) => a.px.reduce((n, v, i) => n + (Math.abs(v - b.px[i]) > 1e-6), 0);
   /** Ayni resimler, ayni yerde, haritanin kendi nesneleri olarak. */
   const nesneOlarak = (liste) => liste.map((o, i) => ({ id: i + 1, sn: i, t: NESNE, dosya: o.dosya, x: o.x, y: o.y, w: OLCU[o.dosya]?.width, h: OLCU[o.dosya]?.height, rx: 0, kare: 1, tabanPx: { dx: -4, dy: -4, w: 8, h: 4 } }));
-  dene('8.8 gece yuz isigi: maske, ayni yerdeki dik harita nesneleriyle birebir ayni; resimlerin yuzey maskesi kullanilir', () => {
-    const p = [parsel('A', 100, 100)], ogeler = nesneOlarak(uret(p, kamera(40, 40))), a = gece(p), b = gece([], ogeler), bos = gece([]);
-    const maskeli = [TABELA, KAZIK].every((u) => surfaceOf(u)?.masked);
-    return [ogeler.length === 5 && maskeli && fark(a, bos) > 0 && fark(a, b) === 0, `bos geceden ${fark(a, bos)} deger farkli, nesneden ${fark(a, b)}; maskeli ${maskeli}`];
+  dene('8.8 gece yuz isigi: tabela ayni yerdeki dik harita nesnesiyle birebir ayni, kazik yuz gecisine girmez; resimlerin yuzey maskesi var', () => {
+    const p = [parsel('A', 100, 100)], ogeler = nesneOlarak(uret(p, kamera(40, 40))), yalnizTabela = ogeler.filter((o) => PATHS.sprite(o.dosya) === TABELA);
+    const a = gece(p), hepsi = gece([], ogeler), b = gece([], yalnizTabela), bos = gece([]), maskeli = [TABELA, KAZIK].every((u) => surfaceOf(u)?.masked);
+    // fark(hepsi, b) > 0: kaziklar bu sahnede yuz alsaydi maske degisirdi, yani son kosul bos degil
+    return [ogeler.length === 5 && yalnizTabela.length === 1 && maskeli && fark(b, bos) > 0 && fark(hepsi, b) > 0 && fark(a, b) === 0,
+      `tabela bos geceden ${fark(b, bos)} deger farkli, kaziklar yuz alsa ${fark(hepsi, b)} daha; parsel - tabela ${fark(a, b)}; maskeli ${maskeli}`];
   });
   dene('8.8b pahali okuma parsel sayisiyla artmaz', () => {
     const cok = Array.from({ length: 4 }, (_, i) => parsel(`P${i}`, 60 + (i % 2) * 112, 40 + Math.floor(i / 2) * 96)), a = gece([cok[0]]).kirli, b = gece(cok).kirli;
