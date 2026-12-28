@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 import { MAX_SKILL_LEVEL } from '../shared/constants.js';
+import { yedekAl as dbYedekAl } from '../server/db/yedek.js';
 import * as islem from './admin-islemler.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,12 +99,7 @@ function sunucuKapaliOlmali(neden) {
 
 /** Yedek al. Silme/temizleme oncesi kendiliginden cagrilir. */
 function yedekAl(etiket = 'yedek') {
-  const damga = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  const hedef = `${DB_FILE}.${etiket}-${damga}.bak`;
-  /* WAL'daki degisiklikler ana dosyaya yazilmadan kopyalarsak yedek eksik
-   * kalir - once kontrol noktasi. */
-  try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* WAL yoksa sorun degil */ }
-  fs.copyFileSync(DB_FILE, hedef);
+  const hedef = dbYedekAl(db, DB_FILE, etiket);
   console.log(`  Yedek alindi: ${path.basename(hedef)}`);
   return hedef;
 }
@@ -323,21 +319,8 @@ async function konumSifirlaIslemi() {
 
   const sahneDosyasi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/scenes.json'), 'utf8'));
   const kapaliSahneler = (sahneDosyasi.scenes || []).filter((s) => s.kapali).map((s) => s.id);
-  const sahneler = ['meadowbrook', ...kapaliSahneler];
-
-  /* Hedef: yeni haritanin player_start noktasi (Tiled'da kind ozelligi). */
-  const haritaYolu = path.join(ROOT, 'assets/maps/meadowbrook.tmj');
-  const harita = JSON.parse(fs.readFileSync(haritaYolu, 'utf8'));
-  const ozellik = (o, ad) => (o.properties || []).find((p) => p.name === ad)?.value;
-  let baslangic = null;
-  for (const katman of harita.layers || []) {
-    for (const o of katman.objects || []) {
-      if (o.name === 'player_start' || o.type === 'player_start' || o.class === 'player_start'
-          || ozellik(o, 'kind') === 'player_start') baslangic = o;
-    }
-  }
-  if (!baslangic) { console.log('\n  HATA: meadowbrook.tmj içinde "player_start" bölgesi bulunamadı.\n'); return; }
-  const hedef = { sahne: 'meadowbrook', x: baslangic.x, y: baslangic.y };
+  const hedef = islem.varsayilanBaslangic(ROOT);
+  const sahneler = [hedef.sahne, ...kapaliSahneler];
 
   const yer = sahneler.map(() => '?').join(',');
   const sayi = db.prepare(`SELECT COUNT(*) c FROM characters WHERE scene_id IN (${yer})`).get(...sahneler).c | 0;

@@ -167,7 +167,11 @@ export function getDb() {
 }
 
 export function closeDatabase() {
-  if (db) { db.close(); db = null; console.log('[db] kapatildi'); }
+  if (!db) return;
+  db.close();
+  db = null;
+  cache.clear();              // ifadeler kapanan veritabanina aitti
+  console.log('[db] kapatildi');
 }
 
 /** Kucuk yardimci: hazir ifade onbellegi. */
@@ -182,5 +186,9 @@ export function tx(fn) {
   const d = getDb();
   d.exec('BEGIN');
   try { const r = fn(); d.exec('COMMIT'); return r; }
-  catch (e) { d.exec('ROLLBACK'); throw e; }
+  catch (e) {
+    // Disk dolunca SQLite islemi kendisi geri alir; ikinci ROLLBACK'in hatasi asil sebebi (e) ortmesin
+    try { d.exec('ROLLBACK'); } catch { /* zaten geri alinmis */ }
+    throw e;
+  }
 }

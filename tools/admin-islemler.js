@@ -12,6 +12,9 @@
  * Tehlikeli olani cagirmadan once onay almak ve yedek almak CAGIRANIN isi.
  * ---------------------------------------------------------------------------
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { totalXpForLevel } from '../shared/formulas.js';
 import { INVENTORY_SLOTS } from '../shared/constants.js';
 
@@ -263,6 +266,17 @@ export function toplulukTemizligi(db, korunanIdler) {
     db.exec('COMMIT');
     return { silinen: silinecek, arazi, yapi };
   } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
+/** Varsayilan sahne (data/scenes.json "default") ve haritasindaki player_start noktasi. @param kok proje koku */
+export function varsayilanBaslangic(kok) {
+  const oku = (rel) => JSON.parse(fs.readFileSync(path.join(kok, rel), 'utf8'));
+  const sahne = oku('data/scenes.json').scenes.find((s) => s.default);
+  if (!sahne) throw new Error('data/scenes.json içinde "default": true olan sahne yok.');
+  const nokta = oku(sahne.map).layers.flatMap((k) => k.objects || []).find((o) =>
+    [o.name, o.type, o.class, (o.properties || []).find((p) => p.name === 'kind')?.value].includes('player_start'));
+  if (!nokta) throw new Error(`${sahne.map} içinde "player_start" bölgesi bulunamadı.`);
+  return { sahne: sahne.id, x: nokta.x, y: nokta.y };
 }
 
 /**

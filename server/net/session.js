@@ -37,7 +37,9 @@ import { enterScene as fogEnter, leaveScene as fogLeave, fogInfo } from '../game
 import {
   findOrCreatePlayer, getCharacterByPlayer, adAlinmisMi, createCharacter,
   loadSkills, loadInventory, loadEquipment, saveInventory, logTransaction,
+  getWorldState,
 } from '../db/repositories.js';
+import { GECIS_NOTU, gecisMesajlari } from '../db/gecis.js';
 
 let _nextSessionId = 1;
 
@@ -465,6 +467,11 @@ export class Session {
     this.send(S2C.INVENTORY, inventory.toNet());
     this.send(S2C.SKILLS, { lines: skills.toNet() });
     this.send(S2C.STATS, player.statsNet());
+    // Buyuk Meadowbrook'a gecisten sonraki ilk giris (bkz. server/db/gecis.js)
+    for (const text of gecisMesajlari(character, getWorldState(GECIS_NOTU), isNew)) {
+      this.send(S2C.CHAT, { from: '', text, channel: 'system' });
+      this.send(S2C.TOAST, { text, kind: 'info' });
+    }
     targetScene.broadcast(S2C.CHAT, { from: '', text: `${player.name} Meadowbrook'a geldi.`, channel: 'system' }, player.id);
 
     console.log(`[giris] ${player.name} (#${player.characterId}) -> ${targetScene.id} | cevrimici: ${world.playerCount()}`);

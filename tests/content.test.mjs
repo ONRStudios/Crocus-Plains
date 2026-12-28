@@ -327,7 +327,7 @@ console.log('\n--- olta yerleri ---');
 
   /* Her olta node'u dunyaya KONMUS olmali: tanimi olup spawn'i olmayan
    * node oyunda hic gorunmez. */
-  const konan = new Set([...Object.values(EXTRA_SPAWNS).flat().map((s) => s.kind), ...acikSpawnTurleri()]);
+  const konan = acikSpawnTurleri();
   const konmayan = acikOlta.filter((n) => !konan.has(n.id));
   ok('19e. Tanimli her olta yeri dunyaya konmus', konmayan.length === 0,
     konmayan.map((n) => n.id).join(', ') || [...konan].filter((k) => k.startsWith('fish_')).join(', '));

@@ -4,18 +4,20 @@
  * CROCUS PLAINS - SUNUCU GIRIS NOKTASI
  *
  * Yaptiklari:
- *   1. Ayarlari okur
+ *   1. Ayarlari okur, portun bos oldugunu dener
  *   2. Veritabanini acar / semayi kurar
  *   3. data/*.json iceriklerini yukler ve DOGRULAR
  *   4. Tiled haritalarini yukler, sahneleri kurar
- *   5. HTTP (istemci dosyalari) + WebSocket (oyun) sunucusunu baslatir
- *   6. Otoriter tick dongusunu calistirir
+ *   5. Eski (kucuk) haritanin kayitlarini bir kez tasir (server/db/gecis.js)
+ *   6. HTTP (istemci dosyalari) + WebSocket (oyun) sunucusunu baslatir
+ *   7. Otoriter tick dongusunu calistirir
  *
  * Calistirma:  npm start
  * Disaridan baglanti icin: docs/DEPLOYMENT.md
  * ---------------------------------------------------------------------------
  */
 import { Session } from './net/session.js';
+import { portuDene } from './net/port.js';
 import { statikSunucu } from './net/statik.js';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -25,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { openDatabase, closeDatabase, denemeDbUyarisi } from './db/database.js';
 import { syncItemDefs, syncRecipeDefs, stats } from './db/repositories.js';
+import { buyukHaritayaGec } from './db/gecis.js';
 import { Content } from './content/content.js';
 import { World } from './game/world.js';
 import { validateStops } from './game/travel.js';
@@ -132,6 +135,29 @@ console.log('\n=========================================');
 console.log('  CROCUS PLAINS - sunucu baslatiliyor');
 console.log('=========================================\n');
 
+/**
+ * Port dinlenemiyor: sebebi yaz ve CIK. Iki yerden gelir: veritabani
+ * acilmadan onceki deneme ve asil dinleme (asagida httpServer).
+ */
+function dinlemeHatasi(e) {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`
+PORT DOLU: ${PORT} portunu başka bir süreç kullanıyor.
+Neredeyse her zaman sebebi: önceki sunucu hâlâ çalışıyor.
+
+  Kimin tuttuğunu bul :  netstat -ano | findstr :${PORT}
+  Kapat               :  taskkill /PID <pid> /F
+  Ya da başka port    :  set PORT=8081 && npm start
+`);
+  } else {
+    console.error(`\nSUNUCU BASLATILAMADI: ${e.message}\n`);
+  }
+  process.exit(1);
+}
+
+// Veritabanina dokunmadan ONCE: eski sunucu hala aciksa kayitlar degismesin (bkz. net/port.js)
+try { await portuDene(PORT, HOST); } catch (e) { dinlemeHatasi(e); }
+
 const dbUyarisi = denemeDbUyarisi({ denemeSahne: process.env.DENEME_SAHNE, dosya: DB_FILE, asil: config.db.file, kok: ROOT });
 if (dbUyarisi) console.warn(dbUyarisi);
 openDatabase(DB_FILE, ROOT);
@@ -170,6 +196,19 @@ validateStops(world);
   }
 }
 
+/* BUYUK MEADOWBROOK: eski haritanin konumlari ve sisi bir kez tasinir, once yedek alinir.
+ * loadStalls'tan ONCE: kaydin eski haritaya ait oldugunu tezgahlarin yeri soyler. */
+try {
+  const gecis = buyukHaritayaGec({ dosya: path.resolve(ROOT, DB_FILE), world, content });
+  if (gecis) {
+    console.log(`[gecis] ${gecis.konum} karakter tasindi, ${gecis.baslangic} baslangica kondu, ${gecis.sis} sis; `
+      + `yedek: ${gecis.yedek ? path.basename(gecis.yedek) : 'gerekmedi'}`);
+  }
+} catch (e) {
+  console.error(`\nGEÇİŞ HATASI:\n${e.message}\nKayıtlar değişmedi.${e.yedek ? ` Yedek: ${e.yedek}` : ''}\n`);
+  process.exit(1);
+}
+
 /* ARAZI (BLOK E1): once haritadaki parselleri DOGRULA (hepsi esit olcude mi?),
  * sonra veritabaniyla esitle. Bozuk bir parsel dizilimi oyunun icinde degil
  * burada gorulsun. */
@@ -200,21 +239,7 @@ const httpServer = http.createServer(serveStatic);
  * 'error' dinleyicisi ekler ve hatayi WebSocketServer'a yonlendirir; once o
  * calisirsa asagidaki net mesaj hic gorunmez.
  */
-httpServer.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') {
-    console.error(`
-PORT DOLU: ${PORT} portunu başka bir süreç kullanıyor.
-Neredeyse her zaman sebebi: önceki sunucu hâlâ çalışıyor.
-
-  Kimin tuttuğunu bul :  netstat -ano | findstr :${PORT}
-  Kapat               :  taskkill /PID <pid> /F
-  Ya da başka port    :  set PORT=8081 && npm start
-`);
-  } else {
-    console.error(`\nSUNUCU BASLATILAMADI: ${e.message}\n`);
-  }
-  process.exit(1);
-});
+httpServer.on('error', dinlemeHatasi);
 
 attachWebSocket(httpServer, { world, content, config, kimlik });
 

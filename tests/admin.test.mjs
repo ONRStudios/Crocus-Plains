@@ -296,6 +296,11 @@ ok('konumlariSifirla: meadowbrook ve kapali sahnedekiler hedefe, ic mekandaki ye
 ok('konumlariSifirla: bos sahne listesi hicbir seye dokunmaz',
   islem.konumlariSifirla(db, { sahneler: [], hedef: { sahne: 'meadowbrook', x: 1, y: 1 } }).tasinan === 0);
 
+/* Hedef, acik sahnenin haritasindan: kucuk haritanin (488,376) noktasi buyuk haritada kirin kosesidir */
+const vb = islem.varsayilanBaslangic(ROOT);
+ok('varsayilanBaslangic: scenes.json default sahnesinin haritasindaki baslangic',
+  vb.sahne === 'meadowbrook' && vb.x === 9224 && vb.y === 2168, JSON.stringify(vb));
+
 /* ==========================================================================
  * TEMIZLIK
  * ========================================================================== */

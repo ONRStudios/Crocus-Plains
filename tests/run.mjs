@@ -120,6 +120,7 @@ const CEVRIMDISI = [
   ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik'],
   ['hesap', 'hesap - giris modu, belge dogrulayici, istemci hesap mantigi'],
   ['kapali', 'kapali sahneler - yuklenmez, gecit sessiz, saat donar, tapu masasi, altin ozet'],
+  ['gecis', 'buyuk haritaya gecis - konum, sis, yedek, port, ilk giris mesaji'],
   ['giris', 'giris emniyeti - kapali/disari/duvar konumu, spawn ayak noktasi, harita disi ek spawn'],
 ];
 
