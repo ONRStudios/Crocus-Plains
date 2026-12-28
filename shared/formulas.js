@@ -104,6 +104,14 @@ export function moveSpeed(base, speedBonusPct = 0, weight = 0, maxWeight = BASE_
  * Yani savas gucu SADECE savas ugraslari + ekipmandan gelir.
  * ========================================================================== */
 
+/**
+ * Saldirinin en uzun mesafesi, px: silahin `stats.range`i (yazmayan silahta ve
+ * bos elde 24) + 8 pay. Sunucu bununla dogrular (actions.js attackMob), istemci
+ * bununla hedef arar (etkilesim.js saldiriHedefMenzili).
+ * @param silah  data/items.json kaydi ya da bos
+ */
+export const saldiriMenzili = (silah) => (silah?.stats?.range ?? 24) + 8;
+
 export function attackDamage(weaponDamage, combatLevel, targetArmor) {
   const levelBonus = 1 + (combatLevel - 1) * 0.028;         // 50. sv -> ~%137
   return mitigate(weaponDamage * levelBonus, targetArmor);

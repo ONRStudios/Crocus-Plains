@@ -25,7 +25,7 @@ import { Input } from './input.js';
 import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
 import { Renderer } from './render/renderer.js';
-import { HEDEF_MENZILI, hedefBilgisi } from './etkilesim.js';
+import { HEDEF_MENZILI, hedefBilgisi, saldiriHedefMenzili } from './etkilesim.js';
 import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { Hud } from './ui/hud.js';
@@ -693,7 +693,7 @@ function handleActions() {
 
   // Saldiri
   if (input.pressed('Space')) {
-    const mob = world.nearestMob(local.renderX(), local.renderY(), INTERACT_RANGE + 8);
+    const mob = world.nearestMob(local.renderX(), local.renderY(), saldiriHedefMenzili(panels.inventory.equip, Data.items));
     // Bosluk SALDIRIDIR. Yagma icin E var - yoksa oldurdugun anda
     // yagma penceresi acilirdi (istemci mob'un oldugunu henuz bilmiyor).
     if (mob) net.send(C2S.ATTACK, { targetId: mob.id });

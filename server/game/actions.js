@@ -9,7 +9,7 @@
  * ---------------------------------------------------------------------------
  */
 import { INTERACT_RANGE, ENTITY, EQUIP_SLOTS } from '../../shared/constants.js';
-import { gatherDuration, craftDuration, bonusYieldChance, mitigate } from '../../shared/formulas.js';
+import { gatherDuration, craftDuration, bonusYieldChance, mitigate, saldiriMenzili } from '../../shared/formulas.js';
 import { dist } from '../../shared/movement.js';
 import { istasyonUzakligi, istasyonMenzili } from '../../shared/stations.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
@@ -219,10 +219,9 @@ export function attackMob(scene, player, mob) {
 
   const mainDef = player.inventory.equippedDefs().mainhand;
   const attackMs = mainDef?.stats?.attackMs ?? 1000;
-  const range = mainDef?.stats?.range ?? 24;
   const skillId = mainDef?.skill ?? 'one_handed';
 
-  if (dist(player.x, player.y, mob.x, mob.y) > range + 8) return fail(player, ERR.TOO_FAR);
+  if (dist(player.x, player.y, mob.x, mob.y) > saldiriMenzili(mainDef)) return fail(player, ERR.TOO_FAR);
 
   /* YAY OK ISTER (BLOK V). Ok item'i bastan beri vardi ama hicbir sey
    * yapmiyordu: uretiliyor, kusaniliyor, atilmiyordu. Kontrol MENZILDEN

@@ -15,6 +15,7 @@
  *        - gercek Hud, sahte sayfa: ust ortayi orten kutulari ne zaman olcer (2.11d)
  *        - sari kutunun yetimleri gitti (2.13); main.js hedefi dogru bilgiyle veriyor (2.14)
  *        - istasyon menzili: istemci ve sunucu ayni kural; araba kutusundan, otekiler ayaktan (2.14g, 2.15)
+ *        - saldiri menzili: Bosluk eldeki silahin uzandigi yere kadar hedef arar, sunucu kurali ayni (2.16)
  *   3.x  NPC yakindaki oyuncuya doner (yalniz cizim)
  *        - yon hesabi: ana yonler (3.1), caprazda titremez (3.2)
  *        - gercek render(): doner, birakir (3.3), yaklasinca baslar (3.4), NPC'ler karismaz (3.5)
@@ -682,7 +683,7 @@ const { handleInteract } = await istemci('server/game/actions.js');
 const { requestTravel } = await istemci('server/game/travel.js');
 const { Station } = await istemci('server/game/entities.js');
 const { Collider, applyInput } = await istemci('shared/movement.js');
-const { ERR } = await istemci('shared/protocol.js');
+const { ERR, C2S } = await istemci('shared/protocol.js');
 const { PLAYER_HITBOX, TILE_SIZE } = await istemci('shared/constants.js');
 const YOLCULUK = JSON.parse(fs.readFileSync(abs('data/travel.json'), 'utf8'));
 /** Oyuncu (x, y)'de, istasyon (0, 0)'da: [istemci hedef gosterir, sunucu acar, sunucu yolculugu onaylar (duraksa)]. */
@@ -724,6 +725,53 @@ dene('2.15c oteki istasyonlarin menzili eskisi gibi: istemci ayaktan 36 px, sunu
     if (istemcide !== d < 36 || sunucuda !== d <= 28 + (Data.stations[id].interactRange ?? 8)) fark.push(`${id} ${x},${y}`);
   }
   return [idler.length >= 8 && fark.length === 0, `${idler.length} istasyon, fark ${fark.length} ${fark.slice(0, 3).join(' | ')}`];
+});
+
+console.log('\n--- saldiri menzili ---');
+
+/* Iki tarafin da GERCEK kodu: istemcide main.js handleActions, sunucuda handleAttack.
+ * Onceden Bosluk her silahla 36 px ariyordu: yay ve asa uzaktan hic atilamiyordu. */
+const { handleAttack } = await istemci('server/game/actions.js');
+const { Mob } = await istemci('server/game/entities.js');
+/** Oyuncu (100, 100)'de `esya`yla Bosluk'a basar; kurtlar [saga uzaklik, hal]. Yollananlar. */
+function bosluk(esya, ...kurtlar) {
+  const yollanan = [], entities = new Map(kurtlar.map(([d, s], i) => [i + 1, varlik(ENTITY.MOB, 'mob_wolf', { id: i + 1, s, rx: 100 + d, ry: 100 })]));
+  const ad = {
+    Data, ENTITY, INTERACT_RANGE, HOTBAR_SLOTS: 8, C2S, ...E, buildMode: null, target: null, portalTarget: null, renderer: {},
+    local: { renderX: () => 100, renderY: () => 100 },
+    world: { entities, nearestMob: ClientWorld.prototype.nearestMob },
+    hud: { chatOpen: false }, input: { pressed: (tus) => tus === 'Space', mouse: { clicked: false } },
+    panels: { inventory: { equip: esya ? { mainhand: { item: esya } } : {}, slots: [] } },
+    net: { send: (tur, m) => yollanan.push([tur, m.targetId].join(':')) },
+  };
+  new Function(...Object.keys(ad), `${kaynagi('handleActions')}\nhandleActions();`)(...Object.values(ad));
+  return yollanan.join();
+}
+/** Sunucu d px otedeki kurda bu silahla vurmayi "uzak" diye geri cevirir mi? */
+function sunucuUzak(silah, d) {
+  const hatalar = [], DUR = {}, kurt = new Mob(Data.mobs.mob_wolf, d, 0);
+  const scene = { entities: new Map([[kurt.id, kurt]]), markCombat: () => { throw DUR; } };            // menzil gecildi: gerisi bu testin isi degil
+  const oyuncu = { x: 0, y: 0, attackReadyAt: 0, session: { send: (tur, m) => hatalar.push(m?.code) }, inventory: { equippedDefs: () => (silah ? { mainhand: silah } : {}), consumeAmmo: () => false } };
+  try { handleAttack(scene, oyuncu, { targetId: kurt.id }); } catch (e) { if (e !== DUR) throw e; }
+  return hatalar.includes(ERR.TOO_FAR);
+}
+dene('2.16 Bosluk: yay 136, cirak asasi 120 px\'e kadar yollar; kilicla, elde aletle ve bos elle bugunku 36', () => {
+  const o = [['bow_simple', 136], ['staff_apprentice', 120], ['staff_birch', 136], ['sword_copper', 36], ['axe_copper', 36], [null, 36]]
+    .map(([esya, sinir]) => [esya, bosluk(esya, [sinir - 0.5]), bosluk(esya, [sinir + 0.5])]);
+  return [o.every(([, ic, dis]) => ic === `${C2S.ATTACK}:1` && dis === ''), o.map(([esya, ic, dis]) => `${esya ?? 'bos el'} ${ic || '-'}/${dis || '-'}`).join(', ')];
+});
+dene('2.16b yayla da en yakin CANLI canavar secilir; listede olmayan esya cokertmez, bos el sayilir', () => {
+  const o = [bosluk('bow_simple', [120], [40, 'dead'], [90]), bosluk('silinmis_esya', [35]), bosluk('silinmis_esya', [37])];
+  return [o.join('|') === `${C2S.ATTACK}:3|${C2S.ATTACK}:1|`, o.join('|')];
+});
+dene('2.16c sunucunun siniri eskisi gibi: silahin menzili (yoksa 24) + 8, sinirin kendisi dahil; istemci hicbirinde daha kisa degil', () => {
+  const eller = [null, ...Object.values(Data.items).filter((i) => i.equip === 'mainhand')], hata = [];
+  for (const s of eller) {
+    const sinir = (s?.stats?.range ?? 24) + 8;
+    if (sunucuUzak(s, sinir) || !sunucuUzak(s, sinir + 0.01)) hata.push(`${s?.id} sunucu`);
+    if (bosluk(s?.id, [sinir - 0.01]) === '') hata.push(`${s?.id} istemci`);
+  }
+  return [eller.length >= 15 && hata.length === 0, `${eller.length} el, ${hata.join(', ')}`];
 });
 
 /* ==========================================================================

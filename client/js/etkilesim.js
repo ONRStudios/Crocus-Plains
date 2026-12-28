@@ -13,9 +13,15 @@
  * ---------------------------------------------------------------------------
  */
 import { ENTITY, INTERACT_RANGE } from '/shared/constants.js';
+import { saldiriMenzili } from '/shared/formulas.js';
 
 /** Bir entity'nin hedef (ve rozetli) oldugu uzaklik, px. */
 export const HEDEF_MENZILI = INTERACT_RANGE + 8;
+/**
+ * Bosluk'un canavar aradigi uzaklik, px: HEDEF_MENZILI, eldeki silah daha uzaga vuruyorsa onunki.
+ * @param equip = panels.inventory.equip; items = Data.items
+ */
+export const saldiriHedefMenzili = (equip, items) => Math.max(HEDEF_MENZILI, saldiriMenzili(items[equip.mainhand?.item]));
 /** Oyuncuya donen NPC bu uzaklikta birakir, px: menzilin kenarinda gidip gelmesin diye daha genis. */
 export const NPC_BIRAKMA = HEDEF_MENZILI + 8;
 /** Caprazda NPC, buyuk eksen kucugun bu kati olmadan yon degistirmez. */

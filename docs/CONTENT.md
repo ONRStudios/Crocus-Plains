@@ -30,6 +30,9 @@ tum cizimler. Hepsi `data/*.json` ve `assets/` icinde.
 | `stats` | `armor`, `damage`, `attackMs`, `range`, `moveSpeed`, `gatherSpeed`… |
 | `food` / `use` | `{ hp, stamina, hunger }` — yenebilir/kullanilabilirse |
 
+Silahin `range`i px'tir (yazmazsan 24). Sunucu 8 px pay ekler; Bosluk da eldeki silahin
+uzandigi yere kadar, en az 36 px, hedef arar (`shared/formulas.js` → `saldiriMenzili`).
+
 Sunucu acilista **dogrular**: olmayan bir ugras ya da item'a referans verdiysen
 hemen soyler.
 
@@ -145,9 +148,9 @@ oyuncuya doner. Yazmazsan canli tek basina saldirir.
 - Oteki canlilar hedefi `aggroRange x 2.2` uzaklasinca birakir; `pack`li canli en az
   `MOB_PACK_KEEP` (280 px, `shared/constants.js`) uzakliga kadar birakmaz. Yoksa okla
   vurulan surunun uzak uyeleri doner donmez vazgecerdi. Tasma (`leashRange`) aynen gecerli.
-- **`pack`i 144 px'in ustune cikarma** (once `MOB_PACK_KEEP`i buyut). Ok 136 px'ten atilir
-  (yay 128 + pay 8): surunun oku yiyenden 144 px'ten uzaktaki uyesi oyuncuya 280 px'ten
-  uzak kalir, doner donmez vazgecer.
+- **`pack`i 144 px'in ustune cikarma** (once `MOB_PACK_KEEP`i buyut). Ok en cok 136 px'ten
+  atilir (yay 128 + pay 8). Oku yiyenden 144 px'ten uzaktaki uye onun ARKASINDAYSA oyuncuya
+  280 px'ten uzak kalir ve doner donmez vazgecebilir.
 - Cevre yalniz kovalama basinda taranir (`Scene#suruUyar`), her tick'te degil.
 - Test: `tests/suru.test.mjs`.
 
@@ -3890,7 +3893,7 @@ Deneme sunucusunu bölüm 49'daki komutla açın; her giriş kasaba meydanına d
 - **Ana yollar gündüz güvenlidir**, patikalar ve bozkır değildir. Gece fenerin ya da meşalenin ışığından çıkmayın: karanlıkta gece gölgesi zor seçilir.
 - **Kurt sürüsünden kaçmak:** kurtlar yürüyenden yavaştır; evlerinden 16 karo kadar uzaklaşınca bırakıp dönerler.
 
-Hız (2026-12-28, bu bilgisayar): bir ekranda ortalama 5-10 canlı ve kaynak çizilir; hepsi birden karede 0,1-0,3 ms tutar. 20 oyuncuyla sunucunun bir adımı ortalama 1-2 ms sürer (sınır 50 ms). Sayıları büyütürken asıl sınır yukarıdaki 100 spawn'dır.
+Hız (2026-12-28, bu bilgisayar): bir ekranda ortalama 5-10 canlı ve kaynak çizilir; hepsi birden karede gündüz 0,1-0,3 ms, gece 0,6 ms'ye kadar tutar (ölçülürken ekran kartını başka bir oyun da yoruyordu). 20 oyuncuyla sunucunun bir adımı ortalama 1-2 ms sürer (sınır 50 ms). Sayıları büyütürken asıl sınır yukarıdaki 100 spawn'dır.
 
 ### `npm test` kalırsa
 
