@@ -13,7 +13,7 @@
  *   4.2     dogu ucurumunun guney yuzu 32. satirda (chunk siniri)
  *   4.3-4.5 sahneleriAyir / Content: deneme sahnesi kapali, DENEME_SAHNE ile acilir
  *   4.6     girisYeri: deneme sahnesi yukluyse her giris onun baslangicina
- *   4.7     server/index.js DENEME_SAHNE'yi Content'e verir
+ *   4.7     server/index.js DENEME_SAHNE'yi Content'e verir; deneme sahnesi asil oyunun veritabaniyla acilirsa uyarir
  *   4.8     uretec --force olmadan yazmaz, Math.random yok
  * Sentetik haritalar BELLEKTE kurulur, diske yazilmaz.
  */
@@ -33,6 +33,7 @@ import { tileColor, TILE_COLOR_UNKNOWN, tileShadowTable } from '../shared/tiles.
 import { CHUNK_TILES } from '../shared/constants.js';
 import { sahneleriAyir, Content } from '../server/content/content.js';
 import { girisYeri } from '../server/game/girisYeri.js';
+import { denemeDbUyarisi } from '../server/db/database.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -340,6 +341,18 @@ if (!fs.existsSync(abs(DENEME))) {
 /* 4.7 */
 ok('4.7 sunucu DENEME_SAHNE ortam değişkenini Content\'e verir',
   /new Content\(ROOT, \{ denemeSahne: process\.env\.DENEME_SAHNE \|\| '' \}\)/.test(fs.readFileSync(abs('server/index.js'), 'utf8')));
+
+{
+  const asil = JSON.parse(fs.readFileSync(abs('config/server.config.json'), 'utf8')).db.file;
+  /** Sunucunun acilista gordugu iki deger: ortam (env dosyasindaki gibi) ve config. */
+  const uyari = (env) => denemeDbUyarisi({ denemeSahne: env.DENEME_SAHNE, dosya: env.DB_FILE || asil, asil, kok: ROOT });
+  const envDosyasi = (rel) => Object.fromEntries(fs.readFileSync(abs(rel), 'utf8').split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  const D = 'meadowbrook_ovasi', ayni = [{ DENEME_SAHNE: D }, { DENEME_SAHNE: D, DB_FILE: asil }, { DENEME_SAHNE: D, DB_FILE: `./config/../${asil}` }, { DENEME_SAHNE: D, DB_FILE: abs(asil) }].map(uyari);
+  ok('4.7 deneme sahnesi asıl veritabanıyla: tek satır Türkçe uyarı, dosya adı ve çözümüyle', ayni.every((u) => u && u === ayni[0] && !u.includes('\n') && [asil, 'DENEME_SAHNE', 'DB_FILE', 'meadowbrook', 'config/dunya-deneme.env'].every((s) => u.includes(s))), ayni[0]);
+  const sessiz = [{}, { DB_FILE: asil }, { DENEME_SAHNE: '' }, { DENEME_SAHNE: D, DB_FILE: 'data/db/baska.sqlite' }, envDosyasi('config/dunya-deneme.env'), envDosyasi('config/dunya-deneme-gece.env')];
+  ok('4.7 normal oyunda, ayrı veritabanında ve iki deneme ayar dosyasıyla uyarı yok', sessiz.every((e) => uyari(e) === '') && sessiz.slice(-2).every((e) => e.DENEME_SAHNE === D), sessiz.map(uyari).filter(Boolean).join(' | '));
+  ok('4.7 uyarı veritabanı açılmadan önce yazılır', /const dbUyarisi = denemeDbUyarisi\(\{ denemeSahne: process\.env\.DENEME_SAHNE, dosya: DB_FILE, asil: config\.db\.file, kok: ROOT \}\);\s*if \(dbUyarisi\) console\.warn\(dbUyarisi\);\s*openDatabase\(DB_FILE, ROOT\)/.test(fs.readFileSync(abs('server/index.js'), 'utf8')));
+}
 
 /* 4.8 */
 {

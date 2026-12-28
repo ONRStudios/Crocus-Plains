@@ -547,6 +547,11 @@ if (['boar', 'spitter', 'nightshade', 'wolf', 'skeleton'].every((ad) => tabloAdl
   ok('6.5 yalniz golge anahatsiz; baska degerdeki anahat alani reddedilir', anahatsiz.join() === 'nightshade'
     && [true, 0, '#ffffff'].every((anahat) => { try { tanimDenetle({ ...tanim('wolf'), anahat }); return false; } catch (e) { return /anahat/.test(e.message); } }),
   `anahatsiz: ${anahatsiz.join(', ') || '-'}`);
+  /** Butun kareleri buyutulmus canavarin olcu iletisi; anahatsizda anahattan soz etmemeli. */
+  const olcuIletisi = (ad, buyut) => { const c = tanim(ad); try { tanimDenetle({ ...c, gorunus: Object.fromEntries(Object.entries(c.gorunus).map(([g, l]) => [g, l.map(buyut)])) }); return ''; } catch (e) { return e.message; } };
+  const genis = (k) => k.map((s) => s.padEnd(60, '.')), uzun = (k) => [...Array(60).fill('.'.repeat(k[0].length)), ...k];
+  const iletiler = ['nightshade', 'wolf'].map((ad) => [olcuIletisi(ad, genis), olcuIletisi(ad, uzun)]);
+  ok('6.5 sigmayan kare: iletide anahat yalniz anahatli canavarda gecer', iletiler.flat().every((m) => /hücrede en çok \d+/.test(m)) && iletiler[0].every((m) => !/anahat/.test(m) && /\(boş /.test(m)) && iletiler[1].every((m) => /\(anahat ve boş /.test(m)), iletiler.flat().join(' | '));
 } else ok('6. buyuk bolgenin bes canavari tabloda', false, `tablo: ${tabloAdlari.join(', ')}`);
 
 console.log(`\n${pass}/${pass + fail} gecti`);

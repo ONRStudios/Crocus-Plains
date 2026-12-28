@@ -13,7 +13,8 @@
  *   4.7 arac: eksik ya da bozuk yer dosyasi uretimi durdurur; dosyadaki degisiklik haritaya gelir, yeni topragin
  *       yanindaki agac kalkar
  *   4.8 CONTENT.md 50: 36 dosya ve katmanlar
- *   6.1 yer dosyalarindaki her spawn haritada, kasabaninkilerden sonra: yerinde, turu, yonu ve ozellikleriyle
+ *   6.1 yer dosyalarindaki her spawn haritada, kasabaninkilerden sonra: yerinde, turu, yonu ve ozellikleriyle;
+ *       arkalarindan gelen serpilenlerin turu sayi tablolarinin birinde (canlilar ya da kaynaklar)
  *   6.5 duraklar: adi var ve tek; bir karo guneyi acik ve varilir; 6 karo icinde ates ya da fener; arabanin yeri bos
  *   6.7 insanlar: durdugu kare acik ve varilir, arabaya 2 karodan yakin degil
  *   6.8 hicbir 3 x 3 chunk'ta 100'den cok spawn yok
@@ -40,6 +41,7 @@ import { TARIF } from '../tools/bolge/tarif.js';
 import { YER_TARIFI } from '../tools/bolge/yerTarif.js';
 import { yolEgrileri } from '../tools/bolge/arazi.js';
 import { yerDosyasi } from '../tools/bolge/yer.js';
+import { TEHLIKE_SAYILARI, KAYNAK_SAYILARI } from '../tools/bolge/yasam.js';
 import { bolgeKur, yerSpawnlari } from '../tools/gen-bolge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -190,6 +192,8 @@ const yerSpawn = dosyalar.flatMap(({ no, spawnlar }) => spawnlar.map((q) => ({ n
   ok('6.1 yer dosyalarindaki her spawn haritada: kasabaninkilerden sonra, yerinde, turu, yonu ve ozellikleriyle', yerSpawn.length > 0 && uyar, `${kasabaSpawn} kasabadan, ${yerSpawn.length} yerlerden, ${buyukSpawn.length} haritada; olmayan ${ilk(yerSpawn.filter((q) => !orada.has(q.oz)).map(spawnYeri))}`);
   const uretecin = yerSpawnlari(), pay = new Map(yerSpawn.map((q) => [q.oz, q]));
   ok('6.1 yerSpawnlari ayni listeyi verir (ayak, karo)', uretecin.length === yerSpawn.length && uretecin.every((s, i) => s.no === yerSpawn[i].no && pay.has(JSON.stringify([s.kind, s.x * 16, s.y * 16, s.flipX, s.properties ?? []]))), `${uretecin.length}`);
+  const tabloda = new Set([TEHLIKE_SAYILARI, KAYNAK_SAYILARI].flatMap((t) => Object.values(t).flatMap(Object.keys))), serpilen = buyukSpawn.slice(kasabaSpawn + yerSpawn.length), yabanci = serpilen.filter(({ o }) => !tabloda.has(o.kind));
+  ok('6.1 serpilen her tur iki sayi tablosundan birinde', serpilen.length > 0 && !yabanci.length, `${serpilen.length} serpilen, ${tabloda.size} tur; ${ilk(yabanci.map(({ o, x, y }) => `${o.kind} ${Math.floor(x / 16)},${Math.ceil(y / 16) - 1}`))}`);
 }
 
 /* ------------------------------------------------------------------ 4.2 */

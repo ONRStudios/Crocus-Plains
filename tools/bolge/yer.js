@@ -8,7 +8,8 @@
  *   kum       meadow_zemin "kum" karolari; ikisi de yalniz KARAYI degistirir, kose kose
  *   nesneler  meadow_nesne, bolge_nesne ve yer_nesne parcalari
  *   spawns    insanlar, hayvanlar, canavarlar, madenler, durak arabasi: meadow_spawn karolari.
- *             station_coach'un "label" ozelligi duragin menudeki adidir, zorunludur
+ *             station_coach'un "label" ozelligi duragin menudeki adidir, zorunludur; "kind" ozelligi
+ *             karonun turunu ezerdi (araba madenci olur), hicbir spawn'da olamaz
  *
  * Bu katmanlardaki her karo ve nesne ya tasinir ya da dosyasi, katmani ve karesiyle bir "sorun"
  * satiridir (kare: Tiled'in alt cubugunda gorunen sayilar). Iki istisna: tas yola boyanan toprak
@@ -194,6 +195,7 @@ export function yerCoz(tmj, yer, arazi) {
     if (o.rotation || k.cevrik) sorun(`"${karo.ad}" döndürülmüş ya da baş aşağı çevrilmiş; Rotation 0 olmalı, yalnız yatay ayna (X) olur`);
     if (o.width !== karo.w || o.height !== karo.h) sorun(`"${karo.ad}" boyu değişmiş: ${o.width} x ${o.height}, ${karo.w} x ${karo.h} olmalı`);
     if (!(x >= 0 && x <= YER_W && y > 0 && y <= YER_H)) sorun(`"${karo.ad}" pencerenin dışında; ayağı ${YER_W} x ${YER_H} karonun içinde olmalı`);
+    if (katmanAdi === 'spawns' && o.properties?.some((p) => p.name === 'kind')) sorun(`"kind" özelliği türü değiştirir, bu karo artık "${karo.ad}" olmaz; özelliği silin, başka bir tür istiyorsanız setten onun karosunu koyun`);
     if (karo.ad === 'station_coach' && !String(o.properties?.find((p) => p.name === 'label')?.value ?? '').trim()) sorun('durağın adı yok; oyuncunun menüde göreceği adı "label" özelliğine yazın');
     return [{ ad: karo.ad, x: kx + x, y: ky + y - karo.pay / K, flipX: k.ayna, ...(o.properties?.length ? { properties: o.properties } : {}) }];
   });

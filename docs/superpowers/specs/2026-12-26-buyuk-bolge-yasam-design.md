@@ -212,7 +212,9 @@ Tarz bugunku domuz, koyun, kovan ve yer cizimleridir; dis hat `#2a1f24`. Hepsi k
   gecerse sayi azaltilir. Sunucu tick'i 20 oyunculu yukte bugunkunden en cok %20 uzun.
 - Gercek kimlik, gizli bilgi, yeni paket yok. `meadowbrook.tmj` ve `meadow_zemin` degismez.
 - Kesif sisi: boyu tutmayan eski maske zaten bos sayiliyor (`decodeFog`), sahne yer degistirince bozulmaz.
-- Normal sunucuda (DENEME_SAHNE yok) gorunen degisiklik yalniz tapu memurunun cumlesidir.
+- Normal sunucuda (DENEME_SAHNE yok) haritada ve metinlerde gorunen degisiklik yalniz tapu memurunun
+  cumlesidir. Ortak cizimler ve kurallar orada da gorunur: yenilenen canavar, maden ve at arabasi
+  cizimleri, yay ve asanin uzaktan vurmasi, ucan ok ve buyu.
 
 ## 13. Testler
 

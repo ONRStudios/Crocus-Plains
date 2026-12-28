@@ -19,7 +19,7 @@
 - Oyuncuya ve arac kullanana yazilan metin duzgun Turkce (ğüşıöç); kod yorumu ve test adi ASCII Turkce.
 - Stil: dis hat `#2a1f24` (`INK`), isik sol ustten, dama gecis, yumusak yer golgesi. Karakter ~20 px genis.
 - Butceler: 3 x 3 chunk'ta en cok 100 spawn; bir ekranda en cok 330 nesne; harita 24 MB ham, 2 MB gzip; acilis 1500 ms; uretim 20 sn.
-- DENEME_SAHNE yokken gorunen tek degisiklik tapu memurunun cumlesidir. `kapaliOzellikler` listesi degismez.
+- DENEME_SAHNE yokken haritada ve metinlerde gorunen tek degisiklik tapu memurunun cumlesidir. Ortak cizimler ve kurallar orada da gorunur: yeni canavar, maden ve araba cizimleri, yay ve asanin menzili, ucan ok ve buyu. `kapaliOzellikler` listesi degismez.
 - Yer adi ve numarasi M haritasina ve buyuk harita dosyasina yazilmaz (durak `label`lari haric).
 - Cevrimici test dosyasi tek basina calistirilmaz (8080'e gider). Tek dosya: `node tests/<ad>.test.mjs` yalniz `tests/run.mjs` CEVRIMDISI listesindekiler icin. Toplu: `npm run test:offline`.
 - Uzun isleri birbirinden bagimsiz parcalara ayirip ayni anda kos; ayni anda iki `npm test` YOK (port 8099). Olcum betigi yaklasik bir dakikada biter.

@@ -2,7 +2,7 @@
  * BUYUK BOLGENIN CANLILARI VE KAYNAKLARI - tools/bolge/yasam.js, assets/maps/meadowbrook_ovasi.tmj. Sunucu gerekmez.
  *
  *   7.1 bolge ve tur basina adetler tasarim tablolariyla (yer dosyalarindakiler dahil, kasabanin ici haric); baska
- *       bolgeye tur sizmaz
+ *       bolgeye tur sizmaz. Iskelet sayilmaz: hic serpilmez, hep yer dosyasina elle konur
  *   7.2 demir yalniz guney kayaliginda, komur yalniz bati ve guney kayaliginda, ay mantari yalniz uc ormanda; maden
  *       kayalik zeminde, kovan orman kenarinda; meyve, lif ve ot bozkirda ve kayalikta seyrek
  *   7.3 her nokta yurunen karede (olta yeri suda, kiyidan uzanilir); yolda, parselde, kasabada, bir nesnenin ya da baska
@@ -14,8 +14,9 @@
  *   7.7 kurtlar: buyuk bozkirda ve guney kayaliginda uclu suru, uyeler 2-4 karo arayla, ayni duzlukte; suruler ayri
  *   7.8 kesilen agac bir sus agacinin yerinde; toplam ayni, kasaba ici ayni; yabanda ayni gorunuslu sus agaci yok; irisi
  *       yolu, spawn'i, parseli, yeri ortmez; bitkilerin numarasi (ruzgar fazi) degismez
- *   7.9 yeniden uretim diskteki baytlari verir; sure ve dosya boyu butcede
- *   7.10 tutturulamayan sayi ve yanlis yazilan ad uretimi durdurur, nerede ne oldugu soylenir; CONTENT.md 51
+ *   7.9 yeniden uretim diskteki baytlari verir; islemci suresi ve dosya boyu butcede
+ *   7.10 tutturulamayan sayi, yanlis yazilan ad ya da sayi ve yanlis satira yazilan olta yeri uretimi durdurur, nerede ne
+ *       oldugu soylenir; CONTENT.md 51
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -54,13 +55,13 @@ const BOLGESIZ = 'Bölgesiz', KASABA = 'Kasaba';
 const CANLI = {
   'Çayır': { mob_sheep: 30, mob_pig: 24, mob_crow: 22, mob_slime: 26 },
   'Kuzey kayalığı': { mob_crow: 6, mob_slime: 4 },
-  [BOLGESIZ]: { mob_sheep: 30, mob_pig: 22, mob_crow: 24, mob_slime: 24, mob_skeleton: 5 },               // iskeletler: mezarlik (yer 23)
+  [BOLGESIZ]: { mob_sheep: 30, mob_pig: 22, mob_crow: 24, mob_slime: 24 },
   'Kuzey ormanı': { mob_boar: 22, mob_wolf: 10, mob_crow: 6, mob_nightshade: 10 },
   'Doğu ormanı': { mob_boar: 8, mob_wolf: 4, mob_nightshade: 4 },
-  'Batı kayalığı': { mob_wolf: 2, mob_crow: 3, mob_skeleton: 4 },
+  'Batı kayalığı': { mob_wolf: 2, mob_crow: 3 },
   'Kuzey bozkırı': { mob_spitter: 24, mob_crow: 6 },
   'Vadi bozkırı': { mob_spitter: 10 },
-  'Delta ormanı': { mob_boar: 22, mob_wolf: 8, mob_nightshade: 10, mob_skeleton: 4 },
+  'Delta ormanı': { mob_boar: 22, mob_wolf: 8, mob_nightshade: 10 },
   'Büyük bozkır': { mob_wolf: 36, mob_spitter: 50, mob_nightshade: 12 },
   'Güney kayalığı': { mob_wolf: 18, mob_spitter: 32, mob_nightshade: 12 },
 };
@@ -102,7 +103,7 @@ const yabanda = spawnlar.filter((s) => s.bolge !== KASABA), say = (turler, bolge
   const dolu = (turler, n) => say(turler) >= n && tutar(say(turler), n);
   const sapan = Object.entries(CANLI).flatMap(([bolge, l]) => Object.entries(l).filter(([tur, n]) => !tutar(say([tur], [bolge]), n)).map(([tur, n]) => `${bolge} ${tur} ${say([tur], [bolge])}/${n}`));
   ok('7.1 bolge ve tur basina canli sayisi tablodaki gibi (+-%15)', !sapan.length, ilk(sapan, 12));
-  const sizan = yabanda.filter((s) => s.tur.startsWith('mob_') && !CANLI[s.bolge][s.tur]).map((s) => `${s.bolge} ${yeri(s)}`);
+  const sizan = yabanda.filter((s) => s.tur.startsWith('mob_') && s.tur !== 'mob_skeleton' && !CANLI[s.bolge][s.tur]).map((s) => `${s.bolge} ${yeri(s)}`);
   ok('7.1 hicbir canli tablonun disindaki bir bolgede degil', !sizan.length, ilk(sizan));
   const kaynak = KAYNAK.filter(([t, b, n]) => !tutar(say(t, b), n)).map(([t, b, n]) => `${b.join('+')} ${t[0]} ${say(t, b)}/${n}`);
   ok('7.1 bolge basina agac ve maden sayisi tablodaki gibi (+-%15)', !kaynak.length, ilk(kaynak, 12));
@@ -174,7 +175,7 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
   ok('7.3 serpilen her nokta yurunen karede, kutusu hicbir engele degmez', kuru.length > 1000 && !kati.length, `${kuru.length} nokta; ${ilk(kati)}`);
   const islak = kuru.filter((s) => ['su', 'derin', 'kum'].some((ad) => katman(ad).data[s.ty * W + s.tx])).map(yeri);
   ok('7.3 karadaki hicbir nokta suda ya da kumda degil', !islak.length, ilk(islak));
-  const karada = yabanda.filter(oltaMi).filter((s) => bit('su', s.tx, s.ty) !== 15).map(yeri), uzak = yabanda.filter(oltaMi).filter((s) => enYakin(s) > INTERACT_RANGE - 2).map((s) => `${yeri(s)} ${enYakin(s).toFixed()} px`);
+  const karada = spawnlar.filter(oltaMi).filter((s) => bit('su', s.tx, s.ty) !== 15).map(yeri), uzak = spawnlar.filter(oltaMi).filter((s) => enYakin(s) > INTERACT_RANGE - 2).map((s) => `${yeri(s)} ${enYakin(s).toFixed()} px`);
   ok('7.3 her olta yeri suda, varilan kiyidan uzanilir', !karada.length && !uzak.length, `karada ${ilk(karada)}; uzak ${ilk(uzak)}`);
   const yolda = serpilen.filter((s) => yolKare(s.tx, s.ty)).map(yeri), parselde = serpilen.filter((s) => TARIF.parseller.some(([a, b]) => s.tx >= a && s.tx < a + 20 && s.ty >= b && s.ty < b + 20)).map(yeri), kasabada = serpilen.filter((s) => s.bolge === KASABA).map(yeri);
   ok('7.3 yolda, parselde, kasabanin icinde nokta yok', !yolda.length && !parselde.length && !kasabada.length, `yolda ${ilk(yolda)}; parselde ${ilk(parselde)}; kasabada ${ilk(kasabada)}`);
@@ -205,7 +206,7 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
 
 /* ------------------------------------------------------------------ 7.5 */
 {
-  const saldiran = yabanda.filter((s) => s.tur.startsWith('mob_') && [s.def.temperament, s.def.nightBuff?.temperament].includes('aggressive')), turler = [...new Set(saldiran.map((s) => s.tur))].sort();
+  const saldiran = spawnlar.filter((s) => s.tur.startsWith('mob_') && [s.def.temperament, s.def.nightBuff?.temperament].includes('aggressive')), turler = [...new Set(saldiran.map((s) => s.tur))].sort();
   ok('7.5 saldiranlar: yaban domuzu, golge, iskelet, balcik, puskurten, kurt', turler.join() === 'mob_boar,mob_nightshade,mob_skeleton,mob_slime,mob_spitter,mob_wolf', turler.join());
   const dogruya = (x, y, [a, b], [c, d]) => { const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1))); return Math.hypot(x - a - t * (c - a), y - b - t * (d - b)); };
   const cokgene = (x, y, p) => (icinde(p, x, y) ? 0 : Math.min(...p.map((q, i) => dogruya(x, y, q, p[(i + 1) % p.length]))));
@@ -271,7 +272,7 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
   const benzer = kalan.filter((n) => IRISI[n.ad] && !icinde(TARIF.kasaba.sinir, n.x / K, n.y / K)).map((n) => `${n.ad} ${(n.x / K).toFixed()},${(n.y / K).toFixed()}`);
   ok('7.8 yabanda sus cam, hus, agac_mese kalmadi', !benzer.length, ilk(benzer));
 
-  // Iri resmin altinda: durağan spawn ya da yer nesnesinin ayagi, parsel, yolun ortasi
+  // Iri resmin altinda: duragan spawn ya da yer nesnesinin ayagi, parsel, yolun ortasi
   const altta = [...spawnlar.filter((s) => !s.tur.startsWith('mob_') && !AGAC_TURLERI.includes(s.tur)).map((s) => [s.tur, s.x, s.y - 4]), ...yerden.map((n) => [n.ad, n.x, n.y - 1]), ...yolEgrileri(TARIF).flatMap((e) => e.noktalar.map(([x, y]) => [e.ad, x * K, y * K]))];
   const kova = new Map();
   for (const q of altta) { const k = `${Math.floor(q[1] / 64)},${Math.floor(q[2] / 64)}`; if (!kova.has(k)) kova.set(k, []); kova.get(k).push(q); }
@@ -292,9 +293,10 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
 
 /* ------------------------------------------------------------------ 7.9 */
 {
-  const t0 = performance.now(), yeni = `${JSON.stringify(bolgeKur())}\n`, sure = (performance.now() - t0) / 1000;
+  // Butce islemci suresidir: makine mesgulken duvar saati dort kat uzar, islemci suresi oynamaz. Duvar siniri yalniz takilmayi yakalar
+  const t0 = performance.now(), c0 = process.cpuUsage(), yeni = `${JSON.stringify(bolgeKur())}\n`, c = process.cpuUsage(c0), sure = (performance.now() - t0) / 1000, islemci = (c.user + c.system) / 1e6;
   ok('7.9 ikinci uretim diskteki baytlari verir', yeni === metin);
-  ok('7.9 uretim 20 sn\'den kisa', sure < 20, `${sure.toFixed(1)} sn`);
+  ok('7.9 uretim 20 sn\'den az islemci suresi tutar, 3 dakikada biter', islemci < 20 && sure < 180, `islemci ${islemci.toFixed(1)} sn, duvar ${sure.toFixed(1)} sn`);
   const boy = Buffer.byteLength(metin), gz = zlib.gzipSync(metin, { level: 6 }).length;
   ok('7.9 harita boyu butcede: 24 MB ham, 2 MB gzip', boy <= 24e6 && gz <= 2e6, `${boy} bayt, gzip ${gz}`);
 }
@@ -312,6 +314,14 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
   const iletisi = (tablo, bolge, turler) => { const eski = tablo[bolge]; tablo[bolge] = turler; try { yasamKur({ tarif: TARIF }); return ''; } catch (e) { return `${e.constructor.name} ${e.message}`; } finally { if (eski) tablo[bolge] = eski; else delete tablo[bolge]; } };
   const [adsiz, turu, kaynagi] = [iletisi(TEHLIKE_SAYILARI, 'Cayir', { mob_pig: 3 }), iletisi(TEHLIKE_SAYILARI, 'Çayır', { mob_domuz: 3 }), iletisi(KAYNAK_SAYILARI, 'Çayır', { tree_mese: 3 })];
   ok('7.10 tabloda bilinmeyen bolge ya da tur: adi soylenir', /^Error .*"Cayir"/.test(adsiz) && /^Error .*Çayır: "mob_domuz"/.test(turu) && /^Error .*Çayır: "tree_mese"/.test(kaynagi), [adsiz, turu, kaynagi].join(' | '));
+  // Sayi: sifir ya da buyuk tam sayi. Metin sessizce hic koymaz, eksi ve kusurat da yanlis dagitirdi
+  const sayisi = (n) => [[TEHLIKE_SAYILARI, 'Çayır', 'mob_pig'], [KAYNAK_SAYILARI, 'Kuzey gölü', 'fish_spot_river']].map(([tablo, bolge, tur]) => [`${bolge}: "${tur}" sayısı`, iletisi(tablo, bolge, { [tur]: n })]);
+  for (const n of ['yirmi', '20', -3, 2.5, null, NaN]) ok(`7.10 sayi yerine ${n} (${typeof n}): bolge, tur ve yazilan soylenir`, sayisi(n).every(([bas, m]) => m.startsWith('Error ') && m.includes(bas) && m.includes('tam sayı') && m.endsWith(typeof n === 'string' ? `"${n}"` : `${n}`)), sayisi(n).map((q) => q[1]).join(' | '));
+  ok('7.10 sifir gecerli bir sayidir', sayisi(0).every(([, m]) => !m.startsWith('Error ')), sayisi(0).map((q) => q[1]).join(' | '));
+  // Gol ve nehir satirinda yalniz olta yeri; olta yeri baska satirda olmaz
+  const karada = ['Kuzey gölü', 'Güney gölü', 'Nehirler'].map((su) => iletisi(KAYNAK_SAYILARI, su, { fish_spot_river: 5, tree_oak: 2 })), suda = ['Çayır', 'Kuzey ormanı', 'Her yer'].map((yer) => [yer, iletisi(KAYNAK_SAYILARI, yer, { fish_spot_river: 2 })]);
+  ok('7.10 gol ve nehir satirinda karada biten tur: soylenir', karada.every((m) => /^Error .*(gölü|Nehirler): "tree_oak".*yalnız "fish_spot_river"/.test(m)), karada.join(' | '));
+  ok('7.10 baska satirda olta yeri: yazilabilecek satirlar soylenir', suda.every(([yer, m]) => m.startsWith('Error ') && m.includes(`${yer}: "fish_spot_river"`) && m.includes('Kuzey gölü, Güney gölü, Nehirler')), suda.map((q) => q[1]).join(' | '));
   const belge = fs.readFileSync(abs('docs/CONTENT.md'), 'utf8').split(/^## 51\. /m)[1]?.split(/^## /m)[0] ?? '';
   const eksik = [...Object.keys(CANLI).filter((ad) => ad !== BOLGESIZ), '`TEHLIKE_SAYILARI`', '`KAYNAK_SAYILARI`', '`UZAKLIK`', 'tools/bolge/yasam.js', 'istendi', 'gen:bolge:force'].filter((s) => !belge.includes(s));
   ok('7.10 CONTENT.md 51: bolgeler, sayi tablolari, uzakliklar, uretecin iletisi', !eksik.length, ilk(eksik));

@@ -86,13 +86,19 @@ const SALDIRAN = new Set(mobs.filter((m) => [m.temperament, m.nightBuff?.tempera
 /** Oyuncuyu durduran duragan turlerin carpisma kutusu (px). */
 const KUTU = new Map([...nodes, ...stations].filter((d) => d.collision).map((d) => [d.id, d.collision]));
 
-/** Tablolarda elle yanlis yazilmis bolge ya da tur adi; sessizce atlansa sayi eksik kalir, kimse fark etmezdi. */
-function adlariDenetle(tarif) {
+/** Tablolarda elle yanlis yazilmis bolge, tur ya da sayi; sessizce atlansa sayi eksik kalir, kimse fark etmezdi. */
+function tablolariDenetle(tarif) {
+  const sular = [...GOLLER, NEHIRLER];
   const bolgeler = [...tarif.tehlike.map((t) => t.ad), BOLGESIZ], kaynaklar = [...Object.keys(KESILEN), ...Object.keys(OBEK), 'hive_wild', 'fish_spot_river'];
-  for (const [ad, tablo, yerler, turler] of [['TEHLIKE_SAYILARI', TEHLIKE_SAYILARI, bolgeler, mobs.map((m) => m.id)], ['KAYNAK_SAYILARI', KAYNAK_SAYILARI, [...bolgeler, ...GOLLER, NEHIRLER, HER_YER], kaynaklar]]) {
+  for (const [ad, tablo, yerler, turler] of [['TEHLIKE_SAYILARI', TEHLIKE_SAYILARI, bolgeler, mobs.map((m) => m.id)], ['KAYNAK_SAYILARI', KAYNAK_SAYILARI, [...bolgeler, ...sular, HER_YER], kaynaklar]]) {
     for (const [bolge, l] of Object.entries(tablo)) {
       if (!yerler.includes(bolge)) throw new Error(`tools/bolge/yasam.js ${ad}: "${bolge}" diye bir bölge yok; olanlar: ${yerler.join(', ')}`);
-      for (const tur of Object.keys(l)) if (!turler.includes(tur)) throw new Error(`tools/bolge/yasam.js ${ad}, ${bolge}: "${tur}" bu tabloya yazılamaz; olanlar: ${turler.join(', ')}`);
+      for (const [tur, sayi] of Object.entries(l)) {
+        const dur = (ne) => { throw new Error(`tools/bolge/yasam.js ${ad}, ${bolge}: "${tur}" ${ne}`); }, olta = tur === 'fish_spot_river';
+        if (!turler.includes(tur)) dur(`bu tabloya yazılamaz; olanlar: ${turler.join(', ')}`);
+        if (olta !== sular.includes(bolge)) dur(olta ? `olta yeridir, yalnız su satırlarına yazılır: ${sular.join(', ')}` : 'bu satıra yazılamaz; göl ve nehir satırlarına yalnız "fish_spot_river" (olta yeri) yazılır');
+        if (!Number.isInteger(sayi) || sayi < 0) dur(`sayısı 0 ya da daha büyük bir tam sayı olmalı, yazılan: ${typeof sayi === 'string' ? `"${sayi}"` : sayi}`);
+      }
     }
   }
 }
@@ -125,7 +131,7 @@ const cizgiye = (p, cokgen) => {
  *   kesilen agaclari cikmis, benzerleri irilesmis bitkiler
  */
 export function yasamKur({ arazi, tarif, nesneler, bitkiler, sabitSpawnlar, kati, kilit, baslangic, olcu }) {
-  adlariDenetle(tarif);
+  tablolariDenetle(tarif);
   const { W, H, kose, doga, yolYakin, yolUzak } = arazi, M = W + 1;
   const konan = [], spawnlar = [], eksikler = [];
 

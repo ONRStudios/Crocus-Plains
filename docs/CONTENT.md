@@ -150,7 +150,7 @@ oyuncuya doner. Yazmazsan canli tek basina saldirir.
   vurulan surunun uzak uyeleri doner donmez vazgecerdi. Tasma (`leashRange`) aynen gecerli.
 - **`pack`i 144 px'in ustune cikarma** (once `MOB_PACK_KEEP`i buyut). Ok en cok 136 px'ten
   atilir (yay 128 + pay 8). Oku yiyenden 144 px'ten uzaktaki uye onun ARKASINDAYSA oyuncuya
-  280 px'ten uzak kalir ve doner donmez vazgecebilir.
+  280 px'ten uzak kalabilir ve doner donmez vazgecebilir.
 - Cevre yalniz kovalama basinda taranir (`Scene#suruUyar`), her tick'te degil.
 - Test: `tests/suru.test.mjs`.
 
@@ -3489,7 +3489,7 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ## 49. Büyük bölge: Meadowbrook ovası
 
-`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 33 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`, `2026-12-25-buyuk-bolge-yerler-design.md` ve `2026-12-26-buyuk-bolge-yasam-design.md`.
+`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 36 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`, `2026-12-25-buyuk-bolge-yerler-design.md` ve `2026-12-26-buyuk-bolge-yasam-design.md`.
 
 ### Bölgede ne nerede
 
@@ -3562,7 +3562,7 @@ $env:DENEME_SAHNE='meadowbrook_ovasi'; $env:PORT='8096'; $env:HOST='127.0.0.1'; 
 
 Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer.
 
-Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. Hava bunun dışındadır: `data/weather.json` içindeki `byScene` yüklenen kimliğe bakar, bu bölgeye özel hava şansı denemede de `meadowbrook` adıyla yazılır. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır.
+Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. Hava bunun dışındadır: `data/weather.json` içindeki `byScene` yüklenen kimliğe bakar, bu bölgeye özel hava şansı denemede de `meadowbrook` adıyla yazılır. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır. `DB_FILE` vermeyi unutursanız sunucu yine açılır ama ilk satırlarda `[deneme] UYARI` yazar; kapatıp yukarıdaki komutla açın.
 
 İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
 
@@ -3716,6 +3716,7 @@ Bilinmesi gerekenler:
 | `katmanı kaydırılmış` | katmanın Horizontal Offset ve Vertical Offset değerlerini 0 yapın |
 | `buraya konmayan karo` | boyanan katmanda o kareyi silin, katmanın kendi fırçasıyla boyayın (yukarıdaki tablo); nesneyi iletinin söylediği katmana taşıyın |
 | `durağın adı yok` | arabayı seçip Custom Properties bölümüne `label` (string) özelliğini ekleyin, durağın adını yazın |
+| `"kind" özelliği türü değiştirir` | spawn'ın Custom Properties bölümündeki `kind` satırını silin; başka bir tür istiyorsanız setten onun karosunu koyun |
 | `çevrilmiş ya da aynalanmış karo` | kareyi silip fırçayla yeniden boyayın |
 | `suyun`, `kat duvarının`, `bölge sınırının üstü boyanamaz` | o kareyi silin |
 | `kıyıda kum kalmalı` | toprağı sudan bir kare uzakta bitirin |
@@ -3880,7 +3881,7 @@ Sırayla şunları deneyin:
 3. Yakındaki bir yerin haritasına yeni bir insan, durak ya da kamp ateşi koyduysanız çevresindeki 24 karo saldıran canlılara kapanmıştır; onu taşıyın.
 4. Uzaklığı küçültün. `guvenli` ve `yolKenari` oyuncuyu koruyan sayılardır, en son bunlara dokunun.
 
-Bir adı yanlış yazarsanız da durur ve olabilecek adları sayar: `"Cayir" diye bir bölge yok; olanlar: Kuzey kayalığı, Çayır...`
+Bir adı yanlış yazarsanız da durur ve olabilecek adları sayar: `"Cayir" diye bir bölge yok; olanlar: Kuzey kayalığı, Çayır...` Sayılar 0 ya da daha büyük tam sayıdır (`'yirmi'`, `-3` ya da `2.5` yazılırsa durur). Göl ve nehir satırlarına yalnız olta yeri (`fish_spot_river`) yazılır, olta yeri de başka satıra yazılmaz.
 
 Bir oyuncunun çevresindeki 3x3 chunk'lık alanda (96x96 karo) en çok 100 spawn olur; sunucunun hızı buna bağlıdır. Üretici dolan alana yeni nokta koymaz, bu yüzden küçük bir bölgeye çok büyük sayı yazarsanız da "sığdı" iletisini görürsünüz.
 
@@ -3901,7 +3902,7 @@ Hız (2026-12-28, bu bilgisayar): bir ekranda ortalama 5-10 canlı ve kaynak çi
 
 | Satır | Anlamı | Ne yapmalı |
 |---|---|---|
-| `7.1` | haritadaki sayı testteki tablodan farklı; satırda bölge, tür, haritadaki ve tablodaki sayı yazar | sayıyı bilerek değiştirdiyseniz testin tablosunu da değiştirin; bir yerin haritasına elle çok canlı koyduysanız birkaçını silin |
+| `7.1` | haritadaki sayı testteki tablodan farklı; satırda bölge, tür, haritadaki ve tablodaki sayı yazar | sayıyı bilerek değiştirdiyseniz testin tablosunu da değiştirin; bir yerin haritasına elle çok canlı koyduysanız birkaçını silin. `tablonun disindaki bir bolgede` yazıyorsa elle koyduğunuz tür o bölgenin satırında hiç yoktur (Güney kayalığına konan koyun gibi): canlıyı başka bölgeye taşıyın ya da testin `CANLI` tablosunda o bölgenin satırına türü ve sayısını ekleyin. İskelet sayılmaz, istediğiniz kadar ekleyip silebilirsiniz |
 | `7.2` | bir maden, kovan ya da mantar yanlış bölgede; genellikle bir yerin haritasına elle konmuştur | başka bölgeye taşıyın |
 | `7.5` | saldıran bir canlı güvenli bir yere ya da ana yola çok yakın; satırda canlı, karesi ve uzaklığı yazar | o canlı bir yerin haritasındaysa uzağa alın |
 | `7.6` | bir alanda 100'den çok spawn var | o alandaki yerin haritasından birkaçını silin |

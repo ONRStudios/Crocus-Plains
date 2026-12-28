@@ -123,7 +123,7 @@ export function tanimDenetle(tanim) {
     dur('', 'belge satırları yok (mobs/_LAYOUT.txt için)');
   }
   if (tanim.anahat !== undefined && tanim.anahat !== false) dur('', 'anahat yalnız false olabilir (yoksa anahat çizilir)');
-  const pay = anahatPayi(tanim);
+  const pay = anahatPayi(tanim), payAdi = pay ? 'anahat ve ' : '';     // iletide: hucrede neye yer birakildi
 
   let enUst = boy;
   const yalnizYan = !tanim.gorunus?.asagi && !tanim.gorunus?.yukari;
@@ -139,8 +139,8 @@ export function tanimDenetle(tanim) {
         dur(yer, `ölçü ${k[0].length}x${k.length}, kare 0 ile aynı (${ilk[0].length}x${ilk.length}) olmalı`);
       }
       const enCok = en - 2 - 2 * pay, boyCok = boy - 1 - 2 * pay;
-      if (k[0].length > enCok) dur(yer, `en ${k[0].length}, hücrede en çok ${enCok} (anahat ve boş kenar sütunu)`);
-      if (k.length > boyCok) dur(yer, `boy ${k.length}, hücrede en çok ${boyCok} (anahat ve boş satır 0)`);
+      if (k[0].length > enCok) dur(yer, `en ${k[0].length}, hücrede en çok ${enCok} (${payAdi}boş kenar sütunu)`);
+      if (k.length > boyCok) dur(yer, `boy ${k.length}, hücrede en çok ${boyCok} (${payAdi}boş satır 0)`);
       const ilkDolu = k.findIndex((s) => [...s].some(doluMu));
       enUst = Math.min(enUst, boy - 2 * pay - k.length + ilkDolu);
     });

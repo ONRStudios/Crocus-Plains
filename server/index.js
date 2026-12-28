@@ -23,7 +23,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-import { openDatabase, closeDatabase } from './db/database.js';
+import { openDatabase, closeDatabase, denemeDbUyarisi } from './db/database.js';
 import { syncItemDefs, syncRecipeDefs, stats } from './db/repositories.js';
 import { Content } from './content/content.js';
 import { World } from './game/world.js';
@@ -132,6 +132,8 @@ console.log('\n=========================================');
 console.log('  CROCUS PLAINS - sunucu baslatiliyor');
 console.log('=========================================\n');
 
+const dbUyarisi = denemeDbUyarisi({ denemeSahne: process.env.DENEME_SAHNE, dosya: DB_FILE, asil: config.db.file, kok: ROOT });
+if (dbUyarisi) console.warn(dbUyarisi);
 openDatabase(DB_FILE, ROOT);
 
 let content;

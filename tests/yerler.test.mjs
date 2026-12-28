@@ -541,6 +541,8 @@ try {
     sorun('pencere disi ayak', 4, (l) => { const o = arabasi(l); o.x -= 480; return o; }, /"station_coach" pencerenin dışında/);
     sorun('adsiz durak', 4, (l) => { const o = arabasi(l); delete o.properties; return o; }, /durağın adı yok.*"label"/);
     sorun('adi bosluk olan durak', 4, (l) => { const o = arabasi(l); o.properties[0].value = '  '; return o; }, /durağın adı yok.*"label"/);
+    sorun('turu ezen kind ozelligi (adli durak madenci olurdu)', 4, (l) => { const o = arabasi(l); o.properties.push({ name: 'kind', type: 'string', value: 'npc_miner' }); return o; }, /"kind" özelliği.*"station_coach".*silin/);
+    sorun('bos kind ozelligi de soylenir', 12, (l) => Object.assign(l[0], { properties: [{ name: 'kind', type: 'string', value: '' }] }), /"kind" özelliği.*silin/);
 
     const t = structuredClone(ilkler.get(12)), maden = katman(t, 'spawns').objects.find((o) => o.gid === gidOf(t, 'meadow_spawn', 19)), ozellikler = [{ name: 'deneme', type: 'int', value: 3 }];
     Object.assign(maden, { gid: maden.gid + AYNA, x: 100, y: 200, properties: ozellikler });
