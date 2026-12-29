@@ -162,9 +162,127 @@ adresi yazabilirsin; sunucu acilista onu da basar.
 - **Uyku modu**: PC uyursa sunucu durur. `Guc Secenekleri → Uyku: Asla`.
 - **Kayit**: oyuncu verisi 30 saniyede bir ve cikista `data/db/crocus.sqlite`
   dosyasina yazilir. `Ctrl+C` ile duzgun kapat — herkesi kaydeder.
-- **Yedek**: `data/db/` klasorunu ara sira kopyala.
+- **Yedek**: `data/db/` klasorunu ara sira kopyala (sunucu kapaliyken). `npm run admin`
+  icindeki **14 "Yedek al"** sunucu acikken de tek dosyalik yedek alir.
+- **Bellek**: sunucu yaklasik 350 MB kullanir.
 - **Guvenlik**: Aşama 1'de auth modu `dev` — isim yazan giriyor, sifre yok.
   Adresi tanimadigin kisilere verme.
+
+## 1.10 Buyuk haritaya guncelleme ve geri donus
+
+Meadowbrook'un haritasi buyudu (64x48 yerine 768x672 karo). Guncellemeden sonraki
+**ilk acilista** sunucu once kaydin yedegini alir, sonra eski konumlari ve kesif
+haritasini yeni haritaya tasir. Kasabada cikan oyuncu ayni yerde uyanir; suren
+kiralar, sandiklar ve cantalar oldugu gibi kalir.
+
+### Guncelleme
+
+**1. Butun sunuculari kapat.** Calistiklari pencerelerde `Ctrl+C`. Baska portta
+calisan ama ayni veritabanini kullanan sunucu da kapanmali: acik kalan eski sunucu
+eski konumlari geri yazar, oyuncular haritanin kosesinde uyanir. Acik kalan var mi:
+
+```powershell
+Get-NetTCPConnection -State Listen | Where-Object { (Get-Process -Id $_.OwningProcess).ProcessName -eq 'node' } | Select-Object LocalPort, OwningProcess
+```
+
+**2. Guncelle ve ac** (proje klasorunde):
+
+```powershell
+git pull
+npm start
+```
+
+`PORT DOLU` yazip kapanirsa eski sunucu hala aciktir. Kayda dokunulmamistir; eskisini
+kapatip yeniden ac. **Baska portla acmayi deneme.**
+
+**3. Gunlukte `[gecis]` satirini bul:**
+
+```
+[gecis] 3 karakter tasindi, 1 baslangica kondu, 2 sis; yedek: crocus.sqlite.gecis-2026-12-29-12-18-16.bak
+```
+
+| Parca | Anlami |
+|---|---|
+| `karakter tasindi` | kasabada cikmisti, ayni yerde uyanacak |
+| `baslangica kondu` | cok eski (Aralik 2026'dan onceki) haritadaydi, kasaba meydaninda uyanacak |
+| `sis` | kesif haritasi tasinan oyuncu |
+| `yedek` | tasimadan onceki kaydin tamami, `data/db/` icinde |
+
+Bina icinde cikan oyuncu sayilmaz, oldugu yerde kalir. Satir **bir kez** cikar:
+sonraki acilislarda ve bos veritabaninda yoktur.
+
+`GEÇİŞ HATASI` yazip kapanirsa konumlar ve sis degismemistir. Yazdigi sebebi gider
+(ornek: dolu disk) ve yeniden ac ya da asagidaki gibi eski surume don.
+
+Baska portta eski bir sunucu acik kalmis ve oyuncular kosede uyaniyorsa: butun
+sunuculari kapat, asagidaki ilk blokla yedegi geri koy, surumu degistirmeden
+`npm start` yaz. Kayit yeniden tasinir.
+
+### Eski surume donus
+
+Kayit yedegin alindigi ana doner; yeni haritada oynananlar `data/db/` icinde
+`yeni-harita-<tarih>` klasorunde kalir. Veritabani **uc dosyadir**:
+`crocus.sqlite`, `crocus.sqlite-wal`, `crocus.sqlite-shm`. Ucu birlikte kaldirilir.
+Yalniz ilkini degistirirsen kalan `-wal` yedegin ustune islenir ve yeni konumlar
+hicbir uyari vermeden geri gelir.
+(`Ctrl+C` ile kapanan sunucuda son ikisi zaten yoktur.)
+
+Once butun sunuculari kapat. Sonra yedegin adini kendi dosyaninkiyle degistirerek
+(birden cok varsa en yenisi):
+
+```powershell
+cd data\db
+Get-ChildItem crocus.sqlite.gecis-*.bak
+$yeni = 'yeni-harita-' + (Get-Date -Format yyyyMMdd-HHmmss)
+mkdir $yeni
+Move-Item crocus.sqlite, crocus.sqlite-* $yeni
+if (Test-Path crocus.sqlite) { 'DUR: bir sunucu hala acik' } else { Copy-Item crocus.sqlite.gecis-2026-12-29-12-18-16.bak crocus.sqlite }
+cd ..\..
+```
+
+`DUR` yazdiysa kayit yerindedir: sunucuyu kapat, ayni blogu yeniden calistir.
+Yazmadiysa kucuk haritali son surume (`9aeeeaf`) gec:
+
+```powershell
+git switch --detach 9aeeeaf
+npm start
+```
+
+**Yeniden guncellemek icin** sunucuyu kapat, sonra:
+
+```powershell
+git switch main
+git pull
+npm start
+```
+
+Kayit yeniden tasinir: yeni bir `[gecis]` satiri ve yeni bir yedek cikar.
+
+### Linux sunucusunda (2.5'teki servisle)
+
+Servis dosyasinda `RestartPreventExitStatus=3` satiri yoksa once onu ekle (2.5).
+
+```bash
+sudo systemctl stop crocus
+git pull
+sudo systemctl start crocus
+journalctl -u crocus -n 100 | grep gecis
+```
+
+Eski surume donus:
+
+```bash
+sudo systemctl stop crocus
+cd data/db
+ls crocus.sqlite.gecis-*.bak
+yeni=yeni-harita-$(date +%Y%m%d-%H%M%S)
+mkdir "$yeni"
+for f in crocus.sqlite crocus.sqlite-wal crocus.sqlite-shm; do if [ -e "$f" ]; then mv "$f" "$yeni"/; fi; done
+cp crocus.sqlite.gecis-2026-12-29-12-18-16.bak crocus.sqlite
+cd ../..
+git switch --detach 9aeeeaf
+sudo systemctl start crocus
+```
 
 ---
 
@@ -177,7 +295,7 @@ Oracle Cloud'un *Always Free* katmani bu oyun icin fazlasiyla yeterli
 
 1. Oracle Cloud → **Compute → Instances → Create Instance**
 2. Image: **Ubuntu 22.04** (veya 24.04)
-3. Shape: **VM.Standard.A1.Flex** — 2 OCPU / 12 GB yeterli
+3. Shape: **VM.Standard.A1.Flex** — 2 OCPU / 12 GB yeterli (oyun yaklasik 350 MB bellek kullanir)
 4. SSH anahtarini indir/olustur
 5. Public IP ver
 
@@ -232,12 +350,16 @@ WorkingDirectory=/home/ubuntu/crocus
 ExecStart=/usr/bin/node server/index.js
 Restart=always
 RestartSec=5
+RestartPreventExitStatus=3
 Environment=NODE_ENV=production
 Environment=PORT=8080
 
 [Install]
 WantedBy=multi-user.target
 ```
+
+`RestartPreventExitStatus=3`: kayit tasima hatasinda (1.10) sunucu 3 koduyla kapanir;
+yeniden baslatilsaydi 5 saniyede bir yeni yedek yazip diski doldururdu.
 
 ```bash
 sudo systemctl daemon-reload
@@ -448,15 +570,15 @@ dosya yeniden indirilmez.
 
 | Dosya | Sıkıştırmasız | gzip ile |
 | --- | --- | --- |
-| `assets/maps/meadowbrook.tmj` | 158.146 bayt | 13.705 bayt |
-| `assets/maps/homestead.tmj` | 1.021.197 bayt | 10.864 bayt |
+| `assets/maps/meadowbrook_ovasi.tmj` | 20.320.904 bayt | 1.130.108 bayt |
+| `assets/maps/indoor_town_hall.tmj` | 10.034 bayt | 1.413 bayt |
 
 nginx'in arkasında da aynen çalışır; nginx'te gzip açık olsa bile sorun
 olmaz (sunucu zaten `Content-Encoding` verdiği için nginx tekrar
 sıkıştırmaz). Brotli şimdilik yok: tarayıcılar onu yalnızca HTTPS üzerinden
 kabul ediyor ve bugün HTTPS kurulu değil.
 
-Tarayıcıda doğrulama (test sunucusu, port 8096, commit e29a464): `meadowbrook.tmj` ilk yüklemede 13.705 bayt gzip olarak geldi (açılmış hali 158.146 bayt); oyunun sahne değişiminde yaptığı gibi `fetch(..., { cache: 'no-cache' })` ile tekrar istenince yalnızca yaklaşık 300 bayt aktarıldı (304, gövde tarayıcı önbelleğinden).
+Büyük harita oyuncu başına bir kez iner (1,1 MB). Sonraki girişlerde sunucu gövdesiz 304 döner, harita tarayıcının önbelleğinden açılır.
 
 ---
 

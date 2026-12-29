@@ -161,13 +161,15 @@ stack'i yok, yer kaplamaz, agirligi yok. Yerde dusmus halde gorunebilir
 (mob loot'u) ama alindiginda `Content.isCurrency()` kontrolu ile cantaya
 degil cuzdana gider. `Inventory.add()` de akceyi kabul etmez.
 
-**Su anki sahneler (9):**
+**Su anki acik sahneler (11):**
 
 | | |
 |---|---|
-| `meadowbrook` | dis dunya + kasaba (128x128) |
-| `darkwood` / `stonepass` / `mirefen` | komsu biyomlar (96x96), kenar gecitleriyle bagli |
-| `indoor_*` | 5 bina ici (town_hall, smithy, general_shop, kitchen, lodge) |
+| `meadowbrook` | dis dunya + kasaba (768x672, `meadowbrook_ovasi.tmj`) |
+| `indoor_*` | 10 bina ici (yedi dukkan ve kurum, uc kiralik bina) |
+
+Kapali duranlar: `darkwood`, `stonepass`, `mirefen`, `homestead` ve deneme haritasi
+`sinir_deneme`.
 
 Ic mekanlar gun dongusunu **izlemez**: `data/scenes.json` icindeki
 `indoorLight` verilmisse `Scene.currentLight()` o sabit degeri dondurur.
@@ -222,23 +224,21 @@ verilmemis kapilar hata degil, "olu gecit" uyarisidir.
 - Gorus alani disindaki entity cizilmez
 - Isik katmani ayri bir canvas'ta, yalnizca `light < 0.98` iken
 
-**Buyuk bolge.** `meadowbrook_ovasi` (768x672 karo) elle cizilmez: `tools/gen-bolge.js`
+**Buyuk bolge.** Meadowbrook'un haritasi (`meadowbrook_ovasi.tmj`, 768x672 karo) elle cizilmez: `tools/gen-bolge.js`
 onu sayilardan (`tools/bolge/tarif.js`), arazi, kasaba, bitki ve canli kurallarindan
 (`tools/bolge/`; canlilar `yasam.js`) ve Tiled'da duzenlenen kucuk haritalardan (Meadowbrook
 ve `assets/maps/yer/`) kurar; ayni girdi ayni dosyayi verir. Istemcide canlilarin (balik, kus, bocek) kare isi harita boyuyla
 artmaz: 1024 pikselden buyuk haritada canlilar 1024 piksellik hucrelerde secilir
 (`client/js/canli/izgara.js`), yalniz goruse yakin olanlar ilerler, sayi tavani ekran
 basinadir. Duzenleme kurallari: `docs/CONTENT.md` bolum 49-51.
+Istemci son dis haritayi cozulmus halde bellekte tutar (`client/js/render/haritaOnbellek.js`,
+en cok bir harita): dukkandan cikinca yeniden inmez. Baglanti kopunca bosalir.
 
-**Deneme sahnesi (`DENEME_SAHNE`, `yerine`).** `data/scenes.json`da `"kapali": true` olan
+**Deneme sahnesi (`DENEME_SAHNE`).** `data/scenes.json`da `"kapali": true` olan
 sahne yuklenmez; `"deneme": true` ise yalniz `DENEME_SAHNE=<id>` ile acilir ve her giris
-onun baslangicina duser. Kaydinda `"yerine": "<acik sahne>"` da varsa o sahnenin **yerine
-gecer**: listeden eskisi cikar, yenisi eskisinin `id`siyle yuklenir
-(`server/content/content.js`, tek yer). Buyuk bolge boyle `meadowbrook` kimligini alir:
-ic mekanlarin cikislari, tezgahlar, kiralik binalar, tapu masasi ve spawn'lar o kimlige
-bakan hicbir kod degismeden calisir. Bedeli: veritabanindaki sahne kimligi de aynidir
-(parsel sahipligi, kiracilar, sis), iki sunucu ayni veritabaniyla acilmaz. `DENEME_SAHNE`
-yokken `yerine` yalniz dogrulanir, hicbir sey degismez.
+onun baslangicina duser. Bu yuzden ayri bir veritabaniyla acilir (`DB_FILE`); asil
+veritabaniyla acilirsa sunucu `[deneme] UYARI` yazar. Bugun tek deneme sahnesi
+`sinir_deneme`dir (`docs/CONTENT.md` bolum 48).
 
 ---
 
@@ -246,7 +246,8 @@ yokken `yerine` yalniz dogrulanir, hicbir sey degismez.
 
 SQLite (Node'un yerlesik `node:sqlite` modulu — derleme, kurulum, servis yok).
 
-**Tum SQL tek dosyada:** `server/db/repositories.js`.
+**Oyunun butun SQL'i tek dosyada:** `server/db/repositories.js` (eski kayitlarin
+bir kerelik tasinmasi `server/db/gecis.js`, asagida).
 Oyun mantiginin hicbir yerinde ham sorgu yok. PostgreSQL'e gecerken
 degisecek dosya sayisi: **iki**.
 
@@ -259,6 +260,14 @@ Tablolar: `players`, `characters`, `skill_lines`, `inventory`, `equipment`,
 senkronlanir — yeni icerik icin migration gerekmez.
 
 Kayit: 30 saniyede bir + oyuncu cikisinda + sunucu kapanisinda.
+
+**Eski haritanin kayitlari** (`server/db/gecis.js`): kucuk kasaba buyuk haritanin
+icinde (546, 112) karo otede durur. Acilista, `loadStalls`'tan once, `market_stalls`
+hala eski yerleri gosteriyorsa kayit eskidir: once yedek (`server/db/yedek.js`,
+`VACUUM INTO`), sonra konum ve kesif sisi tek islemde kayar. Isaret degil veri
+sorulur; eski surume donup gelen kayit da dogru tasinir. Port, veritabani
+acilmadan once denenir (`server/net/port.js`): eski sunucu aciksa hicbir sey
+yazilmaz. Tasima hatasinda cikis kodu 3'tur. Kullanim: `docs/DEPLOYMENT.md` 1.10.
 
 ---
 

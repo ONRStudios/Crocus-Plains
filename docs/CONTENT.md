@@ -506,7 +506,8 @@ ozelligi eklemek de ayni isi yapar.
 
 Yani "bu durak hangi hatta?" diye isaretlemek gerekmez. Yeni bir sehir
 haritasi ekleyip icine bir durak koydugun an, var olan butun duraklardan
-oraya karavan seferi acilir.
+oraya karavan seferi acilir. Bugun bes durak da Meadowbrook'ta: at arabasi
+calisir, karavan hatti bostur.
 
 ### Ucretler
 
@@ -779,9 +780,10 @@ Her hareket `transactions` tablosuna yazilir (`station_fee`, `repair`,
 
 ## 20. Arazi: parsel ekleme ve tasima (BLOK E1)
 
-Araziler ayri bir "sur arasi bolge" degil, sehre komsu **Wild haritasinin**
-icindedir. Ilk bolge: **Cayir Arazileri** (`homestead`), Meadowbrook'un dogu
-kenarindan yuruyerek ya da karavanla gidilir.
+Satilik 44 parsel Meadowbrook'un icindedir (20x9 karo; bolum 49, "Satılık
+parseller"). Eski arazi bolgesi **Cayir Arazileri** (`homestead`) kapalidir;
+asagidaki ornek ondandir. Kurallar her haritada aynidir, yalniz Meadowbrook'un
+parselleri Tiled'da degil `tools/bolge/tarif.js` icinde duzenlenir.
 
 ### Parselin yeri kodda degil haritada
 
@@ -1459,7 +1461,7 @@ Ayarlar `shared/constants.js` icinde:
 
 | Sabit | Ne yapar |
 |---|---|
-| `FOG_CELL_TILES` | sis kac tile'lik hucrelerde tutulur (4) |
+| `FOG_CELL_TILES` | sis kac tile'lik hucrelerde tutulur (4); sahnenin `sis` ayari ezer (Meadowbrook: 8, `data/scenes.json`) |
 | `FOG_REVEAL_TILES` | oyuncunun etrafinda acilan yaricap |
 | `FOG_CHECK_MS` | ne siklikta bakilir |
 
@@ -1471,6 +1473,7 @@ Maske base64 bit dizisi olarak tasinir ve saklanir (`shared/fog.js`):
 1024 hucrelik bir harita **172 karakter**, dizi olarak gonderilse ~4 KB.
 
 Kalicilik `map_explored` tablosunda, karakter basina sahne basina tek satir.
+Yeni yer acildiysa 30 saniyede bir, sahne degisince ve cikista yazilir.
 Tabloyu silmek veri kaybi degildir — sadece herkesin haritasi yeniden kapanir.
 
 ---
@@ -2725,12 +2728,13 @@ Testler internete ya da gercek Firebase'e baglanmaz.
 ## 42. Meadowbrook'u Tiled'da duzenlemek
 
 Tasarim: `docs/superpowers/specs/2026-12-04-gorsel-3-dunya-design.md` (bolum 7 ve 10).
-Harita `assets/maps/meadowbrook.tmj` (64x48 karo, 16 px). Ilk halini
+Harita `assets/maps/meadowbrook.tmj` (64x48 karo, 16 px): oyundaki Meadowbrook'un
+**kasabasının kaynağı**. Oyun bu dosyayı açmaz; üretici onu büyük haritanın
+ortasına koyar (bölüm 49). Kaydettikten sonra `npm run gen:bolge:force`
+çalıştırmazsanız değişiklik oyunda görünmez ve `npm test` 6.9 satırında kalır
+(adımlar bölüm 49'da, "Kasabayı Tiled'da düzenlemek"). Ilk halini
 `npm run gen:meadowbrook` uretti (tarif `tools/dunya/meadowbrookTarif.js`);
-bundan sonra **kaynak haritanin kendisi**: Tiled'da ac, degistir, kaydet,
-`npm test`. Bu harita büyük bölgenin de ortasıdır: kaydettikten sonra
-`npm run gen:bolge:force` çalıştırmazsanız `npm test` 6.9 satırında kalır (adımlar
-bölüm 49'da, "Kasabayı Tiled'da düzenlemek"). Uretec var olan dosyanin ustune
+bundan sonra kaynak haritanin kendisidir. Uretec var olan dosyanin ustune
 yazmaz (`--force` ister) ve harita `devredildi` isaretliyse hic yazmaz (asagida).
 
 ### Katmanlar (alttan uste)
@@ -2813,9 +2817,9 @@ tezgahlarin carpismasi karoya yazilmaz, oyun kendisi hesaplar.
 - Agacin, madenin ve ay mantarinin karosunda `ayakPay` var: dibi resmin altindan
   bu kadar yukarida. Dibi yere gelecek sekilde koy; ayagi oyun
   hesaplar (resmin alt-ortasi eksi `ayakPay`).
-- Kapali ozellikler (`data/scenes.json` -> `kapaliOzellikler`: cevher, komur,
-  olta yeri, at arabasi duragi, gece canavarlari) acik sahneye KONMAZ; `npm test`
-  yakalar. Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
+- Kapali ozellik (`data/scenes.json` -> `kapaliOzellikler`; bugun yalniz bataklik
+  olta yeri, `fish_spot_swamp`) acik sahneye KONMAZ; `npm test` yakalar.
+  Sette olmayan bir tur gerekirse `tools/dunya/spawnSeti.js`'teki
   listenin SONUNA ekle ve `npm run gen:spawn:force` (var olan karolarin numarasi
   degismez, Tiled'daki spawnlar kaymaz). Setin 14. karosundan sonrasi (yaban
   domuzu, puskurten, golge, kurt, iskelet; dort maden, nehir olta yeri, ay mantari, atli araba;
@@ -2876,21 +2880,22 @@ tasi; `npm test` unutulani soyler:
 ### Kapali sahneler ve yeniden acmak
 
 `data/scenes.json`'da `kapali: true` olan sahne (darkwood, stonepass, mirefen,
-homestead) yuklenmez; haritasi durur, silinmez. Meadowbrook'un dort yolu
-kenarda `bariyer` + `devrik` ile biter: bati -> darkwood, kuzey -> stonepass,
-guney -> mirefen, dogu -> homestead. Acik bir haritada kapali sahneye giden
-gecit `npm test`'te hatadir.
+homestead) yuklenmez; haritasi durur, silinmez. Meadowbrook'un uc bolge cikisi
+(kuzey, bati, dogu; bolum 49'daki tablo) `bariyer` + `devrik` ile kapalidir. Acik
+bir haritada kapali sahneye giden gecit `npm test`'te hatadir.
 
 Bir sahneyi geri acmak:
 
 1. `data/scenes.json`'da o sahnenin `kapali` satirini sil (ozellikse
    `kapaliOzellikler`'den cikar).
-2. Meadowbrook `zones`'a gecidi geri koy: dikdortgen `gate_<sahne>` (`kind:
-   portal`, `to: <sahne>`, `toEntry: from_meadowbrook`, `mode: walk`, `label`),
-   yolun harita kenarina degdigi yerde (or. 2x6 karo). Varis noktasi
-   `from_<sahne>` (`kind: entry`, `facing` iceri dogru) gecidin birkac karo
-   icine; kapali haritalardaki gecitler bu adi (`from_darkwood`...) bekliyor.
-3. `bariyer` ve `devrik`'i sil, `npm run harita:carpisma:force`, `npm test`.
+2. Bolge cikisina gecidi **uretici** koymalidir: bugun `tools/bolge/tarif.js`
+   `cikislar` satirlari yalniz bariyeri koyar, gecit yazmak kod isidir. Kasaba
+   haritasina (`meadowbrook.tmj`) konan gecit cikisa degil kasabanin kenarina duser.
+3. Gereken iki nesne: dikdortgen `gate_<sahne>` (`kind: portal`, `to: <sahne>`,
+   `toEntry: from_meadowbrook`, `mode: walk`, `label`) ve varis noktasi
+   `from_<sahne>` (`kind: entry`, `facing` iceri dogru); kapali haritalardaki
+   gecitler bu adi (`from_darkwood`...) bekliyor.
+4. `npm run gen:bolge:force`, `npm test`.
 
 ### İç mekanları Tiled'da düzenlemek
 
@@ -2941,22 +2946,15 @@ olsa taşın durduğu kare yürünür olur.
 - Tarifte bir taş, en az iki su köşesi olan boş bir kareye konabilir; değilse üreteç
   Türkçe hata verir.
 
-### Birleşme günü (dalı main'e alınca)
+### Yayındaki haritayı değiştirmek
 
-Yeni Meadowbrook 64x48'dir; eski kayıtlı konumlar ve keşif sisi eskiye aittir.
-Birleşmeden sonra **sırayla**:
-
-1. Sunucuyu durdur.
-2. `npm run admin` çalıştır, **15 "Konumları sıfırla (yeni Meadowbrook)"** seçeneğini seç.
-   (Kapalı sahnedeki ya da eski koordinattaki karakterleri yeni başlangıca taşır,
-   eski Meadowbrook keşif sisini siler.)
-3. Sunucuyu başlat; açılış günlüğünde `[kapali]` satırını (kapalı sahnelerin damgası,
-   yeniden açılanların telafisi) ve oyuncular girerken `[giris]` satırlarını kontrol et.
-4. **Tarayıcı önbelleği:** ağaç resimleri aynı dosya adıyla tek kareden 3 kareli
-   şeride döndü. Eski kopyayı tutan tarayıcılar için istemci resim adreslerine sürüm
-   eki koyuyor (`client/js/assets.js` `GORSEL_SURUMU`); yine de oyunculardan sayfayı
-   (Ctrl+F5) yenilemelerini iste. Resimleri yerinde değiştiren bir sürüm daha çıkarsan
-   `GORSEL_SURUMU`'nü bir artır.
+- Kayıtlı konumlar haritayla birlikte kaymaz. Ayağının altı duvara ya da suya dönen
+  oyuncu girişte haritanın başlangıcına konur; ötekiler oldukları karede kalır.
+- **Tarayıcı önbelleği:** resimleri aynı dosya adıyla değiştirirseniz
+  `client/js/assets.js` içindeki `GORSEL_SURUMU`'nü bir artırın; yoksa eski kopyayı
+  tutan tarayıcı yeni resmi göstermez.
+- Küçük haritalı eski sürümden gelen kayıtları sunucu ilk açılışta kendisi taşır:
+  `docs/DEPLOYMENT.md` bölüm 1.10. Konumları elle sıfırlamak gerekmez.
 
 ### devredildi
 
@@ -3489,8 +3487,6 @@ Anlamı: sınır boyasında bir boşluk var. Parantezdeki karelere (x,y, karo ci
 
 Haritada `player_start` ya da varış noktası yoksa, ya da hepsi katı bir hücrenin içindeyse yürüyüş hiç başlamaz ve test hiçbir şey denetleyemez; o zaman geçmez, `yeni_bolge: başlangıç noktası yok ya da duvar içinde; sızıntı testi bir şey denetlemedi` diyerek kalır. Başlangıç noktasını yürünür bir hücreye taşıyın.
 
-**Meadowbrook istisnası:** Meadowbrook'un kenarı henüz boyanmadı; test onu `tests/sinir.test.mjs` içindeki `ISTISNA` listesinde tutar ve sızdığı sürece geçer. Kenarı boyayıp `npm run harita:carpisma:force` çalıştırınca test `meadowbrook: artık sızmıyor, ISTISNA listesinden sil` diyerek kalır: o satırı `ISTISNA`'dan silin. Bundan sonra Meadowbrook da her `npm test`'te denetlenir.
-
 ### Deneme haritası
 
 `assets/maps/sinir_deneme.tmj` (64x40) üç fırçayı da gösterir: batıda derin su ve kumlu kıyı; kuzeyde orman bandı ve ortasındaki yolun ucunda Meadowbrook'a yürüme geçidi; doğuda uçurum (güney yüzü 32. satırda, tam chunk sınırında) ve dibinde kaya yığını; güneyde orman bandı; ortada başlangıç noktası ve gece ışığının sınırda kesildiğini görmek için iki fener.
@@ -3518,7 +3514,7 @@ Düzen (sütun = köşe biti, satır = fırça ve çeşit) değişmedikçe boyan
 
 ## 49. Büyük bölge: Meadowbrook ovası
 
-`assets/maps/meadowbrook_ovasi.tmj`, 768x672 karoluk ilk büyük bölgedir. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 36 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`, `2026-12-25-buyuk-bolge-yerler-design.md` ve `2026-12-26-buyuk-bolge-yasam-design.md`.
+`assets/maps/meadowbrook_ovasi.tmj` (768x672 karo) oyunun **Meadowbrook** haritasıdır: `data/scenes.json` içindeki `meadowbrook` kaydı onu gösterir, yeni karakter orada başlar. Harita elle çizilmez, **üretilir**. Üç kaynağı var: sayılar `tools/bolge/tarif.js` dosyasında, kasabanın ortası Tiled'da düzenlediğiniz `assets/maps/meadowbrook.tmj` haritasında, dışarıdaki 36 yer de (kamp, kule, değirmen...) yine Tiled'da düzenlediğiniz `assets/maps/yer/` klasöründedir (bölüm 50). Tasarım: `docs/superpowers/specs/2026-12-24-buyuk-bolge-arazi-design.md`, `2026-12-25-buyuk-bolge-yerler-design.md` ve `2026-12-26-buyuk-bolge-yasam-design.md`.
 
 ### Bölgede ne nerede
 
@@ -3573,7 +3569,7 @@ Büyük bölgeye **geçenler**: zemin (`acik_cim`, `yol`, `kum`, `su`, `derin`),
 
 Bölgede 44 parsel vardır, hepsi yatay 20x9 karo: `Kuzey 1`-`Kuzey 12`, `Doğu 1`-`Doğu 6`, `Batı 1`-`Batı 6`, `Güney 1`-`Güney 20`. `tarif.js` içindeki `parseller` listesi 22 alanın (20x20) köşesini tutar; her alan üst üste iki parseldir, aralarında iki karo patika payı kalır (`parselYarisi`). `parselAdlari` önce üst, sonra aynı sırada alt yarıların adlarıdır; üretici onları `plots` katmanına yazar. Boy bilerek küçük: 20x20'nin çevresi 76 çit ister, parsel başına yapı sınırı 150 (`maxPerPlot`); 20x9 54 çitle kapanır.
 
-**Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayına çıktıktan sonra adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Bir ad eksikse ya da iki kez yazılmışsa üretici kaç parsel ve kaç ad olduğunu söyleyip durur. Yalnız yeri değişen parselin sahibi aynı kalır.
+**Parsel adı kalıcı anahtardır.** Sahiplik veritabanında ada yazılır (bölüm 20): adı değişen parsel sahibini kaybeder, iki ad yer değiştirirse araziler de sahip değiştirir. Bölge yayındadır: adları değiştirmeyin, sırayı bozmayın; yeni parseli iki listenin de **sonuna** ekleyin. Bir ad eksikse ya da iki kez yazılmışsa üretici kaç parsel ve kaç ad olduğunu söyleyip durur. Yalnız yeri değişen parselin sahibi aynı kalır.
 
 Parselin içinde katı kare, su ve spawn olmaz; `tests/kasaba-spawn.test.mjs` bunu denetler.
 
@@ -3581,19 +3577,17 @@ Parselin içinde katı kare, su ve spawn olmaz; `tests/kasaba-spawn.test.mjs` bu
 
 Sık değişen sayılar `tarif.js` içindedir: `kasaba` (evler, sur parçaları, inşaat yerleri), `cicekTarlalari`, `aycicegiObekleri`, `canli`. Geri kalan bitkileri `tools/bolge/bitki.js` dağıtır. Ayçiçeğini az tutun: uzun bitkilerin her biri gece ayrıca çizilir.
 
-### Bölgeyi oyunda açmak
+### Değişikliği oyunda denemek
 
-Sahne normal oyunda **kapalıdır** (`data/scenes.json`: `"kapali": true, "deneme": true`). Ayrı bir deneme sunucusunda açın; kendi oyununuza ve `crocus.sqlite`'a dokunmaz:
+Kendi kaydınıza dokunmadan bakmak için aynı haritayı ayrı bir kayıtla açın (proje klasöründe, PowerShell ya da bash):
 
-```powershell
-$env:DENEME_SAHNE='meadowbrook_ovasi'; $env:PORT='8096'; $env:HOST='127.0.0.1'; $env:DB_FILE='data/db/dunya-deneme.sqlite'; npm start
+```
+node --env-file=config/dunya-deneme.env server/index.js
 ```
 
-Tarayıcıda `http://127.0.0.1:8096` açın; her giriş kasaba meydanına düşer.
+Tarayıcıda `http://127.0.0.1:8096`; isim yazıp girilir, kayıt `data/db/dunya-deneme.sqlite` dosyasındadır. Gece için `config/dunya-deneme-gece.env` (port 8093). İkisi aynı kaydı kullanır, aynı anda açmayın.
 
-Bu sunucuda büyük harita küçük kasabanın **yerine geçer** (`data/scenes.json`: `"yerine": "meadowbrook"`): `meadowbrook` kimliğiyle yüklenir, küçük harita hiç yüklenmez. Kapılar, tezgahlar, kiralık binalar, tapu masası ve iç mekânların çıkışları bu yüzden olduğu gibi çalışır. Haritası, sisi ve öbür ayarları `meadowbrook_ovasi` kaydından gelir. Hava bunun dışındadır: `data/weather.json` içindeki `byScene` yüklenen kimliğe bakar, bu bölgeye özel hava şansı denemede de `meadowbrook` adıyla yazılır. `yerine` açık bir sahnenin kimliği olmalıdır, yoksa sunucu açılmaz. `DENEME_SAHNE` yokken hiçbir şey değişmez. Aynı kimliği paylaştıkları için iki sunucuyu **aynı veritabanıyla** açmayın: parselin sahibi, tezgahın ve binanın kiracısı, haritanın sisi o kimlikle saklanır. `DB_FILE` vermeyi unutursanız sunucu yine açılır ama ilk satırlarda `[deneme] UYARI` yazar; kapatıp yukarıdaki komutla açın.
-
-İş bitince PowerShell penceresini kapatın, yoksa aynı pencerede sonraki `npm start` da deneme sunucusu olur (bölüm 48).
+Bölgenin hava şansı `data/weather.json` içindeki `byScene` altında `meadowbrook` adıyla, sis hücresi `data/scenes.json` içindeki `sis` ile ayarlanır.
 
 ### Yükselti fırçası
 
@@ -3916,9 +3910,9 @@ Bir oyuncunun çevresindeki 3x3 chunk'lık alanda (96x96 karo) en çok 100 spawn
 
 ### Oyunda denemek
 
-Deneme sunucusunu bölüm 49'daki komutla açın; her giriş kasaba meydanına düşer. Uzak bir yere bakmak için at arabasına binin (3 akçe): beş durak birbirini listeler, en yakınından yürürsünüz. Denerken bilinmesi gerekenler:
+Deneme sunucusunu bölüm 49'daki komutla açın; yeni karakter kasaba meydanında başlar. Uzak bir yere bakmak için at arabasına binin (3 akçe): beş durak birbirini listeler, en yakınından yürürsünüz. Denerken bilinmesi gerekenler:
 
-- **Gece çıkanlar** (gece gölgesi, iskelet, ay mantarı) gündüz haritada hiç yoktur. Sunucuyu gece başlatmak için komuta `$env:START_TOD='0.85'` ekleyin.
+- **Gece çıkanlar** (gece gölgesi, iskelet, ay mantarı) gündüz haritada hiç yoktur. Gece başlayan deneme sunucusu için komutta `config/dunya-deneme-gece.env` yazın (port 8093).
 - **Seviye isteyenler:** çam Odunculuk 3, huş 8, demir Madencilik 12, ay mantarı Toplayıcılık 6. Üstteki şerit eksik seviyeyi yazar.
 - **Ana yollar gündüz güvenlidir**, patikalar ve bozkır değildir. Gece fenerin ya da meşalenin ışığından çıkmayın: karanlıkta gece gölgesi zor seçilir.
 - **Kurt sürüsünden kaçmak:** kurtlar yürüyenden yavaştır; evlerinden 16 karo kadar uzaklaşınca bırakıp dönerler.
