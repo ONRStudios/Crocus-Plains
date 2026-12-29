@@ -403,14 +403,18 @@ export class Session {
     }
 
     // Ayni karakter baska yerde acilmis olabilir -> eskiyi dusur
+    let dusuruldu = false;
     for (const s of world.scenes.values()) {
       for (const other of s.players.values()) {
         if (other.characterId === character.id && other.session !== this) {
           other.session.error(ERR.AUTH_FAILED, 'Başka bir yerden giriş yapıldı.');
           other.session.close('replaced');
+          dusuruldu = true;
         }
       }
     }
+    // Kapanirken kaydedildi: yukarida okunan satir eskidi (akce, can, yer, son kayit ani)
+    if (dusuruldu) character = getCharacterByPlayer(account.id);
 
     if (this.closed) return;
 

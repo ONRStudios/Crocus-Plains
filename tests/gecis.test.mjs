@@ -15,6 +15,7 @@
  *   2.11 bos kayit; tezgahi hic olmayan eski kayit; tezgahi 128x128 haritada kalmis kayit
  *   2.12 ilk giris mesaji
  *   2.13 uctan uca: gercek sunucu, gercek giris; mesaj bir kez, ikinci acilista is yok
+ *   2.14 ayni karakter ikinci baglantiyla girerse ilkinin son hali yuklenir: akce, yer, sis, mesaj
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,12 +38,13 @@ import { World } from '../server/game/world.js';
 import { Player, PlotObject } from '../server/game/entities.js';
 import { Inventory } from '../server/game/inventory.js';
 import { Skills } from '../server/game/skills.js';
+import { Session } from '../server/net/session.js';
 import { girisYeri } from '../server/game/girisYeri.js';
 import { checkWalkPortals } from '../server/game/portals.js';
-import { enterScene } from '../server/game/explore.js';
+import { enterScene, tickExplore } from '../server/game/explore.js';
 import { validatePlots, loadPlots, readMapPlots } from '../server/game/plots.js';
 import { loadBuilds } from '../server/game/build.js';
-import { validateStalls, loadStalls, readMapStalls } from '../server/game/market.js';
+import { validateStalls, loadStalls, readMapStalls, requestRent } from '../server/game/market.js';
 import { validateBuildings, loadRentals, readMapBuildings } from '../server/game/rentals.js';
 import { openDatabase, closeDatabase, getDb } from '../server/db/database.js';
 import {
@@ -315,6 +317,36 @@ try {
     const g = { at: 5000 }, m = (at, gecis, yeni) => gecisMesajlari({ updated_at: at }, gecis, yeni);
     ok('2.12 gecisten once kaydedilmis karakter mesaji gorur', JSON.stringify(m(4999, g, false)) === JSON.stringify([MESAJ]));
     ok('2.12 sonra kaydedilmis, gecis olmamis ya da yeni karakter gormez', [m(5000, g, false), m(5001, g, false), m(4999, null, false), m(4999, {}, false), m(4999, g, true)].every((l) => Array.isArray(l) && !l.length));
+  }
+
+  /* ---------------------------------------------------------------- 2.14: ikinci sekme, gercek oturumlar */
+  {
+    const dosya = eskiKur('ikinci'), id = karakter('Ikili', MB, 488, 376);
+    getDb().prepare('UPDATE characters SET coins = 500 WHERE id = ?').run(id);
+    gec(dosya); acilis();
+    const ctx = { world: dunya, content, config: {}, kimlik: { mode: 'dev' } };
+    const gir = async (name) => {
+      const gelen = [], s = new Session({ on() {}, readyState: 1, send: (m) => gelen.push(JSON.parse(m)), close() {} }, ctx), { log } = console;
+      console.log = () => {};
+      try { await s._hello({ v: PROTOCOL_VERSION, name, appearance: {} }); } finally { console.log = log; }
+      const w = gelen.find((m) => m.t === S2C.WELCOME);
+      return { s, p: s.player, you: w?.you, sis: w?.scene.fog.cells ?? '', mesaj: gelen.filter((m) => m.text === MESAJ).length };
+    };
+    const bir = await gir('Ikili'), tezgah = buyuk.stalls.find((t) => !t.ownerId), kira = content.market.rent;
+    Object.assign(bir.p, { x: tezgah.x, y: tezgah.y + 8, fogCheckAt: 0 });
+    requestRent(dunya, buyuk, bir.p, { stallId: tezgah.id }); tickExplore(buyuk, bir.p, Date.now());
+    const son = { akce: bir.p.coins, x: bir.p.x, y: bir.p.y, sis: [...bir.p.explored].sort((a, b) => a - b).join() };
+    const iki = await gir('Ikili');
+    ok('2.14 ikinci baglanti ilkini dusurur, karakter dunyada bir tane', bir.s.closed && !iki.s.closed && [...buyuk.players.values()].filter((p) => p.characterId === id).length === 1);
+    ok('2.14 kiraya giden akce geri gelmez, tezgah kiracisinda', kira > 0 && son.akce === 500 - kira && iki.p?.coins === son.akce && tezgah.ownerId === id, `500 - ${kira} -> ${iki.p?.coins}`);
+    ok('2.14 yer ve kesif sisi ilk oturumun son hali', iki.you?.x === son.x && iki.you.y === son.y && son.sis.length > 0 && [...decodeFog(iki.sis, 8064)].join() === son.sis, `${iki.you?.x},${iki.you?.y}, beklenen ${son.x},${son.y}`);
+    ok('2.14 gecis mesaji yalniz ilk giriste', bir.mesaj === 2 && iki.mesaj === 0, `${bir.mesaj} ve ${iki.mesaj}`);
+    sessiz(() => iki.s.close());
+    ok('2.14 ikinci oturum kapaninca harcanmis hali kayitli', satir(id).coins === son.akce && yer(id) === `${MB} ${son.x},${son.y}`, `${satir(id).coins} akce, ${yer(id)}`);
+    const yeni = await gir('Yenigelen');
+    ok('2.14 yeni karakter baslangicta dogar, mesajsiz', yeni.you?.isNew === true && yeni.you.x === buyuk.startPoint.x && yeni.you.y === buyuk.startPoint.y && yeni.mesaj === 0, `${yeni.you?.x},${yeni.you?.y}`);
+    sessiz(() => yeni.s.close());
+    kapat();
   }
 
   /* ---------------------------------------------------------------- 2.9, 2.13: gercek sunucu */
