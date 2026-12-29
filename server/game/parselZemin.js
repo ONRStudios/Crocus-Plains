@@ -23,6 +23,7 @@ function fail(player, code, message = ERR_TEXT[code] || code) {
 export function requestFloor(world, scene, player, { objectId, cells }) {
   const def = world.content.buildable(String(objectId || ''));
   if (def?.kind !== 'floor') return fail(player, ERR.NOT_FOUND);
+  if (player.skills.level(def.skill) < (def.reqLevel ?? 1)) return fail(player, ERR.LOW_LEVEL);
 
   const parsel = plotAt(scene, player.x, player.y);
   if (!parsel || parsel.type !== 'land') return fail(player, ERR.NOT_ON_PLOT, 'Zemin döşemek için arazinin içinde dur.');

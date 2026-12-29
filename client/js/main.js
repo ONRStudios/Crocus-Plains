@@ -18,13 +18,13 @@ import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS, TIL
 import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
 import { entityStationKey } from '/shared/stations.js';
-import { ZEMIN_KARE, cizgiKareleri } from '/shared/parselZemin.js';
 
 import { loadContentData, loadImages, buildImageManifest, loadSurfaceMasks, buildMaskManifest, loadImage, PATHS, Data } from './assets.js';
 import { Net } from './net.js';
 import { Input } from './input.js';
 import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
+import { ZeminFircasi } from './zeminFircasi.js';
 import { Renderer } from './render/renderer.js';
 import { HEDEF_MENZILI, hedefBilgisi, saldiriHedefMenzili } from './etkilesim.js';
 import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
@@ -216,6 +216,7 @@ async function loadScene(info) {
    * Harita inmeden ONCE yazilir: vardigin yerin hucreleri harita inerken gelir ve
    * bir daha yollanmaz; sonra yazilsaydi tam maske onlari silerdi. */
   world.applyFog(info.fog, info.sis);
+  world.gelenPlots(info);        // ayni nedenle: harita inerken gelen arazi yamalari kaybolmasin
   const { map, tilemap } = await haritaOnbellek.getir(`/${info.map}`, { indoor: !!info.indoor });
   if (no !== yuklemeSirasi) return false;
   world.setMap(map);
@@ -242,7 +243,7 @@ async function loadScene(info) {
   // calisiyor. Bilgi world'e yazildi; hud kurulunca applySceneTime okuyacak.
   applySceneTime();
   // Arazi sinirlari sahne bilgisiyle beraber geldi (BLOK E1)
-  world.applyPlots({ sceneId: info.id, size: info.plotSize, plots: info.plots || [] });
+  world.plotsYerles();
   return true;
 }
 
@@ -297,6 +298,7 @@ async function enterScene(m) {
   hud.setTarget(null);
   hud.setProgress({ active: false });
   panels.closeAll();
+  zeminFircasi.birak();
   setBuildMode(null);
   showTransition(true, m.scene?.name || '');
 
@@ -560,7 +562,7 @@ let buildMode = null;              // { kind:'place', def } | { kind:'remove' } 
 function setBuildMode(mode) {
   buildMode = mode;
   renderer.ghost = null;
-  zeminBirak();
+  zeminFircasi.bitir();
   panels.setBuildMode(mode);
   if (mode?.def?.kind === 'floor') panels.close('build');      // pencere surukleyecegin yeri kapatmasin
   if (mode?.kind === 'place') hud.toast(`${mode.def.name} — ${mode.def.kind === 'floor' ? 'basılı tutup sürükle' : 'yeri seç'}, Esc ile vazgeç`, 'info');
@@ -622,32 +624,22 @@ function updateHoeGhost() {
   return ok;
 }
 
-/* --- Zemin doseme: basili tutup surukleyince gecilen kareler dosenir -------- */
-const ZEMIN_ARALIK_MS = 100;       // saniyede en cok 10 mesaj: sunucunun eylem kotasi 30
-let zeminSon = null;               // surukleme sirasinda dosenen son kare
-let zeminKuyruk = [];              // henuz yollanmayan kareler
-let zeminYollandi = 0;
+/* --- Zemin doseme: basili tutup surukleyince gecilen kareler dosenir (zeminFircasi.js) --- */
+const zeminFircasi = new ZeminFircasi((objectId, cells) => net.send(C2S.PLOT_FLOOR, { objectId, cells }));
 
-function zeminBirak() { zeminSon = null; zeminKuyruk = []; }
-
-/** Her karede: hayalet kare ve basili farenin gectigi kareler. */
-function zeminDose(def, now) {
+/** Farenin altindaki harita karosu. */
+function fareKaresi() {
   const w = renderer.toWorld(input.mouse.x, input.mouse.y);
-  const kare = [Math.floor(w.x / TILE_SIZE), Math.floor(w.y / TILE_SIZE)];
+  return [Math.floor(w.x / TILE_SIZE), Math.floor(w.y / TILE_SIZE)];
+}
+
+function zeminDose(def, now) {
+  const kare = fareKaresi();
   const parsel = world.plotAt(local.renderX(), local.renderY());
   const benim = !!parsel && parsel.oid === world.selfCharacterId;
   const icinde = ([tx, ty]) => benim && world.plotAt((tx + 0.5) * TILE_SIZE, (ty + 0.5) * TILE_SIZE) === parsel;
   renderer.ghost = { def, tx: kare[0], ty: kare[1], ok: icinde(kare) };
-
-  if (input.mouse.down && zeminSon && (zeminSon[0] !== kare[0] || zeminSon[1] !== kare[1])) {
-    zeminKuyruk.push(...cizgiKareleri(zeminSon, kare).slice(1).filter(icinde));
-    zeminSon = kare;
-  }
-  if (!input.mouse.down) zeminSon = null;
-  if (zeminKuyruk.length && now - zeminYollandi >= ZEMIN_ARALIK_MS) {
-    net.send(C2S.PLOT_FLOOR, { objectId: def.id, cells: zeminKuyruk.splice(0, ZEMIN_KARE) });
-    zeminYollandi = now;
-  }
+  zeminFircasi.adim(kare, input.mouse.down, icinde, now);
 }
 
 function updateGhost(now) {
@@ -688,9 +680,8 @@ function updateGhost(now) {
 /** Insaat modundayken fare tiklamasi: kur ya da sok. @returns islendi mi */
 function handleBuildClick() {
   if (buildMode?.kind === 'place') {
+    if (buildMode.def.kind === 'floor') { zeminFircasi.basla(buildMode.def.id, fareKaresi()); return true; }
     const g = renderer.ghost;
-    // Ilk kare arazi disinda da yollanir: neden dosenmedigini sunucu soyler
-    if (g && g.def.kind === 'floor') { zeminSon = [g.tx, g.ty]; zeminKuyruk.push(zeminSon); return true; }
     if (g) net.send(C2S.PLOT_BUILD, { objectId: g.def.id, tx: g.tx, ty: g.ty });
     return true;
   }

@@ -146,7 +146,7 @@ await dene('4.4d ayni harita inerken ikinci istek: iki kopya inmez', async () =>
 /** girisCekirdegi'nin tarayici ve oyun parcalari: is yapmayan sahteler. */
 const GIRIS_SAHTE = `const bos = () => {}, sinif = { classList: { add: bos, remove: bos } }, statusLine = {}, nameInput = { value: 'Oyuncu' }, playBtn = {}, loginScreen = sinif, girisSahnesi = { durdur: bos };
   const loadImages = bos, loadSurfaceMasks = bos, buildImageManifest = bos, buildMaskManifest = bos, wireNet = bos, loop = bos, requestAnimationFrame = bos;
-  const APPEARANCE_OPTIONS = {}, appearance = {}, Data = {}, canvas = {}, window = {}, localStorage = { setItem: bos }, input = { attach: bos }, eskiHud = hud, eskiPanel = panels;
+  const APPEARANCE_OPTIONS = {}, appearance = {}, Data = {}, canvas = {}, window = {}, localStorage = { setItem: bos }, input = { attach: bos }, eskiHud = hud, eskiPanel = panels, zeminFircasi = { birak: bos };
   function Hud() { return Object.assign(Object.create(eskiHud), { show: bos }); } function Panels() { return Object.create(eskiPanel); } let running = false;`;
 /** main.js'in loadScene, enterScene ve girisCekirdegi'si, gercek onbellekle; yalniz tarayici parcalari sahte. */
 function gecisKur() {
@@ -174,6 +174,12 @@ await dene('4.4e dukkan inerken disari cikan oyuncu: gec biten dukkan ne cizilir
   g.gunluk.length = 0; y.bekleyen[1].bitir(); await b;
   return [g.dunya.map.adres === '/ova.tmj' && g.dunya.sceneId === 'ova' && g.dunya.indoor === false && y.cizilen.invalidate && y.istek.length === 2 && g.gunluk.length === 0 && !S.kilit(),
     `cizilen ${g.dunya.map.adres}, sonradan: ${g.gunluk.join(' / ') || 'yok'}`];
+});
+await dene('4.4e2 harita inerken gelen arazi yamasi kaybolmaz', async () => {
+  const g = gecisKur(), { y, S, dunya } = g, p = (z) => ({ k: 'A', x: 0, y: 0, w: 32, h: 16, oid: 1, ...(z ? { z } : {}) });
+  g.OVA.scene.plots = [p()]; const a = S.enterScene(g.OVA);
+  dunya.applyPlots({ sceneId: 'ova', patch: [p('c.')] }); y.bekleyen[0].bitir(); await a;
+  return [dunya.plots.length === 1 && dunya.plots[0].z === 'c.', JSON.stringify(dunya.plots)];
 });
 await dene('4.4f eski gecis once biterse kart yeni harita hazir olana kadar kalkmaz', async () => {
   const g = gecisKur(), { y, S } = g;

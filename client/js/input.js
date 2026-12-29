@@ -72,19 +72,21 @@ export class Input {
 
     addEventListener('blur', () => {
       for (const k of Object.keys(this.keys)) this.keys[k] = false;
+      this.mouse.down = false;
     });
+    // Tuvalde DEGIL pencerede dinlenir: tus HUD'in ustunde de birakilabilir
+    addEventListener('mouseup', () => { this.mouse.down = false; });
 
     canvas.addEventListener('mousemove', (e) => {
       const r = canvas.getBoundingClientRect();
       this.mouse.x = e.clientX - r.left;
       this.mouse.y = e.clientY - r.top;
-      if (!(e.buttons & 1)) this.mouse.down = false;   // tus tuvalin disinda birakildiysa mouseup gelmez
+      if (!(e.buttons & 1)) this.mouse.down = false;   // tus tarayicinin disinda birakildiysa mouseup gelmez
     });
     canvas.addEventListener('mousedown', (e) => {
       if (e.button === 0) this.mouse.down = this.mouse.clicked = true;
       if (e.button === 2) this.mouse.rightClicked = true;
     });
-    canvas.addEventListener('mouseup', () => { this.mouse.down = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     this._attachTouch();

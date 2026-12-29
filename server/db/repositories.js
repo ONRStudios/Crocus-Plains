@@ -186,6 +186,8 @@ export function syncPlotDefs(sceneId, defs) {
       mevcut.delete(d.key);
       if (r.plot_type !== tur || r.tile_x !== d.tileX || r.tile_y !== d.tileY || r.width !== d.w || r.height !== d.h) {
         tasi.run(tur, d.tileX, d.tileY, d.w, d.h, r.id);
+        // Zemin metni satir satir, eski ene gore yazili: olcu degisince ise yaramaz
+        if (r.width !== d.w || r.height !== d.h) setPlotFloor(r.id, null);
         tasinan++;
       }
     }

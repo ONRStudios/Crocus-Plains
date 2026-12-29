@@ -926,8 +926,8 @@ degistirince yeni sahip yine duz topraktan baslar. Kiralik odalarda zemin yoktur
 - **Kayit:** `plots.zemin`, satir satir en x boy harf; bos = hepsi toprak. Parselin
   olcusu degisirse eski metin kullanilmaz, arazi topraga doner.
 - **Cizim:** `tools/dunya/parselZemin.js` (4 toprak karosu, cim kenarlari), tabloda
-  `plot_dirt`, `plot_dirt_edge`, `floor_grass`, `floor_dirt`; adlari
-  `data/plots.json` `gorsel`de. Arazi basina bir tuval saklanir, yalniz o arazi
+  `plot_dirt`, `plot_dirt_edge` (adlari `data/plots.json` `gorsel`de) ve menudeki
+  `floor_grass`, `floor_dirt` (`data/buildables.json`). Arazi basina bir tuval saklanir, yalniz o arazi
   degisince yeniden dosenir.
 - **Arazinin icinde sus olmaz:** cicek, ot, agac, spawn. `tests/parsel-zemin.test.mjs`
   44 parselde denetler.

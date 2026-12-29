@@ -136,18 +136,34 @@ export class ClientWorld {
     for (const i of cells || []) this.fog.cells.add(i);
   }
 
+  /** Yeni sahnenin arazileri, haritasi inmeden: o sirada gelen yamalar bu listeye islenir. */
+  gelenPlots(info) { this._gelenPlots = { sceneId: info.id, plotSize: info.plotSize || null, plots: [...(info.plots || [])] }; }
+
+  /** Harita indi: bekleyen liste yururluge girer. */
+  plotsYerles() {
+    this.plots = this._gelenPlots.plots;
+    this.plotSize = this._gelenPlots.plotSize;
+    this._gelenPlots = null;
+  }
+
   /** Sunucudan gelen arazi listesi ya da tek parsellik yama. */
   applyPlots(m) {
+    const gelen = this._gelenPlots;
+    if (gelen && gelen.sceneId === m.sceneId) { this._plotsIsle(gelen, m); return; }
     if (m.sceneId && m.sceneId !== this.sceneId) return;    // eski sahnenin paketi
-    if (m.size) this.plotSize = m.size;
+    this._plotsIsle(this, m);
+  }
+
+  _plotsIsle(hedef, m) {
+    if (m.size) hedef.plotSize = m.size;
     if (Array.isArray(m.patch)) {
       for (const p of m.patch) {
-        const i = this.plots.findIndex((q) => q.k === p.k);
-        if (i >= 0) this.plots[i] = p; else this.plots.push(p);
+        const i = hedef.plots.findIndex((q) => q.k === p.k);
+        if (i >= 0) hedef.plots[i] = p; else hedef.plots.push(p);
       }
       return;
     }
-    this.plots = m.plots || [];
+    hedef.plots = m.plots || [];
   }
 
   /** Bir dunya noktasi hangi parselin icinde? (yoksa null) */

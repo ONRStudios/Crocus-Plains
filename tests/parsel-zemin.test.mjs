@@ -9,6 +9,7 @@
  *   3.x icerik: iki zemin, bedava, kiralik odada yok
  *   4.x cizim: sahipsizde yok, toprak tam opak, cim karesi acik, yalniz degisince yeniden dosenir
  *   5.x harita: 44 parselin icinde kok salan sus ve spawn yok; toprakta yuruyen toz kaldirir
+ *   6.x istemci: fare fircasi, tusun HUD'da birakilmasi, harita inerken gelen yama, oyundaki cizim sirasi
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,8 +40,9 @@ const Z = await import('../shared/parselZemin.js');
 const { TILE_SIZE: K, ENTITY } = await import('../shared/constants.js');
 const { S2C, ERR } = await import('../shared/protocol.js');
 const { Content } = await import('../server/content/content.js');
-const { netPlot, loadPlots } = await import('../server/game/plots.js');
+const { netPlot, loadPlots, requestClaim } = await import('../server/game/plots.js');
 const { requestFloor } = await import('../server/game/parselZemin.js');
+const { Npc } = await import('../server/game/entities.js');
 const { openBuildMenu, requestBuild } = await import('../server/game/build.js');
 const { openDatabase, closeDatabase, getDb } = await import('../server/db/database.js');
 const Depo = await import('../server/db/repositories.js');
@@ -129,6 +131,27 @@ try {
     const yukle = (w) => { const s = { id: 'meadowbrook', map: { width: 100, height: 100, objectLayers: { plots: [obje(w)] } } }; sessiz(() => loadPlots({ content, scenes: new Map([[s.id, s]]) })); return s.plots[0]; };
     const ayni = yukle(6), dar = yukle(5);
     return [ayni.ownerId === 2 && ayni.zemin === A.zemin && !!A.zemin && dar.zemin === null, `${ayni.zemin} / ${dar.zemin}`];
+  });
+  dene('2.9b alani ayni kalan ama eni degisen parsel de topraga doner; yalniz tasinan korunur', () => {
+    const es = (o) => { Depo.syncPlotDefs('meadowbrook', [{ key: 'A', tileX: 10, tileY: 20, w: 6, h: 4, ...o }]); return satir().zemin; };
+    es({}); Depo.setPlotFloor(satir().id, 'c'.repeat(24));
+    const tasindi = es({ tileX: 12 }), donus = es({}), dondu = es({ w: 4, h: 6 }); es({});
+    return [tasindi === 'c'.repeat(24) && donus === tasindi && dondu === null, `${tasindi?.length} ${dondu}`];
+  });
+  dene('2.9c suresi dolup havuza donen arazi ayni acilista yeniden alininca bellekte de toprak', () => {
+    Depo.releasePlotToPool(A.id);
+    const memur = Object.create(Npc.prototype); memur.def = { id: content.plots.office.npc, name: 'Memur' };
+    const hedef = { ...scene, def: { name: 'Meadowbrook' }, plots: [{ ...A, ownerId: null, zemin: 'c'.repeat(24) }], entitiesNear: () => [memur] };
+    const p = { ...oyuncu(1, 0, 0), name: 'Ayşe', coins: 1e6, playtimeMs: 1e12, joinedAt: Date.now() }; p.skills = { level: () => 1, topLines: () => [{ id: 'mining', level: 99 }] };
+    p.session = { send: (t, m) => p.gelen.push([t, m]) }; p.gelen.length = 0; yayin.length = 0;
+    requestClaim({ content, scenes: new Map([['meadowbrook', hedef]]) }, hedef, p, { sceneId: 'meadowbrook', plotKey: 'A' });
+    const y = yayin[0]?.[1].patch[0];
+    Depo.releasePlotToPool(A.id); Depo.claimPlot(A.id, 2, 1e13);
+    return [hedef.plots[0].ownerId === 1 && hedef.plots[0].zemin === null && y?.oid === 1 && !('z' in y), kod(p) || JSON.stringify(y)];
+  });
+  dene('2.9d ugras seviyesi yetmeyen zemin sunucuda da reddedilir', () => {
+    const d = content.buildable('floor_grass'), once = d.reqLevel; d.reqLevel = 9;
+    try { Object.assign(A, { ownerId: 2, zemin: null }); dose(yabanci, 'floor_grass', [[11, 21]]); return [kod(yabanci) === ERR.LOW_LEVEL && A.zemin === null, kod(yabanci)]; } finally { d.reqLevel = once; }
   });
   dene('2.10 eski kayda sutun eklenir, araziler durur', () => {
     db.exec('ALTER TABLE plots DROP COLUMN zemin');
@@ -228,6 +251,76 @@ dene('5.2 yuruyen sahipli toprakta toz kaldirir; sahipsizde ve dosenmis cimde de
   const z = Z.zeminYaz(null, PW, PH, [[1, 1]], 'c');
   return [bak(paket(1), 2, 3) && !bak(paket(null), 2, 3) && !bak(paket(1, z), 3, 4) && bak(paket(1, z), 4, 4) && !bak(paket(1), 1, 3) && !bak(paket(1), 2 + PW, 3)];
 });
+
+/* --- 6) Istemci --------------------------------------------------------------- */
+const { ZeminFircasi, ARALIK_MS } = await import('../client/js/zeminFircasi.js');
+const { Input } = await import('../client/js/input.js');
+const { Renderer } = await import('../client/js/render/renderer.js');
+const { TiledMap } = await import('../shared/tiledMap.js');
+const hepsiIcinde = () => true;
+dene('6.1 basili suruklenen fare gectigi her kareyi bir kez, seyrek mesajla doser', () => {
+  const g = [], f = new ZeminFircasi((id, k) => g.push([id, k])); let t = 0;
+  f.basla('floor_grass', [0, 0]);
+  for (let i = 0; i <= 60; i++) f.adim([Math.floor(i / 3), Math.floor(i / 12)], true, hepsiIcinde, t += 16);
+  f.adim([20, 5], false, hepsiIcinde, t += 200); const n = g.length;
+  for (let i = 0; i < 20; i++) f.adim([i, 9], false, hepsiIcinde, t += 200);              // tus birakildi: fare gezer, dosenmez
+  const k = g.flatMap(([, c]) => c.map(String));
+  return [new Set(k).size === k.length && Array.from({ length: 21 }, (_, x) => x).every((x) => k.some((c) => c.startsWith(`${x},`))) && g.length === n && n <= 61 * 16 / ARALIK_MS + 2, `${k.length} kare, ${n} mesaj`];
+});
+dene('6.2 tek tik tiklanan kareyi doser; surukleme arazi disina cikinca disaridaki yollanmaz', () => {
+  const g = [], f = new ZeminFircasi((id, k) => g.push(...k.map(String)));
+  f.basla('floor_dirt', [3, 3]); f.adim([3, 3], false, hepsiIcinde, 1000); const tik = g.splice(0).join(' ');
+  f.basla('floor_dirt', [5, 0]); f.adim([9, 0], true, ([x]) => x < 7, 2000);
+  return [tik === '3,3' && g.join(' ') === '5,0 6,0', `${tik} | ${g.join(' ')}`];
+});
+dene('6.3 Esc bekleyen kareleri yollar, sahne degisimi atar; cok uzun cizgi bolunur', () => {
+  const g = [], f = new ZeminFircasi((id, k) => g.push(k.length));
+  f.basla('floor_grass', [0, 0]); f.adim([0, 0], true, hepsiIcinde, 1000); f.adim([150, 0], true, hepsiIcinde, 1010); const once = g.length; f.bitir(); const esc = g.splice(0);
+  f.basla('floor_grass', [0, 0]); f.birak(); f.adim([4, 0], true, hepsiIcinde, 9000);
+  return [once === 1 && esc.reduce((a, b) => a + b) === 151 && Math.max(...esc) <= Z.ZEMIN_KARE && g.length === 0, esc.join()];
+});
+dene('6.4 fare tusu HUD\'in ustunde birakilinca ya da pencere degisince basili kalmaz', () => {
+  const pencere = {}, tuvalde = {}, asil = globalThis.addEventListener, mm = globalThis.matchMedia, win = globalThis.window, gid = document.getElementById;
+  globalThis.addEventListener = (t, f) => { pencere[t] = f; }; globalThis.matchMedia = () => ({ matches: false }); globalThis.window ??= {}; document.getElementById = () => null;
+  try {
+    const I = new Input(); I.attach({ addEventListener: (t, f) => { tuvalde[t] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+    const bas = () => { tuvalde.mousedown({ button: 0 }); return I.mouse.down; };
+    const a = bas(); pencere.mouseup({ button: 0 }); const b = I.mouse.down, c = bas(); pencere.blur({}); const d = I.mouse.down; bas(); tuvalde.mousemove({ clientX: 1, clientY: 1, buttons: 0 }); const e = I.mouse.down;
+    I.mouse.clicked = false; tuvalde.mousedown({ button: 2 });
+    return [a && !b && c && !d && !e && !I.mouse.down && I.mouse.rightClicked, [a, b, c, d, e].join()];
+  } finally { globalThis.addEventListener = asil; globalThis.matchMedia = mm; globalThis.window = win; document.getElementById = gid; }
+});
+dene('6.5 harita inerken gelen zemin yamasi kaybolmaz; eski sahnenin yamasi karismaz', () => {
+  const W = new ClientWorld(); W.sceneId = 'indoor_shop'; W.applyPlots({ sceneId: 'indoor_shop', plots: [] });
+  const z = Z.zeminYaz(null, PW, PH, [[0, 0]], 'c'), liste = [paket(1), paket(2, null, 'B', 9, 3)];
+  W.gelenPlots({ id: 'meadowbrook', plotSize: { w: 6, h: 4 }, plots: liste });
+  W.applyPlots({ sceneId: 'meadowbrook', patch: [paket(1, z)] }); W.applyPlots({ sceneId: 'indoor_shop', patch: [paket(3, null, 'X')] });
+  W.clearEntities(); W.sceneId = 'meadowbrook'; W.plotsYerles();
+  const s = `${W.plots.map((p) => p.k)} ${W.plots[0].z}`;
+  W.applyPlots({ sceneId: 'meadowbrook', patch: [paket(1)] });
+  return [s === `A,B ${z}` && W.plotSize?.w === 6 && !W.plots[0].z && !liste[0].z, s];
+});
+{
+  /* Gercek Renderer: toprak haritadan SONRA, sinir cizgisinden ONCE; toz bilgisi canli dunyaya bagli */
+  const set = '../tilesets/meadow_zemin.tsj', def = JSON.parse(fs.readFileSync(abs('assets/tilesets/meadow_zemin.tsj'), 'utf8')), n = 20 * 12;
+  const cim = def.tiles.find((t) => (t.type || t.class) === 'cim').id + 1, kat = (name, data) => ({ name, type: 'tilelayer', width: 20, height: 12, data });
+  const map = new TiledMap({ type: 'map', width: 20, height: 12, tilewidth: K, tileheight: K, tilesets: [{ firstgid: 1, source: set }], layers: [kat('zemin', new Array(n).fill(cim)), kat('collision', new Array(n).fill(0))] }, 'assets/maps/sentetik.tmj', { tilesetDefs: { [set]: def } });
+  const W = new ClientWorld(); Object.assign(W, { sceneId: 'meadowbrook', selfId: 1, selfCharacterId: 1, indoor: false, timeOfDay: 0.3 });
+  W.applySnapshot({ add: [{ id: 1, t: ENTITY.PLAYER, n: 'Ayşe', x: 100, y: 90, ly: [], f: 0, m: 0 }] });
+  const cv = new Tuval(); cv.clientWidth = 240; cv.clientHeight = 160;
+  const R = new Renderer(cv, W), log = []; R.setZoom(1);
+  R.setTilemap({ map, draw: (c, k, h) => log.push(h), drawAnimated() {} });
+  const g = R.ctx, asil = g.drawImage; g.drawImage = function (im, ...a) { if (im.width === PW * K && im.height === PH * K) log.push('toprak'); return asil.call(this, im, ...a); }; g.strokeRect = () => log.push('cizgi'); g.stroke = () => {};
+  const kare = (p, indoor = false) => { W.applyPlots({ sceneId: 'meadowbrook', plots: [p] }); W.indoor = indoor; log.length = 0; R.render({ renderX: () => 100, renderY: () => 90, state: { facing: 'down', moving: false } }, null, 5000); W.indoor = false; return log.join(); };
+  dene('6.6 oyunda toprak haritanin ustune, sinir cizgisinin altina cizilir; satilikta ve ic mekanda yok', () => {
+    const s = [kare(paket(1)), kare(paket(null)), kare(paket(1), true)];
+    return [s[0].startsWith('below,toprak,cizgi') && !s[1].includes('toprak') && !s[2].includes('toprak'), s.join(' | ')];
+  });
+  dene('6.7 yuruyus efektleri arazinin topragini dunyadan sorar', () => {
+    const y = R.canli._yuruyus; W.applyPlots({ sceneId: 'meadowbrook', plots: [paket(1)] });
+    return [y.toprakMi(2 * K + 4, 3 * K + 4) === true && y.toprakMi(4, 4) === false];
+  });
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);
