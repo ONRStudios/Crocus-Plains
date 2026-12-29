@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * Sinir fircalarinin deneme haritasi assets/maps/sinir_deneme.tmj (64x40 karo).
  * Normal oyunda KAPALI sahne (data/scenes.json "kapali": true, "deneme": true);
- * deneme sunucusunda DENEME_SAHNE=sinir_deneme ile acilir ve her giris buraya
+ * yalniz DENEME_SAHNE=sinir_deneme ile baslatilan sunucuda acilir, her giris buraya
  * duser (docs/CONTENT.md bolum 48). Kullanici fircalari Tiled'da burada dener.
  *
  *   bati      : derin su bandi, kumlu kiyi

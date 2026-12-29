@@ -113,7 +113,8 @@ export const EXTRA_SPAWNS = {
  * === DISABLED_SPAWNS ===
  * Haritadaki bir spawn'u silmeden KAPATMAK icin obje id'sini buraya yaz.
  * (Obje id'sini Tiled'da objeye tiklayinca gorursun.)
- * meadowbrook: deneme sunucusunda buyuk haritadir ve numaralari baskadir.
+ * meadowbrook: id'ler buyuk haritanindir (meadowbrook_ovasi.tmj) ve harita
+ * yeniden uretilince (gen:bolge:force) degisebilir.
  * ========================================================================== */
 export const DISABLED_OBJECT_IDS = {
   meadowbrook: [],

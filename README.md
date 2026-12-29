@@ -114,7 +114,8 @@ Crocus Plains/
 │
 ├─ assets/                 GORSELLER - hepsi gercek PNG dosyasi
 │  ├─ tilesets/            crocus_terrain.png + .tsj (Tiled tileset)
-│  ├─ maps/                meadowbrook + biyomlar + homestead + indoor_*  ← Tiled ile acilir
+│  ├─ maps/                meadowbrook_ovasi (oyunun haritasi), meadowbrook ve yer/
+│  │                       (onun parcalari), indoor_*, kapali bolgeler  ← Tiled ile acilir
 │  └─ sprites/
 │     ├─ characters/       paperdoll katmanlari (32x32 hucre, 4 frame x 4 yon)
 │     ├─ resources/        agac/maden/istasyon - HER BIRI AYRI PNG, serbest boy
@@ -175,6 +176,11 @@ Harita `assets/maps/*.tmj` dosyasidir ve **Tiled** ile acilip duzenlenir.
 Carpisma da kodda degil, haritadaki **ayri `collision` katmanindadir**.
 `tools/gen-map.js` sadece ilk haritayi tohumlar.
 
+Oyunun haritasi `meadowbrook_ovasi.tmj` elle duzenlenmez: `npm run gen:bolge:force`
+onu kasabadan (`meadowbrook.tmj`), 36 kucuk haritadan (`yer/`) ve
+`tools/bolge/tarif.js`'ten kurar. Kasabayi ve yerleri Tiled'da duzenlersin
+(bkz. [docs/CONTENT.md](docs/CONTENT.md) bolum 49).
+
 ### 4.4 Yeni icerik = JSON satiri
 Yeni item / tarif / agac / mob / istasyon / NPC eklemek icin
 `data/*.json` dosyasina bir satir eklemen yeterli. Sunucu acilirken
@@ -191,19 +197,21 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - Istemci tahmini + uzlastirma, uzak oyuncular icin interpolasyon
 - Tiled harita: zemin / dekor / **ustte kalan katman** (cati arkasindan gecis) / **ayri collision katmani** / spawn ve zone obje katmanlari
 - **Sahneler arasi gecis**: her bolge ayri sahne, aralarinda gecit (portal).
-  Kapidan **E** ile girilir, biyom kenarindan **uzerine basinca** gecilir.
+  Kapidan **E** ile girilir, yurume gecidinden **uzerine basinca** gecilir.
   Yeni harita eklemek kod isi degil: bir `.tmj` + `scenes.json` satiri +
   karsilikli iki gecit objesi (bkz. [docs/CONTENT.md](docs/CONTENT.md) bolum 10)
-- **Biyom haritalari**: Meadowbrook'un uc kenarindan komsu biyomlara cikilir
-  (Karanlik Orman / Dag Gecidi / Sisli Bataklik). Kenardaki acikliga yuruyunce
-  gecersin - E'ye basmak yok. Her biyomun EKONOMIK KIMLIGI var: kereste,
-  cevher, ot. Hammadde bir yerde yogunlastigi icin meslekler birbirine muhtac.
+- **Buyuk Meadowbrook**: dis dunya tek buyuk harita (768x672 karo): kasaba,
+  orman, bozkir, kayalik, iki gol, nehir ve 36 kucuk yer (kamp, kule, degirmen...).
+  Komsu bolgeler (Karanlik Orman, Dag Gecidi, Sisli Bataklik, Cayir Arazileri)
+  su an **kapali**: haritalari durur ama yuklenmez (`data/scenes.json`,
+  `kapali`), Meadowbrook'un kuzey, bati ve dogu cikislarini bariyer tutar.
 - **Para dongusu**: NPC'ye satarak akce kazanirsin (giris), yolculuk ucreti
   odersin (cikis). Akce ESO'daki gibi bir SAYACTIR - cantada yer kaplamaz;
   yerde dusmus halde gorunebilir ama alinca cuzdana gider.
 - **Ulasim**: tek tip istasyon, iki hat. Ayni haritadaki duraklar **at arabasi**
   (ucuz), baska haritadakiler **karavan** (orta). Istasyonlar ayni gorunur;
   fark acilan menudeki resimde. Her istasyon ayni zamanda bir duraktir.
+  Komsu bolgeler kapaliyken yalniz at arabasi isler.
 - **Bina icleri**: sehirdeki 7 bina girilebilir (Kale, Demirci, Bakkal, Asevi,
   Han, Tohumcu, Kasap). Her biri AYRI sahne, AYRI isiklandirma - ic mekan gun dongusunu
   izlemez (`indoorLight`), yoksa gece dukkanin ici zifiri karanlik olurdu.
@@ -234,13 +242,13 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 - **Idarenin T1 dukkanlari**: Demirci alet, Tohumcu tohum, Kasap et/deri,
   Bakkal genel mal satar; hammaddeyi dordu de alir. Ust tier tamamen oyuncu
   ekonomisine birakildi - idare tavan degil TABAN kurar.
-- **Arazi** (BLOK E1): Meadowbrook'un dogusunda **Cayir Arazileri** - 210 esit
-  parsel, aralarinda dar yuruyus yollari, aralikli ortak kuyular ve los
-  aydinlatan mesale direkleri. Arazi Kale'deki **tapu memurundan** alinir:
-  tek seferlik bedel, oyuncu basina bir arazi, sart olarak **herhangi bir
-  ugrasta** belirli seviye + oynama suresi (global level yok, o yuzden
-  oduncu de savasci da ayni kapidan gecer). Parsellerin YERI KODDA DEGIL,
-  haritanin `plots` obje katmanindadir: Tiled'da dikdortgeni suruklemek
+- **Arazi** (BLOK E1): Meadowbrook'un icinde **44 esit parsel** (20x9 karo),
+  onlerinde satilik tabelasi. Arazi Kale'deki **tapu memurundan** alinir:
+  bedel bir kere odenir (300 akce), sonra **haftada 25 akce aidat**; oyuncu
+  basina bir arazi, sart olarak **herhangi bir ugrasta** belirli seviye +
+  oynama suresi (global level yok, o yuzden oduncu de savasci da ayni kapidan
+  gecer). Parsellerin yeri haritanin `plots` obje katmanindadir;
+  Meadowbrook'unkiler `tools/bolge/tarif.js`'ten uretilir. Yerini degistirmek
   sahipligi bozmaz, cunku sahiplik koordinata degil parselin ADINA baglidir.
   Sunucu acilirken butun parsellerin ESIT OLCUDE oldugunu dogrular.
 - **Arazi ici sandbox** (BLOK E2): kendi arazine **cit, kapi, sandik, uretim
@@ -310,7 +318,7 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   kendi kendine harita acamaz. **Dunya** sekmesi elle cizilmis bir resim
   bekler (`assets/sprites/ui/world_map.png`) ve bulundugun bolgeye kirmizi
   carpi koyar - cizim yoksa panel bos cerceve gosterir, oyun kirilmaz.
-  Altta **bolge adiyla birlikte koordinat** yazar (`Meadowbrook · 64, 66`):
+  Altta **bolge adiyla birlikte koordinat** yazar (`Meadowbrook · 576, 135`):
   koordinat tek basina yaniltici olurdu, her sahne kendi sifirindan basliyor.
   Kapilarin, duraklarin ve standlarin **simgesi** var; uzerine gelince yerin
   adi cikar (`Kasaba Meydani`, `Kale`) - ad haritadaki objenin kendi
@@ -372,7 +380,8 @@ Arac uc tehlikeyi kendisi halleder:
    durumunu 30 saniyede bir bellekten diske yazar; sen SQL'den akce
    verirsen o oyuncu oyundaysa degisiklik buharlasir. Araziler ise acilista
    bellege yuklendigi icin sunucu acikken hic gorunmez. (Bakma, ban ve
-   yedek her zaman yapilabilir.)
+   yedek her zaman yapilabilir.) Ayni dosyayi baska portta kullanan sunucuyu
+   da islemden once fark eder.
 2. **Yabanci anahtarlari acar.** SQLite'ta bu ayar varsayilan olarak
    KAPALI; acmadan karakter silersen envanteri ve ugraslari veritabaninda
    oksuz satirlar olarak kalir.
@@ -403,8 +412,9 @@ npm run gen:assets         # eksik PNG'leri uret (var olanlara dokunmaz)
 npm run gen:assets:force   # TUM PNG'leri yeniden uret (cizimlerin gider!)
 npm run gen:map            # eksik haritayi uret
 npm run gen:indoor         # bina ici sahnelerini uret / kapilari ac
-npm run gen:biomes         # komsu biyomlari uret / kenar gecitlerini ac
-npm run gen:plots          # arazi bolgesini uret / dogu kapisini ac
+npm run gen:bolge:force    # buyuk Meadowbrook'u parcalarindan yeniden kur
+npm run gen:biomes         # kapali komsu bolgelerin eksik haritalarini uret
+npm run gen:plots          # kapali Cayir Arazileri'nin eksik haritasini uret
 npm run gen:market         # pazar meydanina stant tohumla
 npm run gen:rentals        # kiralik binalari tabelalariyla kur
 npm run gen:lights         # sehre statik isik noktalarini tohumla

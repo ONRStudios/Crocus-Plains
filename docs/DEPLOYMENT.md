@@ -175,17 +175,26 @@ Meadowbrook'un haritasi buyudu (64x48 yerine 768x672 karo). Guncellemeden sonrak
 haritasini yeni haritaya tasir. Kasabada cikan oyuncu ayni yerde uyanir; suren
 kiralar, sandiklar ve cantalar oldugu gibi kalir.
 
+Buradaki komutlarin hepsi **proje klasorunde** calisir (`package.json`'in oldugu yer).
+
 ### Guncelleme
 
-**1. Butun sunuculari kapat.** Calistiklari pencerelerde `Ctrl+C`. Baska portta
-calisan ama ayni veritabanini kullanan sunucu da kapanmali: acik kalan eski sunucu
-eski konumlari geri yazar, oyuncular haritanin kosesinde uyanir. Acik kalan var mi:
+**1. Butun sunuculari kapat.** Calistiklari pencerelerde `Ctrl+C`. Yonetim aracini
+(`npm run admin`) ve veritabanini acan baska programlari da kapat. Acik kalan sunucu
+var mi:
 
 ```powershell
 Get-NetTCPConnection -State Listen | Where-Object { (Get-Process -Id $_.OwningProcess).ProcessName -eq 'node' } | Select-Object LocalPort, OwningProcess
 ```
 
-**2. Guncelle ve ac** (proje klasorunde):
+Hicbir sey yazmazsa acik sunucu yoktur. Penceresi olmayan bir sunucu kaldiysa
+`OwningProcess` sayisiyla kapat (son 30 saniyesi kaydedilmemis olabilir):
+
+```powershell
+Stop-Process -Id 12345
+```
+
+**2. Guncelle ve ac:**
 
 ```powershell
 git pull
@@ -211,42 +220,81 @@ kapatip yeniden ac. **Baska portla acmayi deneme.**
 Bina icinde cikan oyuncu sayilmaz, oldugu yerde kalir. Satir **bir kez** cikar:
 sonraki acilislarda ve bos veritabaninda yoktur.
 
-`GEÇİŞ HATASI` yazip kapanirsa konumlar ve sis degismemistir. Yazdigi sebebi gider
-(ornek: dolu disk) ve yeniden ac ya da asagidaki gibi eski surume don.
+### `GEÇİŞ HATASI` yazip kapanirsa
 
-Baska portta eski bir sunucu acik kalmis ve oyuncular kosede uyaniyorsa: butun
-sunuculari kapat, asagidaki ilk blokla yedegi geri koy, surumu degistirmeden
-`npm start` yaz. Kayit yeniden tasinir.
+Kayit **degismemistir**. Yazdigi sebebi gider ve yeniden ac:
 
-### Eski surume donus
+- `Veritabanını başka bir program kullanıyor`: baska portta acik kalmis sunucu,
+  yonetim araci ya da SQLite tarayicisi. Hepsini kapat.
+- `Yedek alınamadı`: cogunlukla dolu disk. Yer ac.
 
-Kayit yedegin alindigi ana doner; yeni haritada oynananlar `data/db/` icinde
-`yeni-harita-<tarih>` klasorunde kalir. Veritabani **uc dosyadir**:
-`crocus.sqlite`, `crocus.sqlite-wal`, `crocus.sqlite-shm`. Ucu birlikte kaldirilir.
-Yalniz ilkini degistirirsen kalan `-wal` yedegin ustune islenir ve yeni konumlar
-hicbir uyari vermeden geri gelir.
-(`Ctrl+C` ile kapanan sunucuda son ikisi zaten yoktur.)
-
-Once butun sunuculari kapat. Sonra yedegin adini kendi dosyaninkiyle degistirerek
-(birden cok varsa en yenisi):
-
-```powershell
-cd data\db
-Get-ChildItem crocus.sqlite.gecis-*.bak
-$yeni = 'yeni-harita-' + (Get-Date -Format yyyyMMdd-HHmmss)
-mkdir $yeni
-Move-Item crocus.sqlite, crocus.sqlite-* $yeni
-if (Test-Path crocus.sqlite) { 'DUR: bir sunucu hala acik' } else { Copy-Item crocus.sqlite.gecis-2026-12-29-12-18-16.bak crocus.sqlite }
-cd ..\..
-```
-
-`DUR` yazdiysa kayit yerindedir: sunucuyu kapat, ayni blogu yeniden calistir.
-Yazmadiysa kucuk haritali son surume (`9aeeeaf`) gec:
+Beklemeden eski surume donmek istersen **yedegi geri yukleme**, kayit zaten eskisi:
 
 ```powershell
 git switch --detach 9aeeeaf
 npm start
 ```
+
+### Tasimadan sonra eski sunucu acilirsa
+
+Sunucu ayni veritabanini kullanan baska bir sunucuyu yalniz **tasimadan once** fark eder.
+Tasimadan sonra eski surumu baska portta acma: eski konumlari geri yazar, oyuncular
+haritanin kosesinde uyanir. Olduysa butun sunuculari kapat, asagidaki 1. adimla yedegi
+geri koy, surumu degistirmeden `npm start` yaz. Kayit yeniden tasinir.
+
+### Eski surume donus
+
+Kayit yedegin alindigi ana doner. Yeni haritada oynananlar silinmez, `data/db/` icinde
+`yeni-harita-<tarih>` klasorunde kalir.
+
+Bu bolum eski surumun belgesinde **yoktur**. Asagidaki "Yeniden guncellemek icin"
+satirlarini once bir yere not al.
+
+**1. Butun sunuculari kapat, yedegi geri koy.** Blok en yeni yedegi kendisi bulur:
+
+```powershell
+& {
+  $ErrorActionPreference = 'Stop'
+  $kayit = 'data\db\crocus.sqlite'; $kopya = "$kayit.geri"; $yeni = $null
+  try {
+    if (-not (Test-Path data\db)) { throw 'burada data\db klasoru yok, proje klasorune gec.' }
+    $yedek = Get-ChildItem "$kayit.gecis-*.bak" | Sort-Object Name | Select-Object -Last 1
+    if (-not $yedek) { throw 'data\db icinde gecis yedegi yok.' }
+    if (Test-Path $kayit) {
+      try { (Get-Item $kayit).Open('Open', 'ReadWrite', 'None').Close() } catch { throw 'kayit kullaniliyor, acik kalan sunucuyu kapat.' }
+    }
+    Copy-Item $yedek.FullName $kopya
+    $kisi = node -e "try{const d=new(require('node:sqlite').DatabaseSync)(process.argv[1]),n=d.prepare('SELECT count(*) n FROM characters').get().n;if(n>0&&d.prepare('PRAGMA integrity_check').get().integrity_check==='ok')console.log(n);else throw 0}catch{process.exit(1)}" $kopya
+    if (-not $kisi) { throw "yedek okunamiyor: $($yedek.Name)." }
+    $yeni = (New-Item -ItemType Directory ('data\db\yeni-harita-' + (Get-Date -Format yyyyMMdd-HHmmss))).FullName
+    foreach ($f in $kayit, "$kayit-wal", "$kayit-shm") { if (Test-Path $f) { Move-Item $f $yeni } }
+    Move-Item $kopya $kayit
+    "TAMAM, 2. adima gec: $($yedek.Name) geri kondu ($kisi karakter). Onceki kayit: $yeni"
+  } catch {
+    $sebep = $_.Exception.Message; $kalan = $null
+    if ($yeni) {
+      Get-ChildItem $yeni | Move-Item -Destination data\db -ErrorAction SilentlyContinue
+      $kalan = Get-ChildItem $yeni
+      if (-not $kalan) { Remove-Item $yeni }
+    }
+    Remove-Item $kopya -ErrorAction SilentlyContinue
+    if ($kalan) { "DUR: $sebep Su klasordeki dosyalari data\db icine geri tasi: $yeni" } else { "DUR: $sebep Kayit degismedi." }
+  }
+}
+```
+
+`DUR` yazdiysa 2. adima **gecme**. Yazdigi sebebi gider, blogu yeniden calistir. Blogu iki
+kez calistirmak zarar vermez: o anki kayit da kendi `yeni-harita-<tarih>` klasorune konur.
+
+**2. `TAMAM` yazdiysa** kucuk haritali son surume (`9aeeeaf`) gec ve ac:
+
+```powershell
+git switch --detach 9aeeeaf; if ($?) { npm start }
+```
+
+Eski surumde `[gecis]` satiri cikmaz. Cikiyorsa surum degismemis, kayit yeniden
+tasinmistir: sunucuyu kapat, `git switch` satirinin yazdigi hatayi gider, 1. adimdan
+yeniden basla.
 
 **Yeniden guncellemek icin** sunucuyu kapat, sonra:
 
@@ -258,31 +306,66 @@ npm start
 
 Kayit yeniden tasinir: yeni bir `[gecis]` satiri ve yeni bir yedek cikar.
 
+Elle yapacaksan: veritabani **uc dosyadir** (`crocus.sqlite`, `crocus.sqlite-wal`,
+`crocus.sqlite-shm`) ve ucu birlikte kaldirilir. Yalniz ilkini degistirirsen kalan `-wal`
+yedegin ustune islenir, yeni konumlar uyari vermeden geri gelir. `Ctrl+C` ile kapanan
+sunucuda son ikisi zaten yoktur.
+
 ### Linux sunucusunda (2.5'teki servisle)
 
-Servis dosyasinda `RestartPreventExitStatus=3` satiri yoksa once onu ekle (2.5).
+Servis dosyasinda `RestartPreventExitStatus=3` satiri yoksa once onu ekle (2.5), sonra
+`sudo systemctl daemon-reload` calistir.
+
+Guncelleme. Son satir, sunucu acilana ya da hata verene kadar bekler (en cok 1 dakika):
 
 ```bash
 sudo systemctl stop crocus
 git pull
+ac=$(date '+%F %T')
 sudo systemctl start crocus
-journalctl -u crocus -n 100 | grep gecis
+for i in {1..60}; do journalctl -u crocus --since "$ac" | grep -E '\[gecis\]|Dinleniyor|HATASI|DOLU' && break; sleep 1; done
 ```
 
-Eski surume donus:
+`GEÇİŞ HATASI` yazdiysa kayit degismemistir: sebebi `journalctl -u crocus -n 20` gosterir.
+Yedegi geri yukleme; sebebi giderip `sudo systemctl start crocus` yaz ya da eski surume gec:
 
 ```bash
-sudo systemctl stop crocus
-cd data/db
-ls crocus.sqlite.gecis-*.bak
-yeni=yeni-harita-$(date +%Y%m%d-%H%M%S)
-mkdir "$yeni"
-for f in crocus.sqlite crocus.sqlite-wal crocus.sqlite-shm; do if [ -e "$f" ]; then mv "$f" "$yeni"/; fi; done
-cp crocus.sqlite.gecis-2026-12-29-12-18-16.bak crocus.sqlite
-cd ../..
-git switch --detach 9aeeeaf
-sudo systemctl start crocus
+git switch --detach 9aeeeaf && sudo systemctl start crocus
 ```
+
+Tasinmis kaydi eski surume dondurmek icin:
+
+```bash
+(
+  kayit=data/db/crocus.sqlite; kopya=$kayit.geri; yeni=
+  dur() {
+    rm -f "$kopya"
+    if [ -n "$yeni" ]; then mv "$yeni"/* data/db/ 2>/dev/null; rmdir "$yeni" 2>/dev/null; fi
+    if [ -n "$yeni" ] && [ -d "$yeni" ]; then echo "DUR: $1 Su klasordeki dosyalari data/db icine geri tasi: $yeni"; else echo "DUR: $1 Kayit degismedi."; fi
+    exit 1
+  }
+  [ -d data/db ] || dur 'burada data/db klasoru yok, proje klasorune gec.'
+  yedek=$(ls $kayit.gecis-*.bak 2>/dev/null | sort | tail -n 1)
+  [ -n "$yedek" ] || dur 'data/db icinde gecis yedegi yok.'
+  sudo systemctl stop crocus || dur 'servis durdurulamadi.'
+  ls -l /proc/[0-9]*/fd 2>/dev/null | grep -qF "$(pwd -P)/$kayit" && dur 'kayit kullaniliyor, acik kalan sunucuyu kapat.'
+  cp "$yedek" "$kopya" || dur 'yedek kopyalanamadi.'
+  kisi=$(node -e "try{const d=new(require('node:sqlite').DatabaseSync)(process.argv[1]),n=d.prepare('SELECT count(*) n FROM characters').get().n;if(n>0&&d.prepare('PRAGMA integrity_check').get().integrity_check==='ok')console.log(n);else throw 0}catch{process.exit(1)}" "$kopya") || dur "yedek okunamiyor: $yedek."
+  klasor=data/db/yeni-harita-$(date +%Y%m%d-%H%M%S)
+  mkdir "$klasor" || dur 'yeni klasor acilamadi.'
+  yeni=$klasor
+  for f in $kayit $kayit-wal $kayit-shm; do
+    if [ -e $f ]; then mv $f "$yeni"/ || dur "$f tasinamadi, acik kalan sunucuyu kapat."; fi
+  done
+  mv "$kopya" $kayit || dur 'yedek yerine konamadi.'
+  git switch --detach 9aeeeaf || { echo 'DUR: yedek geri kondu ama surum degismedi. Git iletisindeki sorunu gider, sonra: git switch --detach 9aeeeaf && sudo systemctl start crocus'; exit 1; }
+  sudo systemctl start crocus || { echo 'DUR: yedek geri kondu, surum degisti ama servis acilmadi: journalctl -u crocus -n 20'; exit 1; }
+  echo "TAMAM: eski surum acildi, ${yedek##*/} geri kondu ($kisi karakter). Onceki kayit: $yeni"
+)
+```
+
+`DUR` yazdiysa servis kapali kalmis olabilir; sebebi giderip blogu yeniden calistir. Yedegi
+surumu degistirmeden geri koymak icin `git switch` ile baslayan satiri bloktan cikar.
 
 ---
 

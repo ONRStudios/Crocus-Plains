@@ -226,7 +226,8 @@ oyuncu ayaga 36 px'ten uzak kalir ve rozet hic cikmaz. Kural `shared/stations.js
 > `derin`, `nesneler`, `collision_elle`, `collision_oto`...
 >
 > Güncel anlatım **bölüm 42**'de: katmanlar, arazi fırçaları, nesne koymak,
-> taban ve çarpışma, spawn, kapılar, iç mekanlar ve birleşme günü.
+> taban ve çarpışma, spawn, kapılar ve iç mekanlar. Oyundaki büyük
+> Meadowbrook'un nasıl kurulduğu **bölüm 49**'dadır.
 
 Kodda spawn eklemek/kapatmak (`server/game/spawns.js`) hâlâ geçerli:
 
@@ -337,6 +338,9 @@ nokta obje "smithy_door"     kind=portal  to=smithy  toEntry=from_town  mode=use
 nokta obje "from_smithy"     kind=entry   facing=down
 ```
 
+> Bu kucuk harita oyundaki Meadowbrook'un parcasidir. Degisiklik oyuna ancak
+> `npm run gen:bolge:force` sonrasi gecer (bolum 49).
+
 `smithy.tmj` → `zones`:
 
 ```
@@ -417,6 +421,9 @@ Bir NPC'yi/istasyonu ic mekana tasirken **iki yere** de bakmak gerekir:
 
 Ikincisini unutursan ayni istasyondan iki tane olur: biri iceride, biri
 disarida. `npm run gen:indoor` bu durumu fark ederse uyarir.
+
+> Bu kucuk harita oyundaki Meadowbrook'un parcasidir. Degisiklik oyuna ancak
+> `npm run gen:bolge:force` sonrasi gecer (bolum 49).
 
 ---
 
@@ -980,6 +987,9 @@ assets/maps/meadowbrook.tmj
    └─ ...
 ```
 
+> Bu kucuk harita oyundaki Meadowbrook'un parcasidir. Degisiklik oyuna ancak
+> `npm run gen:bolge:force` sonrasi gecer (bolum 49).
+
 Tiled'i ac, `stalls` katmanini sec, **nokta obje** koy:
 
 | Alan | Deger |
@@ -1046,6 +1056,9 @@ assets/maps/indoor_rent_west.tmj
 └─ plots     (obje katmani)  indoor_rent_west_floor  kind="building"
                                                      -> IC MEKAN SANDBOXI
 ```
+
+> `meadowbrook.tmj` oyundaki Meadowbrook'un parcasidir. Degisiklik oyuna ancak
+> `npm run gen:bolge:force` sonrasi gecer (bolum 49).
 
 **Tabela objesi** (`buildings` katmani, nokta):
 

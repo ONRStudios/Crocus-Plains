@@ -22,13 +22,12 @@
     "  Ic mekanlar (dukkan, ev) buraya YAZILMAZ: bina icindeyken carpi,",
     "  o binanin acildigi bolgede durur - istemci gecitten kendisi buluyor.",
     "",
-    "  Su anki yerlesim, haritadaki GERCEK gecit yonlerine gore:",
-    "    Meadowbrook ortada",
-    "    Karanlik Orman   bati   (meadowbrook'un bati kapisi)",
-    "    Dag Gecidi       kuzey",
-    "    Sisli Bataklik   guney",
-    "    Cayir Arazileri  dogu",
-    "  Kendi cizimini yaparken bu yonlere sadik kal, yoksa harita yalan soyler."
+    "  Meadowbrook ortada. Oteki dort bolge su an kapali; yerleri gecicidir:",
+    "    Karanlik Orman bati, Dag Gecidi kuzey, Sisli Bataklik guney,",
+    "    Cayir Arazileri dogu.",
+    "  Buyuk Meadowbrook'un cikislari kuzeyde, batida ve dogudadir; guneyde",
+    "  cikis yoktur. Bir bolge acilinca isaretini gecidinin yonune tasi, yoksa",
+    "  harita yalan soyler."
   ],
 
   "image": "ui/world_map.png",

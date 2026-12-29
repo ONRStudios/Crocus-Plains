@@ -195,7 +195,6 @@ export function validatePortals(world) {
       const where = `${scene.id}/${p.name}`;
 
       // Kapali sahneye giden gecit: sessizce atlanir (ne hata ne olu gecit).
-      // Deneme sahnesinin YERINE gectigi sahne kapali degildir: ona giden kapilar burada sinanir
       if (p.to && world.content.kapaliSahneler?.has(p.to)) continue;
 
       if (!p.to) { warn.push(`${where}: "to" özelliği yok - geçit şu an ölü`); continue; }
