@@ -1291,7 +1291,9 @@ export class Panels {
 
     if (this.buildMode?.kind === 'place') {
       durum.appendChild(el('div', 'panel-hint',
-        `${this.buildMode.def.name} yerleştiriliyor — tıkla, Esc ile vazgeç.`));
+        this.buildMode.def.kind === 'floor'
+          ? `${this.buildMode.def.name} döşeniyor — basılı tutup sürükle, Esc ile vazgeç.`
+          : `${this.buildMode.def.name} yerleştiriliyor — tıkla, Esc ile vazgeç.`));
     } else if (this.buildMode?.kind === 'remove') {
       durum.appendChild(el('div', 'panel-hint',
         'Sökmek istediğin yapıya tıkla. Sadece kendi yapılarını sökebilirsin.'));
@@ -1302,7 +1304,7 @@ export class Panels {
     }
 
     /* --- Kategoriler ---------------------------------------------------- */
-    const KAT = { sinir: 'Sınır', uretim: 'Üretim', depo: 'Depo', susleme: 'Süsleme' };
+    const KAT = { sinir: 'Sınır', uretim: 'Üretim', depo: 'Depo', susleme: 'Süsleme', zemin: 'Zemin' };
     const kategoriler = [...new Set((m.objects || []).map((o) => o.category))];
     for (const k of kategoriler) {
       const b = el('button', k === this.buildTab ? 'on' : null, KAT[k] || k);
@@ -1326,7 +1328,7 @@ export class Panels {
       row.appendChild(ad);
 
       const seviyeYetersiz = o.level < o.reqLevel;
-      const btn = el('button', 'shop-btn', seviyeYetersiz ? `sv.${o.reqLevel}` : 'Kur');
+      const btn = el('button', 'shop-btn', seviyeYetersiz ? `sv.${o.reqLevel}` : (o.kind === 'floor' ? 'Döşe' : 'Kur'));
       btn.disabled = !m.onPlot || seviyeYetersiz || !o.afford;
       btn.title = seviyeYetersiz
         ? `${Data.skills[o.skill]?.name ?? o.skill} seviye ${o.reqLevel} gerekli`

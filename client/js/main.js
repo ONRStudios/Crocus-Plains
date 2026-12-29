@@ -18,6 +18,7 @@ import { DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE, ENTITY, HOTBAR_SLOTS, TIL
 import { C2S, S2C } from '/shared/protocol.js';
 import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, appearanceLabel } from '/shared/paperdoll.js';
 import { entityStationKey } from '/shared/stations.js';
+import { ZEMIN_KARE, cizgiKareleri } from '/shared/parselZemin.js';
 
 import { loadContentData, loadImages, buildImageManifest, loadSurfaceMasks, buildMaskManifest, loadImage, PATHS, Data } from './assets.js';
 import { Net } from './net.js';
@@ -559,8 +560,10 @@ let buildMode = null;              // { kind:'place', def } | { kind:'remove' } 
 function setBuildMode(mode) {
   buildMode = mode;
   renderer.ghost = null;
+  zeminBirak();
   panels.setBuildMode(mode);
-  if (mode?.kind === 'place') hud.toast(`${mode.def.name} — yeri seç, Esc ile vazgeç`, 'info');
+  if (mode?.def?.kind === 'floor') panels.close('build');      // pencere surukleyecegin yeri kapatmasin
+  if (mode?.kind === 'place') hud.toast(`${mode.def.name} — ${mode.def.kind === 'floor' ? 'basılı tutup sürükle' : 'yeri seç'}, Esc ile vazgeç`, 'info');
 }
 
 /** Bir yapinin kapladigi tile'lar (sol-ust kosesinden). */
@@ -619,10 +622,39 @@ function updateHoeGhost() {
   return ok;
 }
 
-function updateGhost() {
+/* --- Zemin doseme: basili tutup surukleyince gecilen kareler dosenir -------- */
+const ZEMIN_ARALIK_MS = 100;       // saniyede en cok 10 mesaj: sunucunun eylem kotasi 30
+let zeminSon = null;               // surukleme sirasinda dosenen son kare
+let zeminKuyruk = [];              // henuz yollanmayan kareler
+let zeminYollandi = 0;
+
+function zeminBirak() { zeminSon = null; zeminKuyruk = []; }
+
+/** Her karede: hayalet kare ve basili farenin gectigi kareler. */
+function zeminDose(def, now) {
+  const w = renderer.toWorld(input.mouse.x, input.mouse.y);
+  const kare = [Math.floor(w.x / TILE_SIZE), Math.floor(w.y / TILE_SIZE)];
+  const parsel = world.plotAt(local.renderX(), local.renderY());
+  const benim = !!parsel && parsel.oid === world.selfCharacterId;
+  const icinde = ([tx, ty]) => benim && world.plotAt((tx + 0.5) * TILE_SIZE, (ty + 0.5) * TILE_SIZE) === parsel;
+  renderer.ghost = { def, tx: kare[0], ty: kare[1], ok: icinde(kare) };
+
+  if (input.mouse.down && zeminSon && (zeminSon[0] !== kare[0] || zeminSon[1] !== kare[1])) {
+    zeminKuyruk.push(...cizgiKareleri(zeminSon, kare).slice(1).filter(icinde));
+    zeminSon = kare;
+  }
+  if (!input.mouse.down) zeminSon = null;
+  if (zeminKuyruk.length && now - zeminYollandi >= ZEMIN_ARALIK_MS) {
+    net.send(C2S.PLOT_FLOOR, { objectId: def.id, cells: zeminKuyruk.splice(0, ZEMIN_KARE) });
+    zeminYollandi = now;
+  }
+}
+
+function updateGhost(now) {
   // Insaat modu yoksa capa hayaleti devreye girer (ikisi ayni kareyi kullanir)
   if (buildMode?.kind !== 'place') { if (!updateHoeGhost()) renderer.ghost = null; return; }
   const def = buildMode.def;
+  if (def.kind === 'floor') { zeminDose(def, now); return; }
   const fw = def.tiles?.w ?? 1, fh = def.tiles?.h ?? 1;
   const w = renderer.toWorld(input.mouse.x, input.mouse.y);
   const tx = Math.floor(w.x / TILE_SIZE - fw / 2 + 0.5);
@@ -657,6 +689,8 @@ function updateGhost() {
 function handleBuildClick() {
   if (buildMode?.kind === 'place') {
     const g = renderer.ghost;
+    // Ilk kare arazi disinda da yollanir: neden dosenmedigini sunucu soyler
+    if (g && g.def.kind === 'floor') { zeminSon = [g.tx, g.ty]; zeminKuyruk.push(zeminSon); return true; }
     if (g) net.send(C2S.PLOT_BUILD, { objectId: g.def.id, tx: g.tx, ty: g.ty });
     return true;
   }
@@ -888,7 +922,7 @@ function loop(now) {
   local.update(dt, input.keys, locked);
   world.interpolate();
   updateTarget();
-  updateGhost();
+  updateGhost(now);
 
   renderer.ustPay = hud.ustPay;
   renderer.render(local, hedef, now);

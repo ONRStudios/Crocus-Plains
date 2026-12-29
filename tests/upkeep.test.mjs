@@ -144,8 +144,8 @@ ok('22. Yikik hali ag durumunda bildiriliyor', yikikKapi.netState().d === 1);
 ok('23. Saglam yapida yikik bayragi kapali', kilitli.netState().d === 0);
 
 /* Her yapinin yikik cizimi olmali - yoksa yikik arazi saglam gorunur ve
- * oyuncu neden yagmalandigini anlamaz. */
-const cizimsiz = BUILDABLES.filter((o) => o.sprite && !o.spriteRuined);
+ * oyuncu neden yagmalandigini anlamaz. Zemin (floor) yapi degil: yikilmaz. */
+const cizimsiz = BUILDABLES.filter((o) => o.sprite && !o.spriteRuined && o.kind !== 'floor');
 ok('24. Her yapinin yikik cizimi tanimli', cizimsiz.length === 0,
   cizimsiz.map((o) => o.id).join(', '));
 

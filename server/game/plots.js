@@ -27,6 +27,7 @@
  */
 import { TILE_SIZE, INTERACT_RANGE } from '../../shared/constants.js';
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
+import { zeminGecerli } from '../../shared/parselZemin.js';
 import { Npc } from './entities.js';
 import {
   syncPlotDefs, plotsOfScene, plotOwnedBy, plotByKey, claimPlot, logTransaction, payPlotUpkeep,
@@ -183,6 +184,7 @@ export function loadPlots(world) {
         rentPaidUntil: r?.rent_paid_until ?? null,
         derelictSince: r?.derelict_since ?? null,
         ruinsForeign: !!r?.ruins_foreign,
+        zemin: zeminGecerli(r?.zemin, p.w, p.h),
       });
     }
     /* GECMISE DONUK KORUMA
@@ -246,6 +248,8 @@ export function netPlot(p) {
     o: p.ownerName || null, oid: p.ownerId || null,
     // Yikik mi? Istemci parsel sinirini farkli cizsin (aidat odenmemis)
     d: p.derelictSince ? 1 : 0,
+    // Dosenen zemin; yoksa sahipli arazinin ici topraktir (sahipsizinki haritanin cimi)
+    ...(p.ownerId && p.zemin ? { z: p.zemin } : {}),
   };
 }
 
@@ -262,8 +266,8 @@ export function plotsInfo(scene) {
   return { plots: scene.plots.map(netPlot), plotSize: scene.plotSize };
 }
 
-/** Bir parselin sahibi degisti - sahnedeki herkes gorsun. */
-function broadcastPlot(scene, plot) {
+/** Bir parselin sahibi ya da zemini degisti - sahnedeki herkes gorsun. */
+export function broadcastPlot(scene, plot) {
   scene.broadcast(S2C.PLOTS, { sceneId: scene.id, size: scene.plotSize, patch: [netPlot(plot)] });
 }
 
@@ -468,6 +472,7 @@ export function requestClaim(world, scene, player, { sceneId, plotKey }) {
    * eski yikinti damgasiyla gelmemeli (claimPlot da SQL tarafinda siliyor). */
   parsel.rentPaidUntil = donem;
   parsel.derelictSince = null;
+  parsel.zemin = null;
 
   // Sahne icindekiler sinirlarin kimin oldugunu hemen gorsun
   broadcastPlot(hedefSahne, parsel);

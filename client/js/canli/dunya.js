@@ -38,7 +38,8 @@ import { Yarasalar } from './yarasa.js';
 export const CANLI = 'canli';
 
 export class CanliDunya {
-  constructor({ map, nesneler = [], tohum = (Math.random() * 2 ** 32) >>> 0 }) {
+  /** @param toprakMi (x, y) => haritanin cimi ustunde toprak var mi (sahipli arazi) */
+  constructor({ map, nesneler = [], tohum = (Math.random() * 2 ** 32) >>> 0, toprakMi }) {
     this.tohum = tohum;
     this.listeler = { suAlti: [], yer: [], sirali: [], hava: [], bulut: [], gece: [], delik: [] };
 
@@ -55,7 +56,7 @@ export class CanliDunya {
     const dalgalar = new Dalgaciklar({ map, su, rng: akis(2) });
     const suIzi = (x, y, tDogum, omur) => dalgalar.suIziEkle(x, y, tDogum, omur);
     /** Yuruyus efektleri: nesnelerin egik karesini de o bilir (egikKare). */
-    this._yuruyus = new YuruyusEfektleri({ map, tablo, nesneler, rng: akis(14) });
+    this._yuruyus = new YuruyusEfektleri({ map, tablo, nesneler, rng: akis(14), toprakMi });
     this.sistemler = [
       new Baliklar({ baliklar: sekil.baliklar, map }),
       new Akintilar({ dereler: sekil.dereler, map, rng: akis(1) }),

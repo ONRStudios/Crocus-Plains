@@ -22,7 +22,9 @@
   "gorsel": {
     "_comment": "Satilik parselin onundeki tabela ve sinir koselerindeki kazik (assets/sprites/ altina gore). Cizim: npm run gen:kaynak.",
     "tabela": "resources/plot_sign.png",
-    "kazik": "resources/plot_stake.png"
+    "kazik": "resources/plot_stake.png",
+    "toprak": "resources/plot_dirt.png",
+    "kenar": "resources/plot_dirt_edge.png"
   },
 
   "upkeep": {

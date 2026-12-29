@@ -78,10 +78,10 @@ export class Input {
       const r = canvas.getBoundingClientRect();
       this.mouse.x = e.clientX - r.left;
       this.mouse.y = e.clientY - r.top;
+      if (!(e.buttons & 1)) this.mouse.down = false;   // tus tuvalin disinda birakildiysa mouseup gelmez
     });
     canvas.addEventListener('mousedown', (e) => {
-      this.mouse.down = true;
-      if (e.button === 0) this.mouse.clicked = true;
+      if (e.button === 0) this.mouse.down = this.mouse.clicked = true;
       if (e.button === 2) this.mouse.rightClicked = true;
     });
     canvas.addEventListener('mouseup', () => { this.mouse.down = false; });

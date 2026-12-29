@@ -39,6 +39,7 @@ import { HAVUZ_DY, alevKisilmasi, emitKumeleri, geceGucu, isikTohumu, parlamaAlf
 import { YAGIS, Yagis, simsekParcalari } from '../canli/yagis.js';
 import { canliCiz, canliListeCiz } from './canliCiz.js';
 import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
+import { ParselZemin } from './parselZemin.js';
 import { mermiCiz } from './mermi.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
 import { IsikDeposu } from './isikResmi.js';
@@ -215,6 +216,8 @@ export class Renderer {
     /** Parsel kaziklari ve tabelalari (parselSus.js) ile cizim ogeleri: kalici havuzlar. */
     this._parselHavuz = parselHavuzu();
     this._parselOgeler = [];
+    /** Sahipli arazilerin topragi (parselZemin.js). */
+    this._parselZemin = new ParselZemin();
     /** Pencere/fener EMIT kumeleri: 'dosya|rx|w' -> [{dx, dy, n}] (cizim basina bir kez). */
     this._emitler = new Map();
     /** Ayni sonuc nesne basina: kare basina anahtar metni kurulmaz (nesne -> kumeler). */
@@ -245,7 +248,8 @@ export class Renderer {
     this._emitNesne = new WeakMap();
     /* Canli dunya haritanin su karolarindan, 'canli' katmanindan ve nilufer
      * nesnelerinden kurulur; sahne degisince eski canlilar gider. */
-    this.canli = map ? new CanliDunya({ map, nesneler: hepsi }) : null;
+    this.canli = map ? new CanliDunya({ map, nesneler: hepsi, toprakMi: (x, y) => this.world.parselTopragi(x, y) }) : null;
+    this._parselZemin.temizle();
   }
 
   setZoom(z) {
@@ -391,6 +395,8 @@ export class Renderer {
       this.tilemap.drawAnimated(ctx, this.cam, 'below', timeMs);
       // Su alti canlilari (balik, akinti, dalgacik, isilti): akan suyun ustunde, niluferin altinda
       if (CL) canliListeCiz(ctx, CL.suAlti, this.cam);
+      // Sahipli arazinin topragi: haritanin cimini orter, yanindaki otlar onun kenarina sarkar
+      if (!this.world.indoor) this._parselZemin.ciz(ctx, this.world.plots, this.cam);
       // Yere yatan suslar (patika, nilufer...): zeminin hemen ustunde, siralamaya girmez.
       // Yanindan gecilen egilir sus once yuruyus egilmesine bakar, yoksa ruzgar karesi.
       const yerGorunen = this._yerIzgara ? izgaradanGorunur(this._yerIzgara, this.cam, 8) : [];
@@ -1600,7 +1606,7 @@ export class Renderer {
       const x = Math.round(p.x - cam.x) + 0.5;
       const y = Math.round(p.y - cam.y) + 0.5;
 
-      if (seninki) {
+      if (seninki && this.world.indoor) {                 // disarida toprak zaten belli eder
         ctx.fillStyle = 'rgba(120, 230, 140, 0.10)';
         ctx.fillRect(x, y, p.w - 1, p.h - 1);
       }

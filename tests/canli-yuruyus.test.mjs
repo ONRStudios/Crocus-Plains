@@ -79,8 +79,8 @@ const M2 = haritaKur(['derin', 'acik']);
 const ortasi = (satir) => satir * 16 + 8;
 
 /** Bir YuruyusEfektleri'ni CanliDunya sirasiyla surer (takip, adim, topla); doganlari biriktirir. */
-function surucu({ harita = M, nesneler = [], tohum = 1, gorus = HER_YER } = {}) {
-  const sis = new YuruyusEfektleri({ map: harita, tablo: zeminTablosu(harita), nesneler, rng: tohumluRng(tohum) });
+function surucu({ harita = M, nesneler = [], tohum = 1, gorus = HER_YER, toprakMi } = {}) {
+  const sis = new YuruyusEfektleri({ map: harita, tablo: zeminTablosu(harita), nesneler, rng: tohumluRng(tohum), toprakMi });
   const takip = new Yuruyenler();
   const L = bosListeler();
   const b = { gorus, ortam: DISARI, yuruyenler: takip.liste, agaclar: [] };
@@ -119,6 +119,14 @@ ok('8.0 sentetik harita: satirlar yol, kum, su, cim; derin ve acik', ayakZemini(
   && ayakZemini(M, MT, 40, 24) === 'kum' && ayakZemini(M, MT, 40, 40) === 'su' && ayakZemini(M, MT, 40, 56) === 'cim'
   && ayakZemini(M2, zeminTablosu(M2), 40, 8) === 'derin' && ayakZemini(M2, zeminTablosu(M2), 40, 24) === 'acik'
   && TOZ_ADIM === 7 && IZ_ADIM === 6 && OT_ADIM === 6 && EGILME_ADIM === 3 && EGILME_SN === 0.45 && IZ_OMUR === 8 && TOZ_OMUR === 0.6);
+
+/* --- 8.1c: SAHIPLI ARAZININ TOPRAGI (haritada cim, ustunde toprak) ------------- */
+{
+  const say = (toprakMi) => { const d = surucu({ toprakMi }); d.yuru(1, 20, ortasi(3), 90.5, ortasi(3)); return d.dogan.toz.size; };
+  const yari = surucu({ toprakMi: (x) => x >= 56 }); yari.yuru(1, 20, ortasi(3), 90.5, ortasi(3));
+  ok('8.1c cimde toz yok, ustu arazi topragiysa var; yalniz topragin ustunde', say(undefined) === 0 && say(() => true) >= 9
+    && yari.dogan.toz.size > 0 && [...yari.dogan.toz].every((p) => 20 + (p.t0 - T0) * HIZ >= 56 - 1e-6), `${say(() => true)} toz`);
+}
 
 /* --- 8.1: YOLDA TOZ ----------------------------------------------------------- */
 {

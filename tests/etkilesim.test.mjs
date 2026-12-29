@@ -204,6 +204,7 @@ const istemci = (rel) => import(pathToFileURL(abs(rel)).href);
 const { Data, PATHS, KARAKTER_GOLGE, loadContentData, buildImageManifest, loadImages } = await istemci('client/js/assets.js');
 const { drawRozet, KARAKTER_TEPE } = await istemci('client/js/render/sprites.js');
 const { Renderer } = await istemci('client/js/render/renderer.js');
+const { ParselZemin } = await istemci('client/js/render/parselZemin.js');
 const { ClientWorld } = await istemci('client/js/world.js');
 const { ENTITY, DIRECTIONS, INTERACT_RANGE, PORTAL_USE_RANGE } = await istemci('shared/constants.js');
 const E = await istemci('client/js/etkilesim.js');
@@ -354,7 +355,7 @@ function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita =
   const R = Object.assign(Object.create(Renderer.prototype), {
     world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
     zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: en, clientHeight: boy }, ustPay, ctx: {}, lightCanvas: {},
-    _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
+    _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, _parselZemin: new ParselZemin(), zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
     _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
   });
   globalThis.devicePixelRatio = dpr;

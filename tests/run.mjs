@@ -76,6 +76,7 @@ const CEVRIMDISI = [
   ['bolge-yerler', 'yerler buyuk haritada - her nesne yerinde, yollar acik, varilir, isiklar, bitki binmez, arac'],
   ['kasaba-spawn', 'kasaba buyuk haritada - kapi, tezgah, bina, spawn yerinde; 44 parsel; sinir denemesi kendi kimligiyle acilir'],
   ['parsel-sus', 'parsel kaziklari ve satilik tabelasi - yama paketi, derinlik, ekran kenari, havuz, gece'],
+  ['parsel-zemin', 'sahipli arazinin topragi - dosenen cim, kayit, yetki, cizim, icinde sus yok'],
   ['yasam', 'bolgenin canlilari - sayilar, uzakliklar, varilirlik, suruler, kesilen agaclar, uretim'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
   ['kaynak-seti', 'kaynak ve istasyon cizimleri - dosyalar, serit kareleri, maskeler, sahiplik'],

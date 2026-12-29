@@ -125,6 +125,8 @@ CREATE TABLE IF NOT EXISTS plots (
   --                  Boylece obje basina "kim kurdu" tutmaya gerek kalmaz.
   derelict_since  INTEGER,
   ruins_foreign   INTEGER NOT NULL DEFAULT 0,
+  -- Dosenen zemin (shared/parselZemin.js): satir satir width*height harf; NULL = hepsi toprak
+  zemin           TEXT,
   created_at   INTEGER NOT NULL,
   UNIQUE (scene_id, plot_key)
 );

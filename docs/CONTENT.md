@@ -905,9 +905,32 @@ Yeni bir yapi eklemek kod isi degil: `data/buildables.json` icine bir satir.
 | `storage` | Sandik. `slots` kadar esya yigini alir. |
 | `station` | `station` alaniyla `data/stations.json`'a baglanir. `"fee": 0` ZORUNLU. |
 | `decor` | Sus. `light` verirsen geceyi aydinlatir. |
+| `floor` | Zemin. Yapi degildir; asagida "Arazinin zemini". |
 
 Sprite olcusu **PNG'den okunur**, tanimda yazmaz. `tiles` ise yapinin
 **tile izgarasinda** kapladigi alandir; yerlestirme buna gore hizalanir.
+
+### Arazinin zemini
+
+Arazi alininca **ici duz topraktir**; satilikken haritanin cimi gorunur. Cimi
+isteyen `B` > **Zemin** basligindan secip fareyi basili tutarak doser, vazgecince
+ayni yerden topraga cevirir. Zemin **bedavadir**, `maxPerPlot`'a sayilmaz, ustune
+yapi ve tarla kurulur. Oyuncu arazisinin icindeyse her karesine uzanir. Arazi el
+degistirince yeni sahip yine duz topraktan baslar. Kiralik odalarda zemin yoktur.
+
+- **Yeni zemin turu:** `data/buildables.json`'a `"kind": "floor"` satiri; `"zemin"`
+  kayitta o karenin **tek harfidir**, baska zeminle ayni olamaz ve yayindan sonra
+  degistirilmez. Istemci bugun yalniz toprak (`.`) cizer, oteki her harfte haritanin
+  cimini acikta birakir: yeni bir gorunus icin `client/js/render/parselZemin.js`
+  `parselDose` de o harfi cizmelidir.
+- **Kayit:** `plots.zemin`, satir satir en x boy harf; bos = hepsi toprak. Parselin
+  olcusu degisirse eski metin kullanilmaz, arazi topraga doner.
+- **Cizim:** `tools/dunya/parselZemin.js` (4 toprak karosu, cim kenarlari), tabloda
+  `plot_dirt`, `plot_dirt_edge`, `floor_grass`, `floor_dirt`; adlari
+  `data/plots.json` `gorsel`de. Arazi basina bir tuval saklanir, yalniz o arazi
+  degisince yeniden dosenir.
+- **Arazinin icinde sus olmaz:** cicek, ot, agac, spawn. `tests/parsel-zemin.test.mjs`
+  44 parselde denetler.
 
 ### Yeni yapinin cizimi
 

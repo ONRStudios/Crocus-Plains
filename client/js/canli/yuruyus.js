@@ -73,9 +73,10 @@ export function egilirIzgarasi(nesneler, genislik) {
 }
 
 export class YuruyusEfektleri {
-  constructor({ map, tablo, nesneler = [], rng }) {
+  constructor({ map, tablo, nesneler = [], rng, toprakMi = () => false }) {
     this.map = map;
     this.tablo = tablo;
+    this.toprakMi = toprakMi;
     this.rng = rng;
     this.genislik = map.width;
     this.izgara = egilirIzgarasi(nesneler, map.width);
@@ -131,7 +132,7 @@ export class YuruyusEfektleri {
       const gorunur = kutuda(g, x, y);
       if (sT === s) {
         sT += TOZ_ADIM;
-        if (gorunur && TOZLU.has(ayakZemini(this.map, this.tablo, x, y))) this._toz(x, y, t, ux);
+        if (gorunur && (this.toprakMi(x, y) || TOZLU.has(ayakZemini(this.map, this.tablo, x, y)))) this._toz(x, y, t, ux);
       }
       if (sI === s) {
         sI += IZ_ADIM;

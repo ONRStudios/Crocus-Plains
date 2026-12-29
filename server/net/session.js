@@ -31,6 +31,7 @@ import * as plots from '../game/plots.js';
 import { girisYeri } from '../game/girisYeri.js';
 import * as upkeep from '../game/upkeep.js';
 import * as build from '../game/build.js';
+import { requestFloor } from '../game/parselZemin.js';
 import * as market from '../game/market.js';
 import * as rentals from '../game/rentals.js';
 import { enterScene as fogEnter, fogInfo } from '../game/explore.js';
@@ -215,6 +216,7 @@ export class Session {
       case C2S.PLOT_BUILD:   return build.requestBuild(this.ctx.world, scene, p, {
         objectId: String(m.objectId || ''), tx: m.tx | 0, ty: m.ty | 0,
       });
+      case C2S.PLOT_FLOOR:   return requestFloor(this.ctx.world, scene, p, { objectId: m.objectId, cells: m.cells });
       case C2S.SIGN_SET:     return build.requestSignSet(scene, p, { targetId: m.targetId | 0, text: m.text });
       case C2S.PLOT_REMOVE:  return build.requestRemove(this.ctx.world, scene, p, { targetId: m.targetId | 0 });
       /* Ayni mesaj iki hedefe gider: arazi sandigi ve LES. Istemci icin

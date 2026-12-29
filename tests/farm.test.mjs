@@ -172,7 +172,7 @@ ok('20. Tarla bir ARAZI YAPISI (sahiplik ve kayit miras aliniyor)',
   !!tarlaDef && tarlaDef.kind === 'farm');
 ok('21. Tarla insa panelinde GORUNMEZ (capayla acilir)', tarlaDef.hidden === true);
 ok('22. Insa menusu gizli yapilari eliyor',
-  buildSrc.includes('filter((def) => !def.hidden)'));
+  buildSrc.includes('filter((def) => !def.hidden &&'));
 ok('23. Tarla acmak CAPA istiyor',
   buildSrc.includes("def.kind === 'farm' && !hasHoe"));
 ok('24. Tarla engel degil (uzerinde yurunur)', tarlaDef.collision === null);

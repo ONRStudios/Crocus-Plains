@@ -136,6 +136,11 @@ function migrate(db, schema) {
     console.log('[db] goc: buildings.derelict_since eklendi');
   }
 
+  if (!kolonlar('plots').includes('zemin')) {
+    db.exec('ALTER TABLE plots ADD COLUMN zemin TEXT');
+    console.log('[db] goc: plots.zemin eklendi (sahipli arazilerin ici toprak)');
+  }
+
   /* --- BLOK Q1: kalite kademesi kimlikleri ---------------------------------
    * Kademe adlari standart merdivene gecti (Siradan / Kaliteli / Ender /
    * Kusursuz / Efsanevi) ve KIMLIKLER de onunla hizalandi. Kimlik esyanin

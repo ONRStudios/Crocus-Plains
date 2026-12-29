@@ -490,7 +490,7 @@ this.mobSettings = {
      * Yanlis yazilmis bir sprite ya da malzeme, yapiyi oyunun icinde
      * gorunmez/kurulamaz yapar - sebebini bulmak zordur. Acilista yakala. */
     // 'sign': okunacak metni olan yapi - dekordan farki E ile bir sey ACMASI
-    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign', 'farm'];
+    const KINDS = ['barrier', 'gate', 'storage', 'station', 'decor', 'sign', 'farm', 'floor'];
     for (const b of this.buildableList) {
       const yer = `buildables/${b.id}`;
       if (!KINDS.includes(b.kind)) err.push(`${yer}: "kind" şu olmalı: ${KINDS.join(' | ')}`);
@@ -498,7 +498,12 @@ this.mobSettings = {
       if (!b.sprite) err.push(`${yer}: "sprite" alanı zorunlu`);
       needSprite(b.sprite, `${yer}.sprite`);
       for (const c of b.cost || []) needItem(c.item, `${yer}.cost`);
-      if (!(b.cost || []).length) warn(`${yer}: malzemesi yok - bedavaya kurulur`);
+      if (!(b.cost || []).length && b.kind !== 'floor') warn(`${yer}: malzemesi yok - bedavaya kurulur`);
+      if (b.kind === 'floor') {
+        if (typeof b.zemin !== 'string' || b.zemin.length !== 1) err.push(`${yer}: zeminin "zemin" alanı tek harf olmalı (toprak ".")`);
+        else if (this.buildableList.some((d) => d !== b && d.zemin === b.zemin)) err.push(`${yer}: "${b.zemin}" harfi başka bir zeminin`);
+        if ((b.cost || []).length) err.push(`${yer}: zemin bedava döşenir, "cost" yazılmaz`);
+      }
 
       if (b.kind === 'gate') {
         if (!b.spriteOpen) err.push(`${yer}: kapının "spriteOpen" (açık hali) PNG'si zorunlu`);

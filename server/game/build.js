@@ -134,7 +134,9 @@ export function openBuildMenu(world, scene, player) {
 
   /* GIZLI YAPILAR menude cikmaz: tarla capayla acilir, dugmeyle degil.
    * Yine de bir arazi yapisi - sokme ve tamir onu da kapsar. */
-  const liste = world.content.buildableList.filter((def) => !def.hidden).map((def) => ({
+  // Zemin yalniz arazide dosenir: kiralik odanin tabani kendi dosemesidir
+  const oda = parsel?.type === 'building';
+  const liste = world.content.buildableList.filter((def) => !def.hidden && !(oda && def.kind === 'floor')).map((def) => ({
     id: def.id,
     name: def.name,
     kind: def.kind,
@@ -179,7 +181,7 @@ export function parselDoldu(ayar, mevcut, def) {
 
 export function requestBuild(world, scene, player, { objectId, tx, ty }) {
   const def = world.content.buildable(String(objectId || ''));
-  if (!def) return fail(player, ERR.NOT_FOUND);
+  if (!def || def.kind === 'floor') return fail(player, ERR.NOT_FOUND);   // zemin: parselZemin.js
 
   /* TARLA CAPAYLA ACILIR, DUGMEYLE DEGIL.
    *

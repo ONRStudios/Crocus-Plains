@@ -130,6 +130,7 @@ Crocus Plains/
 │  ├─ inventory / shops / quality / sinks      sunucusuz
 │  ├─ plots / build / market / rentals          sunucusuz
 │  ├─ mobs      canli davranisi + gece karanligi  sunucusuz
+│  ├─ parsel-zemin  arazinin topragi, cim doseme   sunucusuz
 │  ├─ upkeep    arazi aidati, yikinti, tamir      sunucusuz
 │  ├─ daylight  gun dongusu, isik, hava, yildirim sunucusuz
 │  ├─ map       bolge haritasi, kesif sisi, dunya isaretleri sunucusuz
@@ -252,7 +253,8 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   sahipligi bozmaz, cunku sahiplik koordinata degil parselin ADINA baglidir.
   Sunucu acilirken butun parsellerin ESIT OLCUDE oldugunu dogrular.
 - **Arazi ici sandbox** (BLOK E2): kendi arazine **cit, kapi, sandik, uretim
-  istasyonu ve mesale** kurarsin (`B` tusu). Yapilar tile izgarasina oturur,
+  istasyonu ve mesale** kurarsin (`B` tusu). Alinan arazinin ici duz topraktir;
+  cimi isteyen kare kare doser (bedava). Yapilar tile izgarasina oturur,
   malzeme cantandan duser, sokunce geri gelir. **Kapali kapi herkesi durdurur
   — sahibini de**; sahibi E ile acar (kural kisiye gore degisseydi istemciyle
   sunucu ayrisir, oyuncu gorunmez duvara carpardi). Baskasinin arazisine

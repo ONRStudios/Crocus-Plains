@@ -85,7 +85,7 @@ const uygun = new Set();
 for (const n of nodes) { if (n.sprite) uygun.add(n.sprite); if (n.spriteEmpty) uygun.add(n.spriteEmpty); }
 for (const s of stations) if (s.sprite) uygun.add(s.sprite);
 for (const b of builds) {
-  if (b.kind === 'farm') continue;
+  if (b.kind === 'farm' || b.kind === 'floor') continue;       // zemin: maskesiz
   for (const f of [b.sprite, b.spriteOpen, b.spriteRuined]) if (f) uygun.add(f);
 }
 for (const f of Object.values(market.stall?.sprite || {})) uygun.add(f);

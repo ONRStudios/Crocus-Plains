@@ -46,6 +46,7 @@ export const C2S = {
   SIGN_SET:     'signSet',      // { targetId, text }   -> arazi tabelasina yaz
   BUILD_OPEN:   'buildOpen',    // {}                   -> insa menusunu ac
   PLOT_BUILD:   'plotBuild',    // { objectId, tx, ty } -> arazine yapi kur
+  PLOT_FLOOR:   'plotFloor',    // { objectId, cells: [[tx, ty]] } -> arazinin zeminini dose
   PLOT_REMOVE:  'plotRemove',   // { targetId }         -> kendi yapini sok
   STORAGE_MOVE: 'storageMove',  // { targetId, dir, slot, qty } -> sandik <-> canta
   STALL_RENT:   'stallRent',    // { stallId }                  -> pazar standi kirala

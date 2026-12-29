@@ -200,7 +200,7 @@ export function syncPlotDefs(sceneId, defs) {
 export function plotsOfScene(sceneId) {
   return prep(`SELECT p.id, p.plot_key, p.plot_type, p.tile_x, p.tile_y, p.width, p.height,
                       p.owner_id, p.claimed_at, p.rent_paid_until, p.derelict_since,
-                      p.ruins_foreign, c.name AS owner_name
+                      p.ruins_foreign, p.zemin, c.name AS owner_name
                FROM plots p LEFT JOIN characters c ON c.id = p.owner_id
                WHERE p.scene_id = ?
                ORDER BY p.plot_key`).all(sceneId);
@@ -239,10 +239,15 @@ export function claimPlot(plotId, characterId, paidUntil = null) {
    * yikintilari duruyor olabilir ve onlar yeni sahibe yabancidir - tamir
    * edemez, sadece sokar. Bayrak son yikinti da sokulunce duser. */
   const r = prep(`UPDATE plots SET owner_id = ?, claimed_at = ?, rent_paid_until = ?,
-                                   derelict_since = NULL
+                                   derelict_since = NULL, zemin = NULL
                   WHERE id = ? AND owner_id IS NULL`)
     .run(characterId, now(), paidUntil, plotId);
   return (r.changes | 0) > 0;
+}
+
+/** Arazinin dosenen zemini (shared/parselZemin.js). Yeni sahip topraktan baslar: claimPlot siler. */
+export function setPlotFloor(plotId, zemin) {
+  prep('UPDATE plots SET zemin = ? WHERE id = ?').run(zemin, plotId);
 }
 
 /* ==========================================================================

@@ -312,6 +312,18 @@ ok('6. Insaat ugrasi puan verdi',
   `${insaatOnce} -> ${A.skills.construction?.xp}`);
 ok('7. Yapinin sahibi kayitli', citler[0]?.o === A.characterId);
 
+/* --- Zemin: arazi topraktir, cim kare kare dosenir ---------------------- */
+const zeminA = () => A.plots.find((p) => p.k === ARAZI.key)?.z;
+ok('7b. Yeni alinan arazi duz toprak', !!A.plots.find((p) => p.k === ARAZI.key)?.oid && zeminA() === undefined);
+const zeminCanta = JSON.stringify(A.inv), menuOnce = A.buildMenu?.used;
+A.errors.length = 0;
+A.send('plotFloor', { objectId: 'floor_grass', cells: [[ARAZI.tileX, ARAZI.tileY], [t0.tx, t0.ty], [ARAZI.tileX + ARAZI.w - 1, ARAZI.tileY + ARAZI.h - 1]] });
+await sleep(400);
+ok('7c. CIM DOSENDI: uzak koselere ve citin altina da', zeminA()?.split('c').length === 4 && zeminA()[0] === 'c' && zeminA().endsWith('c'), A.errors.join(', ') || zeminA()?.slice(0, 24));
+A.send('buildOpen', {});
+await sleep(400);
+ok('7d. Cim bedava ve yapi sayilmaz', JSON.stringify(A.inv) === zeminCanta && A.buildMenu?.used <= (menuOnce ?? 0) + 1, `${A.buildMenu?.used} yapi`);
+
 /* --- 3) Yerlestirme kurallari ------------------------------------------ */
 A.errors.length = 0;
 A.send('plotBuild', { objectId: 'fence_wood', tx: t0.tx, ty: t0.ty });
@@ -381,6 +393,7 @@ await sleep(700);
 await A.connect();
 await sleep(1200);
 const kalanYapilar = A.buildsHere(null, A.characterId);
+ok('19b. Dosenen cim kalici', zeminA()?.split('c').length === 4);
 ok('20. Yapilar cikip girince duruyor (kalici)',
   kalanYapilar.length === 3, `${kalanYapilar.length} yapi`);
 ok('21. Kapinin kilidi de kalici',
@@ -412,6 +425,13 @@ B.errors.length = 0;
 B.send('buildOpen', {});
 await sleep(400);
 ok('23. B kendi arazisinde olmadigini goruyor', B.buildMenu?.onPlot === false);
+
+const parselB = () => B.plots.find((p) => p.k === ARAZI.key)?.z;
+const zeminOnce = parselB();
+ok('23b. B, A\'nin dosedigi cimi goruyor', zeminOnce?.split('c').length === 4);
+B.send('plotFloor', { objectId: 'floor_dirt', cells: [[ARAZI.tileX, ARAZI.tileY]] });
+await sleep(300);
+ok('23c. YABANCI baskasinin arazisine zemin doseyemiyor', !!zeminOnce && parselB() === zeminOnce, B.errors.join(', '));
 
 B.errors.length = 0;
 B.send('plotBuild', { objectId: 'fence_wood', tx: ARAZI.tileX + 5, ty: ARAZI.tileY + 5 });

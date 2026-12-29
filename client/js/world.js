@@ -8,13 +8,14 @@
  * INTERPOLASYON ile yumusatir ve carpisma tahmini icin bir kopya tutar.
  * ---------------------------------------------------------------------------
  */
-import { INTERP_DELAY_MS, DIRECTIONS, ENTITY, FOG_CELL_TILES } from '/shared/constants.js';
+import { INTERP_DELAY_MS, DIRECTIONS, ENTITY, FOG_CELL_TILES, TILE_SIZE } from '/shared/constants.js';
 import { decodeFog } from '/shared/fog.js';
 import { ambientLight, ambientTint } from '/shared/formulas.js';
 import { weatherProgress, blendWeather } from '/shared/light.js';
 import { Collider } from '/shared/movement.js';
 import { collisionBoxFor, shadowRectsFor } from '/shared/collision.js';
 import { istasyonUzakligi, istasyonMenzili } from '/shared/stations.js';
+import { TOPRAK, zeminOku } from '/shared/parselZemin.js';
 import { Data } from './assets.js';
 
 const BUFFER_MS = 1000;
@@ -155,6 +156,14 @@ export class ClientWorld {
       if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) return p;
     }
     return null;
+  }
+
+  /** Bu noktada sahipli bir arazinin topragi mi var? (cim dosenen kare degil) */
+  parselTopragi(x, y) {
+    const p = this.plotAt(x, y);
+    if (!p?.oid) return false;
+    const T = TILE_SIZE;
+    return zeminOku(p.z, Math.round(p.w / T), Math.round(p.h / T), Math.floor((x - p.x) / T), Math.floor((y - p.y) / T)) === TOPRAK;
   }
 
   setMap(map) {

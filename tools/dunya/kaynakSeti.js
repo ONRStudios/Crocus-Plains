@@ -15,7 +15,7 @@
  *   maske   'agac' (siluetten: ust TOP, yanlar LEFT/RIGHT; 10 px'ten alcak olan tamamen
  *           TOP), 'bina' (ust renkleri TOP, isik renkleri EMIT, kalan FRONT),
  *           'fener' (isik renkleri EMIT, kalan FRONT), null (maske dosyasi yok: tarla
- *           topragi zemindir, ekin tamamen on yuz sayilir, ates kendi isigini yakar)
+ *           ve parsel topragi zemindir, ekin tamamen on yuz sayilir, ates kendi isigini yakar)
  *   golgeZemin  (maske ayari) yari saydam yer golgesi de TOP: kutuklerin golgesi zemin
  *           gibi aydinlanir, kutuk 'tamamen TOP' kalir (tests/surface.test.mjs 38).
  *   hale    (maske ayari) bu renkteki yari saydam pikseller EMIT: ay mantarinin cevresi de isir.
@@ -37,6 +37,7 @@ import * as K from './kaynak.js';
 import * as Y from './yapi.js';
 import * as E from './ekin.js';
 import * as M from './maden.js';
+import * as Z from './parselZemin.js';
 import { atliAraba } from './atliAraba.js';
 import { yangin } from './yangin.js';
 import { renkKumesi, otoMaske } from './maske.js';
@@ -79,6 +80,8 @@ const TABLO = [
   ['torch_post', Y.mesale, 1, 'fener', MESALE], ['torch_post_ruined', Y.mesaleYikik, 1, 'agac'],
   ['farmland', () => E.tarla('kuru'), 1, null], ['farmland_wet', () => E.tarla('islak'), 1, null],
   ['farmland_ruined', () => E.tarla('yikik'), 1, null],
+  ['plot_dirt', Z.toprak, 4, null], ['plot_dirt_edge', Z.toprakKenar, 1, null],
+  ['floor_grass', Z.cimKaresi, 1, null], ['floor_dirt', Z.toprakKaresi, 1, null],
   ['crop_wheat', () => E.ekin('wheat'), 4, null], ['crop_potato', () => E.ekin('potato'), 4, null],
   ['crop_carrot', () => E.ekin('carrot'), 4, null],
   ['wildfire_a', () => yangin(0), 1, null], ['wildfire_b', () => yangin(1), 1, null],

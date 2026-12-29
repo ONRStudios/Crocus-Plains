@@ -28,7 +28,7 @@ export const Data = {
   market: { rent: 8, leaseMin: 30, maxListings: 10, maxUnitPrice: 100000 }, stallDef: null,
   /** Kiralik binalar (BLOK E4) */
   buildings: { periodMin: 336, graceMin: 60, tiers: {} }, rentSign: null,
-  /** Arazinin kose kazigi ve satilik tabelasi: { kazik, tabela } (render/parselSus.js) */
+  /** Arazinin resimleri: { kazik, tabela } (render/parselSus.js), { toprak, kenar } (render/parselZemin.js) */
   parselGorsel: null,
   qualityTiers: [], qualityDefault: 'common',
   /** Dinamik hava (BLOK H): istemci sadece ADINI ve IKONUNU bilir - havayi sunucu secer. */
@@ -146,7 +146,7 @@ export async function loadContentData() {
  * yeni veriyle dilimlenmesin diye istek adresine eklenir. Gorselleri yerinde
  * degistiren bir surum cikarken BIR artir.
  */
-const GORSEL_SURUMU = 'g3-10';
+const GORSEL_SURUMU = 'g3-11';
 
 /** Tek bir PNG yukler (onbellekli). */
 export function loadImage(url) {
@@ -287,8 +287,8 @@ export function surfaceOf(url) {
   return s;
 }
 
-/** Arazinin kazik ve tabela resimleri: iki on yukleme listesinin ortak parcasi. */
-const parselUrlleri = () => [Data.parselGorsel?.kazik, Data.parselGorsel?.tabela].filter(Boolean).map(PATHS.sprite);
+/** Arazinin resimleri. Kazik ve tabela dik durur, maskeleri var; toprak ve kenari zemindir, maskesiz. */
+const parselUrlleri = (...alan) => alan.map((a) => Data.parselGorsel?.[a]).filter(Boolean).map(PATHS.sprite);
 
 /** Maske aranacak sprite URL'leri: node, istasyon, yapi (tarla haric), stant, tabela, parsel kazigi. */
 export function buildMaskManifest() {
@@ -299,12 +299,12 @@ export function buildMaskManifest() {
   }
   for (const s of Object.values(Data.stations)) if (s.sprite) urls.push(PATHS.sprite(s.sprite));
   for (const b of Data.buildableList) {
-    if (b.kind === 'farm') continue;     // tarla: topragi zemin, ekini maskesiz
+    if (b.kind === 'farm' || b.kind === 'floor') continue;     // zemin; ekin de maskesiz
     for (const f of [b.sprite, b.spriteOpen, b.spriteRuined]) if (f) urls.push(PATHS.sprite(f));
   }
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
-  urls.push(...parselUrlleri());
+  urls.push(...parselUrlleri('kazik', 'tabela'));
   return [...new Set(urls)];
 }
 
@@ -374,7 +374,7 @@ export function buildImageManifest(appearanceOptions) {
   // Pazar standi: DORT YON ayri PNG
   for (const rel of Object.values(Data.stallDef?.sprite || {})) urls.push(PATHS.sprite(rel));
   if (Data.rentSign?.sprite) urls.push(PATHS.sprite(Data.rentSign.sprite));
-  urls.push(...parselUrlleri());
+  urls.push(...parselUrlleri('kazik', 'tabela', 'toprak', 'kenar'));
   for (const c of Object.values(Data.crops)) if (c.sprite) urls.push(PATHS.sprite(c.sprite));
   for (const m of Object.values(Data.mobs)) {
     if (m.sheet) urls.push(PATHS.sprite(m.sheet));

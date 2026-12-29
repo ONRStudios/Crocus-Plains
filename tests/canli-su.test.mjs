@@ -403,7 +403,7 @@ ok('4.11b canli adimi kameradan sonra; hava ve bulut mermilerden sonra, catidan 
   && sira(r, 'yerGorunen') < sira(r, '.yer,') && sira(r, '.yer,') < sira(r, 'this._collectVisible(')
   && sira(r, 'this._drawShots(ctx)') < sira(r, '.hava,') && sira(r, '.hava,') < sira(r, '.bulut,')
   && sira(r, '.bulut,') < sira(r, "draw(ctx, this.cam, 'above')") && sira(r, '.bulut,') < sira(r, 'this._drawLight(')
-  && govde(R, 'setTilemap').includes('new CanliDunya({ map, nesneler: hepsi })')
+  && govde(R, 'setTilemap').includes('new CanliDunya({ map, nesneler: hepsi,')
   && govde(R, '_collectVisible').includes('o.sira = p.sira - cy') && govde(R, '_drawEntity').includes('case CANLI:'));
 
 /* --- 4.12: canliCiz (sahte tuval, sahte resim) ----------------------------------------- */

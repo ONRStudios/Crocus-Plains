@@ -11,7 +11,7 @@
     "assets/sprites/resources/ altina koy. Ayrinti: docs/CONTENT.md bolum 21.",
     "",
     "ALANLAR",
-    "  kind    : barrier | gate | storage | station | decor",
+    "  kind    : barrier | gate | storage | station | decor | sign | farm | floor",
     "  sprite  : tek parca PNG. Olcu PNG'den okunur, burada yazmaz.",
     "  tiles   : kapladigi ALAN (tile). Yerlesim tile izgarasina oturur.",
     "  collision: kati kutu (px). Yoksa icinden gecilir.",
@@ -224,6 +224,30 @@
       "skill": "construction",
       "reqLevel": 1,
       "xp": 4
+    },
+    {
+      "_note": ["ZEMIN. Yapi degil: kare kare dosenir, bedavadir, maxPerPlot'a sayilmaz, ustune yapi kurulur.",
+        "zemin: kayitta o karenin harfi (shared/parselZemin.js). '.' topraktir, alinan arazi topraktan baslar."],
+      "id": "floor_grass",
+      "name": "Çim",
+      "kind": "floor", "interact": false,
+      "category": "zemin",
+      "zemin": "c",
+      "sprite": "resources/floor_grass.png",
+      "tiles": { "w": 1, "h": 1 },
+      "skill": "construction",
+      "reqLevel": 1
+    },
+    {
+      "id": "floor_dirt",
+      "name": "Toprak",
+      "kind": "floor", "interact": false,
+      "category": "zemin",
+      "zemin": ".",
+      "sprite": "resources/floor_dirt.png",
+      "tiles": { "w": 1, "h": 1 },
+      "skill": "construction",
+      "reqLevel": 1
     }
   ]
 }
