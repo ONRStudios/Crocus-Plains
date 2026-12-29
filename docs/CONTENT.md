@@ -1417,10 +1417,10 @@ Konumlari `client/js/canli/yagis.js` **zamandan hesaplar**; saklanan parcacik yo
 
 `M` tusu iki sekmeli bir panel acar: **Bolge** (bulundugun sahnenin haritasi)
 ve **Dunya** (elle cizilmis resim). Altta bulundugun yer yazar:
-`Meadowbrook · 64, 66`.
+`Meadowbrook · 576, 135`.
 
 > Koordinat bolge adiyla birlikte yazilir. Tile koordinati her sahnede
-> sifirdan basliyor; "64,66'da bulusalim" hangi bolge oldugu soylenmeden
+> sifirdan basliyor; "576,135'te bulusalim" hangi bolge oldugu soylenmeden
 > anlamsizdir.
 
 ### Dunya haritasi cizimini koymak

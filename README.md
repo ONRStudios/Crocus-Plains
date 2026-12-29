@@ -342,7 +342,7 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
 
 ### Testler
 
-`npm test` yirmi sekiz paketi kosar. Cevrimici olanlar gercek bir
+`npm test` butun paketleri kosar. Cevrimici olanlar gercek bir
 WebSocket istemcisi gibi baglanip oyunu **oynar**: yurur (carpisma
 haritasi uzerinde gercek yol bulur), kapi acar, agac keser, mal satar,
 yolculuk yapar.

@@ -285,6 +285,9 @@ satirlarini once bir yere not al.
 
 `DUR` yazdiysa 2. adima **gecme**. Yazdigi sebebi gider, blogu yeniden calistir. Blogu iki
 kez calistirmak zarar vermez: o anki kayit da kendi `yeni-harita-<tarih>` klasorune konur.
+O kaydi geri istersen sunucu kapaliyken klasordeki dosyalari `data/db` icine tasi; oradaki
+`crocus.sqlite` dosyalarini once baska bir klasore al. Daha eski bir yedegi istiyorsan
+yenilerini once `data/db` disina tasi.
 
 **2. `TAMAM` yazdiysa** kucuk haritali son surume (`9aeeeaf`) gec ve ac:
 
@@ -359,7 +362,8 @@ Tasinmis kaydi eski surume dondurmek icin:
   done
   mv "$kopya" $kayit || dur 'yedek yerine konamadi.'
   git switch --detach 9aeeeaf || { echo 'DUR: yedek geri kondu ama surum degismedi. Git iletisindeki sorunu gider, sonra: git switch --detach 9aeeeaf && sudo systemctl start crocus'; exit 1; }
-  sudo systemctl start crocus || { echo 'DUR: yedek geri kondu, surum degisti ama servis acilmadi: journalctl -u crocus -n 20'; exit 1; }
+  sudo systemctl start crocus; sleep 5
+  systemctl is-active --quiet crocus || { echo 'DUR: yedek geri kondu, surum degisti ama servis acilmadi: journalctl -u crocus -n 20'; exit 1; }
   echo "TAMAM: eski surum acildi, ${yedek##*/} geri kondu ($kisi karakter). Onceki kayit: $yeni"
 )
 ```
