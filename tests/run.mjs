@@ -144,7 +144,7 @@ const CEVRIMICI = [
   ['biome', 'biyom gecitleri - harita kenarindan komsu biyoma'],
   ['economy', 'para dongusu ve ulasim - kes, sat, yolculuk yap'],
   ['character', 'karakter sistemi - stat penceresi, kusanma, yemek ve icki etkileri'],
-  ['homestead', 'arazi bolgesi - karavan, sinirlar, tapu masasi ve anti-cheat'],
+  ['homestead', 'arazi alma - 44 parsel, tapu masasi, sartlar ve anti-cheat'],
   ['sandbox', 'arazi ici sandbox - iki oyuncu: kur, kilitle, yagmala'],
   ['bazaar', 'pazar - iki oyuncu: kirala, sat, satici yokken cal'],
   ['landlord', 'kiralik bina - iki oyuncu: kirala, icini kur, devret'],

@@ -1,12 +1,11 @@
 /**
- * BLOK E1 - ARAZI BOLGESI, CANLI SUNUCUDA.
+ * BLOK E1 - ARAZI ALMA, CANLI SUNUCUDA.
  *
- * Gercek bir istemci gibi baglanip yolu yuruyor:
- *   Meadowbrook -> karavanla Cayir Arazileri -> geri -> Kale -> tapu masasi
+ * Satilik araziler Meadowbrook'un kendi haritasinda. Gercek bir istemci gibi
+ * baglanip yolu yuruyor: kasaba meydani -> Kale -> tapu masasi -> yine disari.
  *
  * Neye bakiyor:
  *   - Arazi sinirlari sahneye girerken istemciye GELIYOR mu?
- *   - Bolge sehre gercekten BAGLI mi (ulasim + yuruyus gecidi)?
  *   - ANTI-CHEAT: uzaktan tapu, olmayan parsel, sahne yamasi, sartsiz alim
  *   - SATIN ALMA: sarti tutan oyuncu arazisini alabiliyor ve arazi KALICI mi?
  *
@@ -22,11 +21,11 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { levelFromXp } from '../shared/formulas.js';
-import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
-import { izgara, yolBul } from './_yol.mjs';
+import { yolBul } from './_yol.mjs';
+import { acikHarita, zon } from './_harita.mjs';
 
-/* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
-if (kapaliSahne('homestead')) kapaliDogrula('arazi bolgesi', { sahneler: ['homestead'] });
+/** Satilik arazilerin sahnesi. */
+const BOLGE = 'meadowbrook';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -35,7 +34,6 @@ const TICK_MS = 50, TS = 16;
 
 const readMap = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
 const readData = (f) => JSON.parse(fs.readFileSync(`${ROOT}/data/${f}`, 'utf8'));
-const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value]));
 
 const PLOTS_CFG = readData('plots.json');
 const SKILLS = readData('skills.json').lines;
@@ -53,7 +51,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * ========================================================================== */
 let ws = null;
 let self = null, sceneId = null, seq = 0, coins = null, characterId = null;
-let plotsMsg = null, office = null, travelMenu = null, dialogNode = null;
+let plotsMsg = null, office = null, dialogNode = null;
 const entities = new Map();
 const errors = [];
 
@@ -67,7 +65,7 @@ const sahneninParselleri = (scene) => ({
 function connect() {
   return new Promise((resolve, reject) => {
     entities.clear();
-    plotsMsg = null; office = null; travelMenu = null; dialogNode = null;
+    plotsMsg = null; office = null; dialogNode = null;
     errors.length = 0;
     ws = new WebSocket(`ws://localhost:${PORT}/ws`);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: 1, name: NAME, appearance: {} }));
@@ -95,7 +93,6 @@ function connect() {
           }
           break;
         case 'landOffice': office = m; break;
-        case 'travel': travelMenu = m; break;
         case 'dialog': dialogNode = m.node; break;
         case 'error': errors.push(m.code); break;
         case 'snapshot':
@@ -164,112 +161,83 @@ setTimeout(() => { console.log('KALDI  zaman asimi'); process.exit(1); }, 180000
 await connect();
 await sleep(1200);
 
-console.log('=== BLOK E1 - ARAZI BOLGESI (canli) ===\n');
+console.log('=== BLOK E1 - ARAZI ALMA (canli) ===\n');
 
-/* --- 1) Sehirde arazi yok, ama paket geliyor --------------------------- */
-ok('1. Arazi listesi SAHNE BILGISIYLE geliyor (ilk giriste kaybolmuyor)',
-  plotsMsg !== null && plotsMsg.sceneId === 'meadowbrook',
-  `sahne=${plotsMsg?.sceneId}, ${plotsMsg?.plots?.length ?? '-'} parsel`);
-ok('2. Sehrin kendisinde parsel yok (araziler Wild tarafinda)',
-  (plotsMsg?.plots?.length ?? 0) === 0);
-
-/* --- 2) Karavanla arazi bolgesine -------------------------------------- */
-const durak = nearestOf((e) => e.k === 'station_coach');
-if (durak) {
-  await walkTo(durak.x, durak.y + 24);
-  send('interact', { targetId: durak.id });
-  await sleep(600);
-}
-const hat = travelMenu?.lines?.find((l) => l.id === 'road');
-const varis = hat?.stops?.find((s) => s.sceneId === 'homestead');
-ok('3. Arazi bolgesi karavan hattinda gorunuyor',
-  !!varis, varis ? `${varis.name} - ${varis.price} akce` : (travelMenu ? 'menude yok' : 'menu acilmadi'));
-
-if (varis) {
-  send('travel', { stationId: travelMenu.stationId, stopId: varis.stopId });
-  await sleep(1500);
-}
-ok('4. Arazi bolgesine varildi', sceneId === 'homestead', `sahne=${sceneId}`);
-
-/* --- 3) Parseller istemciye geldi mi? ---------------------------------- */
-await sleep(400);
+/* --- 1) Parseller istemciye geldi mi? ---------------------------------- */
+const HARITADA = acikHarita(BOLGE).map.objectLayers.plots;
 const parseller = plotsMsg?.plots || [];
-ok('5. Bolgenin parselleri istemciye geldi',
-  plotsMsg?.sceneId === 'homestead' && parseller.length >= 200, `${parseller.length} parsel`);
-ok('6. Parsel olcusu paketle birlikte geliyor',
-  !!plotsMsg?.size?.w && !!plotsMsg?.size?.h, `${plotsMsg?.size?.w}x${plotsMsg?.size?.h} tile`);
-ok('7. Hepsi ayni olcude (esitlik sunucuda dogrulandi)',
+ok('1. Arazi listesi SAHNE BILGISIYLE geliyor (ilk giriste kaybolmuyor)',
+  plotsMsg?.sceneId === BOLGE && parseller.length > 0, `sahne=${plotsMsg?.sceneId}, ${parseller.length} parsel`);
+ok('2. Haritadaki her parsel listede, yeri ve olcusuyle',
+  parseller.length === HARITADA.length
+  && HARITADA.every((o) => parseller.some((p) => p.k === o.name && p.x === o.x && p.y === o.y && p.w === o.width && p.h === o.height)),
+  `${parseller.length}/${HARITADA.length}`);
+ok('3. Parsel olcusu paketle birlikte geliyor',
+  plotsMsg?.size?.w * TS === parseller[0]?.w && plotsMsg?.size?.h * TS === parseller[0]?.h,
+  `${plotsMsg?.size?.w}x${plotsMsg?.size?.h} tile`);
+ok('4. Hepsi ayni olcude (esitlik sunucuda dogrulandi)',
   parseller.every((p) => p.w === parseller[0].w && p.h === parseller[0].h));
 
-/* --- 4) ANTI-CHEAT: uzaktan tapu --------------------------------------- */
+/* --- 2) ANTI-CHEAT: uzaktan tapu --------------------------------------- */
 errors.length = 0;
-send('plotClaim', { sceneId: 'homestead', plotKey: parseller[0]?.k });
+send('plotClaim', { sceneId: BOLGE, plotKey: parseller[0]?.k });
 await sleep(400);
-ok('8. ANTI-CHEAT: tapu memuru yanimizda degilken arazi alinamiyor',
+ok('5. ANTI-CHEAT: tapu memuru yanimizda degilken arazi alinamiyor',
   errors.includes('too_far'), errors.join(', ') || 'hata gelmedi');
 
-/* --- 5) Yuruyus gecidi de calisiyor mu? -------------------------------- */
-const donusKapi = readMap('assets/maps/homestead.tmj').layers.find((l) => l.name === 'zones')
-  .objects.find((o) => o.name === 'gate_meadowbrook');
-await walkTo(donusKapi.x + donusKapi.width + 40, donusKapi.y + donusKapi.height / 2);
-await walkTo(donusKapi.x + donusKapi.width / 2, donusKapi.y + donusKapi.height / 2);
-await sleep(1000);
-ok('9. Kenardaki gecitten yuruyerek sehre donuldu', sceneId === 'meadowbrook', `sahne=${sceneId}`);
-
-/* --- 6) Kale'deki tapu masasi ------------------------------------------ */
-const kaleKapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
-  .objects.find((o) => props(o).building === 'town_hall');
-await walkTo(kaleKapi.x, kaleKapi.y + 48);
+/* --- 3) Kale'deki tapu masasi ------------------------------------------ */
+const kaleKapi = zon('door_town_hall');
+await walkTo(kaleKapi.x, kaleKapi.y + 24);
 await walkTo(kaleKapi.x, kaleKapi.y + 10);
 send('usePortal', { id: kaleKapi.id });
 await sleep(1000);
-ok('10. Kale\'ye girildi', sceneId === 'indoor_town_hall', `sahne=${sceneId}`);
+ok('6. Kale\'ye girildi', sceneId === 'indoor_town_hall', `sahne=${sceneId}`);
 
 await sleep(500);
 const memur = await masayiAc();
-ok('11. Tapu memuru Kale\'nin icinde', !!memur, memur?.n || 'bulunamadi');
-ok('12. Tapu masasi acildi', !!office, office ? `${office.regions?.length} bolge` : 'acilmadi');
-ok('13. Bedel SUNUCUDAN geliyor ve data/plots.json ile ayni',
+ok('7. Tapu memuru Kale\'nin icinde', !!memur, memur?.n || 'bulunamadi');
+ok('8. Tapu masasi acildi', !!office, office ? `${office.regions?.length} bolge` : 'acilmadi');
+ok('9. Bedel SUNUCUDAN geliyor ve data/plots.json ile ayni',
   office?.price === PLOTS_CFG.price, `${office?.price} akce`);
-ok('14. Sartlar sunucudan geliyor',
+ok('10. Sartlar sunucudan geliyor',
   office?.requires?.anySkillLevel === PLOTS_CFG.requires.anySkillLevel
   && office?.requires?.playtimeMin === PLOTS_CFG.requires.playtimeMin,
   `sv.${office?.requires?.anySkillLevel} + ${office?.requires?.playtimeMin} dk`);
 
-const bolge = office?.regions?.find((r) => r.sceneId === 'homestead');
-ok('15. Bos araziler bolgesiyle listeleniyor',
+const bolge = office?.regions?.find((r) => r.sceneId === BOLGE);
+ok('11. Bos araziler bolgesiyle listeleniyor',
   !!bolge && bolge.free > 0 && bolge.free <= bolge.total && bolge.plots.length > 0,
   bolge ? `${bolge.free}/${bolge.total} bos, ${bolge.plots.length} listelendi` : 'bolge yok');
-ok('16. Liste kisaltilmis - 200 satir tek seferde gonderilmiyor',
+ok('12. Liste kisaltilmis - butun parseller tek seferde gonderilmiyor',
   !!bolge && bolge.plots.length <= (PLOTS_CFG.office?.listLimit ?? 24));
-ok('17. Yeni karakter sartlari tutmuyor (masa da boyle diyor)',
+ok('13. Yeni karakter sartlari tutmuyor (masa da boyle diyor)',
   office?.ok === false && office.missing.includes('level') && office.missing.includes('playtime'),
   office?.missing?.join(', '));
-ok('18. Karakterin henuz arazisi yok', office?.mine === null);
+ok('14. Karakterin henuz arazisi yok', office?.mine === null);
 
 /* --- 7) ANTI-CHEAT: masanin basinda ama sartsiz ------------------------ */
 errors.length = 0;
-send('plotClaim', { sceneId: 'homestead', plotKey: bolge?.plots?.[0]?.key });
+send('plotClaim', { sceneId: BOLGE, plotKey: bolge?.plots?.[0]?.key });
 await sleep(500);
-ok('19. ANTI-CHEAT: sartsiz oyuncu masanin basinda da alamiyor',
+ok('15. ANTI-CHEAT: sartsiz oyuncu masanin basinda da alamiyor',
   errors.includes('not_eligible'), errors.join(', ') || 'hata gelmedi');
 
 errors.length = 0;
-send('plotClaim', { sceneId: 'homestead', plotKey: 'homestead_ZZ99' });
+send('plotClaim', { sceneId: BOLGE, plotKey: 'Kuzey 999' });
 await sleep(400);
-ok('20. ANTI-CHEAT: olmayan parsel reddediliyor',
+ok('16. ANTI-CHEAT: olmayan parsel reddediliyor',
   errors.includes('not_found'), errors.join(', ') || 'hata gelmedi');
 
 errors.length = 0;
-send('plotClaim', { sceneId: 'meadowbrook', plotKey: bolge?.plots?.[0]?.key });
+send('plotClaim', { sceneId: 'indoor_town_hall', plotKey: bolge?.plots?.[0]?.key });
 await sleep(400);
-ok('21. ANTI-CHEAT: parsel adi baska sahneye yamanamiyor',
+ok('17. ANTI-CHEAT: parsel adi baska sahneye yamanamiyor',
   errors.includes('not_found'), errors.join(', ') || 'hata gelmedi');
 
 const akceRedSonrasi = coins;
-ok('22. Basarisiz denemeler cuzdana dokunmadi',
-  akceRedSonrasi === CONFIG.world.startingCoins - 15,
-  `${CONFIG.world.startingCoins} -> ${akceRedSonrasi} (sadece yolculuk ucreti)`);
+ok('18. Basarisiz denemeler cuzdana dokunmadi',
+  akceRedSonrasi === CONFIG.world.startingCoins,
+  `${CONFIG.world.startingCoins} -> ${akceRedSonrasi}`);
 
 /* ==========================================================================
  * IKINCI ASAMA - SARTI TUTAN OYUNCU
@@ -297,31 +265,31 @@ db.close();
 
 await connect();
 await sleep(1200);
-ok('23. Geri baglanildi, karakter Kale\'de kaldigi yerden devam etti',
+ok('19. Geri baglanildi, karakter Kale\'de kaldigi yerden devam etti',
   sceneId === 'indoor_town_hall', `sahne=${sceneId}`);
 
 await masayiAc();
-ok('24. Sart tutunca masa yesil yaniyor',
+ok('20. Sart tutunca masa yesil yaniyor',
   office?.ok === true, office ? `eksik: ${office.missing.join(', ') || 'yok'}` : 'masa acilmadi');
 
-const hedef = office?.regions?.find((r) => r.sceneId === 'homestead')?.plots?.[0];
+const hedef = office?.regions?.find((r) => r.sceneId === BOLGE)?.plots?.[0];
 const akceOnce = coins;
 errors.length = 0;
-send('plotClaim', { sceneId: 'homestead', plotKey: hedef?.key });
+send('plotClaim', { sceneId: BOLGE, plotKey: hedef?.key });
 await sleep(900);
 
-ok('25. ARAZI ALINDI', office?.mine?.key === hedef?.key,
+ok('21. ARAZI ALINDI', office?.mine?.key === hedef?.key,
   office?.mine ? `${office.mine.sceneName} - ${office.mine.key}` : (errors.join(', ') || 'alinamadi'));
-ok('26. PARA CIKISI: bedel cuzdandan dusuldu',
+ok('22. PARA CIKISI: bedel cuzdandan dusuldu',
   coins === akceOnce - PLOTS_CFG.price, `${akceOnce} -> ${coins} (bedel ${PLOTS_CFG.price})`);
-ok('27. Arazi bos listesinden dustu',
-  !office?.regions?.find((r) => r.sceneId === 'homestead')?.plots?.some((p) => p.key === hedef?.key));
+ok('23. Arazi bos listesinden dustu',
+  !office?.regions?.find((r) => r.sceneId === BOLGE)?.plots?.some((p) => p.key === hedef?.key));
 
 errors.length = 0;
-const ikinci = office?.regions?.find((r) => r.sceneId === 'homestead')?.plots?.[0];
-send('plotClaim', { sceneId: 'homestead', plotKey: ikinci?.key });
+const ikinci = office?.regions?.find((r) => r.sceneId === BOLGE)?.plots?.[0];
+send('plotClaim', { sceneId: BOLGE, plotKey: ikinci?.key });
 await sleep(500);
-ok('28. HER OYUNCUYA EN FAZLA 1 ARAZI - ikincisi reddediliyor',
+ok('24. HER OYUNCUYA EN FAZLA 1 ARAZI - ikincisi reddediliyor',
   errors.includes('plot_limit'), errors.join(', ') || 'hata gelmedi');
 
 /* --- Kalicilik: cikip girince arazi hala benim mi? --------------------- */
@@ -330,7 +298,7 @@ await sleep(800);
 await connect();
 await sleep(1000);
 await masayiAc();
-ok('29. Arazi KALICI - cikip girince hala kayitli',
+ok('25. Arazi KALICI - cikip girince hala kayitli',
   office?.mine?.key === hedef?.key, office?.mine?.key || 'kayboldu');
 
 /* --- Sinirlar bolgede gorunuyor mu? ------------------------------------ */
@@ -339,23 +307,14 @@ const kaleCikis = readMap('assets/maps/indoor_town_hall.tmj').layers.find((l) =>
 await walkTo(kaleCikis.x + kaleCikis.width / 2, kaleCikis.y + kaleCikis.height / 2);
 await sleep(900);
 
-const durak2 = nearestOf((e) => e.k === 'station_coach');
-if (durak2) {
-  await walkTo(durak2.x, durak2.y + 24);
-  send('interact', { targetId: durak2.id });
-  await sleep(600);
-  const v2 = travelMenu?.lines?.find((l) => l.id === 'road')?.stops?.find((s) => s.sceneId === 'homestead');
-  if (v2) { send('travel', { stationId: travelMenu.stationId, stopId: v2.stopId }); await sleep(1500); }
-}
-await sleep(500);
 const benimParsel = (plotsMsg?.plots || []).find((p) => p.k === hedef?.key);
-ok('30. Bolgede parselin uzerinde SAHIP ADI gorunuyor',
-  sceneId === 'homestead' && benimParsel?.o === NAME,
+ok('26. Bolgede parselin uzerinde SAHIP ADI gorunuyor',
+  sceneId === BOLGE && benimParsel?.o === NAME,
   benimParsel ? `${benimParsel.k} -> ${benimParsel.o}` : `sahne=${sceneId}`);
 /* Aldigim parsel BENIM, digerlerine dokunulmadi. Mutlak sayiya bakmiyoruz:
    * ayni bolgede daha once kosmus testlerin parselleri de duruyor. */
 const benimSayim = (plotsMsg?.plots || []).filter((p) => p.oid === characterId).length;
-ok('31. Sadece aldigim parsel bana yazildi, digerlerine dokunulmadi',
+ok('27. Sadece aldigim parsel bana yazildi, digerlerine dokunulmadi',
   benimSayim === 1 && (plotsMsg?.plots || []).some((p) => !p.oid),
   `benim: ${benimSayim}, toplam sahipli: ${(plotsMsg?.plots || []).filter((p) => p.oid).length}`);
 

@@ -22,11 +22,11 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { levelFromXp } from '../shared/formulas.js';
-import { kapaliSahne, kapaliDogrula } from './_kapali.mjs';
-import { izgara, yolBul } from './_yol.mjs';
+import { yolBul } from './_yol.mjs';
+import { zon } from './_harita.mjs';
 
-/* Kapali sahne bekcisi: sunucuya baglanmadan once karar verir (bkz _kapali.mjs). */
-if (kapaliSahne('homestead')) kapaliDogrula('arazi ici sandbox', { sahneler: ['homestead'] });
+/** Satilik arazilerin sahnesi. */
+const BOLGE = 'meadowbrook';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
@@ -35,9 +35,7 @@ const NAME_A = `${BASE}A`;
 const NAME_B = `${BASE}B`;
 const TICK_MS = 50, TS = 16;
 
-const readMap = (rel) => JSON.parse(fs.readFileSync(`${ROOT}/${rel}`, 'utf8'));
 const readData = (f) => JSON.parse(fs.readFileSync(`${ROOT}/data/${f}`, 'utf8'));
-const props = (o) => Object.fromEntries((o.properties || []).map((p) => [p.name, p.value]));
 
 const PLOTS_CFG = readData('plots.json');
 const BUILDS = readData('buildables.json');
@@ -250,9 +248,8 @@ await A.connect();
 await sleep(900);
 
 // Kale'ye yuru, tapu memurundan arazi al
-const kaleKapi = readMap('assets/maps/meadowbrook.tmj').layers.find((l) => l.name === 'zones')
-  .objects.find((o) => props(o).building === 'town_hall');
-await A.walkTo(kaleKapi.x, kaleKapi.y + 48);
+const kaleKapi = zon('door_town_hall');
+await A.walkTo(kaleKapi.x, kaleKapi.y + 24);
 await A.walkTo(kaleKapi.x, kaleKapi.y + 10);
 A.send('usePortal', { id: kaleKapi.id });
 await sleep(1000);
@@ -266,8 +263,8 @@ if (memur) {
   A.send('dialog', { npcId: memur.id, option: i });
   await sleep(700);
 }
-const hedefParsel = A.office?.regions?.find((r) => r.sceneId === 'homestead')?.plots?.[0];
-A.send('plotClaim', { sceneId: 'homestead', plotKey: hedefParsel?.key });
+const hedefParsel = A.office?.regions?.find((r) => r.sceneId === BOLGE)?.plots?.[0];
+A.send('plotClaim', { sceneId: BOLGE, plotKey: hedefParsel?.key });
 await sleep(900);
 const ARAZI = A.office?.mine;
 ok('0. Hazirlik: A arazisini aldi', !!ARAZI, ARAZI?.key || A.errors.join(', '));
@@ -280,7 +277,7 @@ await A.disconnect();
 await sleep(600);
 hazirla(A.characterId, {
   level: 5, coins: 200, dakika: PLOTS_CFG.requires.playtimeMin + 10,
-  sahne: 'homestead', x: merkezX, y: merkezY,
+  sahne: BOLGE, x: merkezX, y: merkezY,
   esyalar: [
     { item: 'plank', qty: 40 }, { item: 'stick', qty: 40 },
     { item: 'rope', qty: 4 }, { item: 'axe_copper', qty: 1, dur: 9 },
@@ -399,7 +396,7 @@ await sleep(600);
 // B'yi A'nin parselinin HEMEN DISINA koy
 hazirla(B.characterId, {
   level: 5, coins: 100, dakika: 60,
-  sahne: 'homestead',
+  sahne: BOLGE,
   x: (ARAZI.tileX - 2) * TS, y: merkezY,
   esyalar: [{ item: 'plank', qty: 10 }, { item: 'stick', qty: 10 }],
 });
@@ -407,7 +404,7 @@ await B.connect();
 await sleep(1200);
 
 ok('22. B ayni bolgede, A\'nin parselinin disinda',
-  B.sceneId === 'homestead' && !B.plots.find((p) => p.k === ARAZI.key
+  B.sceneId === BOLGE && !B.plots.find((p) => p.k === ARAZI.key
     && B.self.x >= p.x && B.self.x < p.x + p.w),
   `(${Math.round(B.self.x)}, ${Math.round(B.self.y)})`);
 
