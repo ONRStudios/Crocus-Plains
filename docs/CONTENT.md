@@ -832,7 +832,7 @@ Hepsi `data/plots.json` icindedir, kodda sayi yoktur:
 
 | Alan | Ne yapar |
 |---|---|
-| `price` | tek seferlik bedel (kira degil) |
+| `price` | satin alirken bir kez odenen bedel; haftalik aidat ayridir (bolum 30) |
 | `maxPerCharacter` | oyuncu basina arazi siniri |
 | `requires.anySkillLevel` | **herhangi bir** ugrasin ulasmasi gereken seviye |
 | `requires.playtimeMin` | gercek oynama suresi (dakika) |
