@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 import { MAX_SKILL_LEVEL } from '../shared/constants.js';
+import { tekBaglantiOlmali } from '../server/db/database.js';
 import { yedekAl as dbYedekAl } from '../server/db/yedek.js';
 import * as islem from './admin-islemler.js';
 
@@ -88,9 +89,12 @@ async function sunucuDurumu() {
  * Sunucu acikken yapilmamasi gereken islemler icin kapi.
  * Uyarmak yerine ENGELLIYORUZ: uyariyi gecen kullanici isinin buharlastigini
  * ancak saatler sonra fark eder.
+ *
+ * Baska portta acik sunucu durum sorusuna cevap vermez ama dosyayi tutar:
+ * doluysa tekBaglantiOlmali firlatir, menu sebebini yazar.
  */
 function sunucuKapaliOlmali(neden) {
-  if (!durum.acik) return true;
+  if (!durum.acik) { tekBaglantiOlmali(db); return true; }
   console.log(`\n  YAPILAMAZ: sunucu su an CALISIYOR (${durum.oyuncu} oyuncu bagli).`);
   console.log(`  ${neden}`);
   console.log('  Sunucuyu durdur (calistigi pencerede Ctrl+C), sonra bu araci yeniden ac.\n');

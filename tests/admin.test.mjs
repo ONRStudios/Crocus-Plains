@@ -10,7 +10,9 @@
  */
 import fs from 'node:fs';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -300,6 +302,49 @@ ok('konumlariSifirla: bos sahne listesi hicbir seye dokunmaz',
 const vb = islem.varsayilanBaslangic(ROOT);
 ok('varsayilanBaslangic: scenes.json default sahnesinin haritasindaki baslangic',
   vb.sahne === 'meadowbrook' && vb.x === 9224 && vb.y === 2168, JSON.stringify(vb));
+
+/* ==========================================================================
+ * 10) ARACIN KENDISI: dosyayi baska bir surec tutuyorsa (baska portta sunucu)
+ *     Gecici bir proje kopyasinda kosar; gercek veritabanina dokunmaz.
+ * ========================================================================== */
+console.log('\n--- arac, dosyayi baskasi tutarken ---');
+{
+  const kopya = path.join(path.dirname(dbYolu), 'proje'), dosya = path.join(kopya, 'data/db/crocus.sqlite');
+  for (const k of ['tools/admin.js', 'tools/admin-islemler.js', 'server/db', 'shared', 'package.json']) fs.cpSync(path.join(ROOT, k), path.join(kopya, k), { recursive: true });
+  for (const f of ['items.json', 'skills.json']) fs.cpSync(path.join(ROOT, 'data', f), path.join(kopya, 'data', f));
+  fs.mkdirSync(path.dirname(dosya)); fs.mkdirSync(path.join(kopya, 'config'));
+  const bosPort = await new Promise((coz) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => coz(port)); }); });
+  fs.writeFileSync(path.join(kopya, 'config/server.config.json'), JSON.stringify({ port: bosPort, db: { file: 'data/db/crocus.sqlite' } }));
+  db.prepare('VACUUM INTO ?').run(dosya);
+
+  const tutan = new DatabaseSync(dosya);
+  tutan.exec('PRAGMA journal_mode = WAL');
+  tutan.prepare('SELECT COUNT(*) FROM characters').get();
+  const p = spawn(process.execPath, [path.join(kopya, 'tools/admin.js')], { cwd: kopya, stdio: ['pipe', 'pipe', 'pipe'] }), bitti = new Promise((coz) => p.once('close', coz));
+  let yeni = '';
+  for (const a of [p.stdout, p.stderr]) a.on('data', (d) => { yeni += d; });
+  /** Beklenen yazi gelince cevap yazar; o ana kadarki ciktiyi doner. */
+  const cevap = async (soru, yaz) => {
+    for (let i = 0; i < 200 && !yeni.includes(soru) && p.exitCode === null; i++) await new Promise((r) => setTimeout(r, 50));
+    const gelen = yeni; yeni = '';
+    p.stdin.write(`${yaz}\n`);
+    return gelen;
+  };
+  try {
+    const menu = await cevap('Secim:', '4');
+    const red = await cevap('Enter...', '');
+    ok('Dosyayi baskasi tutarken arac acilir ama islem yapilmaz, sebebi yazilir',
+      menu.includes('KAPALI') && red.includes('başka bir program kullanıyor') && !red.includes('Karakter adi'), red.trim().split('\n')[0]);
+    await cevap('Secim:', '1');
+    const ozet = await cevap('Enter...', '');
+    ok('Bakma islemleri o sirada da calisir', ozet.includes('DUNYA OZETI'));
+    tutan.close();
+    await cevap('Secim:', '4');
+    const kabul = await cevap('Karakter adi', '');
+    ok('Oteki kapaninca islem yapilir', kabul.includes('Karakter adi') && !kabul.includes('başka bir program'));
+    await cevap('Enter...', ''); await cevap('Secim:', '0');
+  } finally { if (tutan.isOpen) tutan.close(); p.stdin.end(); setTimeout(() => p.kill(), 3000).unref(); await bitti; }
+}
 
 /* ==========================================================================
  * TEMIZLIK

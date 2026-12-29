@@ -267,7 +267,8 @@ hala eski yerleri gosteriyorsa kayit eskidir: once yedek (`server/db/yedek.js`,
 `VACUUM INTO`), sonra konum ve kesif sisi tek islemde kayar. Isaret degil veri
 sorulur; eski surume donup gelen kayit da dogru tasinir. Port, veritabani
 acilmadan once denenir (`server/net/port.js`): eski sunucu aciksa hicbir sey
-yazilmaz. Tasima hatasinda cikis kodu 3'tur. Kullanim: `docs/DEPLOYMENT.md` 1.10.
+yazilmaz. Ayni dosyayi baska portta kullanan sunucu ya da arac varsa tasima
+baslamaz (`tekBaglantiOlmali`). Tasima hatasinda cikis kodu 3'tur. Kullanim: `docs/DEPLOYMENT.md` 1.10.
 
 ---
 

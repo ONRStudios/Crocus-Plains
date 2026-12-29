@@ -13,6 +13,8 @@
  * de tasinir, bir kez gecmis olan bir daha kaymaz. Bu yuzden loadStalls'tan
  * ONCE cagrilir.
  *
+ * YALNIZ BIZ: dosyayi baska bir surec kullaniyorsa baslamaz (tekBaglantiOlmali).
+ *
  * YARIDA KALIRSA: once yedek, sonra butun degisiklik tek islemde. Tasinmis
  * konum ve sis taninir (eski haritanin disinda, yeni boyda), is tekrar
  * baslarsa ikinci kez kaymaz.
@@ -21,7 +23,7 @@
  * kapilarindan yeniden hesaplar.
  * ---------------------------------------------------------------------------
  */
-import { getDb, prep, tx } from './database.js';
+import { getDb, prep, tx, tekBaglantiOlmali } from './database.js';
 import { setWorldState, stallsOfScene } from './repositories.js';
 import { yedekAl } from './yedek.js';
 import { TILE_SIZE } from '../../shared/constants.js';
@@ -60,9 +62,9 @@ function sisiKaydir(maske, izgara, hucre) {
 }
 
 /**
- * Eski haritanin kayitlarini buyuk haritaya tasir. Yedek alinamazsa ya da
- * tasima hata verirse firlatir, kayitlar degismez; yedek alindiysa hatanin
- * `yedek` alani yolunu tasir.
+ * Eski haritanin kayitlarini buyuk haritaya tasir. Dosyayi baskasi kullaniyorsa,
+ * yedek alinamazsa ya da tasima hata verirse firlatir, kayitlar degismez;
+ * yedek alindiysa hatanin `yedek` alani yolunu tasir.
  * @param dosya  veritabani dosyasi (yedek yanina yazilir)
  * @returns null: kayit eski haritanin degil. Yoksa { konum, baslangic, sis, yedek }:
  *          kayan, baslangica konan karakter ve tasinan sis sayisi; yedek null ise tasinacak satir yoktu
@@ -72,6 +74,8 @@ export function buyukHaritayaGec({ dosya, world, content, simdi = Date.now() }) 
   // Yuklu harita buyuk degilse (sahne kaydi geri alinmis) kaydirmak herkesi harita disina atardi
   if (!sahne || sahne.map.width < KAYMA.x + ESKI.en || sahne.map.height < KAYMA.y + ESKI.boy) return null;
   if (!eskiKayitMi(sahne.map)) return null;
+  // Baska portta acik kalmis eski sunucu, tasinan konumlarin ustune 30 saniyede bir eskilerini yazardi
+  tekBaglantiOlmali();
 
   const { hucre } = sisOlcusu(content.scenes[SAHNE]);
   const izgara = fogGridSize(sahne.map.width, sahne.map.height, hucre);

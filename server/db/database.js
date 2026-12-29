@@ -174,6 +174,29 @@ export function closeDatabase() {
   console.log('[db] kapatildi');
 }
 
+/**
+ * Veritabanini bizden baska kullanan varsa firlatir. Port denetimi yetmez:
+ * ayni dosyayi kullanan eski sunucu baska portta acik olabilir.
+ *
+ * WAL kipinden cikmak dosyada tek olmayi ister: onu okumus baska bir baglanti
+ * varsa SQLite "database is locked" (5) der ve kip degismez. Zorla kapatilmis
+ * surecten kalan -wal/-shm engel degildir. Acik islemin (tx) icinde cagrilmaz.
+ * @param d  acik DatabaseSync (yonetim araci kendi baglantisini verir)
+ */
+export function tekBaglantiOlmali(d = getDb()) {
+  let kip;
+  try {
+    d.prepare('PRAGMA journal_mode = DELETE').get();
+    kip = d.prepare('PRAGMA journal_mode = WAL').get().journal_mode;
+  } catch (e) {
+    if (e.errcode !== 5) throw e;
+    throw new Error('Veritabanını başka bir program kullanıyor.\n' +
+      '  Olabilecekler: başka portta açık kalmış eski sunucu, yönetim aracı (npm run admin), SQLite tarayıcısı.\n' +
+      '  Hepsini kapat, sonra yeniden aç.', { cause: e });
+  }
+  if (kip !== 'wal') throw new Error(`Veritabanı WAL kipine dönmedi (${kip}).`);
+}
+
 /** Kucuk yardimci: hazir ifade onbellegi. */
 const cache = new Map();
 export function prep(sql) {
@@ -188,7 +211,8 @@ export function tx(fn) {
   try { const r = fn(); d.exec('COMMIT'); return r; }
   catch (e) {
     // Disk dolunca SQLite islemi kendisi geri alir; ikinci ROLLBACK'in hatasi asil sebebi (e) ortmesin
-    try { d.exec('ROLLBACK'); } catch { /* zaten geri alinmis */ }
+    try { d.exec('ROLLBACK'); }
+    catch (g) { if (d.isTransaction) console.error('[db] geri alma hatasi, islem acik kaldi:', g.message); }
     throw e;
   }
 }

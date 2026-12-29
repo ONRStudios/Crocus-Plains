@@ -1,6 +1,6 @@
 /**
  * BUYUK HARITAYA GECIS - server/db/gecis.js, server/db/yedek.js, server/net/port.js. Sunucu gerekmez;
- * 2.9 ve 2.13 kendi sunucusunu bos bir portta, gecici veritabaniyla acar.
+ * 2.9, 2.13 ve 2.15 kendi sunucusunu bos bir portta, gecici veritabaniyla acar.
  *
  *   2.1  kayma, iki haritanin ayni adli kapilarindan hesaplananla ayni
  *   2.2  eski kasabada yurunen her karo kayinca da yurunur; baslangic baslangica duser
@@ -16,6 +16,7 @@
  *   2.12 ilk giris mesaji
  *   2.13 uctan uca: gercek sunucu, gercek giris; mesaj bir kez, ikinci acilista is yok
  *   2.14 ayni karakter ikinci baglantiyla girerse ilkinin son hali yuklenir: akce, yer, sis, mesaj
+ *   2.15 veritabanini baska bir baglanti ya da surec kullaniyorsa tasima baslamaz; o kapaninca tasinir
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -46,7 +47,7 @@ import { validatePlots, loadPlots, readMapPlots } from '../server/game/plots.js'
 import { loadBuilds } from '../server/game/build.js';
 import { validateStalls, loadStalls, readMapStalls, requestRent } from '../server/game/market.js';
 import { validateBuildings, loadRentals, readMapBuildings } from '../server/game/rentals.js';
-import { openDatabase, closeDatabase, getDb } from '../server/db/database.js';
+import { openDatabase, closeDatabase, getDb, tx } from '../server/db/database.js';
 import {
   findOrCreatePlayer, createCharacter, saveExplored, loadExplored, getWorldState, logTransaction, insertPlotObject, insertListing,
   listingsOfStall, syncPlotDefs, syncStallDefs, syncBuildingDefs, plotByKey, setPlotOwner, stallsOfScene, buildingsOfScene, rentStall, rentBuilding,
@@ -275,6 +276,20 @@ try {
     for (const f of adlar) fs.writeFileSync(f, 'onceki yedek');
     const e3 = dene(() => yedekAl(db, dosya, 'dolu'));
     ok('2.10 var olan yedegin uzerine yazilmaz', /zaten var/.test(e3?.message) && adlar.every((f) => fs.readFileSync(f, 'utf8') === 'onceki yedek'), e3?.message);
+    // Araya giren baska bir yedek: ikinci VACUUM INTO'yu SQLite kendisi reddeder
+    const araya = { prepare: (sql) => ({ run: (hedef) => { db.prepare(sql).run(hedef); db.prepare(sql).run(hedef); } }) }, e5 = dene(() => yedekAl(araya, dosya, 'araya'));
+    const kalan = yedekler(dosya).filter((f) => f.includes('.araya-'));
+    ok('2.10 SQLite "zaten var" diye reddederse o dosya silinmez', /^Yedek alınamadı: .* zaten var/.test(e5?.message) && /already exists/.test(e5.cause?.message) && kalan.length === 1 && fs.statSync(path.join(path.dirname(dosya), kalan[0])).size > 4096, e5?.message);
+
+    /* ROLLBACK da hata verirse: islem hala aciksa gunluge yazilir, SQLite kendisi geri aldiysa sessiz; firlayan hep asil hata */
+    for (const acikKalir of [true, false]) {
+      const yazilan = [], { error } = console, cik = () => DatabaseSync.prototype.exec.call(db, 'ROLLBACK');
+      db.exec = (sql) => { if (sql !== 'ROLLBACK') return DatabaseSync.prototype.exec.call(db, sql); if (!acikKalir) cik(); throw new Error('geri alinamadi'); };
+      console.error = (...m) => yazilan.push(m.map((x) => x?.message ?? x).join(' '));
+      const e = dene(() => tx(() => { throw new Error('asil sebep'); }));
+      console.error = error; delete db.exec; if (db.isTransaction) cik();
+      ok(`2.10 tx: ROLLBACK hatasi ${acikKalir ? 'islem acik kalinca gunluge yazilir' : 'islem kapaliysa yazilmaz'}, asil hata firlar`, e?.message === 'asil sebep' && (acikKalir ? yazilan.length === 1 && yazilan[0].includes('geri alinamadi') : !yazilan.length), yazilan.join(' | '));
+    }
     kapat();
 
     /* Yedek yarida kesilirse (burada bozuk bir sayfa; disk dolunca da boyle) yarim dosya kalmaz */
@@ -349,7 +364,38 @@ try {
     kapat();
   }
 
-  /* ---------------------------------------------------------------- 2.9, 2.13: gercek sunucu */
+  /* ---------------------------------------------------------------- 2.15: dosyayi baskasi kullaniyor */
+  {
+    const dosya = eskiKur('dolu-dosya'), id = karakter('Kilitli', MB, 488, 376), db = getDb();
+    const ikinci = () => { const d = new DatabaseSync(dosya); d.prepare('SELECT COUNT(*) FROM characters').get(); return d; };
+    const kip = () => db.prepare('PRAGMA journal_mode').get().journal_mode, a = dokum(), baska = ikinci(), e = dene(() => gec(dosya));
+    ok('2.15 dosyayi okumus ikinci baglanti varken tasima baslamaz: yedek yok, veritabani ayni', /başka bir program kullanıyor/.test(e?.message) && !e.yedek && dokum() === a && !yedekler(dosya).length && kip() === 'wal', e?.message ?? 'hata yok');
+    ok('2.15 ileti kimin tutabilecegini ve ne yapilacagini soyler', ['başka portta', 'npm run admin', 'SQLite tarayıcısı', 'kapat', 'yeniden aç'].every((m) => e?.message.includes(m)));
+    baska.close();
+
+    db.exec('BEGIN');
+    const e2 = dene(() => gec(dosya));
+    db.exec('ROLLBACK');
+    ok('2.15 baska bir hata oldugu gibi firlar', /journal|wal mode/i.test(e2?.message) && !/başka bir program/.test(e2.message) && !yedekler(dosya).length, e2?.message);
+    db.prepare = (sql) => (/journal_mode\s*=\s*WAL/i.test(sql) ? { get: () => ({ journal_mode: 'delete' }) } : DatabaseSync.prototype.prepare.call(db, sql));
+    const e3 = dene(() => gec(dosya));
+    delete db.prepare; db.exec('PRAGMA journal_mode = WAL');
+    ok('2.15 WAL kipine donulemezse tasima baslamaz', /WAL/.test(e3?.message) && dokum() === a && !yedekler(dosya).length, e3?.message);
+
+    const r = gec(dosya);
+    ok('2.15 oteki baglanti kapaninca tasinir, kip yine WAL', r?.konum === 1 && yer(id) === `${MB} 9224,2168` && kip() === 'wal' && yedekler(dosya).length === 1, JSON.stringify(r));
+    acilis();
+    const acik = ikinci();
+    ok('2.15 tasinmis kayitta ikinci baglanti acilisi engellemez', gec(dosya) === null);
+    acik.close(); kapat();
+
+    const ic = eskiKur('dolu-ic'); karakter('Icte', 'indoor_smithy', 100, 100);
+    const b = new DatabaseSync(ic); b.prepare('SELECT COUNT(*) FROM characters').get();
+    ok('2.15 tasinacak satir olmasa da eski kayitta denetlenir', /başka bir program/.test(dene(() => gec(ic))?.message) && getWorldState(NOT) === null);
+    b.close(); kapat();
+  }
+
+  /* ---------------------------------------------------------------- 2.9, 2.13, 2.15: gercek sunucu */
   const bosPort = () => new Promise((coz) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => coz(port)); }); });
   const sunucuAc = (port, dosya) => {
     const p = spawn(process.execPath, [path.join(ROOT, 'server/index.js')], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DB_FILE: dosya, AUTH_MODE: 'dev', DENEME_SAHNE: '' } });
@@ -371,7 +417,7 @@ try {
     const once = ozet(), e = await portuDene(port, '127.0.0.1').then(() => null, (h) => h), s = sunucuAc(port, dosya);
     try {
       const kod = await Promise.race([s.bitti, new Promise((coz) => setTimeout(() => coz('kapanmadi'), 15000))]);
-      ok('2.9 port doluysa sunucu "PORT DOLU" ile cikar', kod === 1 && s.cikti.includes(`PORT DOLU: ${port}`), `kod ${kod}`);
+      ok('2.9 port doluysa sunucu "PORT DOLU" ile cikar, baska port onermez', kod === 1 && s.cikti.includes(`PORT DOLU: ${port}`) && !/set PORT/i.test(s.cikti), `kod ${kod}`);
       ok('2.9 veritabani dosyasi bayt bayt ayni; yedek, -wal, -shm yok', ozet() === once && !yedekler(dosya).length, fs.readdirSync(klasor).join(' '));
     } finally { s.p.kill(); await s.bitti; await new Promise((r) => tutan.close(r)); }
     const bosken = await portuDene(port, '127.0.0.1').then(() => 'bos', (h) => h.code), tekrar = await portuDene(port, '127.0.0.1').then(() => 'bos', (h) => h.code);
@@ -429,7 +475,27 @@ try {
     } finally { s.p.kill(); await s.bitti; }
   }
 
-  await Promise.all([portDolu(), uctanUca(), gecisHatasi()]);
+  async function ikinciSurec() {
+    const dosya = eskiDosya('ikincisurec'), oku = () => { const y = new DatabaseSync(dosya), r = y.prepare('SELECT x, y FROM characters').get(); y.close(); return `${r.x},${r.y}`; };
+    // Baska portta acik kalmis eski sunucu gibi: ayni dosyayi okumus, baska port dinleyen bir surec
+    const tutan = spawn(process.execPath, ['-e', `const d = new (require('node:sqlite').DatabaseSync)(process.argv[1]); d.prepare('SELECT COUNT(*) FROM characters').get();
+      require('node:net').createServer().listen(0, '127.0.0.1', () => console.log('hazir'));`, dosya], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let s;
+    try {
+      await new Promise((coz) => { tutan.stdout.once('data', coz); tutan.once('close', coz); });
+      s = sunucuAc(await bosPort(), dosya);
+      const kod = await Promise.race([s.bitti, new Promise((coz) => setTimeout(() => coz('kapanmadi'), 15000))]);
+      ok('2.15 dosyayi baska portta bir surec tutuyorsa yeni sunucu 3 ile cikar, yedek yok, kayit eski', kod === 3 && /GEÇİŞ HATASI:\r?\nVeritabanını başka bir program kullanıyor/.test(s.cikti) && !yedekler(dosya).length && oku() === '488,376', `kod ${kod}, ${yedekler(dosya).length} yedek, ${oku()}`);
+    } finally { s?.p.kill(); await s?.bitti; const oldu = new Promise((coz) => tutan.once('close', coz)); tutan.kill(); await oldu; }
+    // Zorla oldurulen surecin biraktigi -wal ve -shm engel degil
+    const port = await bosPort(), son = sunucuAc(port, dosya);
+    try {
+      const acik = await bekle(son, () => durum(port));
+      ok('2.15 o surec oldurulunce sunucu acilir ve tasir', acik && /\[gecis\] 1 karakter tasindi/.test(son.cikti) && yedekler(dosya).length === 1, acik ? '' : son.cikti.slice(-600));
+    } finally { son.p.kill(); await son.bitti; }
+  }
+
+  await Promise.all([portDolu(), uctanUca(), gecisHatasi(), ikinciSurec()]);
 } finally {
   kapat();
   try { fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 5 }); } catch { /* gecici klasor */ }

@@ -5,7 +5,7 @@
  *   4.1 son dis harita bir kez yuklenir; baska dis harita eskisinin yerine gecer
  *   4.2 ic harita tutulmaz; ice girince dis haritanin chunk resimleri birakilir, canli hucre haritasi kalir
  *   4.3 baglanti kopunca bosalir (oyun acik olmasa da): sonraki giris sunucunun haritasini yukler
- *   4.4 yukleme surerken bosaltma, hata, ayni adrese ikinci istek; ust uste iki gecis
+ *   4.4 yukleme surerken bosaltma, hata, ayni adrese ikinci istek; ust uste iki gecis; yarim gecisin ustune giris
  *   4.5 ayni tilemap ikinci kez kurulunca nesneler (gece isiklari dahil) yeniden cozulmez, canli dunya yeniden kurulur
  */
 import fs from 'node:fs';
@@ -143,7 +143,12 @@ await dene('4.4d ayni harita inerken ikinci istek: iki kopya inmez', async () =>
   return [y.istek.length === 1 && a.map === b.map, `${y.istek.length} yukleme`];
 });
 
-/** main.js'in loadScene ve enterScene'i, gercek onbellekle; yalniz tarayici parcalari sahte. */
+/** girisCekirdegi'nin tarayici ve oyun parcalari: is yapmayan sahteler. */
+const GIRIS_SAHTE = `const bos = () => {}, sinif = { classList: { add: bos, remove: bos } }, statusLine = {}, nameInput = { value: 'Oyuncu' }, playBtn = {}, loginScreen = sinif, girisSahnesi = { durdur: bos };
+  const loadImages = bos, loadSurfaceMasks = bos, buildImageManifest = bos, buildMaskManifest = bos, wireNet = bos, loop = bos, requestAnimationFrame = bos;
+  const APPEARANCE_OPTIONS = {}, appearance = {}, Data = {}, canvas = {}, window = {}, localStorage = { setItem: bos }, input = { attach: bos }, eskiHud = hud, eskiPanel = panels;
+  function Hud() { return Object.assign(Object.create(eskiHud), { show: bos }); } function Panels() { return Object.create(eskiPanel); } let running = false;`;
+/** main.js'in loadScene, enterScene ve girisCekirdegi'si, gercek onbellekle; yalniz tarayici parcalari sahte. */
 function gecisKur() {
   const y = yukleyici(), gunluk = []; y.beklet = true;
   const dunya = new ClientWorld(); dunya.setMap = (m) => { dunya.map = m; };
@@ -151,11 +156,14 @@ function gecisKur() {
     let transitioning = false, target = null, portalTarget = null, hedef = null, yuklemeSirasi = 0, gecisNo = 0;
     ${parca(/async function loadScene[\s\S]*?\n}/)}
     ${parca(/async function enterScene[\s\S]*?\n}/)}
-    return { loadScene, enterScene, kilit: () => transitioning };`)(
-    dunya, y.O, { setTilemap: (t) => { y.cizilen = t; } }, { serverTimeOffset: 0 }, () => {}, { reset: (x) => gunluk.push(`yer ${x}`) },
+    ${GIRIS_SAHTE}
+    ${parca(/async function girisCekirdegi[\s\S]*?\n}/)}
+    return { loadScene, enterScene, giris: () => girisCekirdegi(null), kilit: () => transitioning, durum: statusLine };`)(
+    dunya, y.O, { setTilemap: (t) => { y.cizilen = t; } }, { serverTimeOffset: 0, ready: () => 0, connect: async () => y.karsila }, () => {}, { reset: (x) => gunluk.push(`yer ${x}`) },
     { setTarget() {}, setProgress() {}, setTime() {}, addChat: (m) => gunluk.push(m.text), toast: (m) => gunluk.push(`UYARI ${m}`) }, { closeAll() {} }, () => {},
     (acik) => gunluk.push(acik ? 'kart' : 'kart kalkti'), () => Promise.resolve(), ['down'], { error() {} });
   const sahne = (id, indoor, x) => ({ scene: { id, name: id, map: `${id}.tmj`, indoor }, you: { x, y: 0, f: 0 } });
+  y.karsila = { scene: sahne('ova', false, 7).scene, you: { id: 1, name: 'Oyuncu', x: 7, y: 0 } };
   return { y, dunya, gunluk, S, OVA: sahne('ova', false, 1), DUKKAN: sahne('dukkan', true, 2) };
 }
 const tur = () => new Promise((r) => setTimeout(r));
@@ -184,6 +192,21 @@ await dene('4.4h guncel gecisin haritasi inmezse uyari cikar, eskiyen gecisinki 
   const a = S.enterScene(g.DUKKAN), b = S.enterScene(g.OVA); y.bekleyen[0].kir(); await a;
   const sessiz = !g.gunluk.some((m) => m.startsWith('UYARI')); y.bekleyen[1].kir(); await b;
   return [sessiz && g.gunluk.filter((m) => m.startsWith('UYARI')).length === 1 && !S.kilit(), g.gunluk.join('/')];
+});
+
+await dene('4.4i yarim gecisin ustune yeniden giris: kart ve kilit hemen kalkar, eski yuklemenin hatasi uyari cikarmaz', async () => {
+  const g = gecisKur(), { y, S } = g;
+  const a = S.enterScene(g.DUKKAN); y.O.bosalt();
+  const giris = S.giris(), basta = [S.kilit(), g.gunluk.at(-1)]; await tur();
+  y.bekleyen[1].bitir(); await giris; y.bekleyen[0].kir(); await a;
+  return [basta.join() === 'false,kart kalkti' && !g.gunluk.some((m) => m.startsWith('UYARI')) && !S.kilit() && g.dunya.map?.adres === '/ova.tmj' && g.gunluk.filter((m) => m.startsWith('yer')).join() === 'yer 7',
+    `${basta} | ${g.gunluk.join('/')} | ${S.durum.textContent}`];
+});
+await dene('4.4j giris haritasi inerken baska sahneye gecilirse giristeki konum yeni sahneye yazilmaz', async () => {
+  const g = gecisKur(), { y, S } = g;
+  const giris = S.giris(); await tur();
+  const b = S.enterScene(g.DUKKAN); y.bekleyen[1].bitir(); await b; y.bekleyen[0].bitir(); await giris;
+  return [g.dunya.sceneId === 'dukkan' && g.dunya.map?.adres === '/dukkan.tmj' && g.gunluk.filter((m) => m.startsWith('yer')).join() === 'yer 2', `${g.dunya.sceneId}: ${g.gunluk.join('/')} | ${S.durum.textContent}`];
 });
 
 /* --- 4.5: gercek Renderer, gercek (kucuk) harita ----------------------------------------------------------- */

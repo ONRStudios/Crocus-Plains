@@ -95,7 +95,13 @@ Gunluge tek satir: `[gecis] 3 karakter tasindi, 1 baslangica kondu, 2 sis; yedek
 Kayma sayilari kodda sabittir ve yalniz bu gecise aittir; bir test onlari iki haritanin kapilarindan yeniden hesaplar.
 `closeDatabase` hazir ifade onbellegini de bosaltir (testler bir surecte birden cok veritabani acar).
 
-**Sinir:** ayni veritabanini BASKA portta kullanan eski bir sunucu fark edilmez; belge "once butun sunuculari kapat" der.
+**Dosyayi baskasi kullaniyor mu?** Kayit eskiyse, sis okunmadan ve yedekten once `tekBaglantiOlmali`
+(`server/db/database.js`): WAL kipinden cikip geri donmeyi dener. Dosyayi okumus baska bir baglanti varsa (baska
+portta eski sunucu, `npm run admin`, SQLite tarayicisi) SQLite izin vermez; sunucu Turkce mesajla 3 koduyla cikar,
+hicbir sey yazilmaz. `tools/admin.js` sunucu kapaliyken yapilan islemlerden once ayni denetimi yapar.
+
+**Sinir:** tasimadan SONRA baska portta acilan eski sunucu fark edilmez, eski konumlari geri yazar. Belge "tasimadan
+sonra eski surumu acma" der.
 
 ## 7. Oyuncunun gordugu
 

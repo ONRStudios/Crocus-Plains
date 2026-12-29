@@ -342,6 +342,11 @@ async function girisCekirdegi(ayar) {
   const adGerekli = ayar ? ayar.adGerekli : true;
   if (adGerekli && name.length < 2) { durum.textContent = 'En az 2 karakterlik bir isim yaz.'; return; }
 
+  // Kopan oturumdan yarim kalmis sahne gecisi: karti, kilidi ve gec gelen hatasi bu girise karismasin
+  gecisNo++;
+  transitioning = false;
+  showTransition(false);
+
   if (!ayar) playBtn.disabled = true; // firebase modunda kilidi kilitliCalistir yonetir
   durum.textContent = 'Görseller yükleniyor...';
 
@@ -357,12 +362,13 @@ async function girisCekirdegi(ayar) {
     if (ayar) ayar.basarili(welcome);
 
     durum.textContent = 'Harita yükleniyor...';
-    await loadScene(welcome.scene);
+    const kuruldu = await loadScene(welcome.scene);
 
     world.selfId = welcome.you.id;
     // Arazi sahipligi karakter kimligiyle esleşir (BLOK E1)
     world.selfCharacterId = welcome.you.characterId;
-    local.reset(welcome.you.x, welcome.you.y);
+    // Harita inerken baska sahneye gecildiyse yeri o gecis yazdi (enterScene)
+    if (kuruldu) local.reset(welcome.you.x, welcome.you.y);
 
     localStorage.setItem('crocus.name', welcome.you.name);
     localStorage.setItem('crocus.appearance', JSON.stringify(appearance));
@@ -525,7 +531,8 @@ function wireNet() {
   net.on(S2C.ERROR, (m) => hud.toast(m.message || m.code, 'err'));
 
   net.on('close', () => {
-    // Sunucu yeni haritayla kalkmis olabilir; giris surerken kopan da bosaltir
+    // Sunucu yeni haritayla kalkmis olabilir. Bu dinleyici ilk giris bitince baglanir; sonraki
+    // girislerde giris surerken kopan baglanti da bosaltir.
     haritaOnbellek.bosalt();
     /* Oyun acik degilken gelen kapanis (bu dinleyici ONCEKI oturumdan kalma,
      * yeni bir giris denemesi reddedildi): giris akisinin gercek hata mesajini

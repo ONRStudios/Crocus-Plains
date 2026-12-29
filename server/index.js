@@ -147,10 +147,9 @@ Neredeyse her zaman sebebi: önceki sunucu hâlâ çalışıyor.
 
   Kimin tuttuğunu bul :  netstat -ano | findstr :${PORT}
   Kapat               :  taskkill /PID <pid> /F
-  Ya da başka port    :  set PORT=8081 && npm start
 `);
   } else {
-    console.error(`\nSUNUCU BASLATILAMADI: ${e.message}\n`);
+    console.error(`\nSUNUCU BAŞLATILAMADI: ${e.message}\n`);
   }
   process.exit(1);
 }

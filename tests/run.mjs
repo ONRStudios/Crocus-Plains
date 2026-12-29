@@ -36,6 +36,15 @@ import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
+
+/* Yanlis yazilan secenek sessizce baska bir kosuya donusmesin (--ofline butun paketleri kosardi). */
+const bilinmeyenSecenek = process.argv.slice(2).filter((a) => !/^--(online|offline|running|yalniz(=.*)?)$/.test(a));
+if (bilinmeyenSecenek.length) {
+  console.log(`\nBilinmeyen seçenek: ${bilinmeyenSecenek.join(' ')}`);
+  console.log('Geçerli seçenekler: --online, --offline, --running, --yalniz=paket,paket\n');
+  process.exit(1);
+}
+
 const SADECE_CEVRIMDISI = process.argv.includes('--offline');
 const AYAKTAKINI_KULLAN = process.argv.includes('--running');
 
@@ -65,7 +74,7 @@ const CEVRIMDISI = [
   ['bolge', 'buyuk bolge haritasi - yurunurluk, katlar, su, kumsal, sinir, parca, uretim korumasi'],
   ['yerler', 'yer haritalari - 36 kucuk Tiled haritasi, denetim iletileri, altlik tazeleme, el emegi korumasi'],
   ['bolge-yerler', 'yerler buyuk haritada - her nesne yerinde, yollar acik, varilir, isiklar, bitki binmez, arac'],
-  ['kasaba-spawn', 'kasaba buyuk haritada - kapi, tezgah, bina, spawn yerinde; 22 parsel; deneme sahnesi kasabanin yerine gecer'],
+  ['kasaba-spawn', 'kasaba buyuk haritada - kapi, tezgah, bina, spawn yerinde; 44 parsel; sinir denemesi kendi kimligiyle acilir'],
   ['parsel-sus', 'parsel kaziklari ve satilik tabelasi - yama paketi, derinlik, ekran kenari, havuz, gece'],
   ['yasam', 'bolgenin canlilari - sayilar, uzakliklar, varilirlik, suruler, kesilen agaclar, uretim'],
   ['ic-zemin', 'ic mekan zemin seti - zemin, duvar yuzu ve kenarlari'],
@@ -122,11 +131,12 @@ const CEVRIMDISI = [
   ['farm', 'tarim - toprak isle, tohum ek, sula, topla'],
   ['passives', 'ugras pasifleri ve zirh siniflari - egri, olcu, kurallar'],
   ['content', 'icerik erisilebilirligi - her esya bir yoldan ele geciyor mu'],
-  ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik'],
+  ['admin', 'yonetim araci - akce, ugras, esya, ban, silme, temizlik, baskasinin tuttugu dosya'],
   ['hesap', 'hesap - giris modu, belge dogrulayici, istemci hesap mantigi'],
   ['kapali', 'kapali sahneler - yuklenmez, gecit sessiz, saat donar, tapu masasi, altin ozet'],
-  ['gecis', 'buyuk haritaya gecis - konum, sis, yedek, port, ilk giris mesaji'],
+  ['gecis', 'buyuk haritaya gecis - konum, sis, yedek, port, ikinci surec, ilk giris mesaji, ikinci sekme'],
   ['giris', 'giris emniyeti - kapali/disari/duvar konumu, spawn ayak noktasi, harita disi ek spawn'],
+  ['kosucu', 'test kosucusu - yanlis secenek ve bos kosu hata verir'],
 ];
 
 const CEVRIMICI = [
@@ -308,6 +318,11 @@ if (kalan.length) {
     console.log(r.cikti.split('\n').filter((l) => l.startsWith('KALDI') || /\d+\/\d+ gecti/.test(l)).join('\n'));
     console.log();
   }
+  process.exit(1);
+}
+/* Secilenlerin hepsi atlandi (--running, ama sunucu yok): "gecti" sayilmaz. */
+if (!sonuclar.length) {
+  console.log('\nHiçbir paket koşmadı.\n');
   process.exit(1);
 }
 console.log(`\n${sonuclar.length} paketin hepsi gecti.\n`);
