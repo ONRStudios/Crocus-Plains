@@ -32,7 +32,9 @@ export const ELLE = {
   ic_magara_1: {
     nesneler: [
       // giris yolu: biri solda, biri yolun genisledigi agizda sagda (31-35 arasi bos kalir)
-      ['mum', 30.2, 95.5], ['mum', 37.3, 85.6], ['mum', 47.6, 62.6],
+      ['mum', 30.2, 95.5], ['mum', 37.3, 85.6],
+      // ucurumun halat koprusu: bati ucunda kuzey kosesi kayadir, mum onun dibinde
+      ['mum', 35.4, 64.8], ['mum', 47.6, 62.6],
       // avci konagi
       ['kamp_atesi', 53, 83], ['oturak_kutuk', 50.6, 82.4], ['oturak_kutuk', 55.6, 84.6], ['deri_germe', 57, 80.4],
       ['fici', 47.5, 79.6], ['fici', 49, 79.2], ['ic_cuval', 58.4, 82.5],

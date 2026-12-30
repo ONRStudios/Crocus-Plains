@@ -3,6 +3,7 @@
  * sayilari, kapilar, varilirlik, bos yer, varis noktalari, isiklar, ayinin ini, uretec korumasi, tasinan
  * nesnenin engeli. Sunucu gerekmez; dosyaya yazan her sinama gecici klasordedir. ~25 sn (katlar ayni anda uretilir).
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,8 +18,10 @@ import { spawnAyak } from '../server/game/spawns.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { ozetHesapla } from '../tools/dunya/koruma.js';
 import { nesneCarpismasi } from '../tools/dunya/harita.js';
+import { topluYaz } from '../tools/dunya/topluYaz.js';
 import { hepsiniUret } from '../tools/gen-ic-magara.js';
 import { ELLE } from '../tools/ic/magara/elle.js';
+import { katKur } from '../tools/ic/magara/harita.js';
 import { KATLAR } from '../tools/ic/magara/plan.js';
 import { engeller, karolar, koseler } from '../tools/ic/magara/sekil.js';
 
@@ -223,7 +226,7 @@ for (const { n, W, durulur, yol, yuru, canli, kaynak, orta, elle } of katlar) {
 /* --- 10.5 canavarlar, isiklar --- */
 /** Canavarin evinden bir oyuncuyu fark edebilecegi en uzak yer: en genis fark etme + dolasma. */
 const menzil = (m) => Math.max(m.aggroRange, m.nightBuff?.aggroRange || 0, m.isigaGelir || 0) + m.wanderRadius;
-for (const { n, map, W, collider, canli, no, yol, nesneler } of katlar) {
+for (const { n, map, W, kat, collider, canli, no, yol, nesneler } of katlar) {
   const susKaro = new Set(nesneler.flatMap((q) => [no({ x: q.x, y: ayagi(q).y - 1 }), ...tabanHucreleri(q).map(([a, b]) => b * W + a)]));
   const evler = canli.map(no);
   temiz(`10.5a kat ${n} canavarin evi bos`, canli.filter((s, i) => map.isSolidTile(evler[i] % W, Math.floor(evler[i] / W)) || susKaro.has(evler[i]) || evler.indexOf(evler[i]) !== i
@@ -248,6 +251,12 @@ for (const { n, map, W, collider, canli, no, yol, nesneler } of katlar) {
   const buyuk = [...agiz, ...nesneler.filter((q) => q.isik && !['mum', 'mantar'].includes(q.isik))];
   temiz(`10.5f kat ${n} inis ve cikisin yaninda buyuk isik yok`, inisler.filter((p) => buyuk.some((l) => uzak(l, p) < 12 * K)).map((p) => p.ad));
   // Mum yalniz yol gosterir: varis noktasi isiginin (13 px) disinda (tasarim 7.1)
+  // Koprunun iki ucu: uzun ekseninin baslari
+  const uclar = kat.kopru.flatMap(({ x, y, en, boy }) => (en > boy ? [[x, y, 0, boy], [x + en, y, 0, boy]] : [[x, y, en, 0], [x, y + boy, en, 0]]));
+  temiz(`10.5l kat ${n} koprulerin iki ucunda da mum`, uclar.filter(([x, y, en, boy]) => !mumlar.some((m) => {
+    const { x: mx, y: my } = ayagi(m);
+    return Math.hypot(Math.max(x * K - mx, 0, mx - (x + en) * K), Math.max(y * K - my, 0, my - (y + boy) * K)) <= 2 * K;
+  })).map(([x, y]) => `${x},${y}`), `${uclar.length} uc`);
   temiz(`10.5g kat ${n} varis noktasi mumun isiginin disinda`, map.entries.filter((e) => mumlar.some((m) => uzak(ayagi(m), e) < 20)).map((e) => e.name));
 }
 {
@@ -286,31 +295,61 @@ for (const { n, map, W, collider, canli, no, yol, nesneler } of katlar) {
 
 /* --- 10.6 - 10.8 uretec ve arac, gecici klasorde --- */
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'magara-'));
-/** assets/ gibi bir klasor: ortak karo setleri ve istenen katin dosyalari. */
+/** assets/ gibi bir klasor: ortak karo setleri ve istenen katin (katlarin) dosyalari; 0: hicbiri. */
 function kopya(ad, n = 1) {
   const kok = path.join(TMP, ad);
   for (const d of ['maps', 'tilesets']) fs.mkdirSync(path.join(kok, d), { recursive: true });
   for (const f of fs.readdirSync(abs('assets/tilesets'))) if (f.endsWith('.tsj') && !f.startsWith('ic_magara')) fs.copyFileSync(abs(`assets/tilesets/${f}`), path.join(kok, 'tilesets', f));
-  for (const rel of n ? DOSYALAR(n) : []) fs.copyFileSync(abs(`assets/${rel}`), path.join(kok, rel));
+  for (const rel of [n].flat().filter(Boolean).flatMap(DOSYALAR)) fs.copyFileSync(abs(`assets/${rel}`), path.join(kok, rel));
   return kok;
 }
 const bayt = (kok, n = 1) => DOSYALAR(n).map((rel) => (fs.existsSync(path.join(kok, rel)) ? fs.readFileSync(path.join(kok, rel)).toString('base64') : null));
 const asil = (n = 1) => bayt(abs('assets'), n);
 const ayniMi = (a, b) => a.every((v, i) => v === b[i]);
 const duzenle = (kok, is, n = 1) => { const yol = path.join(kok, DOSYALAR(n)[0]), j = oku(yol); is(j); fs.writeFileSync(yol, `${JSON.stringify(j)}\n`); return j; };
-const kos = (arac, ...arg) => new Promise((tamam) => {
+/** Araci calistirir. sirada: arac haritayi okuyup uretime baslayinca bir kez cagrilir (ciktisindaki satirdan anlasilir). */
+const kosarken = (sirada, arac, ...arg) => new Promise((tamam) => {
   const p = spawn(process.execPath, [arac, ...arg], { cwd: ROOT });
   let cikti = '';
-  p.stdout.on('data', (d) => { cikti += d; }); p.stderr.on('data', (d) => { cikti += d; });
+  p.stdout.on('data', (d) => { cikti += d; if (sirada && cikti.includes('retiliyor')) { sirada(); sirada = null; } });
+  p.stderr.on('data', (d) => { cikti += d; });
   p.on('close', (kod) => tamam({ kod, cikti: cikti.trim() }));
 });
-const uretec = (kok, ...arg) => kos('tools/gen-ic-magara.js', '--hedef', kok, '--kat', '1', ...arg);
+const kos = (arac, ...arg) => kosarken(null, arac, ...arg);
+const URETEC = 'tools/gen-ic-magara.js';
+const uretec = (kok, ...arg) => kos(URETEC, '--hedef', kok, '--kat', '1', ...arg);
+/** Klasorun butunu: dosyalar icerigiyle. Yarim yazma ya da unutulan gecici dosya burada gorunur. */
+const agac = (kok) => fs.readdirSync(kok, { recursive: true }).sort().map((rel) => {
+  const yol = path.join(kok, rel);
+  return `${rel} ${fs.statSync(yol).isDirectory() ? 'klasor' : crypto.createHash('sha256').update(fs.readFileSync(yol)).digest('hex')}`;
+}).join('\n');
+/** Resmi bozar: uretec o kata bir sey yazarsa belli olur. */
+const resmiBoz = (kok, n) => fs.writeFileSync(path.join(kok, DOSYALAR(n)[2]), 'bozuk resim');
 const arac = (...arg) => kos('tools/harita-carpisma.js', ...arg);
 const ozetliSay = (j) => j.properties.find((p) => p.name === 'ozet').value === ozetHesapla(j);
 /** Nesneyi karo kadar kaydirir; ilk bulunan. */
 const tasi = (j, kosul, dx, dy = 0) => { const o = j.layers.flatMap((l) => l.objects || []).find(kosul); o.x += dx * K; o.y += dy * K; return o; };
 const ELDEKI = ['nesneler', 'spawns', 'zones', 'lights', 'collision_elle', 'collision_nesne'];
 const eldekiler = (j) => JSON.stringify(ELDEKI.map((ad) => { const l = katman(j, ad); return l.data ?? l.objects; }));
+
+const koy = (o, x, y) => { o.x = x * K; o.y = y * K; };
+/** Bir nesne, bir canavar ve bir kapi buyuk kayanin icine. */
+function kayayaKoy(j) {
+  koy(katman(j, 'nesneler').objects.find((o) => o.gid), 60, 90);
+  koy(katman(j, 'spawns').objects[0], 61, 91);
+  koy(katman(j, 'zones').objects.find((o) => o.name === 'asagi'), 62, 92);
+}
+/** Bir nesne nehrin ortasina. */
+const suyaKoy = (j) => koy(katman(j, 'nesneler').objects.at(-1), 55, 35);
+
+{
+  /* Setinde olmayan engel turu: engeli yazilamaz, icinden yurunurdu. katKur bu surecte kosar (5 sn), otekiler sonra */
+  const { nesneler } = ELLE.ic_magara_1;
+  let ileti = '';
+  nesneler.push(['fici', 45, 81, { engel: 'govde' }]);
+  try { katKur('ic_magara_1'); } catch (e) { ileti = e.message; } finally { nesneler.pop(); }
+  ok('10.6p Engel turu ic_engel\'de olmayan nesneyle kat kurulmaz, Turkce soyler', /fici/.test(ileti) && /govde/.test(ileti) && /engel türü/.test(ileti) && /kaya_yuzu/.test(ileti), ileti);
+}
 
 const sinamalar = [
   async function secenekVarken() {
@@ -323,7 +362,7 @@ const sinamalar = [
   },
   async function bozulmamis() {
     const kok = kopya('force');
-    fs.writeFileSync(path.join(kok, DOSYALAR(1)[2]), 'bozuk resim');
+    resmiBoz(kok, 1);
     const r = await uretec(kok, '--force');
     ok('10.6c --force elle degismemis dosyanin ustune yazar', r.kod === 0 && ayniMi(bayt(kok), asil()), r.cikti);
   },
@@ -356,15 +395,52 @@ const sinamalar = [
   async function kayada() {
     const kok = kopya('kaya');
     duzenle(kok, (j) => {
-      const koy = (o, x, y) => { o.x = x * K; o.y = y * K; };                // (60, 90): buyuk kayanin ici
-      koy(katman(j, 'nesneler').objects.find((o) => o.gid), 60, 90);
-      koy(katman(j, 'spawns').objects[0], 61, 91);
-      koy(katman(j, 'zones').objects.find((o) => o.name === 'asagi'), 62, 92);
+      kayayaKoy(j);
+      suyaKoy(j);
+      // Haritanin eski hali orada kaya bilmiyordu: plan sonradan degismis gibi
+      const { data } = katman(j, 'collision_oto');
+      for (let b = 86; b < 95; b++) data.fill(0, b * j.width + 57, b * j.width + 66);
     });
-    const once = bayt(kok), r = await uretec(kok, '--zemin');
-    ok('10.6h --zemin kayada kalan nesneyi, canavari ve kapiyi yerleriyle listeler, hicbir dosyaya yazmaz', r.kod === 1 && ayniMi(bayt(kok), once)
+    const once = agac(kok), r = await uretec(kok, '--zemin');
+    ok('10.6h --zemin yeni kayada kalan nesneyi, canavari ve kapiyi yerleriyle listeler, hicbir dosyaya yazmaz', r.kod === 1 && agac(kok) === once
       && /nesneler.*\(6\d, 89\)/.test(r.cikti) && /spawns.*\(6\d, 90\)/.test(r.cikti) && /asagi.*\(62, 92\)/.test(r.cikti), r.cikti);
+    ok('10.6h2 ... suya bilerek konani listelemez', !/\(5\d, 3\d\)/.test(r.cikti), r.cikti);
   },
+  async function bilerekKonan() {
+    const kok = kopya('bilerek'), once = duzenle(kok, (j) => { kayayaKoy(j); suyaKoy(j); });
+    resmiBoz(kok, 1);
+    const r = await uretec(kok, '--zemin');
+    ok('10.6o --zemin altindaki kaya ve su degismediyse bilerek oraya konana karismaz, yazar', r.kod === 0 && bayt(kok)[2] === asil()[2]
+      && eldekiler(oku(path.join(kok, DOSYALAR(1)[0]))) === eldekiler(once), r.cikti);
+  },
+  /* Uretim ~7 sn surer: o sirada Tiled'da kaydedilen harita ezilmemeli */
+  ...['--zemin', '--force'].map((kip, i) => async function uretirkenKaydedilen() {
+    const kok = kopya(`sirada${i}`);
+    resmiBoz(kok, 1);
+    let sonHali = '';
+    const r = await kosarken(() => { duzenle(kok, (j) => tasi(j, (o) => o.gid, 2)); sonHali = agac(kok); }, URETEC, '--hedef', kok, '--kat', '1', kip);
+    ok(`10.6${'jk'[i]} ${kip} calisirken Tiled'da kaydedilen degisiklik kaybolmaz: durur, Turkce soyler, cikis 1`,
+      sonHali !== '' && agac(kok) === sonHali && r.kod === 1 && /çalışırken değişti/.test(r.cikti), r.cikti);
+  }),
+  async function biriElleDegismis() {
+    const kok = kopya('ikikat', [1, 2]);
+    resmiBoz(kok, 1);
+    duzenle(kok, (j) => tasi(j, (o) => o.gid, 1), 2);
+    const once = agac(kok), r = await uretec(kok, '--force', '--kat', '1,2');
+    ok('10.6l Kat 1 temiz, kat 2 elle degismis: --force ikisine de yazmaz', r.kod === 1 && agac(kok) === once && /ic_magara_2.*elle değiştirilmiş/.test(r.cikti), r.cikti);
+  },
+  /* Yazilamayan dosya: yerinde klasor var. Salt okunur dosyanin aksine Windows'ta, Linux'ta ve yonetici icin de ayni */
+  ...[
+    ['m', 'resminin', 'tilesets/ic_magara_2.png'], ['n', 'haritasinin gecicisinin', 'maps/ic_magara_2.tmj.yazilan'],
+  ].map(([harf, neyin, rel]) => async function yazilamayan() {
+    const kok = kopya(`engel-${harf}`, [1, 2]), yol = path.join(kok, rel);
+    resmiBoz(kok, 1);
+    fs.rmSync(yol, { force: true });
+    fs.mkdirSync(yol);
+    const once = agac(kok), r = await uretec(kok, '--force', '--kat', '1,2');
+    ok(`10.6${harf} Kat 2'nin ${neyin} yerinde klasor var: hicbir dosya degismez, gecici dosya kalmaz, Turkce soyler, cikis 1`, r.kod === 1 && agac(kok) === once
+      && r.cikti.includes(rel) && /klasör/.test(r.cikti) && /Hiçbir dosya değişmedi/.test(r.cikti) && !/at \w+ \(|EISDIR:|EPERM:/.test(r.cikti), r.cikti);
+  }),
   async function yanlisSecenek() {
     const [bilinmeyen, kat] = await Promise.all([kos('tools/gen-ic-magara.js', '--zorla'), kos('tools/gen-ic-magara.js', '--kat', '4')]);
     ok('10.6i Bilinmeyen secenek ve kat yazmaz, soyler', bilinmeyen.kod === 1 && bilinmeyen.cikti.includes('--zorla') && kat.kod === 1 && kat.cikti.includes('1, 2 ya da 3'), `${bilinmeyen.cikti} / ${kat.cikti}`);
@@ -402,6 +478,46 @@ const sinamalar = [
     }
   },
 ];
+
+/* --- 10.9 topluYaz: ya hepsi ya hicbiri --- */
+{
+  const dosya = (kok, ad) => path.join(kok, ad), oku2 = (yol) => fs.readFileSync(yol, 'utf8');
+  /** a ve c eskiden var, b yeni; c harita gibi en sonda. */
+  const kur2 = (ad) => {
+    const kok = path.join(TMP, `toplu-${ad}`);
+    fs.mkdirSync(kok);
+    for (const d of ['a', 'c']) fs.writeFileSync(dosya(kok, d), `eski ${d}`);
+    return { kok, once: agac(kok), isler: ['a', 'b', 'c'].map((d) => ({ hedef: dosya(kok, d), veri: `yeni ${d}` })) };
+  };
+  const dene = (isler, secenek) => { try { topluYaz(isler, { goster: path.basename, ...secenek }); return null; } catch (e) { return e; } };
+  /** k. ad degistirme (1'den) hata verir; sonrakiler `hep` ise yine verir. */
+  const bozuk = (k, hep = false) => {
+    let sayi = 0;
+    return (eski, yeni) => { if (++sayi === k || (hep && sayi > k)) throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' }); fs.renameSync(eski, yeni); };
+  };
+
+  const tam = kur2('tam');
+  ok('10.9a Hepsi yazilir, gecici ve yedek dosya kalmaz', dene(tam.isler) === null && fs.readdirSync(tam.kok).join() === 'a,b,c' && tam.isler.every((i) => oku2(i.hedef) === i.veri));
+  for (const k of [1, 2, 3]) {
+    const y = kur2(`yarim${k}`), e = dene(y.isler, { degistir: bozuk(k) });
+    ok(`10.9b ${k}. dosya yerine gecemezse oncekiler geri alinir: hicbir sey degismez`, agac(y.kok) === y.once && e?.constructor === Error
+      && e.message.startsWith(`${'abc'[k - 1]} `) && /Hiçbir dosya değişmedi/.test(e.message) && !e.message.includes('EPERM:'), e?.message);
+  }
+  const kalan = kur2('kalan'), hata = dene(kalan.isler, { degistir: bozuk(3, true) });
+  ok('10.9c Geri alinamazsa yeni kalan dosyayi adiyla soyler, eskisini yaninda birakir', /Yeni hali kalan: a \(eskisi: a\.eski\)/.test(hata?.message) && !/Hiçbir dosya değişmedi/.test(hata.message)
+    && fs.readdirSync(kalan.kok).join() === 'a,a.eski,c' && oku2(dosya(kalan.kok, 'a')) === 'yeni a' && oku2(dosya(kalan.kok, 'a.eski')) === 'eski a' && oku2(dosya(kalan.kok, 'c')) === 'eski c', hata?.message);
+  const ikinci = kur2('ikinci');
+  fs.writeFileSync(dosya(ikinci.kok, 'c.eski'), 'tek kopya');
+  const once2 = agac(ikinci.kok), dur2 = dene(ikinci.isler);
+  ok('10.9d Onceki yarim yazmadan kalan yedegin ustune yazmaz, durur', agac(ikinci.kok) === once2 && /c\.eski/.test(dur2?.message), dur2?.message);
+  for (const [ad, beklenen] of [['baska icerik', Buffer.from('okunan c')], ['yoktu, simdi var', null]]) {
+    const d = kur2(`degisen${beklenen ? 1 : 0}`), e = dene([d.isler[0], d.isler[1], { ...d.isler[2], beklenen }]);
+    ok(`10.9e Okunduktan sonra degisen dosyada (${ad}) hicbir sey yazmaz`, agac(d.kok) === d.once && /^c .*çalışırken değişti/.test(e?.message), e?.message);
+  }
+  const ayni = kur2('ayni');
+  ok('10.9f Okundugu gibi duran dosya yazilir', dene(ayni.isler.map((i, n) => ({ ...i, beklenen: [Buffer.from('eski a'), null, Buffer.from('eski c')][n] }))) === null && oku2(dosya(ayni.kok, 'c')) === 'yeni c');
+}
+
 await Promise.all(sinamalar.map((s) => s().catch((e) => ok(`${s.name} kosmadi`, false, e.stack))));
 fs.rmSync(TMP, { recursive: true, force: true });
 const kaynaklar = ['tools/gen-ic-magara.js', ...fs.readdirSync(abs('tools/ic/magara')).map((f) => `tools/ic/magara/${f}`)];

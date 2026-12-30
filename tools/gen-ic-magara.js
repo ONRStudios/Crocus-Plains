@@ -16,9 +16,11 @@
  * KORUMA (tools/dunya/koruma.js)
  *   ozet        haritanin iceriginin ozeti. Harita Tiled'da kaydedilince tutmaz: --force yazmaz.
  *   devredildi  true ise kat Tiled'a devredilmistir: --force hic yazmaz, --zemin yazar.
- *   --zemin     nesne, canavar ya da kapi kayada kalacaksa listeler, yazmaz.
+ *   --zemin     acik zemindeki nesne, canavar ya da kapi YENI kayada (suda) kalacaksa listeler,
+ *               yazmaz. Altindaki degismediyse karismaz: oraya bilerek konmustur.
  * Istenen katlardan biri bile yazilamiyorsa hicbiri yazilmaz (cikis kodu 1): katlar
- * birbirine kapilarla bagli, yarisi yeni yarisi eski kalmasin.
+ * birbirine kapilarla bagli, yarisi yeni yarisi eski kalmasin. Uretim surerken Tiled'da
+ * kaydedilen harita da ezilmez, durulur (tools/dunya/topluYaz.js).
  *
  * Katlar ayni anda, ayri is parcaciklarinda kurulur (uc kat ~10 sn).
  * ---------------------------------------------------------------------------
@@ -28,6 +30,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { devredildiMi, ozetHesapla } from './dunya/koruma.js';
+import { topluYaz } from './dunya/topluYaz.js';
 import { haritaAc, katKur, katman, kayadaKalanlar } from './ic/magara/harita.js';
 import { KATLAR } from './ic/magara/plan.js';
 
@@ -39,6 +42,12 @@ const metin = (json) => `${JSON.stringify(json)}\n`;
 if (!isMainThread && workerData?.magaraKati) {
   const { tmj, tsj, png } = katKur(workerData.magaraKati);
   parentPort.postMessage({ tmj: metin(tmj), tsj: metin(tsj), png });
+}
+
+/** Kullanici on saniye bos ekrana bakmasin. */
+function uret(katlar) {
+  if (katlar.length) console.log(`  ... ${katlar.length} kat üretiliyor, yaklaşık 10 sn`);
+  return hepsiniUret(katlar.map((k) => k.id));
 }
 
 /** Katlari ayni anda kurar: [{ id, tmj, tsj, png, sn }], dosyalara yazilacak haliyle (metin ve PNG baytlari). */
@@ -57,19 +66,24 @@ const dosyalari = (klasor, id) => ({
 });
 const gosterilen = (dosya) => { const rel = path.relative(ROOT, dosya); return (rel.startsWith('..') ? dosya : rel).split(path.sep).join('/'); };
 
+/** { bayt, tmj }: dosya yoksa ikisi de null, icerigi bozuksa tmj null. bayt yazarken karsilastirilir: arada degismis mi. */
 function haritaOku(dosya) {
-  try { return JSON.parse(fs.readFileSync(dosya, 'utf8')); } catch { return null; }
+  let bayt = null;
+  try { bayt = fs.readFileSync(dosya); return { bayt, tmj: JSON.parse(bayt) }; } catch { return { bayt, tmj: null }; }
 }
 const kayitliOzet = (tmj) => tmj?.properties?.find?.((p) => p.name === 'ozet')?.value;
 /** Uretectan ciktigi gibi mi? Okunamayan dosya elle degismis sayilir. */
 const elDegmemis = (tmj) => !!kayitliOzet(tmj) && kayitliOzet(tmj) === ozetHesapla(tmj);
 
-function yaz(dosya, kat) {
-  for (const d of Object.values(dosya)) fs.mkdirSync(path.dirname(d), { recursive: true });
-  // Harita en son: yarida kesilirse eski harita yeni resimle kalir, yeni harita olmayan resimle degil
-  for (const tur of ['png', 'tsj', 'tmj']) fs.writeFileSync(dosya[tur], kat[tur]);
+/** Katlarin butun dosyalari ya hep ya hic. katlar: [{ dosya, bayt, uretilen }]; bayt: haritanin uretimden once okunan hali. */
+function yaz(katlar) {
+  // Haritalar en son: surec yarida kesilirse eski harita yeni resimle kalir, yeni harita olmayan resimle degil
+  topluYaz(['png', 'tsj', 'tmj'].flatMap((tur) => katlar.map(({ dosya, bayt, uretilen }) => (
+    { hedef: dosya[tur], veri: uretilen[tur], beklenen: tur === 'tmj' ? bayt : undefined }))), { goster: gosterilen });
   const mb = (v) => `${(Buffer.byteLength(v) / 1e6).toFixed(2)} MB`;
-  console.log(`  + yazıldı: ${gosterilen(dosya.tmj)} (harita ${mb(kat.tmj)}, resim ${mb(kat.png)}, ${kat.sn.toFixed(1)} sn)`);
+  for (const { dosya, uretilen: { tmj, png, sn } } of katlar) {
+    console.log(`  + yazıldı: ${gosterilen(dosya.tmj)} (harita ${mb(tmj)}, resim ${mb(png)}, ${sn.toFixed(1)} sn)`);
+  }
 }
 
 /* ------------------------------------------------------------------------ kipler */
@@ -90,38 +104,40 @@ async function bastanYaz(katlar, force) {
   const yazilacak = [], duran = [];
   for (const kat of katlar) {
     const { tmj, tsj, png } = kat.dosya;
-    if (!fs.existsSync(tmj)) { yazilacak.push(kat); continue; }
+    if (!fs.existsSync(tmj)) { yazilacak.push({ ...kat, bayt: null }); continue; }
     if (!force) {
       console.log(`  - atlandı (zaten var): ${gosterilen(tmj)}`);
       for (const d of [tsj, png]) if (!fs.existsSync(d)) console.log(`  ! ${gosterilen(d)} yok: yeniden yazmak için npm run gen:ic-magara -- --zemin`);
       continue;
     }
-    const neden = engelNedeni(haritaOku(tmj));
-    if (neden) duran.push(`${gosterilen(tmj)}: ${neden}`); else yazilacak.push(kat);
+    const eski = haritaOku(tmj), neden = engelNedeni(eski.tmj);
+    if (neden) duran.push(`${gosterilen(tmj)}: ${neden}`); else yazilacak.push({ ...kat, bayt: eski.bayt });
   }
   if (duran.length) return dur(duran, katlar);
-  for (const uretilen of await hepsiniUret(yazilacak.map((k) => k.id))) yaz(katlar.find((k) => k.id === uretilen.id).dosya, uretilen);
+  const uretilenler = await uret(yazilacak);
+  yaz(yazilacak.map((kat, i) => ({ ...kat, uretilen: uretilenler[i] })));
   return 0;
 }
 
 /** --zemin: planin kayasini, suyunu ve resmini var olan haritaya tasir; nesnelere, canlilara, kapilara dokunmaz. */
 async function zeminiYenile(katlar) {
-  const duran = [], yeniler = [], eskiler = new Map();
+  const duran = [], yenilenecek = [];
   for (const { id, dosya } of katlar) {
-    const tmj = haritaOku(dosya.tmj), kat = KATLAR[id];
+    const { bayt, tmj } = haritaOku(dosya.tmj), kat = KATLAR[id];
     if (!tmj) duran.push(`${gosterilen(dosya.tmj)}: harita yok ya da okunamıyor, önce npm run gen:ic-magara`);
     else if (tmj.width !== kat.W || tmj.height !== kat.H) {
       duran.push(`${gosterilen(dosya.tmj)}: harita ${tmj.width} x ${tmj.height} karo, plan ${kat.W} x ${kat.H}: --zemin ölçüyü değiştiremez`);
-    } else eskiler.set(id, tmj);
+    } else yenilenecek.push({ id, dosya, bayt, tmj });
   }
   if (duran.length) return dur(duran, katlar);
-  for (const uretilen of await hepsiniUret(katlar.map((k) => k.id))) {
-    const { dosya } = katlar.find((k) => k.id === uretilen.id), { tmj, sorunlar } = zeminiTasi(eskiler.get(uretilen.id), uretilen, dosya);
+  const uretilenler = await uret(yenilenecek);
+  const yeniler = yenilenecek.map(({ dosya, bayt, tmj: eski }, i) => {
+    const { tmj, sorunlar } = zeminiTasi(eski, uretilenler[i], dosya);
     if (sorunlar.length) duran.push(`${gosterilen(dosya.tmj)}:\n      ${sorunlar.join('\n      ')}`);
-    yeniler.push([dosya, { ...uretilen, tmj: metin(tmj) }]);
-  }
+    return { dosya, bayt, uretilen: { ...uretilenler[i], tmj: metin(tmj) } };
+  });
   if (duran.length) return dur(duran, katlar);
-  for (const [dosya, kat] of yeniler) yaz(dosya, kat);
+  yaz(yeniler);
   return 0;
 }
 
@@ -145,10 +161,12 @@ function zeminiTasi(eski, uretilen, dosya) {
     return { tmj, sorunlar: ['zemin seti büyüdü, haritaya sonradan eklenen karo setinin numaralarına taşıyor'] };
   }
 
-  const map = haritaAc(tmj, tsj, pathToFileURL(`${path.dirname(dosya.tsj)}${path.sep}`));
+  // Yalniz planin degistirdigi: eskiden de kayada ya da suda durani kullanici bilerek koymustur
+  const kalanlar = (j) => kayadaKalanlar(haritaAc(j, tsj, pathToFileURL(`${path.dirname(dosya.tsj)}${path.sep}`)));
+  const eskiden = new Set(kalanlar(eski).map((k) => k.no)), sorunlar = kalanlar(tmj).filter((k) => !eskiden.has(k.no)).map((k) => k.metin);
   // El degmemis harita oyle kalir; elle degismisin ozeti tutmamaya devam eder
   if (elDegmemis(eski)) tmj.properties.find((p) => p.name === 'ozet').value = ozetHesapla(tmj);
-  return { tmj, sorunlar: kayadaKalanlar(map) };
+  return { tmj, sorunlar };
 }
 
 function dur(nedenler, katlar) {
@@ -162,7 +180,7 @@ async function onizle(katlar) {
   const { pencereOnizleme } = await import('./gen-bolge.js');
   fs.mkdirSync(path.join(ROOT, ONIZLEME), { recursive: true });
   for (const { id, dosya } of katlar) {
-    const tmj = haritaOku(dosya.tmj), tsj = haritaOku(dosya.tsj);
+    const { tmj } = haritaOku(dosya.tmj), { tmj: tsj } = haritaOku(dosya.tsj);
     if (!tmj || !tsj) return dur([`${gosterilen(dosya.tmj)}: harita ya da karo seti yok, önce npm run gen:ic-magara`], katlar);
     const rel = `${ONIZLEME}/kat-${id.at(-1)}.png`;
     fs.writeFileSync(path.join(ROOT, rel), pencereOnizleme(tmj, haritaAc(tmj, tsj), [0, 0, tmj.width, tmj.height]));

@@ -133,8 +133,8 @@ Boylece camur, yosun, su ve kaya kenarlari yumusak birlesir, kaya duz cizgiyle b
   Tiled'da serbestce duzenlenir. Kati nesnelerin (dikit, sutun, sandik) kendi `taban`'i vardir: tasininca engeli de tasinir.
   `collision_oto` yalniz kaya, su ve ucurumdur.
 - **Iki tur katman:** uretilen (`zemin`, `collision_oto`) ve elle duzenlenen (gerisi). Uretec `--force` olmadan var olan dosyaya
-  yazmaz. `--zemin` yalniz uretilen katmanlari yeniler, elle olanlara dokunmaz; bir nesne, canavar ya da kapi kaya icinde
-  kalacaksa listeler ve yazmaz. Boylece kullanici duzenledikten sonra da kayanin sekli degisebilir, resim ile duvar ayri dusmez.
+  yazmaz. `--zemin` yalniz uretilen katmanlari yeniler, elle olanlara dokunmaz; acik zemindeki bir nesne, canavar ya da kapi
+  YENI kayanin icinde kalacaksa listeler ve yazmaz (bilerek suya ya da kayaya konana karismaz). Boylece kullanici duzenledikten sonra da kayanin sekli degisebilir, resim ile duvar ayri dusmez.
 - **Devir 1B bitince olur:** 1B haritaya sandik ve Ağ Anası ekler. O zamana kadar kat dosyalarini uretec yazar; dosya Tiled'da
   elle degismisse (`ozet` farki, buyuk haritadaki gibi) ustune yazmaz, durur ve soyler. Sonra `devredildi: true`.
 - Kati nesnelerin engeli ayri katmandadir: `collision_nesne`. `uretilenCarpisma: true` olan haritada `harita:carpisma:force` YALNIZ

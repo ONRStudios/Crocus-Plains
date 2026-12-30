@@ -47,10 +47,17 @@ export function katKur(id) {
   const tmj = haritaJson(id, kat, setler, { ...nesneKatmanlari(kat, elle, yerlesim, setler.karolar), zemin: zeminVerisi(kat, setler.sonraki) });
   const map = haritaAc(tmj, tsj);
   katman(tmj, 'collision_oto').data = kayaCarpismasi(kat, resim.karolar, map);
-  katman(tmj, 'collision_nesne').data = nesneCarpismasi(map);
+  const engelsiz = [];
+  katman(tmj, 'collision_nesne').data = nesneCarpismasi(map, engelsiz);
+  if (engelsiz.length) {                                   // yazilamayan engelin icinden yurunurdu
+    throw new Error(`${id}: engel türü ic_engel setinde olmayan nesne var (geçerli: ${engelSeti(map).turler.join(', ')}); `
+      + `tools/ic/magara/elle.js'te ona { engel: '...' } ver:\n  ${engelsiz.map((u) => `${u.ad}: ${u.engel}`).join('\n  ')}`);
+  }
 
   const kalan = kayadaKalanlar(haritaAc(tmj, tsj));
-  if (kalan.length) throw new Error(`${id}: elle konanlar kayada kalıyor, yerlerini tools/ic/magara/elle.js'te değiştir:\n  ${kalan.join('\n  ')}`);
+  if (kalan.length) {
+    throw new Error(`${id}: elle konanlar kayada kalıyor, yerlerini tools/ic/magara/elle.js'te değiştir:\n  ${kalan.map((k) => k.metin).join('\n  ')}`);
+  }
   tmj.properties.find((p) => p.name === 'ozet').value = ozetHesapla(tmj);
   return { tmj, tsj, png };
 }
@@ -144,24 +151,24 @@ const DUVARDAKILER = ['catlak', 'ic_raf'];
 const SORUN = { '': 'yürünen zeminde değil', kaya_yuzu: 'kaya yüzünde değil', su: 'suda değil' };
 
 /**
- * Plandan gelen kayanin (suyun, ucurumun) icinde kalan nesne, canavar, kaynak ve kapilar; her satir Turkce, yeriyle.
- * Duvarda asili nesne tersine kayada, olta yeri suda olmalidir. Plan degisip kaya kayinca ise yarar.
+ * Plandan gelen kayanin (suyun, ucurumun) icinde kalan nesne, canavar, kaynak ve kapilar: [{ no, metin }]. no: Tiled'in
+ * nesne numarasi; metin: Turkce, yeriyle. Duvarda asili nesne tersine kayada, olta yeri suda olmalidir. Plan degisip kaya kayinca ise yarar.
  */
 export function kayadaKalanlar(map) {
   const kaya = map.collisionLayers.find((l) => l.name === 'collision_oto').data, out = [];
-  const bak = (katmanAdi, ad, x, y, beklenen) => {
+  const bak = (katmanAdi, no, ad, x, y, beklenen) => {
     const a = Math.floor(x / K), b = Math.floor(y / K), tur = map.inBounds(a, b) ? map.tileName(kaya[b * map.width + a]) : 'harita dışı';
-    if (!beklenen.includes(tur)) out.push(`${katmanAdi}: ${ad} (${a}, ${b}) ${SORUN[beklenen[0]]}${tur ? ` [${tur}]` : ''}`);
+    if (!beklenen.includes(tur)) out.push({ no, metin: `${katmanAdi}: ${ad} (${a}, ${b}) ${SORUN[beklenen[0]]}${tur ? ` [${tur}]` : ''}` });
   };
   // Ayak karo cizgisindeyse nesne ustundeki karodadir (tabani gibi): bir piksel yukaridan bakilir
   for (const o of map.objectLayers.nesneler || []) {
     const ad = o.tile?.name || o.name || `nesne ${o.id}`, pay = ayakPayi({ set: o.tile?.tileset.def.name, ozellik: o.props });
-    bak('nesneler', ad, o.x + (o.tile?.rect.w ?? o.width) / 2, o.y - pay - 1, DUVARDAKILER.includes(ad) ? ['kaya_yuzu', 'duvar'] : ['']);
+    bak('nesneler', o.id, ad, o.x + (o.tile?.rect.w ?? o.width) / 2, o.y - pay - 1, DUVARDAKILER.includes(ad) ? ['kaya_yuzu', 'duvar'] : ['']);
   }
   for (const o of map.spawns) {
     const ayak = spawnAyak(o);
-    bak('spawns', o.kind, ayak.x, ayak.y - 1, o.kind.startsWith('fish_spot') ? ['su'] : ['']);
+    bak('spawns', o.id, o.kind, ayak.x, ayak.y - 1, o.kind.startsWith('fish_spot') ? ['su'] : ['']);
   }
-  for (const z of map.zones) bak('zones', z.name, z.x + z.width / 2, z.y + z.height / 2, ['']);
+  for (const z of map.zones) bak('zones', z.id, z.name, z.x + z.width / 2, z.y + z.height / 2, ['']);
   return out;
 }
