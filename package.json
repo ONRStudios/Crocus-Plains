@@ -47,6 +47,8 @@
     "gen:ic-zemin:force": "node tools/gen-ic-zemin.js --force",
     "gen:ic-engel": "node tools/gen-ic-engel.js",
     "gen:ic-engel:force": "node tools/gen-ic-engel.js --force",
+    "gen:ic-nesne": "node tools/gen-ic-nesne.js",
+    "gen:ic-nesne:force": "node tools/gen-ic-nesne.js --force",
     "gen:ic-mekan": "node tools/gen-ic-mekan.js",
     "gen:ic-mekan:force": "node tools/gen-ic-mekan.js --force",
     "harita:carpisma": "node tools/harita-carpisma.js",

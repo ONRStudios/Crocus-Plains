@@ -1,0 +1,1094 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "ic_nesne",
+  "columns": 0,
+  "tilecount": 30,
+  "tilewidth": 56,
+  "tileheight": 92,
+  "margin": 0,
+  "spacing": 0,
+  "grid": {
+    "orientation": "orthogonal",
+    "width": 1,
+    "height": 1
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "type": "dikit_k1",
+      "image": "../sprites/dunya/dikit_k1.png",
+      "imagewidth": 20,
+      "imageheight": 19,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 19,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-6,-9,12,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "dikit_k2",
+      "image": "../sprites/dunya/dikit_k2.png",
+      "imagewidth": 19,
+      "imageheight": 21,
+      "x": 0,
+      "y": 0,
+      "width": 19,
+      "height": 21,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-6,-9,12,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "dikit_k3",
+      "image": "../sprites/dunya/dikit_k3.png",
+      "imagewidth": 20,
+      "imageheight": 23,
+      "x": 0,
+      "y": 0,
+      "width": 20,
+      "height": 23,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-6,-9,12,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "dikit_k4",
+      "image": "../sprites/dunya/dikit_k4.png",
+      "imagewidth": 19,
+      "imageheight": 25,
+      "x": 0,
+      "y": 0,
+      "width": 19,
+      "height": 25,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-6,-9,12,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "dikit_o1",
+      "image": "../sprites/dunya/dikit_o1.png",
+      "imagewidth": 23,
+      "imageheight": 29,
+      "x": 0,
+      "y": 0,
+      "width": 23,
+      "height": 29,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "dikit_o2",
+      "image": "../sprites/dunya/dikit_o2.png",
+      "imagewidth": 24,
+      "imageheight": 32,
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 32,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "dikit_o3",
+      "image": "../sprites/dunya/dikit_o3.png",
+      "imagewidth": 22,
+      "imageheight": 35,
+      "x": 0,
+      "y": 0,
+      "width": 22,
+      "height": 35,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "dikit_o4",
+      "image": "../sprites/dunya/dikit_o4.png",
+      "imagewidth": 23,
+      "imageheight": 38,
+      "x": 0,
+      "y": 0,
+      "width": 23,
+      "height": 38,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "dikit_b1",
+      "image": "../sprites/dunya/dikit_b1.png",
+      "imagewidth": 27,
+      "imageheight": 44,
+      "x": 0,
+      "y": 0,
+      "width": 27,
+      "height": 44,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "dikit_b2",
+      "image": "../sprites/dunya/dikit_b2.png",
+      "imagewidth": 28,
+      "imageheight": 48,
+      "x": 0,
+      "y": 0,
+      "width": 28,
+      "height": 48,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "dikit_b3",
+      "image": "../sprites/dunya/dikit_b3.png",
+      "imagewidth": 26,
+      "imageheight": 52,
+      "x": 0,
+      "y": 0,
+      "width": 26,
+      "height": 52,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "dikit_b4",
+      "image": "../sprites/dunya/dikit_b4.png",
+      "imagewidth": 27,
+      "imageheight": 56,
+      "x": 0,
+      "y": 0,
+      "width": 27,
+      "height": 56,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "obek1",
+      "image": "../sprites/dunya/obek1.png",
+      "imagewidth": 44,
+      "imageheight": 40,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 40,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "obek2",
+      "image": "../sprites/dunya/obek2.png",
+      "imagewidth": 44,
+      "imageheight": 40,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 40,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "obek3",
+      "image": "../sprites/dunya/obek3.png",
+      "imagewidth": 44,
+      "imageheight": 40,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 40,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "obek4",
+      "image": "../sprites/dunya/obek4.png",
+      "imagewidth": 44,
+      "imageheight": 40,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 40,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "sutun1",
+      "image": "../sprites/dunya/sutun1.png",
+      "imagewidth": 40,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "sutun2",
+      "image": "../sprites/dunya/sutun2.png",
+      "imagewidth": 40,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "sutun3",
+      "image": "../sprites/dunya/sutun3.png",
+      "imagewidth": 40,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "sutun4",
+      "image": "../sprites/dunya/sutun4.png",
+      "imagewidth": 40,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 92,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-16,48,16"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "isikmantar1",
+      "image": "../sprites/dunya/isikmantar1.png",
+      "imagewidth": 16,
+      "imageheight": 13,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 13,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "isik",
+          "type": "string",
+          "value": "mantar"
+        },
+        {
+          "name": "isikY",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "isikmantar2",
+      "image": "../sprites/dunya/isikmantar2.png",
+      "imagewidth": 16,
+      "imageheight": 13,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 13,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "isik",
+          "type": "string",
+          "value": "mantar"
+        },
+        {
+          "name": "isikY",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "isikmantar3",
+      "image": "../sprites/dunya/isikmantar3.png",
+      "imagewidth": 16,
+      "imageheight": 13,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 13,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "isik",
+          "type": "string",
+          "value": "mantar"
+        },
+        {
+          "name": "isikY",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "kese1",
+      "image": "../sprites/dunya/kese1.png",
+      "imagewidth": 18,
+      "imageheight": 20,
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 20,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "kese2",
+      "image": "../sprites/dunya/kese2.png",
+      "imagewidth": 18,
+      "imageheight": 20,
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 20,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "kese3",
+      "image": "../sprites/dunya/kese3.png",
+      "imagewidth": 18,
+      "imageheight": 20,
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 20,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "mum",
+      "image": "../sprites/dunya/mum.png",
+      "imagewidth": 44,
+      "imageheight": 15,
+      "x": 0,
+      "y": 0,
+      "width": 11,
+      "height": 15,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "kareMs",
+          "type": "int",
+          "value": 170
+        },
+        {
+          "name": "isik",
+          "type": "string",
+          "value": "mum"
+        },
+        {
+          "name": "isikY",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "yuzey",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "halat_inis",
+      "image": "../sprites/dunya/halat_inis.png",
+      "imagewidth": 56,
+      "imageheight": 46,
+      "x": 0,
+      "y": 0,
+      "width": 56,
+      "height": 46,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-23,-32,48,32"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "halat_cikis",
+      "image": "../sprites/dunya/halat_cikis.png",
+      "imagewidth": 24,
+      "imageheight": 78,
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 78,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "taban",
+          "type": "string",
+          "value": "-7,-9,14,7"
+        },
+        {
+          "name": "engel",
+          "type": "string",
+          "value": "alcak"
+        },
+        {
+          "name": "soluk",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "catlak",
+      "image": "../sprites/dunya/catlak.png",
+      "imagewidth": 32,
+      "imageheight": 47,
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 47,
+      "properties": [
+        {
+          "name": "kare",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "derinlik",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "yer",
+          "type": "bool",
+          "value": true
+        }
+      ]
+    }
+  ]
+}
