@@ -13,7 +13,8 @@
  * ---------------------------------------------------------------------------
  */
 import { ENTITY, INTERACT_RANGE } from '/shared/constants.js';
-import { saldiriMenzili } from '/shared/formulas.js';
+import { saldiriMenzili, uzaktanVurur } from '/shared/formulas.js';
+import { gorusAcik } from '/shared/shadow.js';
 
 /** Bir entity'nin hedef (ve rozetli) oldugu uzaklik, px. */
 export const HEDEF_MENZILI = INTERACT_RANGE + 8;
@@ -22,6 +23,16 @@ export const HEDEF_MENZILI = INTERACT_RANGE + 8;
  * @param equip = panels.inventory.equip; items = Data.items
  */
 export const saldiriHedefMenzili = (equip, items) => Math.max(HEDEF_MENZILI, saldiriMenzili(items[equip.mainhand?.item]));
+/**
+ * Bosluk'un vuracagi canavar. Uzaktan vuran silahta duvarin arkasindaki atlanir (sunucu da vurdurmaz);
+ * gorunen yoksa en yakini secilir ki sunucu nedenini soylesin: "Arada engel var."
+ */
+export function saldiriHedefi(world, x, y, equip, items) {
+  const menzil = saldiriHedefMenzili(equip, items);
+  const gorunen = world.map && uzaktanVurur(items[equip.mainhand?.item])
+    ? world.nearestMob(x, y, menzil, (e) => gorusAcik(world.map, x, y, e.rx, e.ry)) : null;
+  return gorunen ?? world.nearestMob(x, y, menzil);
+}
 /** Oyuncuya donen NPC bu uzaklikta birakir, px: menzilin kenarinda gidip gelmesin diye daha genis. */
 export const NPC_BIRAKMA = HEDEF_MENZILI + 8;
 /** Caprazda NPC, buyuk eksen kucugun bu kati olmadan yon degistirmez. */

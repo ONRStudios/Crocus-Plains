@@ -25,6 +25,7 @@ import { openCorpse } from './corpse.js';
 import { interactFarm, fillBucket } from './farm.js';
 import { interactStall } from './market.js';
 import { interactRental } from './rentals.js';
+import { gotur, meydan } from './uyanma.js';
 import {
   rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
 } from '../../shared/quality.js';
@@ -223,7 +224,8 @@ export function attackMob(scene, player, mob) {
 
   if (dist(player.x, player.y, mob.x, mob.y) > saldiriMenzili(mainDef)) return fail(player, ERR.TOO_FAR);
   // Canavar citin arkasindan isiramiyor (scene._mobAttack); oyuncu da kilicla vuramaz, yoksa cit bedava av olur
-  if (!uzaktanVurur(mainDef) && scene.collider.siperVar(player.x, player.y, mob.x, mob.y)) {
+  // Ok ve buyu citin ustunden gecer ama duvardan gecmez
+  if (uzaktanVurur(mainDef) ? !scene.goruyor(player, mob) : scene.collider.siperVar(player.x, player.y, mob.x, mob.y)) {
     return fail(player, ERR.BLOCKED, { message: 'Arada engel var.' });
   }
 
@@ -677,6 +679,9 @@ export function handleUseItem(scene, player, { slot }) {
   const eff = def.food || def.use;
   if (!eff && !def.buff) return fail(player, ERR.INVALID);
 
+  // DONUS TOMARI: her yerden kasaba meydanina. Once yolculuk siraya girer, sonra tomar harcanir
+  if (eff?.recall && !gotur(scene, player, meydan(scene.world), 'recall')) return false;
+
   /* KALITE TUKETILEBILIRDE DE ISLER (BLOK D):
    * usta isi bir guvec daha cok doyurur, saheser bir iksir daha cok can verir,
    * buff'i da daha uzun surer. Carpan itemin KENDI ornegininkidir. */
@@ -688,7 +693,6 @@ export function handleUseItem(scene, player, { slot }) {
   if (eff?.hp) player.hp = Math.min(player.maxHp, player.hp + olcek(eff.hp));
   if (eff?.stamina) player.stamina = Math.min(player.maxStamina, player.stamina + olcek(eff.stamina));
   if (eff?.hunger) player.hunger = Math.min(player.maxHunger, player.hunger + olcek(eff.hunger));
-  if (eff?.recall) { player.x = scene.startPoint.x; player.y = scene.startPoint.y; }
 
   player.inventory.removeFromSlot(slot | 0, 1);
   player.dirtyInventory = true;

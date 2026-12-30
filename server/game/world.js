@@ -131,11 +131,19 @@ export class World {
   /**
    * Bir sahne gecisi talep et. Hemen YAPILMAZ - tick sonuna kuyruklanir.
    * Boylece oyuncu listesi uzerinde donerken liste degistirilmis olmaz.
+   * @returns {boolean} siraya girdi mi (ayni tick'te tek gecis; bayginin gecisi degistirilemez)
    */
   queueTravel(player, fromScene, portal, via = 'walk') {
-    if (this.travelQueue.some((t) => t.player === player)) return;   // ayni tick'te tek gecis
+    if (player.down || this.yolda(player)) return false;
     this.travelQueue.push({ player, fromScene, portal, via });
+    return true;
   }
+
+  /** Oyuncunun siradaki bir gecisi var mi? */
+  yolda(player) { return this.travelQueue.some((t) => t.player === player); }
+
+  /** Siradaki gecisi dusur: bayilma kapinin, arabanin ve tomarin YERINE gecer. */
+  yolculukIptal(player) { this.travelQueue = this.travelQueue.filter((t) => t.player !== player); }
 
   _drainTravel() {
     if (!this.travelQueue.length) return;
@@ -144,6 +152,7 @@ export class World {
     for (const t of queue) {
       try { executeTravel(this, t); }
       catch (e) { console.error(`[gecit] hata (${t.player?.name}):`, e); }
+      finally { t.player.down = false; }
     }
   }
 

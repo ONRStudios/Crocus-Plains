@@ -18,9 +18,13 @@
  * kosesinin dunyada 4'e gore kalani): iki fenerin noktalari ortak alanda ayni
  * izgarada bulusur. Tasinan isikta (mesale) desen isikla gider, fx = fy = 0.
  *
+ * NEFES (acik alev): isik parlayinca buyur, kisilinca kuculur. Resmi her karede yeni yaricapla
+ * hazirlamak hem pahali olurdu hem kenar noktalari yanip sonerdi. Onun yerine iki resim ust uste
+ * basilir: en KUCUK hali ve onu en BUYUK haline tamamlayan HALKA; halkanin gucu 0 -> 1 surulur.
+ *
  * HIZ: her isigi her karede golge cokgeniyle kirpmak geceyi dortte bir
  * yavaslatiyordu (denemede olculdu). Duran isigin kirpilmis iki resmi saklanir
- * (IsikDeposu); karede isik basina iki kopya kalir.
+ * (IsikDeposu); karede maske basina bir kopya kalir (alevde halkasiyla iki).
  * ---------------------------------------------------------------------------
  */
 import { LIGHT_BANDS, LIGHT_BAND_ALPHA } from '/shared/constants.js';
@@ -43,6 +47,9 @@ const KARE_HAKKI = 2;
 /** k basamak derindeki pikselde silinen karanlik. */
 const BASAMAK = Array.from({ length: LIGHT_BANDS + 1 }, (_, k) => 1 - (1 - LIGHT_BAND_ALPHA) ** k);
 
+/** Merkezden d uzaktaki pikselin basamagi, 0..LIGHT_BANDS (noktali resim). */
+const basamak = (d, r, esik) => (d >= r ? 0 : Math.min(LIGHT_BANDS, Math.floor(derinlik(d, r) + esik)));
+
 /** Merkezden d uzakta (d < r) kac basamak derinde, 0.5..LIGHT_BANDS. +0.5: eski halkalarin ortalamasi. */
 const derinlik = (d, r) => Math.min(LIGHT_BANDS, LIGHT_BANDS * (1 - d / r) + 0.5);
 
@@ -53,19 +60,19 @@ const derinlik = (d, r) => Math.min(LIGHT_BANDS, LIGHT_BANDS * (1 - d / r) + 0.5
 export function isikAlfasi(d, r, esik = null) {
   if (d >= r) return 0;
   const s = derinlik(d, r);
-  if (esik !== null) return BASAMAK[Math.min(LIGHT_BANDS, Math.floor(s + esik))];
+  if (esik !== null) return BASAMAK[basamak(d, r, esik)];
   const k = Math.floor(s), a = BASAMAK[k];
   return k < LIGHT_BANDS ? a + (s - k) * (BASAMAK[k + 1] - a) : a;
 }
 
 const tuval = () => document.createElement('canvas');
-const resimler = new Onbellek(RESIM_TAVANI), onaltiliklar = new Onbellek(8);
+const resimler = new Onbellek(RESIM_TAVANI), onaltiliklar = new Onbellek(16);
 
-/** r yaricapli resmin pikselleri: f(merkeze uzaklik), menzil disi 0. */
-function daire(r, dizi, f) {
-  for (let y = 0, i = 0; y < 2 * r; y++) {
+/** r yaricapli resmin pikselleri: f(merkeze uzaklik), menzil disi 0. dizi'nin satiri W genis, resim x0'dan baslar. */
+function daire(r, dizi, f, x0 = 0, W = 2 * r) {
+  for (let y = 0; y < 2 * r; y++) {
     const yy = (y + 0.5 - r) ** 2;
-    for (let x = 0; x < 2 * r; x++, i++) {
+    for (let x = 0, i = y * W + x0; x < 2 * r; x++, i++) {
       const d = Math.sqrt((x + 0.5 - r) ** 2 + yy);
       if (d < r) dizi[i] = f(d);
     }
@@ -73,39 +80,64 @@ function daire(r, dizi, f) {
   return dizi;
 }
 
-/** r yaricapli isigin resmi: kenari 2r, merkezi (r, r) kosesinde. Ayni istek ayni tuvali verir; ustune cizme. */
-export function isikResmi(r, { puruzsuz = false, fx = 0, fy = 0 } = {}) {
-  return resimler.al(r * 17 + (puruzsuz ? 16 : fy * 4 + fx), () => {
-    const en = 2 * r, cv = tuval(), piksel = new Uint32Array(en * en), siyah = (alfa) => Math.round(255 * alfa) * 2 ** 24;
-    if (puruzsuz) daire(r, piksel, (d) => siyah(isikAlfasi(d, r)));
-    else {
+/**
+ * r yaricapli isigin resmi: kenari 2r, merkezi (r, r) kosesinde. Ayni istek ayni tuvali verir; ustune cizme.
+ * halka > 0 (alev): ayni tuvalde, onun saginda (x = 2r), r'yi R = r + halka'ya tamamlayan 2R kenarli ikinci resim
+ * durur; ustune tam gucle basilinca sonuc R'ninkidir. halka 4'un kati olmali ki noktalar ayni izgarada bulussun.
+ */
+export function isikResmi(r, { puruzsuz = false, fx = 0, fy = 0, halka = 0 } = {}) {
+  return resimler.al(halka * 65536 + r * 17 + (puruzsuz ? 16 : fy * 4 + fx), () => {
+    const R = r + halka, en = 2 * r, W = halka ? en + 2 * R : en, H = 2 * R;
+    const cv = tuval(), piksel = new Uint32Array(W * H), siyah = (alfa) => Math.round(255 * alfa) * 2 ** 24;
+    if (puruzsuz) {
+      daire(r, piksel, (d) => siyah(isikAlfasi(d, r)), 0, W);
+      if (halka) daire(R, piksel, (d) => siyah(1 - (1 - isikAlfasi(d, R)) / (1 - isikAlfasi(d, r))), en, W);
+    } else {
       /* isikAlfasi(d, r, esik) ile ayni sonuc: floor(s + (v + 0.5) / 16) = (floor(16 s + 0.5) + v) >> 4.
        * Uzaklik yaricap basina bir kez hesaplanir, 16 izgara kaymasi onu paylasir: kasabaya ilk giriste
-       * her fener ayri kayma ister, hepsi bastan hesaplanirsa kare 70 ms takiliyordu. */
-      const q = onaltiliklar.al(r, () => daire(r, new Uint8Array(en * en), (d) => Math.floor(16 * derinlik(d, r) + 0.5)));
-      const renk = BASAMAK.map(siyah);
-      for (let y = 0, i = 0; y < en; y++) {
+       * her fener ayri kayma ister, hepsi bastan hesaplanirsa kare 70 ms takiliyordu.
+       * Her basamak karanligin ayni oranini siler: halka, iki yaricapin basamak farkidir. */
+      const tablo = (k) => onaltiliklar.al(k, () => daire(k, new Uint8Array(4 * k * k), (d) => Math.floor(16 * derinlik(d, k) + 0.5)));
+      const q = tablo(r), Q = halka ? tablo(R) : null, renk = BASAMAK.map(siyah);
+      for (let y = 0; y < en; y++) {
         const satir = ((y + fy) & 3) * 4;
-        for (let x = 0; x < en; x++, i++) piksel[i] = renk[(q[i] + SIRA[satir + ((x + fx) & 3)]) >> 4];
+        for (let x = 0, i = y * W, k = y * en; x < en; x++, i++, k++) piksel[i] = renk[(q[k] + SIRA[satir + ((x + fx) & 3)]) >> 4];
+      }
+      if (halka) for (let y = 0; y < H; y++) {
+        const satir = ((y + fy) & 3) * 4, b = y - halka, icte = b >= 0 && b < en;
+        for (let x = 0, i = y * W + en, k = y * H; x < H; x++, i++, k++) {
+          const v = SIRA[satir + ((x + fx) & 3)], a = x - halka;
+          piksel[i] = renk[((Q[k] + v) >> 4) - (icte && a >= 0 && a < en ? (q[b * en + a] + v) >> 4 : 0)];
+        }
       }
     }
-    cv.width = cv.height = en;
-    cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(piksel.buffer), en, en), 0, 0);
+    cv.width = W; cv.height = H;
+    cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(piksel.buffer), W, H), 0, 0);
     return cv;
   });
 }
 
-/** Resmi golge cokgeniyle (dunya px; yoksa kirpmadan) kirpip basar. (x, y) resmin, (ox, oy) tuvalin sol ust kosesi, dunyada. */
-function kirpBas(g, resim, poly, x, y, ox, oy) {
-  if (!poly) { g.drawImage(resim, x - ox, y - oy); return; }
+/** g'yi golge cokgenine (dunya px; yoksa kirpmadan) kirpip ciz()'i cagirir. (ox, oy): tuvalin sol ust kosesi, dunyada. */
+function kirpik(g, poly, ox, oy, ciz) {
+  if (!poly) { ciz(); return; }
   g.save();
   g.beginPath();
   g.moveTo(poly[0] - ox, poly[1] - oy);
   for (let i = 2; i < poly.length; i += 2) g.lineTo(poly[i] - ox, poly[i + 1] - oy);
   g.closePath();
   g.clip();
-  g.drawImage(resim, x - ox, y - oy);
+  ciz();
   g.restore();
+}
+
+/** Isik resmini basar; alevde halkasini da, nefes gucunde. (x, y): en kucuk halinin sol ust kosesi, tuvalde. */
+function resimBas(g, resim, x, y, r, halka, alfa, nefes) {
+  g.globalAlpha = alfa;
+  if (!halka) { g.drawImage(resim, x, y); return; }
+  const en = 2 * r, EN = en + 2 * halka;
+  g.drawImage(resim, 0, 0, en, en, x, y, en, en);
+  g.globalAlpha = alfa * nefes;
+  g.drawImage(resim, en, 0, EN, EN, x - halka, y - halka, EN, EN);
 }
 
 /**
@@ -138,22 +170,23 @@ export class IsikDeposu {
   /**
    * @param lc, duz   noktali ve puruzsuz maskenin baglami; duz null olabilir (yuz cizilmeyecekse)
    * @param kayit     golge kaydi { poly }; null: golgesiz duz daire
-   * @param isik      { anahtar, x, y (merkez, dunyada tam piksel), r, duran, t (ms) }
+   * @param isik      { anahtar, x, y (merkez, dunyada tam piksel), r, duran, t (ms), halka, nefes }
+   *                  halka: alevin en kucuk (r) ve en buyuk (r + halka) yaricapinin farki, 4'un kati; 0 = buyumez.
+   *                  nefes: 0 en kucuk .. 1 en buyuk
    * @param alfa      isigin o anki gucu
    */
-  bas(lc, duz, kayit, { anahtar, x, y, r, duran, t }, alfa, cam) {
+  bas(lc, duz, kayit, { anahtar, x, y, r, duran, t, halka = 0, nefes = 0 }, alfa, cam) {
     // Golge kapaliyken (kayit yok) resim saklanmaz: hepsi ayni tek resmi kullanir
     const X = x - r, Y = y - r, izgara = duran && kayit, fx = izgara ? X & 3 : 0, fy = izgara ? Y & 3 : 0;
-    const hazir = kayit && (duran || t - (kayit.t0 ??= t) >= DURMA_MS) ? this._al(anahtar, kayit, X, Y, r, fx, fy, t) : null;
+    const hazir = kayit && (duran || t - (kayit.t0 ??= t) >= DURMA_MS) ? this._al(anahtar, kayit, X, Y, r, fx, fy, t, halka) : null;
     for (const g of duz ? [lc, duz] : [lc]) {
-      g.globalAlpha = alfa;
-      if (hazir) g.drawImage(g === duz ? hazir.duz : hazir.nokta, X - cam.x, Y - cam.y);
-      else kirpBas(g, isikResmi(r, { puruzsuz: g === duz, fx, fy }), kayit?.poly, X, Y, cam.x, cam.y);
+      const puruzsuz = g === duz, resim = hazir ? (puruzsuz ? hazir.duz : hazir.nokta) : isikResmi(r, { puruzsuz, fx, fy, halka });
+      kirpik(g, hazir ? null : kayit?.poly, cam.x, cam.y, () => resimBas(g, resim, X - cam.x, Y - cam.y, r, halka, alfa, nefes));
     }
   }
 
   /** Isigin saklanan resimleri; yoksa (hak ve yer varsa) hazirlar. null: bu karede kirpilarak cizilecek. */
-  _al(anahtar, kayit, X, Y, r, fx, fy, t) {
+  _al(anahtar, kayit, X, Y, r, fx, fy, t, halka) {
     let v = this._m.get(anahtar);
     if (v?.kayit !== kayit) {
       // Saklanmis resim eskidi: yeni kayit DURMA_MS durmadan yeniden hazirlanmaz (tasinan isik gibi)
@@ -168,8 +201,11 @@ export class IsikDeposu {
       v ||= { nokta: tuval(), duz: tuval() };
       this._hak--;
       for (const [cv, puruzsuz] of [[v.nokta, false], [v.duz, true]]) {
-        cv.width = cv.height = 2 * r;                   // olcu yazmak tuvali bosaltir
-        kirpBas(cv.getContext('2d'), isikResmi(r, { puruzsuz, fx, fy }), kayit.poly, X, Y, X, Y);
+        const resim = isikResmi(r, { puruzsuz, fx, fy, halka }), g = cv.getContext('2d'), en = 2 * r, EN = en + 2 * halka;
+        cv.width = resim.width; cv.height = resim.height;         // olcu yazmak tuvali bosaltir
+        kirpik(g, kayit.poly, X, Y, () => g.drawImage(resim, 0, 0, en, en, 0, 0, en, en));
+        // Halka ayni tuvalde, sagda: ikinci tuval, hazirlanirken karedeki pahali okumayi ikiye katlardi
+        if (halka) kirpik(g, kayit.poly, X - halka - en, Y - halka, () => g.drawImage(resim, en, 0, EN, EN, en, 0, EN, EN));
       }
       v.kayit = kayit;
     }

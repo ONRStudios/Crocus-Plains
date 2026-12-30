@@ -426,45 +426,76 @@ export function hus(tohum = 1) {
 }
 
 const SOGUT = ['#25421f', '#3d6a2c', '#56893a', '#74a84a', '#98c862', '#bfe08a'];
+/**
+ * Salkim sogut: kubbe tac, ondan yere yakin inen dolgun perdeler, ortadaki aralikta govde.
+ * Perdeler tutam tutamdir ve hep tacin icinden baslar: tek tek ince dallar, arasindan gorunen
+ * govde seridiyle birlikte havada ucusuyor gibi duruyordu (kullanici, 2026-12-30).
+ */
 export function sogut(tohum = 1) {
-  const W = 64, H = 70;
-  const c = tepe(W, H, [[32, 15, 16, 9], [21, 19, 10, 7], [43, 19, 10, 7], [32, 8, 10, 6]], SOGUT, tohum);
-  // dallar YALNIZ tacin altindan ve tacin icinden baslar; disa tasmaz (sallanirken de tac genisligiyle sinirli)
-  let solX = W, sagX = 0;
-  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (c.dolu(x, y)) { solX = Math.min(solX, x); sagX = Math.max(sagX, x); }
-  const dallar = [];
-  for (let x = solX + 2; x <= sagX - 2; x++) {
-    if (hash(x, 1, tohum + 50) < 0.14) continue;
-    let ust = -1, alt = -1; for (let y = 0; y < H; y++) if (c.dolu(x, y)) { if (ust < 0) ust = y; alt = y; }
-    if (ust < 0) continue;
-    const kenar = Math.min(1, Math.abs(x - 32) / (sagX - 32));
-    const y0 = Math.max(ust + 3, alt - 8) + Math.floor(hash(x, 3, tohum + 54) * 4);
-    const L = Math.min(H - 8 - y0, Math.round(14 + (1 - kenar * kenar) * 18 + hash(x, 2, tohum + 51) * 6));
-    dallar.push([x, y0, L, hash(x, 4, tohum + 55) < 0.3, kenar]);
-  }
-  const dal = (d, [x, y0, L, arka, kenar], i, egim) => {
-    const kenarda = kenar > 0.85;
-    for (let j = 0; j < L; j++) {
-      const yy = y0 + j, u = j / L;
-      const kx = Math.max(solX + 1, Math.min(sagX - 1, x + Math.round(egim * Math.pow(u, 1.3) * (i % 2 ? 2.4 : 1.8) * (1 - kenar * 0.5))));
-      let v = 0.95 - u * 0.62 + (hash(x, yy, tohum + 52) < 0.25 ? 0.14 : 0) - (arka ? 0.3 : 0) - (i % 4 === 0 ? 0.1 : 0) - (kenarda ? 0.35 : 0);
-      d.koy(kx, yy, v > 0.85 ? SOGUT[5] : v > 0.68 ? SOGUT[4] : v > 0.5 ? SOGUT[3] : v > 0.32 ? SOGUT[2] : SOGUT[1]);
-      if (!arka && !kenarda && hash(x, yy, tohum + 53) < 0.12) d.koy(kx + (i % 2 ? 1 : -1), yy, SOGUT[3]);
-    }
-    d.koy(Math.max(solX + 1, Math.min(sagX - 1, x + Math.round(egim * 2))), y0 + L, SOGUT[1]);
+  const W = 64, H = 70, ORTA = 32, YAN = 24;
+  const c = tepe(W, H, [[32, 17, 17, 11], [19, 22, 11, 9], [45, 22, 11, 9], [26, 12, 11, 8], [39, 12, 11, 8], [32, 8, 10, 6]], SOGUT, tohum, { kararma: 0.25 });
+  /** Perdenin x sutunundaki alt ucu: yanlarda ayaga yakin, ortada govdenin onunde kisa. */
+  const etek = (x, arka) => {
+    const u = Math.abs(x + 0.5 - ORTA) / YAN, orta = Math.max(0, 1 - u / 0.42);
+    return (arka ? 58 : 57) - u * u * 8 - (arka ? 9 : 17) * orta ** 0.8;
   };
+  /** Tutamlar: { x0, gen, alt, ton }; yan yana, araliksiz. */
+  const tutamlar = (arka) => {
+    const out = [];
+    for (let x = ORTA - YAN, k = 0; x < ORTA + YAN; k++) {
+      const gen = Math.min(ORTA + YAN - x, 3 + Math.floor(hash(k, 1, tohum + (arka ? 71 : 50)) * 3));
+      out.push({ x0: x, gen, alt: etek(x + gen / 2, arka) + (hash(k, 2, tohum + (arka ? 72 : 51)) - 0.5) * 7, ton: hash(k, 3, tohum + 52) });
+      x += gen;
+    }
+    return out;
+  };
+  const perde = (d, liste, arka, egim) => liste.forEach(({ x0, gen, alt, ton }, k) => {
+    // On tutamlar tacin icinden, farkli boylardan baslar: tac ile perde arasinda cizgi kalmaz
+    const yan = Math.abs(x0 + gen / 2 - ORTA) / YAN, ust = arka ? 22 : 17 + Math.round(5 * yan + ton * 7);
+    for (let i = 0; i < gen; i++) {
+      // tutamin ortasi en uzun: uc sivrilir
+      const m = gen > 1 ? Math.abs(i - (gen - 1) / 2) / ((gen - 1) / 2) : 0, son = Math.round(alt - m * 4 - hash(x0 + i, 5, tohum + 53) * 2);
+      for (let y = ust; y <= son; y++) {
+        const u = (y - ust) / Math.max(1, alt - ust), kay = Math.round(egim * u ** 1.4 * (k % 2 ? 2.4 : 1.7)), x = x0 + i + kay;
+        // Isik soldan ustten: tutamin solu acik, sagi koyu; asagi indikce koyulur; tutam arasi cizgi
+        let v = 0.86 - u * 0.42 - (i / Math.max(1, gen - 1)) * 0.26 - (x0 - ORTA) / YAN * 0.1 + (ton - 0.5) * 0.16;
+        if ((y + x0 * 3) % 5 < 2 && i % 2 === 0) v += 0.12;              // yaprak dizileri
+        if (i === gen - 1 && y > ust + 5) v -= 0.14;
+        if (y === son) v -= 0.2;
+        if (arka) v -= 0.36;
+        else if (y < ust + 3 && (x + y) % 2) continue;                   // tacin icinden suzulerek cikar
+        d.koy(x, y, v > 0.84 ? SOGUT[5] : v > 0.66 ? SOGUT[4] : v > 0.46 ? SOGUT[3] : v > 0.26 ? SOGUT[2] : SOGUT[1]);
+      }
+    }
+  });
+  const arkaT = tutamlar(true), onT = tutamlar(false);
   return seritKur(3, W, H, (t, ox, kare) => {
-    golge(t, 32, 64.5, 27, 4.5, 80, ox);
-    const g = new Tuval(W, H);
-    for (let y = 32; y < 64; y++) {
-      const gen = y > 60 ? 12 : y > 56 ? 9 : 8, x0 = 32 - (gen >> 1);
-      for (let x = x0; x < x0 + gen; x++) { const i = x - x0; g.koy(x, y, hash(x, y, 9) < 0.15 ? GOVDE[1] : i === 0 ? GOVDE[3] : i === gen - 1 ? GOVDE[1] : GOVDE[2]); }
+    golge(t, 32, 64.5, 25, 4.5, 80, ox);
+    const egim = [0, -1, 1][kare], arka = new Tuval(W, H), g = new Tuval(W, H), on = new Tuval(W, H);
+    perde(arka, arkaT, true, egim);
+    arka.kontur(SOGUT[0]);
+    t.bas(arka, ox, 0);
+    // Govde: dibi yayvan, yukari dogru iki kola ayrilip tacin icine girer
+    for (let y = 26; y < 65; y++) {
+      const gen = y > 62 ? 14 : y > 60 ? 12 : y > 57 ? 10 : 9, x0 = 32 - (gen >> 1);
+      for (let x = x0; x < x0 + gen; x++) {
+        const i = x - x0;
+        if (y < 40 && Math.abs(x - 31.5) < (40 - y) * 0.16) continue;    // kollarin arasi
+        const kol = y < 40 ? Math.round((40 - y) * 0.3) * (x < 32 ? -1 : 1) : 0;
+        const cizik = hash(x, y >> 2, 9) < 0.2;
+        g.koy(x + kol, y, i === gen - 1 || cizik ? GOVDE[1] : i <= 1 ? GOVDE[3] : GOVDE[2]);
+      }
     }
     g.kontur(GOVDE[0]);
+    for (let y = 26; y < 53; y++) for (let x = 0; x < W; x++) {              // tacin golgesi govdede: yukari dogru koyulasir
+      if (g.al(x, y) && (y < 43 || (y < 48 ? (x + y) % 2 || y % 2 : (x + y) % 2))) g.koy(x, y, y < 43 ? GOVDE[0] : GOVDE[1]);
+    }
     t.bas(g, ox, 0);
-    const egim = [0, -1, 1][kare], arka = new Tuval(W, H), on = new Tuval(W, H);
-    dallar.forEach((d, i) => dal(d[3] ? arka : on, d, i, egim));
-    t.bas(arka, ox, 0);
+    perde(on, onT, false, egim);
+    const ici = new Tuval(W, H);
+    ici.bas(on, 0, 0);
+    on.kontur(SOGUT[0]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (c.dolu(x, y) && !ici.dolu(x, y)) on.sil(x, y);   // kontur tacin icine cizilmez
     sallaBas(t, c, ox, egim, 14);
     t.bas(on, ox, 0);
   });

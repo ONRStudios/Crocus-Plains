@@ -135,10 +135,11 @@ ok('16. Onarim ve ceza oranlari data/economy.json icinde',
   `onarim x${ECONOMY.repair.rate}, ceza %${ECONOMY.faint.coinPct * 100}`);
 
 /* --- 5) Ekonominin iki ucu ------------------------------------------------ */
-const girisler = ['npc_sell', 'pickup_coin'];
+const girisler = ['npc_sell', 'pickup_coin', 'corpse_coin'];
 const cikislar = ['npc_buy', 'travel', 'station_fee', 'repair', 'faint'];
 const kod = fs.readFileSync(path.join(ROOT, 'server', 'game', 'economy.js'), 'utf8')
   + fs.readFileSync(path.join(ROOT, 'server', 'game', 'actions.js'), 'utf8')
+  + fs.readFileSync(path.join(ROOT, 'server', 'game', 'corpse.js'), 'utf8')
   + fs.readFileSync(path.join(ROOT, 'server', 'game', 'shop.js'), 'utf8')
   + fs.readFileSync(path.join(ROOT, 'server', 'game', 'travel.js'), 'utf8');
 const eksikKayit = [...girisler, ...cikislar].filter((k) => !kod.includes(`'${k}'`));

@@ -147,6 +147,7 @@ export class Mob extends Entity {
     this.fleeRange = def.fleeRange ?? MOB_FLEE_RANGE;
     /** Vurulan notr canlinin kizginligi - suresi dolunca isine doner. */
     this.angryUntil = 0;
+    this.gorduAt = 0;                    // kovaladigi oyuncuyu en son ne zaman gordu
     this.fleeFromId = null;
   }
 
@@ -175,6 +176,7 @@ export class Mob extends Entity {
     if (this.firstHitBy === null) this.firstHitBy = attackerId;
     this.lastHitBy = attackerId;
     this.angryUntil = now + MOB_ANGER_MS;
+    this.gorduAt = now;                  // izini kaybetme suresi bastan sayilir (scene._mobThink)
     this.nextThinkAt = 0;                 // hemen yeniden dusun
     if (this.temperament === 'skittish') {
       this.ai = 'flee';
@@ -520,6 +522,7 @@ export class Player extends Entity {
      * portalCooldownUntil : ard arda gecis spam'ini engeller.
      */
     this.standingPortalId = null;
+    this.down = false;                    // bayildi, baska sahnede uyanacak (tick sonuna kadar; uyanma.js)
     this.portalCooldownUntil = 0;
     /** Gecisten sonra kisa sure girdi kabul edilmez (yolda kalan tuslar). */
     this.inputBlockedUntil = 0;

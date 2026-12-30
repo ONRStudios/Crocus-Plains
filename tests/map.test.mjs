@@ -158,6 +158,20 @@ ok('16. Tanimsiz tile eflatun (gozden kacmasin)',
     !(px[k0] === cimen[0] && px[k0 + 1] === cimen[1] && px[k0 + 2] === cimen[2]), `(${kx},${ky - 1})`);
 }
 
+/* Suyun ustunden gecirenler (kopru, iskele, atlama tasi): M haritasinda yol suda kopuk gorunmesin. */
+for (const ad of ['meadowbrook', 'meadowbrook_ovasi']) {
+  const yol = `assets/maps/${ad}.tmj`, json = oku(yol);
+  const m = new TiledMap(json, yol, { tilesetDefs: readTilesetDefs(json, `${ROOT}/${yol}`) });
+  const px = bolgeHaritasiPikselleri(m), su = ['su', 'derin'].map((t) => tileColor(t).join());
+  const gecit = nesneleriCoz(m).filter((n) => n.props.yurunur && /kopru|iskele|basamak/.test(n.ad) && n.tabanPx);
+  const renk = ([x, y]) => { const k = (y * m.width + x) * 4; return [px[k], px[k + 1], px[k + 2]].join(); };
+  const islak = gecit.filter((n) => tabanHucreleri(n).some((h) => su.includes(renk(h))));
+  const kopru = gecit.filter((n) => /^kopru/.test(n.ad)), ahsap = tileColor('bridge_wood').join();
+  ok(`16d. ${ad}: kopru, iskele ve atlama taslari haritada su gorunmez, kopru ahsap renginde`,
+    gecit.length > 5 && kopru.length > 0 && islak.length === 0 && kopru.every((n) => tabanHucreleri(n).every((h) => renk(h) === ahsap)),
+    `${gecit.length} gecit, ${kopru.length} kopru, ${islak.length} islak`);
+}
+
 /* ==========================================================================
  * 3) HARITA SIMGELERI
  * ========================================================================== */

@@ -153,12 +153,13 @@ function gecisKur() {
   const y = yukleyici(), gunluk = []; y.beklet = true;
   const dunya = new ClientWorld(); dunya.setMap = (m) => { dunya.map = m; };
   const S = new Function('world', 'haritaOnbellek', 'renderer', 'net', 'applySceneTime', 'local', 'hud', 'panels', 'setBuildMode', 'showTransition', 'transitionHold', 'DIRECTIONS', 'console', `
-    let transitioning = false, target = null, portalTarget = null, hedef = null, yuklemeSirasi = 0, gecisNo = 0;
+    let transitioning = false, target = null, portalTarget = null, hedef = null, yuklemeSirasi = 0, gecisNo = 0, bekleyenBildirim = [];
+    ${parca(/function bildir[\s\S]*?\n}/)}
     ${parca(/async function loadScene[\s\S]*?\n}/)}
     ${parca(/async function enterScene[\s\S]*?\n}/)}
     ${GIRIS_SAHTE}
     ${parca(/async function girisCekirdegi[\s\S]*?\n}/)}
-    return { loadScene, enterScene, giris: () => girisCekirdegi(null), kilit: () => transitioning, durum: statusLine };`)(
+    return { loadScene, enterScene, bildir, giris: () => girisCekirdegi(null), kilit: () => transitioning, durum: statusLine };`)(
     dunya, y.O, { setTilemap: (t) => { y.cizilen = t; } }, { serverTimeOffset: 0, ready: () => 0, connect: async () => y.karsila }, () => {}, { reset: (x) => gunluk.push(`yer ${x}`) },
     { setTarget() {}, setProgress() {}, setTime() {}, addChat: (m) => gunluk.push(m.text), toast: (m) => gunluk.push(`UYARI ${m}`) }, { closeAll() {} }, () => {},
     (acik) => gunluk.push(acik ? 'kart' : 'kart kalkti'), () => Promise.resolve(), ['down'], { error() {} });
@@ -186,6 +187,19 @@ await dene('4.4f eski gecis once biterse kart yeni harita hazir olana kadar kalk
   const a = S.enterScene(g.DUKKAN), b = S.enterScene(g.OVA); y.bekleyen[0].bitir(); await a; await tur();
   const ara = [S.kilit(), g.gunluk.join('/')]; y.bekleyen[1].bitir(); await b;
   return [ara[0] === true && ara[1] === 'kart/kart' && g.gunluk.join('/') === 'kart/kart/yer 1/ova/kart kalkti' && !S.kilit(), g.gunluk.join('/')];
+});
+await dene('4.4f2 sahne karti ekrandayken gelen bildirim kart kalkinca, sirayla gosterilir; kart yokken hemen', async () => {
+  const g = gecisKur(), { y, S } = g; S.bildir({ text: 'once', kind: 'info' });
+  const a = S.enterScene(g.OVA); S.bildir({ text: 'bayildin', kind: 'down' }); S.bildir({ text: 'bedel', kind: 'warn' });
+  const ara = g.gunluk.join('/'); y.bekleyen[0].bitir(); await a; S.bildir({ text: 'sonra', kind: 'info' });
+  return [ara === 'UYARI once/kart' && g.gunluk.join('/').endsWith('kart kalkti/UYARI bayildin/UYARI bedel/UYARI sonra'), g.gunluk.join('/')];
+});
+await dene('4.4f4 sunucunun bildirimi bu siradan gecer (main.js baglantisi)', () => [!!parca(/net\.on\(S2C\.TOAST, bildir\);/)]);
+await dene('4.4f3 kopan oturumdan bekleyen bildirim yeni girise tasinmaz', async () => {
+  const g = gecisKur(), { y, S } = g; S.enterScene(g.DUKKAN); S.bildir({ text: 'eski', kind: 'down' });
+  const giris = S.giris(); await tur(); for (const b of y.bekleyen.slice(1)) b.bitir(); await giris; y.bekleyen[0].bitir(); await tur();
+  const s = S.enterScene(g.OVA); for (const b of y.bekleyen) b.bitir(); await s;
+  return [!g.gunluk.includes('UYARI eski'), g.gunluk.join('/')];
 });
 await dene('4.4g gecisin ortasinda kopup yeniden giren: gec gelen eski harita yazilmaz, kilit acilir', async () => {
   const g = gecisKur(), { y, S } = g;

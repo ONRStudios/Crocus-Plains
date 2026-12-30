@@ -135,6 +135,7 @@ export const MOB_LEASH_RANGE     = 224;    // px (14 tile) - data'da leashRange 
 export const MOB_PACK_KEEP       = 280;    // px
 export const MOB_RETURN_SPEED    = 1.15;   // eve donus hizi carpani (kavga bitti, acele yok)
 export const MOB_ANGER_MS        = 8000;   // vurulan notr canli bu sure kizgin kalir
+export const MOB_SIGHT_LOST_MS   = 3000;   // kovalayan canli hedefini bu kadar goremezse vazgecer
 export const MOB_FLEE_RANGE      = 64;     // korkak canlinin varsayilan urkme mesafesi
 export const MOB_FLEE_SAFE_MULT  = 1.8;    // urkme mesafesinin bu katina cikinca sakinlesir
 export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzili
@@ -171,10 +172,13 @@ export const PROJECTILE_KINDS    = ['thorn', 'arrow', 'bolt'];
  */
 export const LIGHT_BANDS = 5;
 export const LIGHT_BAND_ALPHA = 0.34;
-/** Alevin titremesi - gozle gorulmeli ama yormamali (0.07 hic secilmiyordu). Isigin PARLAKLIGI en cok bunun iki kati kisilir; yaricap oynamaz
- *  (noktalar yanip sonerdi). Camin ardindaki isik (weatherProof: fener, pencere) bunun CAM_TITREME kati titrer. */
+/** Alevin titremesi - gozle gorulmeli ama yormamali (0.07 hic secilmiyordu). Isigin PARLAKLIGI en cok bunun iki kati kisilir.
+ *  Camin ardindaki isik (weatherProof: fener, pencere) bunun CAM_TITREME kati titrer. */
 export const LIGHT_FLICKER = 0.2;
 export const CAM_TITREME = 0.9;
+/** Acik alevin (mesale, ates) yaricapi titremeyle bu oranda buyuyup kuculur: yaricap +-%6. Camin ardindaki isik buyumez.
+ *  Yalniz gorunus: karanlik cezasi (sunucu) duragan yaricapa bakar. */
+export const ALEV_BUYUME = 0.12;
 
 /* --- Yon ----------------------------------------------------------------- */
 export const DIRECTIONS = ['down', 'left', 'right', 'up'];

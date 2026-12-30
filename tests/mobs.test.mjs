@@ -270,6 +270,7 @@ function sahteSahne() {
       e.moving = true;
     },
     collider: { siperVar: () => false },      // acik alan: siper ayri testte (siper.test.mjs)
+    goruyor: () => true,                      // duvarin arkasi ayri testte (gorus.test.mjs)
     _mobAttack() { this.saldiriSayisi++; },
 
     _tickMobs: Scene.prototype._tickMobs,
@@ -586,6 +587,29 @@ const sahneIle = (m) => ({ entities: new Map([[m.id, m]]) });
   ok('42. Les bosalinca pencere kapaniyor',
     m.corpseLoot.length === 0
     && p.session.gonderilen.some((g) => g.p?.closed === true));
+}
+
+/* AKCE CANTAYA GIRMEZ: lesten de dogrudan cuzdana gecer. Canta akceyi
+ * reddettigi icin once "yer yok" deyip akceyi leste birakiyordu. */
+{
+  const m = lesKur([{ item: 'coin', qty: 7 }, { item: 'leather', qty: 1 }]);
+  const p = lesOyuncusu();
+  p.coins = 10;
+  const sahne = { ...sahneIle(m), content };
+  requestCorpseLoot(sahne, p, { targetId: m.id, slot: 0, qty: 7 });
+  ok('42b. Lesteki akce cuzdana giriyor, lesten dusuyor',
+    p.coins === 17 && m.corpseLoot.length === 1 && m.corpseLoot[0].item === 'leather',
+    `${p.coins} akce, leste ${JSON.stringify(m.corpseLoot)}`);
+  ok('42c. Cuzdana giren akce oyuncuya bildiriliyor',
+    p.session.gonderilen.some((g) => g.p?.text === '+7 akçe'));
+
+  const dolu = lesKur([{ item: 'coin', qty: 5 }]);
+  const q = lesOyuncusu();
+  q.coins = 0;
+  for (let i = 0; i < q.inventory.size; i++) q.inventory.slots[i] = { item: 'stone', qty: 1 };
+  requestCorpseLoot({ ...sahneIle(dolu), content }, q, { targetId: dolu.id, slot: 0, qty: 3 });
+  ok('42d. Canta doluyken de akce alinir; istenen kadari gecer, kalani leste durur',
+    q.coins === 3 && dolu.corpseLoot[0]?.qty === 2, `${q.coins} akce, leste ${dolu.corpseLoot[0]?.qty}`);
 }
 
 /* ANTI-DUPE: cantaya sigmiyorsa lesten DUSMEMELI. Ters sirada oyuncu
