@@ -118,6 +118,8 @@ export const TILE_COLORS = {
 
 /** Kati nesnelerin (bina, cit, duvar) taban rengi - bolge haritasi ve onizleme. */
 export const NESNE_TABAN_RENGI = [70, 52, 40];
+/** Suyun icindeki atlama taslarinin rengi (M haritasi). */
+export const ATLAMA_TASI_RENGI = [178, 170, 152];
 
 /** Tanimsiz tile - haritada gozden kacmasin diye eflatun. */
 export const TILE_COLOR_UNKNOWN = [255, 0, 255];

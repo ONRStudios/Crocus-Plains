@@ -8,11 +8,15 @@
  * ikisi de bunu cagirir; ayrica DOM olmadan testte sinanabilir.
  *
  * Cizim sirasi: ustten alta ilk dolu karo kazanir, sonra kati nesnelerin
- * tabani (bina, cit, duvar) NESNE_TABAN_RENGI ile ustune boyanir.
+ * tabani (bina, cit, duvar) NESNE_TABAN_RENGI ile ustune boyanir. Suyun ustunden
+ * gecirenler (kopru, iskele, atlama tasi) kendi rengiyle: gecit haritada gorunsun.
  * ---------------------------------------------------------------------------
  */
-import { tileColor, NESNE_TABAN_RENGI } from './tiles.js';
+import { tileColor, NESNE_TABAN_RENGI, ATLAMA_TASI_RENGI } from './tiles.js';
 import { nesneleriCoz, tabanHucreleri } from './nesne.js';
+
+/** Su karolari: ustunden gecilen nesne haritada kendi rengini alir. */
+const SU = /^(su|derin|water|deep)/;
 
 /** @returns {Uint8ClampedArray} width*height*4 RGBA */
 export function bolgeHaritasiPikselleri(m) {
@@ -25,15 +29,18 @@ export function bolgeHaritasiPikselleri(m) {
     const [r, g, b] = tileColor(m.tileName(gid));
     out[i * 4] = r; out[i * 4 + 1] = g; out[i * 4 + 2] = b; out[i * 4 + 3] = 255;
   }
-  // Kati nesnelerin tabani (yurunur kopru haric)
-  for (const n of nesneleriCoz(m)) {
-    if (!n.tabanPx || n.props.yurunur) continue;
-    for (const [x, y] of tabanHucreleri(n)) {
-      if (!m.inBounds(x, y)) continue;
-      const k = (y * m.width + x) * 4;
-      out[k] = NESNE_TABAN_RENGI[0]; out[k + 1] = NESNE_TABAN_RENGI[1]; out[k + 2] = NESNE_TABAN_RENGI[2];
-    }
-  }
+  /** Haritada bu karoda su mu gorunuyor (deniz, gol, dere)? */
+  const suda = ([x, y]) => {
+    for (const k of katlar) { const gid = k.data[y * m.width + x]; if (gid) return SU.test(m.tileName(gid) || ''); }
+    return false;
+  };
+  const boya = (hucreler, [r, g, b]) => {
+    for (const [x, y] of hucreler) { const k = (y * m.width + x) * 4; out[k] = r; out[k + 1] = g; out[k + 2] = b; }
+  };
+  const nesneler = nesneleriCoz(m).filter((n) => n.tabanPx).map((n) => [n, tabanHucreleri(n).filter(([x, y]) => m.inBounds(x, y))]);
+  // Once kati olanlar, sonra gecitler: korkulugun tabani koprunun yolunu kapatmasin
+  for (const [n, h] of nesneler) if (!n.props.yurunur) boya(h, NESNE_TABAN_RENGI);
+  for (const [n, h] of nesneler) if (n.props.yurunur && h.some(suda)) boya(h, n.ad === 'basamak' ? ATLAMA_TASI_RENGI : tileColor('bridge_wood'));
   return out;
 }
 
