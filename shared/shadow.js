@@ -199,11 +199,13 @@ const GOVDE_ORTASI = 3;
 
 /**
  * GORUS: iki ayak noktasi birbirini goruyor mu? Canavarin fark etmesi, ok, buyu ve diken buna bakar;
- * sunucu ve istemci ayni kurali okur. Yalniz isigi TAM kesen harita karosu engeldir (duvar, bina,
- * sinir kayaligi). Agac, cit, su ve sandik kesmez: bu yuzden Collider.occluders kutulari kullanilmaz.
+ * sunucu ve istemci ayni kurali okur. Yalniz harita karosu engeldir: isigi TAM kesen (duvar, bina,
+ * sinir kayaligi) ya da magaranin kaya yuzu (TiledMap.gorusKeser; sahte haritada isOpaqueTile).
+ * Agac, cit, su ve sandik kesmez: bu yuzden Collider.occluders kutulari kullanilmaz.
  */
 export function gorusAcik(map, x0, y0, x1, y1) {
-  return hasLineOfSight(x0, y0 - GOVDE_ORTASI, x1, y1 - GOVDE_ORTASI, { tile: (tx, ty) => map.isOpaqueTile(tx, ty), rects: [] });
+  const tile = map.gorusKeser ? (tx, ty) => map.gorusKeser(tx, ty) : (tx, ty) => map.isOpaqueTile(tx, ty);
+  return hasLineOfSight(x0, y0 - GOVDE_ORTASI, x1, y1 - GOVDE_ORTASI, { tile, rects: [] });
 }
 
 /** Nokta cokgenin (visibilityPolygon: [x0, y0, x1, y1, ...]) icinde mi? */

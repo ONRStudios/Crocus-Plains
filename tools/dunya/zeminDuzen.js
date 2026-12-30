@@ -43,3 +43,5 @@ export const doluId = (set, cesit) => ZEMIN.doluSutun[set] + cesit;
 
 /** meadow_engel.tsj: yerel id = indeks. */
 export const ENGEL_TURLERI = ['duvar', 'govde', 'su', 'alcak'];
+/** ic_engel.tsj (ic mekanlar): yerel id = indeks. Ayri set: meadow_engel'e karo eklemek karo numaralarini kaydirirdi. */
+export const IC_ENGEL_TURLERI = ['duvar', 'kaya_yuzu', 'su', 'alcak'];

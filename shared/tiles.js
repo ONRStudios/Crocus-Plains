@@ -58,7 +58,18 @@ export const TILE_ANIMATIONS = {
  */
 export function lightPassesTile(name) {
   return !name || name.startsWith('water') || name === 'ice'
-    || name === 'su' || name === 'derin' || name === 'alcak';
+    || name === 'su' || name === 'derin' || name === 'alcak'
+    || name === 'kaya_yuzu' || name === 'su_magara' || name === 'magara_ucurum';
+}
+
+/**
+ * GORUS GECIRMEZLIK: fark etme, ok ve buyu bu tam karede durur mu?
+ * Isigi kesen her kare gorusu de keser. Tek fark 'kaya_yuzu': mesale magaranin kaya
+ * yuzunu aydinlatsin diye isigi gecirir, ama ardindaki gorulmez.
+ * Kismi golge izli kareler (cit, govde) icin karar TiledMap'tedir: onlar gorusu kesmez.
+ */
+export function sightBlockedByTile(name) {
+  return name === 'kaya_yuzu' || !lightPassesTile(name);
 }
 
 /**
@@ -114,6 +125,9 @@ export const TILE_COLORS = {
   // Buyuk bolge zeminleri (bolge_zemin) ve yukselti duvari (yukselti_zemin)
   orman_taban: [76, 135, 67], bozkir: [185, 167, 88], kayalik: [161, 152, 136], toprak_yol: [195, 154, 102], tas_yol: [162, 154, 144],
   yukselti_cim: [120, 101, 82], yukselti_kuru: [152, 131, 106], yukselti_kaya: [132, 122, 114],
+  // Magara zemini (boyanan resimden bolunen karolar); magara_duvar kayanin on yuzu
+  magara_zemin: [98, 86, 73], magara_kaya: [20, 17, 20], magara_duvar: [76, 69, 70],
+  su_magara: [32, 88, 105], magara_ucurum: [8, 8, 12],
 };
 
 /** Kati nesnelerin (bina, cit, duvar) taban rengi - bolge haritasi ve onizleme. */

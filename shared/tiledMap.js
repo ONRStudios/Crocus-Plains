@@ -9,7 +9,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { TILE_NAMES, lightPassesTile } from './tiles.js';
+import { TILE_NAMES, lightPassesTile, sightBlockedByTile } from './tiles.js';
 import { parseTaban, tabanHucreleri } from './nesne.js';
 
 /** Tiled GID'inin ust bitleri flip bayraklaridir; temizle. */
@@ -281,6 +281,8 @@ export class TiledMap {
      * isik cizimi (istemci) ve 'isikta miyim' kontrolu (sunucu) AYNI izgarayi
      * okur - iki taraf ayni golgeyi gormeli. */
     this.opaque = new Uint8Array(this.width * this.height);
+    /** Isigi gecirdigi halde gorusu kesen kareler (kaya yuzu); gorusKeser opaque ile birlikte okur. */
+    this.yalnizGorusKesen = new Uint8Array(this.width * this.height);
     /** Kismi karelerin golge seritleri (BLOK W4), dunya px: {l,t,r,b}. */
     this.shadowRects = [];
     {
@@ -319,7 +321,10 @@ export class TiledMap {
       for (let i = 0; i < this.opaque.length; i++) {
         if (!this.collision[i]) continue;
         const ad = adAt(i);
-        if (lightPassesTile(ad)) continue;     // su, buz: kati ama saydam
+        if (lightPassesTile(ad)) {             // su, buz, kaya yuzu: kati ama isik gecer
+          if (sightBlockedByTile(ad)) this.yalnizGorusKesen[i] = 1;
+          continue;
+        }
         const parcalar = tablo[ad];
         if (!parcalar) { this.opaque[i] = 1; continue; }
         if (!parcalar.length) continue;        // [] = isigi hic kesmiyor
@@ -436,6 +441,11 @@ export class TiledMap {
   isOpaqueTile(tx, ty) {
     if (!this.inBounds(tx, ty)) return true;
     return this.opaque[ty * this.width + tx] === 1;
+  }
+
+  /** Gorusu keser mi? Isigi tam kesen her kare, ayrica kaya yuzu. Harita disi = duvar. */
+  gorusKeser(tx, ty) {
+    return this.isOpaqueTile(tx, ty) || this.yalnizGorusKesen[ty * this.width + tx] === 1;
   }
 
   /**

@@ -1026,7 +1026,7 @@ export class Scene {
     e.lastHitBy = null;
   }
 
-  /** a, b'yi goruyor mu? Duvarin, binanin, sinir kayaliginin arkasi gorulmez (shared/shadow.js gorusAcik). */
+  /** a, b'yi goruyor mu? Duvarin, binanin, sinir kayaliginin arkasi gorulmez (shared/shadow.js gorusAcik; magarada kaya yuzu de). */
   goruyor(a, b) { return gorusAcik(this.map, a.x, a.y, b.x, b.y); }
 
   /** Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. */

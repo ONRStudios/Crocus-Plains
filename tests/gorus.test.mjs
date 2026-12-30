@@ -4,13 +4,16 @@
  * Arayi yalniz isigi TAM kesen harita karosu keser (duvar, bina, sinir kayaligi). Cit, su, agac ve sandik kesmez.
  * Gercek Scene, Mob, Player, handleAttack; zaman tick'le ilerler, zar tohumludur.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { S2C } from '../shared/protocol.js';
 import { MOB_SIGHT_LOST_MS } from '../shared/constants.js';
 import { TiledMap } from '../shared/tiledMap.js';
-import { gorusAcik } from '../shared/shadow.js';
+import { gorusAcik, hasLineOfSight } from '../shared/shadow.js';
+import { tileShadowTable } from '../shared/tiles.js';
+import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { Content } from '../server/content/content.js';
 import { Scene } from '../server/game/scene.js';
 import { World } from '../server/game/world.js';
@@ -150,6 +153,49 @@ for (const [ad, silah, okTuru] of [['yay', 'bow_simple', 'arrow_wood'], ['asa', 
     ok(`5. ${ad}, ${nerede}: ${beklenen ? 'vurur' : 'vuramaz, nedenini yazar, ok ve sure harcanmaz'}`,
       (m.hp < can) === beklenen && (beklenen ? !hata && harcanan === (okTuru ? 1 : 0) : hata === 'Arada engel var.' && harcanan === 0 && !(p.attackReadyAt > simdi)), `can ${can} -> ${m.hp}, ok ${harcanan}, "${hata}"`);
   }
+}
+
+/* --- 6. isik ile gorus ayri bayrak: kaya yuzu isigi gecirir, gorusu keser --- */
+{
+  const W = 12, H = 6, TURLER = ['duvar', 'kaya_yuzu', 'su', 'alcak'];
+  const data = new Array(W * H).fill(0); // sutun 2, 4, 6, 8: yukaridaki siraya gore
+  for (let y = 0; y < H; y++) TURLER.forEach((_, i) => { data[y * W + 2 + 2 * i] = 1 + i; });
+  const source = '../tilesets/engel.tsj';
+  const m = new TiledMap({ type: 'map', width: W, height: H, tilewidth: 16, tileheight: 16, tilesets: [{ firstgid: 1, source }],
+    layers: [{ name: 'collision_oto', type: 'tilelayer', data, properties: [{ name: 'collision', type: 'bool', value: true }] }] },
+  'assets/maps/x.tmj', { tilesetDefs: { [source]: { name: 'engel', tilecount: 4, tiles: TURLER.map((type, id) => ({ id, type })) } } });
+  const sutunlar = [2, 4, 6, 8], hepsi = (x, fn) => Array.from({ length: H }, (_, y) => fn(x, y));
+  const bayrak = (fn) => sutunlar.map((x) => { const d = new Set(hepsi(x, fn)); return d.size === 1 ? [...d][0] : 'karisik'; }).join();
+  ok('6.1 isOpaqueTile: yalniz duvar', bayrak((x, y) => m.isOpaqueTile(x, y)) === 'true,false,false,false', bayrak((x, y) => m.isOpaqueTile(x, y)));
+  ok('6.2 gorusKeser: duvar ve kaya yuzu', bayrak((x, y) => m.gorusKeser(x, y)) === 'true,true,false,false', bayrak((x, y) => m.gorusKeser(x, y)));
+  ok('6.3 Dordu de kati', bayrak((x, y) => m.isSolidTile(x, y)) === 'true,true,true,true');
+  ok('6.4 Harita disi gorusu keser, bos karo kesmez', m.gorusKeser(-1, 0) && m.gorusKeser(0, H) && !m.gorusKeser(0, 0));
+  const orta = (x) => x * 16 + 8, gorur = (x) => gorusAcik(m, orta(x - 1), 40, orta(x + 1), 40);
+  ok('6.5 gorusAcik: kaya yuzunun iki yani gormez, su ve alcakta gorur', !gorur(4) && gorur(6) && gorur(8));
+  ok('6.6 Hedefin kendi karosu sayilmaz', gorusAcik(m, orta(3), 40, orta(4), 40));
+  ok('6.7 Isik kaya yuzunden gecer, duvardan gecmez',
+    hasLineOfSight(orta(3), 40, orta(5), 40, { tile: (x, y) => m.isOpaqueTile(x, y), rects: [] })
+    && !hasLineOfSight(orta(1), 40, orta(3), 40, { tile: (x, y) => m.isOpaqueTile(x, y), rects: [] }));
+}
+{ // Var olan haritalarda iki bayrak ayni. ic_engel kullananlar (magara) bunu bilerek ayirir.
+  const golge = tileShadowTable(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/tile_shadows.json'), 'utf8')));
+  const dosyalar = ['assets/maps', 'assets/maps/yer'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => f.endsWith('.tmj')).map((f) => `${d}/${f}`));
+  let bakilan = 0, keskin = 0; const farkli = [];
+  const uyar = console.warn; console.warn = () => {}; // yer haritalarinda collision katmani yok
+  for (const rel of dosyalar) {
+    const json = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+    if (json.tilesets.some((t) => /ic_engel/.test(t.source || ''))) continue;
+    const m = new TiledMap(json, rel, { tileShadows: golge, tilesetDefs: readTilesetDefs(json, path.join(ROOT, rel)) });
+    bakilan++; let fark = 0;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const k = m.gorusKeser(x, y);
+      if (k) keskin++;
+      if (k !== m.isOpaqueTile(x, y)) fark++;
+    }
+    if (fark) farkli.push(`${rel}: ${fark}`);
+  }
+  console.warn = uyar;
+  ok('6.8 Var olan haritalarda gorusKeser === isOpaqueTile', bakilan > 40 && keskin > 0 && !farkli.length, `${bakilan} harita ${farkli.join(', ')}`);
 }
 
 console.log(`\n${pass} gecti, ${fail} kaldi`);

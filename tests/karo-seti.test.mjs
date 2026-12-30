@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { TiledMap, resolveRel } from '../shared/tiledMap.js';
-import { lightPassesTile, tileShadowTable } from '../shared/tiles.js';
+import { lightPassesTile, tileShadowTable, TILE_COLORS } from '../shared/tiles.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,6 +148,16 @@ ok('1.13 resolveRel', resolveRel('assets/maps/x.tmj', '../tilesets/n.tsj') === '
   && resolveRel('assets/tilesets/n.tsj', '../sprites/dunya/a.png') === 'assets/sprites/dunya/a.png');
 ok('1.14 lightPassesTile yeni adlar', ['su', 'derin', 'alcak'].every(lightPassesTile)
   && !['duvar', 'govde', 'cim'].some(lightPassesTile));
+ok('1.19 magara karolari: su, ucurum, kaya yuzu isigi gecirir; kaya ve duvar keser',
+  ['su_magara', 'magara_ucurum', 'kaya_yuzu'].every(lightPassesTile) && !['magara_kaya', 'magara_duvar'].some(lightPassesTile));
+const MAGARA_RENK = { magara_zemin: [98, 86, 73], magara_kaya: [20, 17, 20], su_magara: [32, 88, 105], magara_ucurum: [8, 8, 12], magara_duvar: [76, 69, 70] };
+ok('1.20 magara harita renkleri', Object.entries(MAGARA_RENK).every(([ad, renk]) => esitJson(TILE_COLORS[ad], renk)));
+const tsj = (ad) => (fs.existsSync(abs(`assets/tilesets/${ad}.tsj`)) ? oku(`assets/tilesets/${ad}.tsj`) : null);
+const turler = (set) => set?.tiles.map((t) => t.type).join();
+ok('1.21 meadow_engel degismedi', tsj('meadow_engel').tilecount === 4 && turler(tsj('meadow_engel')) === 'duvar,govde,su,alcak');
+const ic = tsj('ic_engel');
+ok('1.22 ic_engel: 4 karo, sirasi sabit, yuzey yok', ic?.tilecount === 4 && turler(ic) === 'duvar,kaya_yuzu,su,alcak'
+  && ic.properties.some((p) => p.name === 'yuzey' && p.value === false) && fs.existsSync(abs('assets/tilesets/ic_engel.png')), turler(ic));
 ok('1.15 tileName(0) bos', m.tileName(0) === '' && m.tileInfo(0) === null);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
