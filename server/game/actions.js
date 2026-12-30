@@ -231,6 +231,8 @@ export function attackMob(scene, player, mob) {
   if (uzaktanVurur(mainDef) ? !scene.goruyor(player, mob) : scene.collider.siperVar(player.x, player.y, mob.x, mob.y)) {
     return fail(player, ERR.BLOCKED, { message: 'Arada engel var.' });
   }
+  // Ulasamayip donen bas canavar: ok ve bekleme suresi harcanmaz
+  if (mob.dokunulmaz) return fail(player, ERR.UNREACHABLE);
 
   /* YAY OK ISTER (BLOK V). Ok item'i bastan beri vardi ama hicbir sey
    * yapmiyordu: uretiliyor, kusaniliyor, atilmiyordu. Kontrol MENZILDEN

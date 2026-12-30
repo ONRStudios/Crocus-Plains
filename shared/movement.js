@@ -67,6 +67,7 @@ export class Collider {
    *   shadow: golge izi parcalari (shared/collision.js -> shadowRectsFor).
    *   Yoksa kutunun kendisi golge izidir. w/h 0 ise YOL KESMEZ, sadece
    *   golge dusurur (carpismasiz ama isigi kesen sey).
+   *   canli: canavar mi (yalniz sunucu yazar) - bkz. blocked, canliyiGec.
    */
   addBlocker(id, box) {
     this.removeBlocker(id);
@@ -162,8 +163,12 @@ export class Collider {
     return false;
   }
 
-  /** Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi? */
-  blocked(left, top, right, bottom, ignoreId = null) {
+  /**
+   * Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi?
+   * canliyiGec: `canli` engeller sayilmaz. Yalniz sunucu, kovalayan ve donen canavar icin kullanir;
+   * oyuncunun carpismasi iki tarafta da varsayilanla kosar.
+   */
+  blocked(left, top, right, bottom, ignoreId = null, canliyiGec = false) {
     if (this.map.rectBlocked(left, top, right, bottom)) return true;
     const tx0 = Math.floor(left / TILE_SIZE), tx1 = Math.floor((right - 0.001) / TILE_SIZE);
     const ty0 = Math.floor(top / TILE_SIZE), ty1 = Math.floor((bottom - 0.001) / TILE_SIZE);
@@ -175,6 +180,7 @@ export class Collider {
           if (id === ignoreId) continue;
           const b = this.blockers.get(id);
           if (!b || !(b.w > 0) || !(b.h > 0)) continue;   // sadece golge dusuruyor, yol kesmiyor
+          if (canliyiGec && b.canli) continue;
           const bl = b.x - b.w / 2, br = b.x + b.w / 2, bt = b.y - b.h, bb = b.y;
           if (left < br && right > bl && top < bb && bottom > bt) return true;
         }
@@ -190,16 +196,28 @@ export function footRect(x, y, hitbox) {
 }
 
 /** Bir eksende kayarak hareket - duvara surtunerek gecis (wall sliding). */
-function moveAxis(state, dx, dy, hitbox, collider, ignoreId) {
+function moveAxis(state, dx, dy, hitbox, collider, ignoreId, canliyiGec) {
   if (dx === 0 && dy === 0) return;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / MAX_SUBSTEP));
   const sx = dx / steps, sy = dy / steps;
   for (let i = 0; i < steps; i++) {
     const nx = state.x + sx, ny = state.y + sy;
     const [l, t, r, b] = footRect(nx, ny, hitbox);
-    if (collider.blocked(l, t, r, b, ignoreId)) return;   // carptik, bu eksende dur
+    if (collider.blocked(l, t, r, b, ignoreId, canliyiGec)) return;   // carptik, bu eksende dur
     state.x = nx; state.y = ny;
   }
+}
+
+/** (dx, dy) px kaydirir: once yatay, sonra dikey; engele surtunerek gecer. Yone ve `moving`e dokunmaz. */
+export function kaydir(state, dx, dy, hitbox, collider, ignoreId = null, canliyiGec = false) {
+  moveAxis(state, dx, 0, hitbox, collider, ignoreId, canliyiGec);
+  moveAxis(state, 0, dy, hitbox, collider, ignoreId, canliyiGec);
+}
+
+/** Yon: baskin eksene bak (esitlikte dikey kazanir - klasik top-down his). */
+export function yuzDon(state, dx, dy) {
+  if (Math.abs(dy) >= Math.abs(dx)) state.facing = dy > 0 ? 'down' : 'up';
+  else state.facing = dx > 0 ? 'right' : 'left';
 }
 
 /**
@@ -212,8 +230,9 @@ function moveAxis(state, dx, dy, hitbox, collider, ignoreId) {
  * @param hitbox   {w, h}
  * @param collider Collider
  * @param ignoreId carpismada yok sayilacak engel id'si (kendisi)
+ * @param canliyiGec canavarlara takilma (Collider.blocked) - oyuncu icin HIC verilmez
  */
-export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreId = null) {
+export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreId = null, canliyiGec = false) {
   let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
 
@@ -222,13 +241,9 @@ export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreI
   state.moving = dx !== 0 || dy !== 0;
   if (!state.moving) return state;
 
-  // Yon: baskin eksene bak (esitlikte dikey kazanir - klasik top-down his)
-  if (Math.abs(dy) >= Math.abs(dx)) state.facing = dy > 0 ? 'down' : 'up';
-  else state.facing = dx > 0 ? 'right' : 'left';
-
+  yuzDon(state, dx, dy);
   const dist = speed * dtSec;
-  moveAxis(state, dx * dist, 0, hitbox, collider, ignoreId);
-  moveAxis(state, 0, dy * dist, hitbox, collider, ignoreId);
+  kaydir(state, dx * dist, dy * dist, hitbox, collider, ignoreId, canliyiGec);
   return state;
 }
 

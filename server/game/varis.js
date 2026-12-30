@@ -7,12 +7,15 @@
  *
  * `varis` oyuncunun bir yere SICRADIGI tek noktadir: portals.executeTravel,
  * uyanma.gotur (ayni sahne) ve session giris. Scene.addPlayer cagirmaz.
+ * Sicrayanin izi de burada silinir: canavar eski yerlerinin pesinden gitmez.
  * ---------------------------------------------------------------------------
  */
 import { VARIS_KORUMA_MS } from '../../shared/constants.js';
+import { izSil } from './izSurme.js';
 
 export function varis(player, now = Date.now()) {
   player.korumaUntil = now + VARIS_KORUMA_MS;
+  izSil(player);
 }
 
 /** Alan yoksa korumasiz sayilir. */

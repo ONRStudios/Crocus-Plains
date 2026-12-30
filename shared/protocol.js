@@ -138,6 +138,7 @@ export const ERR = {
   BUILDING_LIMIT: 'building_limit',
   NO_AMMO:        'no_ammo',
   TWO_HANDED:     'two_handed',
+  UNREACHABLE:    'unreachable',
 };
 
 export const ERR_TEXT = {
@@ -178,6 +179,7 @@ export const ERR_TEXT = {
   [ERR.BUILDING_LIMIT]: 'Zaten bir binan var.',
   [ERR.NO_AMMO]:      'Okun kalmadı.',
   [ERR.TWO_HANDED]:   'İki elli silah taşırken sol elin dolu olmaz.',
+  [ERR.UNREACHABLE]:  'Ulaşılamıyor.',
 };
 
 /** Guvenli JSON cozumleme - bozuk paket baglantiyi dusurmemeli. */

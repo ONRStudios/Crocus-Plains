@@ -269,7 +269,7 @@ function sahteSahne() {
       e.y += (dy / len) * speed * dtSec;
       e.moving = true;
     },
-    collider: { siperVar: () => false },      // acik alan: siper ayri testte (siper.test.mjs)
+    collider: { siperVar: () => false, blocked: () => false },   // acik alan: siper ve iz surme ayri testte (siper, iz-surme)
     goruyor: () => true,                      // duvarin arkasi ayri testte (gorus.test.mjs)
     _mobAttack() { this.saldiriSayisi++; },
 
@@ -277,6 +277,9 @@ function sahteSahne() {
     _tickDeadMob: Scene.prototype._tickDeadMob,
     _mobThink: Scene.prototype._mobThink,
     _mobMove: Scene.prototype._mobMove,
+    _mobKovala: Scene.prototype._mobKovala,
+    _mobDon: Scene.prototype._mobDon,
+    _mobVardi: Scene.prototype._mobVardi,
     _mobGiveUp: Scene.prototype._mobGiveUp,
     _nearestPlayer: Scene.prototype._nearestPlayer,
     suruUyar: Scene.prototype.suruUyar,

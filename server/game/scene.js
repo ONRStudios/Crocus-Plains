@@ -17,7 +17,7 @@ import {
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
   MOB_PACK_KEEP, MOB_SIGHT_LOST_MS, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
-import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
+import { Collider, applyInput, footRect, dist, findFreeSpot, kaydir, yuzDon } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor, siperMi } from '../../shared/collision.js';
 import { hasLineOfSight, gorusAcik } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
@@ -30,6 +30,10 @@ import { tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
 import { uyanmaYeri, gotur } from './uyanma.js';
 import { korumali, korumaBitir } from './varis.js';
+import {
+  canavarIzYaz, donusTikandi, engelde, engelsizYuru, estenAyril, govde, ilerledi, izYaz, sonrakiNokta,
+  takipSifirla, ulasamiyor,
+} from './izSurme.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
@@ -191,6 +195,7 @@ export class Scene {
         x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
         opaque: !!golge, shadow: golge,
         siper: siperMi(e.type, e.def),
+        canli: e.type === ENTITY.MOB,
       });
     } else this.collider.removeBlocker(e.id);
   }
@@ -360,6 +365,7 @@ export class Scene {
     e.ai = 'idle';
     e.moving = false;
     e.wanderTarget = null;
+    takipSifirla(e);
     this._indexChunk(e);
     this.refreshBlocker(e);
   }
@@ -611,6 +617,7 @@ export class Scene {
     p.passiveDarkGather = p.passiveOf('dark_gather_speed');
     tickEffects(p, this.content, now);
     this._processInputs(p, dtMs);
+    izYaz(p);                            // kovalayan canavar bu izden gider (izSurme.js)
     this._tickSurvival(p, dtMs);
     this._tickTorch(p, dtMs);
     this._tickAction(p, now);
@@ -1015,6 +1022,7 @@ export class Scene {
     e.fleeFromId = null;
     e.angryUntil = 0;
     e.lastHitBy = null;
+    takipSifirla(e);
     this._indexChunk(e);
     // Yeniden dogan mob tekrar KATI olur - ve engeli ANA KONUMUNA tasinir.
     // Bu satir olmazsa engel oldugu yerde asili kalir: _moveEntityToward
@@ -1022,9 +1030,13 @@ export class Scene {
     this.refreshBlocker(e);
   }
 
-  /** Kovalamayi/kacmayi birak, evine don. Varinca cani dolar (bkz. _mobMove). */
-  _mobGiveUp(e) {
+  /**
+   * Kovalamayi/kacmayi birak, evine don. Varinca cani dolar (bkz. _mobMove).
+   * @param ulasamadi hedefine yol bulamadigi icin mi (bas canavar bu donuste dokunulmazdir)
+   */
+  _mobGiveUp(e, ulasamadi = false) {
     e.ai = 'return';
+    e.ulasamadi = ulasamadi;
     e.targetId = null;
     e.fleeFromId = null;
     e.angryUntil = 0;
@@ -1141,19 +1153,24 @@ export class Scene {
     return Math.min(e.def.fleeSpeed ?? e.speed * 1.35, PLAYER_SPEED * MOB_FLEE_SPEED_MAX);
   }
 
-  /** HAREKET. Duruma gore nereye, hangi hizla; varinca ne olur. */
+  /** HAREKET. Duruma gore nereye, hangi hizla; varinca ne olur. Kovalama ve donus yolu: izSurme.js. */
   _mobMove(e, dtSec, now, buff) {
-    let tx = null, ty = null, speed = e.speed, stopAt = 4;
+    if (e.engelsiz) {
+      /* Kayanin icinden gecerken vurulan canavar once bos yere cikar, sonra kovalar: orada kovalamaya
+       * baslasa bir daha kipirdayamazdi. */
+      if (e.ai === 'return' || engelde(this, e)) {
+        if (engelsizYuru(this, e, e.speed * MOB_RETURN_SPEED * dtSec)) this._mobVardi(e);
+        return;
+      }
+      e.engelsiz = false;
+    }
 
-    if (e.ai === 'chase' && e.targetId) {
-      const t = this.entities.get(e.targetId);
-      if (t && !t.removed) {
-        tx = t.x; ty = t.y;
-        speed = this._chaseSpeed(e);
-        // Menzilli canli uzaktan durup atar; yakin dovuscu dibine girer
-        stopAt = Math.max(6, e.attackRange() - 6);
-      } else { e.targetId = null; e.ai = 'idle'; }
-    } else if (e.ai === 'flee' && e.fleeFromId) {
+    if (e.ai === 'chase') { this._mobKovala(e, dtSec, now, buff); return; }
+    if (e.ai === 'return') { this._mobDon(e, dtSec, now); return; }
+    e.takip = null;
+
+    let tx = null, ty = null, speed = e.speed;
+    if (e.ai === 'flee' && e.fleeFromId) {
       const t = this.entities.get(e.fleeFromId);
       if (t && !t.removed) {
         const dx = e.x - t.x, dy = e.y - t.y;
@@ -1162,32 +1179,58 @@ export class Scene {
         ty = e.y + (dy / len) * 48;
         speed = this._fleeSpeed(e);
       } else { this._mobGiveUp(e); }
-    } else if (e.ai === 'return') {
-      tx = e.homeX; ty = e.homeY;
-      speed = e.speed * MOB_RETURN_SPEED;
     } else if (e.ai === 'wander' && e.wanderTarget) {
       tx = e.wanderTarget.x; ty = e.wanderTarget.y;
     }
 
-    if (tx === null) { e.moving = false; return; }
+    if (tx !== null && dist(e.x, e.y, tx, ty) > 4) this._moveEntityToward(e, tx, ty, dtSec, speed);
+    else e.moving = false;
+  }
 
-    // Menzilde ama arada cit (uzaktan atan icin duvar) var: durup bekleme, ucundan dolanmayi dene
-    const siperde = e.ai === 'chase' && dist(e.x, e.y, tx, ty) <= stopAt
-      && (e.isRanged() ? !this.goruyor(e, { x: tx, y: ty }) : this.collider.siperVar(e.x, e.y, tx, ty));
-    if (siperde || dist(e.x, e.y, tx, ty) > stopAt) {
-      this._moveEntityToward(e, tx, ty, dtSec, speed);
-      return;
+  /** Kovala: menzile girince dur ve vur; ulasamiyorsan birak. */
+  _mobKovala(e, dtSec, now, buff) {
+    const t = this.entities.get(e.targetId);
+    /* Hedef gitti ya da sicradi (varis korumasi): pesinden gitme, hemen yeniden dusun (_mobThink: baska
+     * hedef ya da ev). */
+    if (!t || t.removed || korumali(t, now)) { e.moving = false; e.nextThinkAt = 0; return; }
+
+    // Menzilli canli uzaktan durup atar; yakin dovuscu dibine girer
+    const menzilde = dist(e.x, e.y, t.x, t.y) <= Math.max(6, e.attackRange() - 6);
+    // Menzilde ama arada cit (uzaktan atan icin duvar) var: durup bekleme, cevresinden dolan
+    const siperde = menzilde && (e.isRanged() ? !this.goruyor(e, t) : this.collider.siperVar(e.x, e.y, t.x, t.y));
+
+    let acik = true;
+    if (!menzilde || siperde) {
+      canavarIzYaz(e);
+      const nokta = sonrakiNokta(this, e, t, now);
+      acik = nokta.acik;
+      this._moveEntityToward(e, nokta.x, nokta.y, dtSec, this._chaseSpeed(e));
+    } else {
+      e.moving = false;
+      estenAyril(this, e, t, dtSec);
+      if (now >= e.attackReadyAt) this._mobAttack(e, now, buff);
     }
+    if (ulasamiyor(e, acik, now)) this._mobGiveUp(e, true);
+  }
 
+  /** Evine don: geldigi yoldan, tikanirsa engellere bakmadan. */
+  _mobDon(e, dtSec, now) {
+    const ev = { x: e.homeX, y: e.homeY };
+    if (dist(e.x, e.y, ev.x, ev.y) <= 4) { this._mobVardi(e); return; }
+    if (donusTikandi(e, now)) e.engelsiz = true;     // sonraki tick'ten itibaren
+    const nokta = sonrakiNokta(this, e, ev, now);
+    this._moveEntityToward(e, nokta.x, nokta.y, dtSec, e.speed * MOB_RETURN_SPEED);
+  }
+
+  /**
+   * Evine vardi: kavga bitti, cani dolar. Tasmanin ucunda yipratmak bir taktik
+   * degildir - oyuncu ya dovusur ya birakir.
+   */
+  _mobVardi(e) {
     e.moving = false;
-    if (e.ai === 'return') {
-      // Evine vardi: kavga bitti, cani dolar. Tasmanin ucunda yipratmak bir
-      // taktik degildir - oyuncu ya dovusur ya birakir.
-      e.hp = e.maxHp;
-      e.ai = 'idle';
-    } else if (e.ai === 'chase' && now >= e.attackReadyAt) {
-      this._mobAttack(e, now, buff);
-    }
+    e.hp = e.maxHp;
+    e.ai = 'idle';
+    takipSifirla(e);
   }
 
   /**
@@ -1219,6 +1262,10 @@ export class Scene {
     }
   }
 
+  /**
+   * Bir adim yurut. Kovalayan ve donen canavar TAM yonde gider (dar egimli araliktan sapmaz) ve oteki
+   * canavarlara takilmaz; gezen ve kacan 8 yonde yurur, herkese takilir.
+   */
   _moveEntityToward(e, tx, ty, dtSec, speed) {
     const dx = tx - e.x, dy = ty - e.y;
     const len = Math.hypot(dx, dy) || 1;
@@ -1226,9 +1273,20 @@ export class Scene {
       right: dx / len > 0.25, left: dx / len < -0.25,
       down: dy / len > 0.25, up: dy / len < -0.25,
     };
-    const box = e.def.collision || { w: 8, h: 6 };
-    const yan = e.facing;
-    applyInput(e, input, dtSec, speed, box, this.collider, e.id);
+    const box = govde(e), yan = e.facing;
+    if (e.ai === 'chase' || e.ai === 'return') {
+      const yol = Math.min(speed * dtSec, len);
+      e.moving = true;
+      yuzDon(e, dx, dy);
+      kaydir(e, dx / len * yol, dy / len * yol, box, this.collider, e.id, true);
+    } else {
+      const { x, y } = e;
+      applyInput(e, input, dtSec, speed, box, this.collider, e.id);
+      /* Kovalarken bir esinin icinde kalmis olabilir: bosta ikisi birbirini sonsuza dek tutardi. */
+      if (e.x === x && e.y === y && !engelde(this, e) && this.collider.blocked(...footRect(x, y, box), e.id)) {
+        applyInput(e, input, dtSec, speed, box, this.collider, e.id, true);
+      }
+    }
     // Yalniz yan bakan canli dikine giderken son baktigi yani korur
     if (e.def.sideOnly) e.facing = input.right ? 'right' : input.left ? 'left' : yan;
     this.refreshBlocker(e);
@@ -1287,6 +1345,7 @@ export class Scene {
      * kuruluyor, ayrica bir katsayi gerekmiyor. */
     if (applied > 0) this._grantArmorXp(target, applied);
     mob.attackReadyAt = now + (mob.def.attackMs || 1200);
+    ilerledi(mob, now);                  // vurabilen canavar birakmaz (izSurme.ulasamiyor)
 
     const dx = target.x - mob.x, dy = target.y - mob.y;
     mob.facing = mob.def.sideOnly || Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');

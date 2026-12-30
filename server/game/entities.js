@@ -149,9 +149,18 @@ export class Mob extends Entity {
     this.angryUntil = 0;
     this.gorduAt = 0;                    // kovaladigi oyuncuyu en son ne zaman gordu
     this.fleeFromId = null;
+
+    /* --- Iz surme ve eve donus (izSurme.js) ------------------------------ */
+    this.iz = [{ x, y, no: 0 }];         // kovalarken gectigi yerler; ilki evi
+    this.takip = null;                   // suren kovalamanin ya da donusun hesabi
+    this.engelsiz = false;               // donusu tikandi: evine engellere bakmadan yurur
+    this.ulasamadi = false;              // hedefine ulasamadigi icin donuyor
   }
 
   isAlive() { return this.hp > 0; }
+
+  /** Bas canavar (mobs.json `bas`) ulasamayip donerken hasar almaz; yoksa karsi kiyidan bedava avlanirdi. */
+  get dokunulmaz() { return this.def.bas === true && this.ai === 'return' && this.ulasamadi; }
 
   /** Evinden (spawn noktasindan) uzakligi - leash bunun uzerinden isler. */
   homeDist() { return Math.hypot(this.x - this.homeX, this.y - this.homeY); }
@@ -528,6 +537,8 @@ export class Player extends Entity {
     this.inputBlockedUntil = 0;
     /** Varis korumasi: bu ana kadar canavarlar gormez ve vurmaz (varis.js). */
     this.korumaUntil = 0;
+    /** Gectigi yerler; kovalayan canavar bakar, her sicramada silinir (izSurme.js). */
+    this.iz = [];
 
     this.attackReadyAt = 0;
     this.dirtyInventory = true;

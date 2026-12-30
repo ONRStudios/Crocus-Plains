@@ -138,6 +138,16 @@ export const MOB_PACK_KEEP       = 280;    // px
 export const MOB_RETURN_SPEED    = 1.15;   // eve donus hizi carpani (kavga bitti, acele yok)
 export const MOB_ANGER_MS        = 8000;   // vurulan notr canli bu sure kizgin kalir
 export const MOB_SIGHT_LOST_MS   = 3000;   // kovalayan canli hedefini bu kadar goremezse vazgecer
+/* Iz surme ve eve donus (server/game/izSurme.js, tasarim 7.3) */
+export const OYUNCU_IZ_ARALIK    = 16;     // px - oyuncu gectigi yeri bu aralikla yazar
+export const CANAVAR_IZ_ARALIK   = 24;     // px - kovalayan canavar da; ilk noktasi evi
+export const IZ_NOKTA            = 40;     // iki izde de en cok bu kadar nokta
+export const IZ_BAKIS_MS         = 300;    // canavar yoluna bu aralikla bakar
+export const MOB_ULASAMAMA_MS    = 4000;   // ne yaklasabilen ne vurabilen kovalayan birakir
+export const MOB_DONUS_TIKALI_MS = 3000;   // donerken bu kadar ilerleyemeyen engellere bakmadan yurur
+export const MOB_DONUS_TOPLAM_MS = 8000;   // donusu bunu asan da
+export const ESTEN_UZAKLIK       = 12;     // px - vuran canavar esine bundan yakinsa ayrilir
+export const ESTEN_HIZ           = 10;     // px/sn
 export const MOB_FLEE_RANGE      = 64;     // korkak canlinin varsayilan urkme mesafesi
 export const MOB_FLEE_SAFE_MULT  = 1.8;    // urkme mesafesinin bu katina cikinca sakinlesir
 export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzili
