@@ -24,6 +24,7 @@ import { occludesLight, collisionBoxFor, shadowRectsFor } from '../shared/collis
 import { Collider } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
+import { nesneleriCoz } from '../shared/nesne.js';
 import { ENTITY, TILE_SIZE } from '../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -417,6 +418,30 @@ ok('53. Gercek haritada agac govdesi kareleri kismi oldu',
   `${kismiSayi} kare -> ${gercek.shadowRects.length} dikdortgen`);
 ok('54. Yaricap disindaki seritler sorguya girmiyor',
   (gercek.shadowRectsNear(0, 0, 32) || []).length < gercek.shadowRects.length);
+
+/* --- GOVDE GOLGESI NESNENIN GOVDESINDEN BASLAR -------------------------- *
+ * Kullanici: "yeni agaclarin golgesi tabanina gelmeli". Leke karenin ortasindaydi; buyuk haritada
+ * agaclar kareye oturmaz, golge govdeden 11 px'e kadar kayip agaci havada gosteriyordu. */
+for (const id of ['meadowbrook_ovasi', 'meadowbrook']) {
+  const rel = `assets/maps/${id}.tmj`, tmj = oku(rel);
+  const m = new TiledMap(tmj, rel, { tileShadows: TS, tilesetDefs: readTilesetDefs(tmj, `${ROOT}/${rel}`) });
+  const govdeler = nesneleriCoz(m).filter((n) => n.props.engel === 'govde' && n.tabanPx), kotu = [];
+  for (const n of govdeler) {
+    const t = n.tabanPx, l = n.x + (n.flipX ? -(t.dx + t.w) : t.dx), u = n.y + t.dy, cx = l + t.w / 2, cy = u + t.h / 2;
+    const s = m.shadowRectsNear(cx, cy, 1).filter((g) => g.l >= l - 0.01 && g.r <= l + t.w + 0.01 && g.t >= u - 0.01 && g.b <= u + t.h + 0.01);
+    if (!s.some((g) => Math.abs(g.l - l) < 0.01 && Math.abs(g.r - l - t.w) < 0.01)) kotu.push(`${n.ad} ${(n.x / 16).toFixed(1)},${(n.y / 16).toFixed(1)}`);
+  }
+  ok(`54e. ${id}: her govdenin golgesi kendi tabanindan baslar`, govdeler.length > 20 && kotu.length === 0, `${govdeler.length} govde, ${kotu.length} kayik ${kotu.slice(0, 3).join(' | ')}`);
+}
+{
+  // Nesnesiz 'govde' karesi (kullanici collision_elle'ye elle boyadi): karenin ortasindaki leke kalir
+  const rel = 'assets/maps/meadowbrook.tmj', tmj = oku(rel), tanim = readTilesetDefs(tmj, `${ROOT}/${rel}`);
+  const ts = tmj.tilesets.find((q) => /meadow_engel/.test(q.source)), no = oku('assets/tilesets/meadow_engel.tsj').tiles.find((q) => q.type === 'govde').id;
+  tmj.layers = tmj.layers.filter((q) => q.type === 'tilelayer' && !/^collision/.test(q.name));
+  tmj.layers.push({ type: 'tilelayer', name: 'collision_elle', properties: [{ name: 'collision', type: 'bool', value: true }], data: Array.from({ length: tmj.width * tmj.height }, (_, i) => (i === 5 * tmj.width + 7 ? ts.firstgid + no : 0)) });
+  const m = new TiledMap(tmj, rel, { tileShadows: TS, tilesetDefs: tanim });
+  ok('54f. Nesnesiz govde karesi eski lekesini korur', m.shadowRects.length === TS.govde.length && m.shadowRects.every((g) => g.l >= 7 * 16 && g.r <= 8 * 16 && g.t >= 5 * 16 && g.b <= 6 * 16), JSON.stringify(m.shadowRects));
+}
 
 /* --- AYAK SATIRI KENDI GOLGESININ SINIRIDIR ---------------------------- *
  *

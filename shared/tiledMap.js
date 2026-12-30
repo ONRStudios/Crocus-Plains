@@ -10,6 +10,7 @@
  */
 
 import { TILE_NAMES, lightPassesTile } from './tiles.js';
+import { parseTaban, tabanHucreleri } from './nesne.js';
 
 /** Tiled GID'inin ust bitleri flip bayraklaridir; temizle. */
 const GID_MASK = 0x1fffffff;
@@ -119,6 +120,32 @@ function normalizePortal(z) {
 function normalizeEntry(z) {
   const c = zoneCenter(z);
   return { id: z.id, name: z.name, x: c.x, y: c.y, facing: z.props.facing || '' };
+}
+
+/**
+ * GOVDE GOLGESI (agac, tabela, kuyu): isigi kesen leke nesnenin KENDI tabanidir, altindaki karenin
+ * ortasi degil. Nesneler kareye oturmaz: leke karede kalsaydi golge govdeden 11 px'e kadar kayar,
+ * agac havada gorunurdu. Koseler yuvarlak: ilk ve son satir ikiser px dar.
+ * Lekesi konan kareler izgaradan silinir; nesnesiz 'govde' karesi (elle boyanmis) kendi lekesini korur.
+ */
+function govdeSeritleri(izgara, map) {
+  const out = [];
+  for (const o of map.objectLayers.nesneler || []) {
+    if (o.props.engel !== 'govde' || !o.tile?.rect) continue;
+    const t = parseTaban(o.props.taban);
+    if (!t) continue;
+    const n = { x: o.x + o.tile.rect.w / 2, y: o.y, flipX: o.flipX, tabanPx: t };
+    let degdi = false;
+    for (const [x, y] of tabanHucreleri(n, map.tileWidth)) {
+      if (map.inBounds(x, y) && izgara[y * map.width + x]) { izgara[y * map.width + x] = 2; degdi = true; }
+    }
+    if (!degdi) continue;
+    const l = n.x + (n.flipX ? -(t.dx + t.w) : t.dx), r = l + t.w, u = n.y + t.dy, b = u + t.h;
+    if (t.w < 6 || t.h < 4) { out.push({ l, t: u, r, b }); continue; }
+    out.push({ l: l + 2, t: u, r: r - 2, b: u + 1 }, { l, t: u + 1, r, b: b - 1 }, { l: l + 2, t: b - 1, r: r - 2, b });
+  }
+  for (let i = 0; i < izgara.length; i++) if (izgara[i] === 2) izgara[i] = 0;
+  return out;
 }
 
 /**
@@ -304,6 +331,7 @@ export class TiledMap {
         g[i] = 1;
       }
       for (const [ad, izgara] of kismi) {
+        if (ad === 'govde') this.shadowRects.push(...govdeSeritleri(izgara, this));
         for (const p of tablo[ad]) this.shadowRects.push(...tileRectRuns(izgara, this, p));
       }
     }
