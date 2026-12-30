@@ -64,6 +64,7 @@ export function karanlikSahne(content, s = {}) {
     currentLight: () => isik,
     entitiesNear: () => entityler,
     phaseId: () => faz,
+    isNight: Scene.prototype.isNight,
     lightRadiusOf: Scene.prototype.lightRadiusOf,
     _refreshDarkness: Scene.prototype._refreshDarkness,
     /* GOLGE (BLOK W): gercek kod isiktan oyuncuya isin atiyor ve her karede

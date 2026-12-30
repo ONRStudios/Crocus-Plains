@@ -119,6 +119,18 @@ const yakinMi = (p, n, pay = 1) => Math.hypot(p.x - n.x, p.y - n.y) <= pay;
   ok('3.8 Bayilinca kopan oyuncu hayalet birakmaz', ![...w.scenes.values()].some((s) => s.players.has(p.id)) && !w.travelQueue.length);
 }
 
+{ // 3.11 "disari"si olan ic mekanda bayilan, o noktaya en yakin durakta uyanir (Meadowbrook 149,15.5)
+  const eski = dukkan.def;
+  ova.map.entries.push({ name: 'deneme_disari', x: 149 * TILE_SIZE, y: 15.5 * TILE_SIZE });
+  dukkan.def = { ...eski, disari: { sahne: ova.id, giris: 'deneme_disari' } };
+  const p = oyuncu(dukkan, dukkan.startPoint.x, dukkan.startPoint.y); p.hp = 0; dukkan._playerDown(p); sessizAdim();
+  const d = durak('Dağ Yolu Durağı'), kart = p.giden.findIndex(([t]) => t === S2C.SCENE_CHANGE), yazi = p.giden.findIndex(([t, x]) => t === S2C.TOAST && x.kind === 'down');
+  ok('3.11a Dag Yolu Duragi nda uyanir', ova.players.has(p.id) && yakinMi(p, { x: d.x, y: d.y + TILE_SIZE }), `${p.session.sceneId} ${Math.round(p.x / 16)},${Math.round(p.y / 16)}`);
+  ok('3.11b Bildirim sahne degisiminden sonra gider', kart >= 0 && yazi > kart && bildirim(p, 'down').join() === 'Bayıldın. Kendine geldiğin yer: Dağ Yolu Durağı.', `${kart} ${yazi} ${bildirim(p, 'down')}`);
+  cik(p); dukkan.def = eski; ova.map.entries.pop();
+  ok('3.11c disari si olmayan ic mekanda meydan', uyanmaYeri(dukkan, 50, 50).ad === 'Kasaba Meydanı');
+}
+
 /** Yarim kalmis uretim: malzeme ve ucret geri verilecek. */
 const uretiyor = (p) => { p.action = { kind: 'craft', targetId: null, endsAt: simdi + 9999, refund: [{ item: 'bread', qty: 2 }], refundCoins: 7 }; return p; };
 const adet = (p, id) => p.inventory.slots.reduce((n, s) => n + (s?.item === id ? s.qty : 0), 0);

@@ -5,7 +5,8 @@
  *
  * Bayilan en yakin DURAKTA kendine gelir; kasabanin yakininda meydanda. Olcu
  * kus ucusudur. Duraklarin ayri listesi yoktur: haritaya istasyon koymak yeter
- * (travel.js). Ic mekanda bayilan ve tomar kullanan kasaba meydanina gider.
+ * (travel.js). Ic mekanda bayilanin yeri sahnenin "disari" noktasidir; o yoksa
+ * meydana gider. Tomar her yerden kasaba meydanina goturur.
  *
  * Ayni sahnede yer hemen degisir (sahne karti cikmaz). Baska sahneye gecis
  * World.queueTravel ile tick SONUNDA olur; o ana kadar oyuncu `down` isaretlidir
@@ -16,6 +17,7 @@ import { PLAYER_HITBOX } from '../../shared/constants.js';
 import { S2C } from '../../shared/protocol.js';
 import { dist, findFreeSpot } from '../../shared/movement.js';
 import { allStops, arrivalOf } from './travel.js';
+import { disariNoktasi } from './icMekan.js';
 
 /** Kasaba meydani: varsayilan sahnenin baslangic noktasi. */
 export function meydan(world) {
@@ -26,7 +28,10 @@ export function meydan(world) {
 /** Bu sahnenin (x, y) noktasinda bayilan nerede uyanir? { scene, x, y, ad } */
 export function uyanmaYeri(scene, x, y) {
   const kasaba = meydan(scene.world);
-  if (kasaba && scene.indoor) return kasaba;
+  // Acik dunyada yeri olan ic mekan: o noktadan olculur
+  const dis = disariNoktasi(scene.world, scene);
+  if (dis) ({ scene, x, y } = dis);
+  else if (kasaba && scene.indoor) return kasaba;
 
   const yerler = scene.world ? allStops(scene.world).filter((d) => d.scene === scene)
     .map((d) => ({ scene, ...arrivalOf(d.station), ad: d.station.label })) : [];

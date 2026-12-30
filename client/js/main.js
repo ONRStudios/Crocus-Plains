@@ -229,6 +229,7 @@ async function loadScene(info) {
    * Ic mekanda faz islemez - orada sunucunun sabit parlakligi gecerlidir. */
   world.dayLengthMs = (info.dayLengthMin ?? 48) * 60000;
   world.indoor = !!info.indoor;
+  world.tint = info.tint ?? null;
   world.timeOfDay = info.timeOfDay ?? 0.2;
   /* Gunun uzunlugu ve baslangic saati SAHNEDEN gelir: HUD saati iki sunucu
    * paketi arasinda kendi yurutebilsin diye (BLOK H). */

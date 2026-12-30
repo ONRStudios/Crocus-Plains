@@ -14,6 +14,7 @@ import { TiledMap } from '../../shared/tiledMap.js';
 import { readTilesetDefs } from './tilesetDefs.js';
 import { Scene } from './scene.js';
 import { executeTravel, validatePortals } from './portals.js';
+import { icMekanDogrula } from './icMekan.js';
 import { kesfiKaydet } from './explore.js';
 import { saveCharacter, saveSkills, saveInventory, saveEquipment } from '../db/repositories.js';
 
@@ -58,6 +59,7 @@ export class World {
     }
     // Gecitler ancak TUM sahneler yuklendikten sonra dogrulanabilir
     validatePortals(this);
+    icMekanDogrula(this);
     return this;
   }
 

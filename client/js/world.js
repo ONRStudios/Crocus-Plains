@@ -31,6 +31,8 @@ export class ClientWorld {
     this.timeOfDay = 0.2;
     this.light = 1;
     this.phase = 'day';
+    /** Sahnenin sabit karartma rengi [r,g,b]; yoksa null (gunun rengi). */
+    this.tint = null;
     /** Bulundugun sahnenin havasi (BLOK H). Karari SUNUCU verir. */
     this.weather = 'clear';
     /**
@@ -127,6 +129,7 @@ export class ClientWorld {
    * kizil - parlaklikla AYNI egride kayar (shared/formulas.js).
    */
   currentTint() {
+    if (this.tint) return this.tint;                // karanlik ic mekan: sabit renk
     if (!Data.dayPhases?.length) return [10, 16, 40];
     return ambientTint(this.timeOfDay, Data.dayPhases);
   }

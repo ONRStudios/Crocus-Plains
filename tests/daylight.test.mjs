@@ -450,6 +450,7 @@ function sahteSahne(id = 'meadowbrook', indoor = false) {
     collider: { occluders: () => ({ tile: () => false, rects: [] }) },
     currentLight: Scene.prototype.currentLight,
     phaseId: Scene.prototype.phaseId,
+    isNight: Scene.prototype.isNight,
   };
 }
 

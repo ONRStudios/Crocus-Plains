@@ -2043,15 +2043,18 @@ export class Panels {
    * Dunya haritasinda hangi bolgede sayilirim?
    *
    * Bina icindeysen o binanin acildigi BOLGEDE sayilirsin - ic mekanlarin
-   * dunya haritasinda kendi noktasi yok (ve olmamali). Cikis gecidinin
-   * hedefine bakip buluyoruz, yani yeni bir dukkan acildiginda burada
-   * yazacak hicbir sey yok.
+   * dunya haritasinda kendi noktasi yok (ve olmamali). "disari" yazilmamissa
+   * cikis gecidinin hedefine bakip buluyoruz, yani yeni bir dukkan acildiginda
+   * burada yazacak hicbir sey yok.
    */
   _worldRegionId() {
     const wm = Data.worldMap || {};
     const burasi = this.world.sceneId;
     const acik = (id) => wm.regions?.[id] && !Data.scenes?.[id]?.kapali;
     if (acik(burasi)) return burasi;
+    // Ic kattan gecitler dis sahneye cikmayabilir: sahne kaydindaki "disari"
+    const disari = Data.scenes?.[burasi]?.disari?.sahne;
+    if (disari && acik(disari)) return disari;
     for (const p of this.world.map?.portals || []) {
       if (acik(p.to)) return p.to;
     }

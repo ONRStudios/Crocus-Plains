@@ -119,6 +119,7 @@ const CEVRIMDISI = [
   ['mermi', 'ucan ok, buyu ve diken - sunucu ne zaman yollar, veri denetimi, cizim'],
   ['siper', 'citin arkasi - canavar isiramaz, oyuncu kilicla vuramaz, ok ve diken ustunden gecer'],
   ['gorus', 'duvarin arkasi - canavar fark etmez, izini kaybeden birakir, ok, buyu ve diken duvardan gecmez'],
+  ['ic-karanlik', 'karanlik ic mekan - hep gece, sabit karartma rengi, disari noktasi, acilis dogrulamasi'],
   ['uyanma', 'bayilan en yakin durakta ya da meydanda uyanir, donus tomari her yerden meydana goturur'],
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],

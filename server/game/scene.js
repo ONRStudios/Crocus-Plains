@@ -431,7 +431,8 @@ export class Scene {
   dayNumber(now = Date.now()) { return Math.floor(now / this.dayLengthMs); }
 
   phaseId() { return dayPhase(this.timeOfDay, this.phases).id; }
-  isNight() { return this.phaseId() === 'night'; }
+  /** Gece kurallari isler mi? Karanlik ic mekanda hep; phaseId() gercek saati soyler. */
+  isNight() { return this.def?.karanlik === true || this.phaseId() === 'night'; }
 
   /* --- Hava (BLOK H) -------------------------------------------------- */
 
@@ -682,7 +683,8 @@ export class Scene {
     p.darkCheckAt = now + 500;
 
     // SADECE GECE. Safak, gunduz ve aksam stat degistirmez (data/effects.json)
-    if (np.phases && !np.phases.includes(this.phaseId())) { p.inDark = false; return; }
+    const faz = this.isNight() ? 'night' : this.phaseId();
+    if (np.phases && !np.phases.includes(faz)) { p.inDark = false; return; }
     if (this.currentLight() >= np.belowLight) { p.inDark = false; return; }
 
     /* Once STATIK harita isiklari: sokak mesaleleri, ates cukurlari. Bunlar
@@ -1537,6 +1539,8 @@ export class Scene {
       weatherPrev: this.weatherPrev,
       weatherAt: this.weatherAt,
       indoor: this.indoor,
+      // Sabit karartma rengi (karanlik ic mekan); yazmayan sahnede gunun rengi
+      ...(this.def.tint ? { tint: this.def.tint } : {}),
       // Istemci sis hucresinin boyunu buradan bilir; yazmayan sahnede alan yok
       ...(this.def.sis ? { sis: sisOlcusu(this.def) } : {}),
     };
