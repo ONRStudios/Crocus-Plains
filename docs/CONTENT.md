@@ -1197,7 +1197,7 @@ Fazlar **kodda degil** `data/daycycle.json` icinde:
     { "id": "dawn",  "from": 0.0000, "to": 0.0833, "light": 0.55 },
     { "id": "day",   "from": 0.0833, "to": 0.5000, "light": 1.00 },
     { "id": "dusk",  "from": 0.5000, "to": 0.5833, "light": 0.55 },
-    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.05 }
+    { "id": "night", "from": 0.5833, "to": 1.0000, "light": 0.03 }
   ]
 }
 ```
@@ -1234,8 +1234,9 @@ oturur, airbrush gorunmez. Ayarlar `shared/constants.js` icinde:
 |---|---|
 | `LIGHT_BANDS` | isigin merkezden kenara kac basamakta sondugu; basamaklar birbirine nokta nokta gecer (az = kaba, cok = airbrush) |
 | `LIGHT_BAND_ALPHA` | her basamagin karanligi ne kadar sildigi |
-| `LIGHT_FLICKER` | alevin titremesi, isigin parlakligi en cok bunun iki kati kisilir — goz yormamali; yaricap oynamaz |
+| `LIGHT_FLICKER` | alevin titremesi, isigin parlakligi en cok bunun iki kati kisilir — goz yormamali |
 | `CAM_TITREME` | camin ardindaki isik (`weatherProof`: fener, pencere) alevin bu kati kadar titrer |
+| `ALEV_BUYUME` | acik alevin (mesale, ates) yaricapi parlarken buyur, kisilirken kuculur; 0.12 = yaricap ±%6. Fener ve pencere buyumez. Yalniz gorunustur, karanlik cezasi duragan yaricapa bakar |
 
 Titremenin dalgasi `client/js/canli/gece.js` icindeki `alevKisilmasi`: yarisi duzensiz, yarisi yavas soluk.
 Lambanin basindaki hale (`titreme`) ayni tohumu kullanir, yerdeki isikla birlikte oynar. 0.03 ve 0.07
@@ -1248,8 +1249,9 @@ Renk, ortalama parlaklik ve menzil ayni. Uc kural:
 
 - **Izgara:** duran isigin noktalari dunya pikseline oturur, komsu fenerlerin
   noktalari ayni izgarada bulusur. Elde tasinan mesalede desen isikla gider.
-- **Titreme parlaklikta**, yaricapta degil: yaricap oynasa kenardaki noktalar
-  yanip sonerdi.
+- **Alev buyurken kenardaki noktalar yanip sonmez:** yaricap adim adim degismez. En kucuk hali
+  hep cizilir, onu en buyuk haline tamamlayan **halka** ustune acilip kapanan bir gucle gelir
+  (`isikResmi.js` NEFES). Boylece her karede yeni resim de hazirlanmaz.
 - **Sprite yuzleri noktasiz ikiz maskeden okur** (bolum 39, ON YUZ KURALI).
 
 YARICAPLAR BURADA DEGIL: hepsi `data/lights.json` icinde (asagi bak).
@@ -1290,6 +1292,9 @@ kaynagi ister.
 `data/weather.json` → `transitionSec` (varsayilan 8). Hava degistiginde
 eskisi ile yenisi bu sure boyunca **karisir**: parlaklik, isik menzili ve pus
 ayni egriyi izler, yagmur da eskisi sonerken yenisi acilarak gelir.
+
+**Yagmur ve sis karanligin ALTINDA cizilir** (2026-12-30): gece yalniz isigin aydinlattigi yerde
+gorunur. Yildirim ustunde kalir, isigi kendindendir.
 
 Ilerleme **paketle yollanmaz, hesaplanir**: sunucu sadece "ne zaman degisti"
 bilgisini yollar, iki taraf ayni `t`'yi bulur (`shared/light.js` →
@@ -1527,6 +1532,9 @@ Hesap `shared/bolgeHaritasi.js` (`haritaKademeleri`, `haritaYeri`,
 Simgeler haritaya **islenmez** - bolge haritasi tile'lardan cizilir, simgeler
 onun uzerine ayri konur (tipki seni gosteren beyaz nokta gibi). Yani cizimi
 degistirmek haritayi yeniden uretmeyi gerektirmez.
+
+Bina, cit ve duvarlar haritada koyu taban rengiyle, suyun ustunden gecirenler (`yurunur` kopru, iskele)
+ahsap, atlama taslari tas rengiyle gorunur.
 
 Iki parca var:
 
@@ -2451,6 +2459,13 @@ tek golge olur, yoksa her kare gorus cokgenine sekiz kose isini eklerdi.
 Bunun icin tile adi artik EN USTTEKI katmandan okunuyor: duvar ve cit decor
 katmanindadir, zemin katmanina bakmak "cit" diyemezdi.
 
+**Agac govdeleri istisna:** Tiled nesnesi olan agacin izi `data/tile_shadows.json`'dan degil, nesnenin
+kendi `taban` kutusundan gelir (`shared/tiledMap.js` `govdeSeritleri`). Boylece golge, agac karonun
+neresinde durursa dursun govdenin dibinden baslar.
+
+**Can cubugu karanligi ele vermez:** yarali canavarin cubugu, canavarin durdugu yerin isigi kadar
+gorunur (`renderer.js` `_secilme`); zifiri karanlikta hic cizilmez.
+
 **Ayarlarken gozle bak:** `F3` artik iki sey ciziyor - MAVI carpisma kutusu
 ("nereden yurunmez"), SARI golge izi ("isigi nerede keser"). Sayilari
 korlemesine denemek yerine oyunda acip bakarsin.
@@ -2524,7 +2539,7 @@ tekrar bakariz").
 
 `data/lights.json` -> `player.aura: 0`. Kullanici karari: mesale yoksa
 isik yok. Isiksiz oyuncu gece sadece perdenin altindan kalan kadarini gorur
-(`renderer.js` -> `DUZ_PERDE_TAVANI` = 0.96; gece `light` 0.05, yani %5). Geri istersen sayiyi
+(`renderer.js` -> `DUZ_PERDE_TAVANI` = 0.97; gece `light` 0.03, yani %3). Geri istersen sayiyi
 yaz - kod degismez.
 
 ### YAN BULGU: yildirim atesinin isigi hic cizilmiyormus
@@ -2818,8 +2833,9 @@ adli takimi sec -> Terrain Brush (T) ile boya; gecis karolarini Tiled secer.
   (cati, uzun agac: oyuncu dibine kadar arkada kalir). Negatif deger (saksi -4)
   ayagin altina tasir, oyuncu kolayca onune gecer. Karoda varsayilan var; nesneye
   ayni adli ozellik yazarsan yalniz o nesne icin ezer.
-- `soluk` (bool): oyuncu nesnenin arkasina girince resim saydamlasir (binalar,
-  agaclar). Karonun ozelligi; gerekirse nesnede ezilir.
+- `soluk` (bool): oyuncu nesnenin arkasina girince nesnenin ustunden yari saydam gorunur (binalar,
+  agaclar). Nesnenin gerisi opak kalir, yalniz oyuncunun kapladigi yer saydamlasir. Kesilen agaclarda
+  hep boyledir. Karonun ozelligi; gerekirse nesnede ezilir.
 - Fener isigini karodaki `isik` ozelligiyle kendisi verir; isik noktasi diregin
   DIBI (ayak). `isikY` (int, px) yazarsan nokta ayagin o kadar ustune cikar - ama
   yanindaki nesneler "isik arkada" sayilip gece siluet kalir. `lights`
