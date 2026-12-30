@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-30 - Dal: `magara` (`ic-mekanlar` + main 62f6121) - Proje boyu, tam tasarim.
 
-**YENILENDI (2026-12-30), MAGARA BOLUMU ONAY BEKLIYOR.** Kullanici ilk kaba denemeyi gezdi: "magara sonucta mmorpgde insanlarin
+**YENILENDI, MAGARA BOLUMU ONAYLANDI (kullanici, 2026-12-30: "evet alt ajanlarla basla").** Kullanici ilk kaba denemeyi gezdi: "magara sonucta mmorpgde insanlarin
 gitmek istedigi bir yer olucak o yuzden kucuk tutmamak lazim genel olarak", iniste buyuk isik yerine "kucuk bir mum ... minik bir
 alevi olsun sadece", kristal icin "kucultelim ve isigi kucuk sabit (flickersiz) ve beyaz-mavi tonunda olsun", "ana mapteki gibi
 ortam cizimlerini unutma". Uc katli bir kagit cizimi verdi (baglayici degil). Ikinci kaba deneme buna gore yapildi; "evet yenile"
