@@ -177,8 +177,20 @@ Mermi sadece cizimdir — hasar sunucuda atis aninda islenir.
 
 **Siper.** `melee` vurus citin, kapali kapinin ve haritanin dolu karosunun (duvar, kaya, su)
 arkasina islemez: canavar isiramaz, oyuncu da kilicla vuramaz ("Arada engel var.").
-Ok, buyu ve diken ustunden gecer. Kesilen agac, sandik ve tezgah siper degildir. Kural
+Ok, buyu ve diken citin ustunden gecer. Kesilen agac, sandik ve tezgah siper degildir. Kural
 `shared/collision.js` `siperMi` ve `Collider.siperVar`; test `tests/siper.test.mjs`.
+
+**Gorus.** Duvarin, binanin ve sinir kayaliginin arkasi gorulmez. Agac, cit, su, sandik ve bolge
+icindeki alcak yukselti duvari gorusu kesmez. Butun sahnelerde gecerlidir:
+
+- `aggressive` canli gormedigi oyuncuyu fark etmez.
+- Kovalayan canli hedefini `MOB_SIGHT_LOST_MS` (3 sn, `shared/constants.js`) goremezse birakir ve
+  evine doner. Vurulan notr canli da oyle; kizginligi biter.
+- Suru haberi duvardan gecer, goremeyen es ayni surede birakir.
+- Ok, buyu ve diken duvardan gecmez. Oyuncuya "Arada engel var." yazar, ok harcanmaz. Menzilli
+  canli gorene kadar yurur. Bosluk, yay ve asada once gorunen canavari secer.
+
+Kural `shared/shadow.js` `gorusAcik` (karo `isOpaqueTile`: isigi tam kesen); test `tests/gorus.test.mjs`.
 
 ### Sadece gece cikan tur — `nightOnly`
 
@@ -530,6 +542,9 @@ karari boyle.
 
 ### Yerlestirirken dikkat
 
+**Durak ayni zamanda uyanma yeridir:** yakininda bayilan oyuncu duragin 1 karo guneyinde kendine
+gelir. O karo bos olmali, saldirgan canavar yakinda dogmamali.
+
 Duragi gecit koridorunun **YANINA** koy, icine degil. Carpisma kutusu 26x12;
 gecit acikliginin ortasina gelirse oyuncu gecide giderken yandan siyrilmak
 zorunda kalir. (Ilk denemede tam bunu yaptim, biyom testi yakaladi.)
@@ -780,6 +795,10 @@ Girisi olup cikisi olmayan ekonomi siser. Cikislar ve ayar yerleri:
   oyuncu onaylarsa ucret alinir. Kaliteli aletin onarimi daha pahalidir.
 - **Bayilma** cuzdandan yuzde alir (tavanla sinirli) ve elindeki aleti yipratir.
   Esya DUSMEZ - sandbox oyununda envanter kaybi cok sert.
+  Oyuncu en yakin **durakta**, kasabanin yakininda **meydanda** uyanir (kus ucusu); ic mekanda
+  bayilan meydanda uyanir (`server/game/uyanma.js`, test `tests/uyanma.test.mjs`).
+- **Donus Tomari** (`"use": { "recall": true }`) her yerden kasaba meydanina goturur. Meydan,
+  varsayilan sahnenin baslangic noktasidir.
 
 Her hareket `transactions` tablosuna yazilir (`station_fee`, `repair`,
 `faint`, `npc_buy`, `npc_sell`, `travel`): enflasyon takibi buradan yapilir.

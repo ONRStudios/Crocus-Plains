@@ -239,7 +239,8 @@ Detay: **[docs/CONTENT.md](docs/CONTENT.md)**
   ve ickide de isler - usta isi guvec daha cok doyurur.
 - **Para cikislari**: sehirdeki ortak istasyonu kullanmak ucretli (iptal
   edersen geri alirsin), yipranan aleti demirci para karsiligi onarir,
-  bayilinca cuzdandan ve aletin dayanikliligindan ceza yersin. Esya dusmez.
+  bayilinca cuzdandan ve aletin dayanikliligindan ceza yersin. Esya dusmez,
+  en yakin durakta uyanirsin.
 - **Idarenin T1 dukkanlari**: Demirci alet, Tohumcu tohum, Kasap et/deri,
   Bakkal genel mal satar; hammaddeyi dordu de alir. Ust tier tamamen oyuncu
   ekonomisine birakildi - idare tavan degil TABAN kurar.
