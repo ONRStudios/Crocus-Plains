@@ -41,7 +41,7 @@ function fail(player, code) {
 const isCoach = (e) => e instanceof Station && e.def?.travel === true;
 
 /** Duragin varis noktasi: istasyonun 1 tile guneyi - ustune dusme. */
-const arrivalOf = (station) => ({ x: station.x, y: station.y + TILE_SIZE });
+export const arrivalOf = (station) => ({ x: station.x, y: station.y + TILE_SIZE });
 
 /* ==========================================================================
  * DURAK TOPLAMA

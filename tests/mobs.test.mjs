@@ -270,6 +270,7 @@ function sahteSahne() {
       e.moving = true;
     },
     collider: { siperVar: () => false },      // acik alan: siper ayri testte (siper.test.mjs)
+    goruyor: () => true,                      // duvarin arkasi ayri testte (gorus.test.mjs)
     _mobAttack() { this.saldiriSayisi++; },
 
     _tickMobs: Scene.prototype._tickMobs,

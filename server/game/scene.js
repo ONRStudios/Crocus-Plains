@@ -15,11 +15,11 @@ import {
   PLAYER_SPEED, PLAYER_RUN_MULT, PLAYER_HITBOX, RUN_STAMINA_PER_SEC, STAMINA_REGEN_PER_SEC,
   HUNGER_DRAIN_PER_MIN, STARVING_HP_LOSS_PER_MIN, PICKUP_RANGE, ENTITY,
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
-  MOB_PACK_KEEP, PROJECTILE_SPEED,
+  MOB_PACK_KEEP, MOB_SIGHT_LOST_MS, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
 import { Collider, applyInput, footRect, dist, findFreeSpot } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor, siperMi } from '../../shared/collision.js';
-import { hasLineOfSight } from '../../shared/shadow.js';
+import { hasLineOfSight, gorusAcik } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
 import { moveSpeed, ambientLight, dayPhase, attackDamage } from '../../shared/formulas.js';
 import { S2C, msg } from '../../shared/protocol.js';
@@ -28,6 +28,7 @@ import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
 import { tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
+import { uyanmaYeri, gotur } from './uyanma.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
@@ -528,7 +529,7 @@ export class Scene {
     // Cevredeki oyuncu agir hasar alir (max 3x3 tile)
     const r = ly.radius ?? 26;
     for (const p of this.players.values()) {
-      if (dist(p.x, p.y, agac.x, agac.y) > r) continue;
+      if (p.down || dist(p.x, p.y, agac.x, agac.y) > r) continue;
       p.hp = Math.max(0, p.hp - (ly.damage ?? 40));
       this.markCombat(p, now);
       p.session.send(S2C.TOAST, { text: `Yıldırım çarptı! -${ly.damage ?? 40} can`, kind: 'damage' });
@@ -1025,13 +1026,17 @@ export class Scene {
     e.lastHitBy = null;
   }
 
-  /** Menzil icindeki en yakin oyuncu (yoksa null). */
-  _nearestPlayer(e, radius) {
+  /** a, b'yi goruyor mu? Duvarin, binanin, sinir kayaliginin arkasi gorulmez (shared/shadow.js gorusAcik). */
+  goruyor(a, b) { return gorusAcik(this.map, a.x, a.y, b.x, b.y); }
+
+  /** Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. */
+  _nearestPlayer(e, radius, gorerek = false) {
     if (!(radius > 0)) return null;
     let best = null, bestD = radius;
     for (const p of this.players.values()) {
+      if (p.down) continue;
       const d = dist(e.x, e.y, p.x, p.y);
-      if (d < bestD) { best = p; bestD = d; }
+      if (d < bestD && (!gorerek || this.goruyor(e, p))) { best = p; bestD = d; }
     }
     return best;
   }
@@ -1045,7 +1050,7 @@ export class Scene {
    * Haber alan VURULMUS SAYILMAZ (provoke degil): ganimet hakki yazilmaz.
    * Uyuyan chunk'taki es atlanir: islenmedigi icin kovalar halde asili kalirdi.
    */
-  suruUyar(e) {
+  suruUyar(e, now = Date.now()) {
     if (!e.def.pack) return;
     for (const es of this.entitiesNear(e.x, e.y, e.def.pack)) {
       if (es === e || !(es instanceof Mob) || es.def.id !== e.def.id) continue;
@@ -1053,6 +1058,7 @@ export class Scene {
       if (!this.uyanik.has(es.chunkKey)) continue;
       es.ai = 'chase';
       es.targetId = e.targetId;
+      es.gorduAt = now;                   // haber duvardan gecer; goremeyen es suresi dolunca birakir
       es.nextThinkAt = 0;                 // hedefini hemen kendi de tartsin
     }
   }
@@ -1084,15 +1090,21 @@ export class Scene {
       const birakma = e.def.pack ? Math.max(aggroRange * 2.2, MOB_PACK_KEEP) : aggroRange * 2.2;
       let hedef = e.targetId ? this.entities.get(e.targetId) : null;
       if (hedef && (hedef.removed || dist(e.x, e.y, hedef.x, hedef.y) > birakma)) hedef = null;
+      /* IZINI KAYBETTI: hedefini goremeyen kovalayan bir sure daha gider, sonra birakir.
+       * Kizginlik da biter (_mobGiveUp), yoksa notr canli hemen yeniden baslardi. */
+      if (hedef) {
+        if (this.goruyor(e, hedef)) e.gorduAt = now;
+        else if (now - e.gorduAt >= MOB_SIGHT_LOST_MS) { this._mobGiveUp(e); return; }
+      }
       if (!hedef) {
-        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange);
+        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange, true);
         else hedef = kizdiran;              // notr: sadece vurana karsilik verir
       }
       if (hedef) {
         const yeni = e.ai !== 'chase' || e.targetId !== hedef.id;
         e.targetId = hedef.id;
         e.ai = 'chase';
-        if (yeni) this.suruUyar(e);
+        if (yeni) { e.gorduAt = now; this.suruUyar(e, now); }
         return;
       }
       if (e.ai === 'chase') { this._mobGiveUp(e); return; }    // kizginligi gecti
@@ -1152,8 +1164,9 @@ export class Scene {
 
     if (tx === null) { e.moving = false; return; }
 
-    // Menzilde ama arada cit var: durup bekleme, ucundan dolanmayi dene
-    const siperde = e.ai === 'chase' && !e.isRanged() && dist(e.x, e.y, tx, ty) <= stopAt && this.collider.siperVar(e.x, e.y, tx, ty);
+    // Menzilde ama arada cit (uzaktan atan icin duvar) var: durup bekleme, ucundan dolanmayi dene
+    const siperde = e.ai === 'chase' && dist(e.x, e.y, tx, ty) <= stopAt
+      && (e.isRanged() ? !this.goruyor(e, { x: tx, y: ty }) : this.collider.siperVar(e.x, e.y, tx, ty));
     if (siperde || dist(e.x, e.y, tx, ty) > stopAt) {
       this._moveEntityToward(e, tx, ty, dtSec, speed);
       return;
@@ -1232,11 +1245,11 @@ export class Scene {
 
   _mobAttack(mob, now, buff) {
     const target = this.entities.get(mob.targetId);
-    if (!target || target.type !== ENTITY.PLAYER) return;
+    if (!target || target.type !== ENTITY.PLAYER || target.down) return;
     const d = dist(mob.x, mob.y, target.x, target.y);
     if (d > mob.attackRange() + 4) return;
-    // Citin, kapali kapinin, duvarin arkasini isiramaz; diken ustunden gecer
-    if (!mob.isRanged() && this.collider.siperVar(mob.x, mob.y, target.x, target.y)) return;
+    // Citin, kapali kapinin, duvarin arkasini isiramaz; diken citin ustunden gecer, duvardan gecmez
+    if (mob.isRanged() ? !this.goruyor(mob, target) : this.collider.siperVar(mob.x, mob.y, target.x, target.y)) return;
 
     const dmg = Math.max(1, Math.round((mob.def.damage || 1) * (buff?.damage ?? 1)));
     // Zirh: ekipman + aktif etkiler (BLOK C)
@@ -1296,18 +1309,23 @@ export class Scene {
   }
 
   _playerDown(p) {
-    // Olum yok - "bayilma": kasabaya donersin, biraz aclik kaybi. Sert ama tatli.
+    // Olum yok - "bayilma": en yakin durakta uyanirsin, biraz aclik kaybi. Sert ama tatli.
+    if (p.down) return;                  // bu tick'te zaten bayildi
     p.hp = Math.round(p.maxHp * 0.4);
     p.hunger = Math.max(0, p.hunger - 15);
     /* Bayilmak "biraz bekle"ye donmesin: iyilesme bir sure tamamen kapali. */
     p.regenBlockedUntil = Date.now() + (this.content.regen?.afterFaintMs ?? 0);
-    p.x = this.startPoint.x; p.y = this.startPoint.y;
     this.cancelAction(p, 'down');
-    this._indexChunk(p);
-    p.session.send(S2C.TOAST, { text: `Bayıldın. ${this.def.name} başlangıcında kendine geldin.`, kind: 'down' });
     // BLOK D/F - bayilmanin bedeli: cuzdandan bir miktar + aletin yipranmasi.
     // Esya DUSMEZ; oran data/economy.json icinde.
-    faintPenalty(this.content, p);
+    const { metin } = faintPenalty(this.content, p);
+
+    const yer = uyanmaYeri(this, p.x, p.y);
+    const yazilar = [{ text: `Bayıldın. Kendine geldiğin yer: ${yer.ad}.`, kind: 'down' }];
+    if (metin) yazilar.push({ text: metin, kind: 'warn' });
+    this.world?.yolculukIptal(p);        // tam o anda gectigi kapinin yerine
+    gotur(this, p, yer, 'down', yazilar);
+    p.down = yer.scene !== this;         // sahne degisiyorsa tick sonuna kadar (World._drainTravel)
   }
 
   /* --- Yere dusen esya ----------------------------------------------- */

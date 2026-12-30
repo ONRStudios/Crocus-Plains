@@ -194,6 +194,18 @@ export function hasLineOfSight(x0, y0, x1, y1, occ) {
   return ulasilan >= dist;
 }
 
+/** Ayak kutusunun (6 px) ortasi: duvara yaslanan ayagin alt kenari komsu karoya sayilir. */
+const GOVDE_ORTASI = 3;
+
+/**
+ * GORUS: iki ayak noktasi birbirini goruyor mu? Canavarin fark etmesi, ok, buyu ve diken buna bakar;
+ * sunucu ve istemci ayni kurali okur. Yalniz isigi TAM kesen harita karosu engeldir (duvar, bina,
+ * sinir kayaligi). Agac, cit, su ve sandik kesmez: bu yuzden Collider.occluders kutulari kullanilmaz.
+ */
+export function gorusAcik(map, x0, y0, x1, y1) {
+  return hasLineOfSight(x0, y0 - GOVDE_ORTASI, x1, y1 - GOVDE_ORTASI, { tile: (tx, ty) => map.isOpaqueTile(tx, ty), rects: [] });
+}
+
 /** Nokta cokgenin (visibilityPolygon: [x0, y0, x1, y1, ...]) icinde mi? */
 export function noktaCokgende(x, y, p) {
   let ic = false;

@@ -135,6 +135,7 @@ export const MOB_LEASH_RANGE     = 224;    // px (14 tile) - data'da leashRange 
 export const MOB_PACK_KEEP       = 280;    // px
 export const MOB_RETURN_SPEED    = 1.15;   // eve donus hizi carpani (kavga bitti, acele yok)
 export const MOB_ANGER_MS        = 8000;   // vurulan notr canli bu sure kizgin kalir
+export const MOB_SIGHT_LOST_MS   = 3000;   // kovalayan canli hedefini bu kadar goremezse vazgecer
 export const MOB_FLEE_RANGE      = 64;     // korkak canlinin varsayilan urkme mesafesi
 export const MOB_FLEE_SAFE_MULT  = 1.8;    // urkme mesafesinin bu katina cikinca sakinlesir
 export const MOB_ATTACK_RANGE    = 22;     // px - varsayilan yakin dovus menzili

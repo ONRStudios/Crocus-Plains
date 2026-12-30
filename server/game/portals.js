@@ -172,6 +172,8 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
     you: { x: player.x, y: player.y, f: DIR_INDEX[player.facing] ?? 0 },
     via,
   });
+  // Varis yazilari (bayilma) haritadan SONRA gider: istemci onlari sahne karti kapaninca gosterir
+  for (const b of portal.bildirimler ?? []) player.session.send(S2C.TOAST, b);
 
   console.log(`[gecit] ${player.name}: ${fromScene.id} -> ${toScene.id} (${portal.name}, ${via})`);
   return true;

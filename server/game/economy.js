@@ -19,7 +19,6 @@
  * ---------------------------------------------------------------------------
  */
 import { logTransaction } from '../db/repositories.js';
-import { S2C } from '../../shared/protocol.js';
 import { qualityOf, valueMultiplier, statMultiplier, qualifiedName } from '../../shared/quality.js';
 
 /* ==========================================================================
@@ -90,6 +89,7 @@ export function repairMainhand(content, player) {
  * BLOK F: "Olunce: dayaniklilik kaybi + bir miktar esya/para kaybi."
  * Crocus'ta olum yok, bayilma var. Esya DUSMEZ - sandbox oyununda envanter
  * kaybi cok sert; ceza cuzdandan ve aletin dayanikliligindan alinir.
+ * Yaziyi burasi YOLLAMAZ (`metin`): oyuncu baska sahnede uyanacaksa varinca gosterilir.
  * ========================================================================== */
 export function faintPenalty(content, player) {
   const cfg = content.economy?.faint || {};
@@ -116,8 +116,5 @@ export function faintPenalty(content, player) {
     player.dirtyInventory = true;
   }
 
-  if (parcalar.length) {
-    player.session?.send(S2C.TOAST, { text: `Bayılma bedeli: ${parcalar.join(', ')}`, kind: 'warn' });
-  }
-  return { coins: kayip };
+  return { coins: kayip, metin: parcalar.length ? `Bayılma bedeli: ${parcalar.join(', ')}` : '' };
 }
