@@ -2,6 +2,7 @@
  * tools/ikonlar/esya-3.js - ITEM_ICONS 69..97: zirh kademeleri (bakir/demir/
  * celik AYNI sekil, kendi metali), deri zirh, demir kalkan ve ok, iki elliler,
  * giysiler, hus asa, sapka, baliklar + greatsword:steel kademe ikonu.
+ * Sona eklenen magara kristali (104) de burada.
  */
 import { bos, bas, nokta, kutu, cizgi, top, konturla, boya, bitir } from './firca.js';
 import { METAL, migfer, IKONLAR as G2 } from './esya-2.js';
@@ -186,6 +187,30 @@ export const IKONLAR = {
     for (let y = 9; y < 16; y++) for (let x = 0; x < 16; x++) g[y][x] = '.';
     kutu(g, 1, 9, 14, 2, '2'); kutu(g, 1, 10, 14, 1, 'V');
     kutu(g, 4, 7, 8, 1, 'B');
+    return bitir(konturla(g));
+  })(),
+
+  // Magara kristali: dunyadaki gibi beyaz mavi uc parca
+  cave_crystal: (() => {
+    const g = bos();
+    bas(g, 0, 0, [
+      '................',
+      '.......1........',
+      '......189.......',
+      '......1189......',
+      '......1899......',
+      '..1...8899......',
+      '.189..8899...1..',
+      '.1899.8899..189.',
+      '..1899889..1890.',
+      '..1899889.18990.',
+      '...89988918990..',
+      '...89988988990..',
+      '....998998990...',
+      '....000000000...',
+      '................',
+      '................',
+    ]);
     return bitir(konturla(g));
   })(),
 

@@ -33,4 +33,5 @@ export const ITEM_ICONS = [
   'axe:iron', 'pickaxe:iron', 'sword:iron', 'sword:steel', 'greatsword:steel',
   // Ay mantari: dunyada turkuaz, cantada kirmizi mantar simgesiyle duruyordu
   'glowcap',
+  'cave_crystal',
 ];

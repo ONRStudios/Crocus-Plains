@@ -11,6 +11,7 @@
  */
 import { ASCII_KALIPLAR, kalipBul } from './_turkce.mjs';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ttfKodlari } from './_ttf.mjs';
@@ -241,7 +242,7 @@ const esyaGruplari = await Promise.all(['esya-1', 'esya-2', 'esya-3'].map((g) =>
   import(`../tools/ikonlar/${g}.js`).then((m) => m.IKONLAR).catch(() => ({}))));
 const IZGARALAR = Object.assign({}, ...esyaGruplari);
 {
-  ok('20. ITEM_ICONS ayri modulde ve 104 ad (98 + 5 kademe ikonu + ay mantari)', ITEM_ICONS.length === 104
+  ok('20. ITEM_ICONS ayri modulde ve 105 ad (98 + 5 kademe ikonu + ay mantari + magara kristali)', ITEM_ICONS.length === 105
     && !/const ITEM_ICONS\s*=\s*\[/.test(metin('tools/gen-placeholder-assets.js')), `${ITEM_ICONS.length} ad`);
 
   const harfler = new Set(['.', ...Object.keys(paletMod?.PALET || {})]);
@@ -275,8 +276,12 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
       if (!dolu) bosHucre.push(i);
     }
   }
-  ok('24. items.png 128x208 ve kullanilan her hucre dolu', atlas?.width === 128 && atlas?.height === 208 && bosHucre.length === 0,
+  ok('24. items.png 128x224 ve kullanilan her hucre dolu', atlas?.width === 128 && atlas?.height === 224 && bosHucre.length === 0,
     bosHucre.length ? `bos: ${bosHucre.join(', ')}` : '');
+
+  /* Atlas bir satir uzadi: 0-103 (ilk 13 satir, 208 px) piksel piksel ayni kalir. */
+  const eski = atlas && createHash('sha256').update(pikselleri(atlas).subarray(0, 128 * 208 * 4)).digest('hex');
+  ok('24e. Atlasin ilk 104 hucresi bayt bayt ayni', eski === '62570081c6a5dc1c4cb83cb63686d9faf131b4bd8dc3e6822df353620e016d10', eski);
 
   /* Eski uretici items.png'ye YAZMAMALI: --force ile calisirsa yeni ikonlari ezerdi. */
   const eskiUretici = metin('tools/gen-placeholder-assets.js');

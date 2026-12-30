@@ -259,9 +259,10 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton',
     'ore_stone', 'ore_copper', 'ore_coal', 'ore_iron', 'fish_spot_river', 'glowcap', 'station_coach',
     'npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', 'npc_miller', 'npc_peddler',
-    'mob_bat', 'mob_spider', 'mob_bear'];
+    'mob_bat', 'mob_spider', 'mob_bear',
+    'ore_crystal', 'cave_mushroom', 'fish_spot_cave'];
   const kayan = SIRA.filter((tur, id) => tiles.find((t) => t.id === id)?.type !== tur);
-  ok('1.9b spawn kimlikleri: eski 32 karo yerinde (0-31), sona yarasa, orumcek, ayi (32-34)', kayan.length === 0 && SIRA.length === 35,
+  ok('1.9b spawn kimlikleri: eski 35 karo yerinde (0-34), sona kristal, mantar, olta yeri (35-37)', kayan.length === 0 && SIRA.length === 38,
     `kayan: ${kayan.join(', ') || '-'}`);
 }
 

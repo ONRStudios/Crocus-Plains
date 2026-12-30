@@ -520,6 +520,93 @@
           "chance": 0.4
         }
       ]
+    },
+    {
+      "_note": [
+        "MAGARA KRISTALI. Isigi dugumde degil: haritanin 'lights' katmanindaki 'kristal' isigi",
+        "dibine konur, kazilinca da dibi isildar. shadow bos: kendi isigini kesmesin."
+      ],
+      "id": "ore_crystal",
+      "name": "Mağara Kristali",
+      "sprite": "resources/ore_crystal.png",
+      "spriteEmpty": "resources/ore_crystal_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
+      "skill": "mining",
+      "reqLevel": 8,
+      "tool": "pickaxe",
+      "gatherMs": 3000,
+      "xp": 26,
+      "uses": 2,
+      "respawnMs": 300000,
+      "collision": {
+        "w": 12,
+        "h": 6
+      },
+      "shadow": [],
+      "yields": [
+        {
+          "item": "cave_crystal",
+          "min": 1,
+          "max": 1,
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "id": "cave_mushroom",
+      "name": "Mağara Mantarı",
+      "sprite": "resources/cave_mushroom.png",
+      "spriteEmpty": "resources/cave_mushroom_empty.png",
+      "ayakPay": 2,
+      "shadowBlob": false,
+      "skill": "foraging",
+      "reqLevel": 1,
+      "tool": null,
+      "gatherMs": 1400,
+      "xp": 6,
+      "uses": 2,
+      "respawnMs": 120000,
+      "collision": null,
+      "yields": [
+        {
+          "item": "mushroom",
+          "min": 1,
+          "max": 2,
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "id": "fish_spot_cave",
+      "name": "Mağara Olta Yeri",
+      "sprite": "resources/fish_spot.png",
+      "spriteEmpty": "resources/fish_spot_empty.png",
+      "kare": 4,
+      "kareMs": 260,
+      "shadowBlob": false,
+      "skill": "fishing",
+      "reqLevel": 8,
+      "tool": "rod",
+      "gatherMs": 3400,
+      "xp": 26,
+      "uses": 2,
+      "respawnMs": 160000,
+      "collision": null,
+      "yields": [
+        {
+          "item": "fish_eel",
+          "min": 1,
+          "max": 2,
+          "chance": 1
+        },
+        {
+          "item": "fish_river",
+          "min": 1,
+          "max": 1,
+          "chance": 0.35
+        }
+      ]
     }
   ]
 }

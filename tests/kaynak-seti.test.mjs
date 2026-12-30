@@ -11,6 +11,7 @@
  *   - gen-meadow-kaynak --force olmadan yazmaz
  *   - 7.x buyuk bolgenin toplanacaklari, atli araba, parsel tabelasi ve kazigi: ayak hizasi,
  *     dort madenin renkle ve bicimle ayrilmasi, varis noktasi, spawn karolari
+ *   - 8.x magara: kristal, magara mantari, magara olta yeri
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,7 @@ import { execSync } from 'node:child_process';
 import { decodePNG } from '../tools/png.js';
 import { KAYNAKLAR } from '../tools/dunya/kaynakSeti.js';
 import { sahipliMi, sahibi, atlanirMi } from '../tools/dunya/sahiplik.js';
-import { CEVHER } from '../tools/dunya/maden.js';
+import { CEVHER, KRISTAL_ISIK } from '../tools/dunya/maden.js';
 import { SPAWN_TURLERI } from '../tools/dunya/spawnSeti.js';
 import { SURFACE, classifyMask } from '../shared/surface.js';
 import { collisionBoxFor, shadowRectsFor } from '../shared/collision.js';
@@ -137,7 +138,7 @@ ok('6.9 --force olmadan yazmaz', cikti.includes('atlandi') && mtimeAyni);
  * ========================================================================== */
 console.log('\n--- buyuk bolge ---');
 const MADENLER = ['stone', 'copper', 'coal', 'iron'];
-const TOPLANACAK = [...MADENLER.map((m) => `ore_${m}`), 'fish_spot', 'glowcap'];
+const TOPLANACAK = [...MADENLER.map((m) => `ore_${m}`), 'fish_spot', 'glowcap', 'ore_crystal', 'cave_mushroom'];
 const YENILER = [...TOPLANACAK.flatMap((a) => [a, `${a}_empty`]), 'coach_station', 'plot_sign', 'plot_stake'];
 const res = (ad) => `resources/${ad}.png`;
 /** Resmin (ya da seridin ilk karesinin) opak pikselleri: [{ x, y, renk }]. */
@@ -232,6 +233,42 @@ dene('7.10 spawn karolari: yeni yedi tur 19-25, eski numaralar ayni, olcu ve aya
     if (!t || t.width !== p.w / (n.kare || 1) || t.height !== p.h || t.imagewidth !== p.w || oz.kind !== k || oz.ayakPay !== n.ayakPay) hata.push(`${k}: karo veriyle ayni degil (npm run gen:spawn:force)`);
   }
   return [SPAWN_TURLERI.slice(19, 26).join() === YEDI.join() && hata.length === 0, hata.join(' | ')];
+});
+
+/* ==========================================================================
+ * 8) MAGARA: KRISTAL, MAGARA MANTARI, MAGARA OLTA YERI
+ * ========================================================================== */
+console.log('\n--- magara ---');
+const emitSay = (d) => { const m = png(d.replace('.png', '.yuzey.png')); return classifyMask(m.rgba, m.w * m.h).filter((c) => c === SURFACE.EMIT).length; };
+
+dene('8.1 kristalin iki resmi de 14x13 pikseli gecmez', () => {
+  const o = [NODE.ore_crystal.sprite, NODE.ore_crystal.spriteEmpty].map(png);
+  return [o.every((p) => p.w <= 14 && p.h <= 13), o.map((p) => `${p.w}x${p.h}`).join(', ')];
+});
+dene('8.2 kristalin renkleri geceleri isir (EMIT); kirik dibinde o renkler de isik da yok', () => {
+  const kume = new Set(KRISTAL_ISIK), say = (d) => opaklar(d).filter((q) => kume.has(hexi(q.renk))).length;
+  const n = NODE.ore_crystal, dolu = emitSay(n.sprite), bos = emitSay(n.spriteEmpty);
+  return [dolu >= 20 && dolu === say(n.sprite) && bos === 0 && say(n.spriteEmpty) === 0, `dolu ${dolu}, bos ${bos}`];
+});
+dene('8.3 magara mantari isiksiz', () => {
+  const n = NODE.cave_mushroom, e = [n.sprite, n.spriteEmpty].map(emitSay);
+  return [e.every((v) => v === 0), e.join(', ')];
+});
+dene('8.4 kristal kendi isigini kesmez: kucuk carpisma, golge izi yok', () => {
+  const n = NODE.ore_crystal;
+  return [n.collision.w === 12 && n.collision.h === 6 && shadowRectsFor(ENTITY.NODE, n) === null, ''];
+});
+dene('8.5 magara olta yeri nehir olta yerinin cizimini kullanir', () => {
+  const m = NODE.fish_spot_cave, n = NODE.fish_spot_river;
+  return [['sprite', 'spriteEmpty', 'kare', 'kareMs', 'shadowBlob', 'collision'].every((a) => m[a] === n[a]), ''];
+});
+dene('8.6 spawn karolari: magaranin uc dugumu 35-37, olcu veriyle bir', () => {
+  const UC = ['ore_crystal', 'cave_mushroom', 'fish_spot_cave'], tiles = JSON.parse(kaynak('assets/tilesets/meadow_spawn.tsj')).tiles;
+  const hata = UC.filter((k, i) => {
+    const t = tiles.find((q) => q.type === k), n = NODE[k], p = png(n.sprite);
+    return t?.id !== 35 + i || t.width !== p.w / (n.kare || 1) || t.height !== p.h || t.image !== `../sprites/${n.sprite}`;
+  });
+  return [hata.length === 0, hata.join(', ')];
 });
 
 console.log(`\n${pass}/${pass + fail} gecti`);

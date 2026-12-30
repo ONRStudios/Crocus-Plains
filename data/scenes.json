@@ -13,7 +13,8 @@
     "deneme       : true ise deneme haritasi (hep kapali); yalniz DENEME_SAHNE=<id> ile acilan sunucuda",
     "               yuklenir ve her giris onun baslangicina duser (docs/CONTENT.md bolum 48)."
   ],
-  "kapaliOzellikler": ["fish_spot_swamp", "mob_bat", "mob_spider", "mob_bear"],
+  "kapaliOzellikler": ["fish_spot_swamp", "mob_bat", "mob_spider", "mob_bear",
+    "ore_crystal", "cave_mushroom", "fish_spot_cave"],
   "scenes": [
     {
       "id": "meadowbrook",

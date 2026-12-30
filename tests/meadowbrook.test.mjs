@@ -226,7 +226,7 @@ const INSANLAR = ['npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', '
   const oyunResmi = spawnTiles.filter((t) => !INSANLAR.includes(t.type)).map((t) => t.image.replace('..', '/assets'));
   const sizan = [...istenen, ...liste].filter((u) => u.includes('npc_onizleme'));
   ok('8.13c oyun insan onizlemesini indirmez; oteki spawn resimleri eskisi gibi gelir',
-    sizan.length === 0 && Data.npcs.npc_miller && oyunResmi.length === 29 && istenen.join() === oyunResmi.join(), sizan.join(', ') || `${istenen.length} resim`);
+    sizan.length === 0 && Data.npcs.npc_miller && oyunResmi.length === 32 && istenen.join() === [...new Set(oyunResmi)].join(), sizan.join(', ') || `${istenen.length} resim`);
 }
 
 /* 8.14 */

@@ -1,4 +1,4 @@
-// Buyuk bolgenin toplanacaklari: dort maden (dolu ve kazilmis), balik yeri, ay mantari.
+// Toplanacaklar: dort maden (dolu ve kazilmis), balik yeri, ay mantari; magaranin kristali ve mantari.
 // Tarz kaynak.js ile ayni: palet, dama gecis, sol-ust isik, 1 px INK kontur, yumusak yer golgesi.
 import { Tuval, hash, hex } from './firca.js';
 import { golge } from './nesne.js';
@@ -301,5 +301,71 @@ export function ayMantariBos() {
   parca(t, (b) => b.izgara(['Kk', 'ac'], SONUK, 4, z - 1));
   parca(t, (b) => b.izgara(['.Tt.', 'Tttu', '.ab.', '.ac.'], SONUK, 12, z - 3));
   parca(t, (b) => b.izgara(['Tt', 'ac'], SONUK, 17, z - 1));
+  return t;
+}
+
+// ---------------------------------------------------------------------------
+// MAGARA KRISTALI: uc ince parca, en cok 14x13 (buyugu goze batiyor). KRISTAL_ISIK renkleri yuzey
+// maskesinde EMIT; cevreye vurdugu isik haritanin 'lights' katmanindan gelir. Kirik dibi sonuk.
+// ---------------------------------------------------------------------------
+const KR_KONTUR = '#16283f';
+export const KRISTAL_ISIK = ['#2f5f8e', '#6aa6d2', '#aed8f0', '#e6f6ff', '#ffffff'];
+// d golge, o orta, a acik, p parlak yuz, x parilti
+const KR_RENK = Object.fromEntries([...'doapx'].map((h, i) => [h, KRISTAL_ISIK[i]]));
+const SONUK_KR = { d: '#2c3a4e', o: '#47596e', a: '#6f8296' };
+export function kristal() {
+  const t = new Tuval(14, 13);
+  golge(t, 7, 10.4, 6, 1.5, 80);
+  parca(t, (b) => b.izgara([
+    '......p.....',
+    '.....ppo....',
+    '.....pxo....',
+    '..p..ppo....',
+    '..pa.paod.p.',
+    '..pod.aod.po',
+    '...podaodpod',
+    '...poapoopod',
+    '..ppoappodod',
+  ], KR_RENK, 1, 1), KR_KONTUR);
+  return t;
+}
+export function kristalBos() {
+  const t = new Tuval(14, 9);
+  golge(t, 7, 6.4, 6, 1.5, 80);
+  parca(t, (b) => b.izgara([
+    '.....a......',
+    '..a..aod....',
+    '..aodaoo.a..',
+    '.oooooooodo.',
+  ], SONUK_KR, 1, 2), KR_KONTUR);
+  return t;
+}
+
+// ---------------------------------------------------------------------------
+// MAGARA MANTARI: boz kahve uc mantar, isiksiz. Toplanmisinda kesik saplar.
+// ---------------------------------------------------------------------------
+const KAHVE = ['#3d2c24', '#6b4c38', '#8f6b4b', '#b08c64', '#d3b68c'];
+const SOLUK_SAP = ['#8d7c68', '#b9a78c', '#dccdb0'];
+/** Tek mantar: (x, y) sapin sol dibi, boy sap yuksekligi, sapka satirlari ustten alta (harf = KAHVE). */
+function kahveMantar(b, x, y, boy, sapka) {
+  for (let j = 0; j < boy; j++) { b.koy(x, y - j, SOLUK_SAP[2]); b.koy(x + 1, y - j, SOLUK_SAP[j === boy - 1 ? 0 : 1]); }
+  b.izgara(sapka, Object.fromEntries([...'abcde'].map((h, i) => [h, KAHVE[i]])), x + 1 - sapka[0].length / 2, y - boy - sapka.length + 1);
+}
+export function magaraMantari() {
+  const W = 18, H = 14, t = new Tuval(W, H), z = H - 4;
+  golge(t, 9, H - 2.6, 8, 1.6, 80);
+  parca(t, (b) => kahveMantar(b, 8, z, 4, ['..eedc..', '.edddcc.', 'eddcccbb', 'aaaaaaaa']), KAHVE[0]);
+  parca(t, (b) => kahveMantar(b, 3, z, 2, ['.ed.', 'edcb', 'aaaa']), KAHVE[0]);
+  parca(t, (b) => kahveMantar(b, 13, z, 2, ['.dc.', 'ddcb', 'aaaa']), KAHVE[0]);
+  return t;
+}
+export function magaraMantariBos() {
+  const W = 18, H = 10, t = new Tuval(W, H), z = H - 4;
+  golge(t, 9, H - 2.6, 8, 1.6, 80);
+  // kesik sap: ustte acik renk kesik yuz, altinda sap
+  const kesik = (x, boy) => parca(t, (b) => {
+    for (let j = 0; j < boy; j++) { const ust = j === boy - 1; b.koy(x, z - j, ust ? KAHVE[4] : SOLUK_SAP[2]); b.koy(x + 1, z - j, ust ? KAHVE[3] : SOLUK_SAP[0]); }
+  }, KAHVE[0]);
+  kesik(8, 5); kesik(3, 3); kesik(13, 3);
   return t;
 }

@@ -27,6 +27,7 @@
     { "id": "copper_ore",   "name": "Bakır Cevheri",   "icon": 9,  "tier": 1, "stack": 200, "category": "material", "value": 6,  "weight": 3.5, "tags": ["ore"] },
     { "id": "iron_ore",     "name": "Demir Cevheri",   "icon": 10, "tier": 2, "stack": 200, "category": "material", "value": 14, "weight": 4.0, "tags": ["ore"] },
     { "id": "coal",         "name": "Kömür",           "icon": 11, "tier": 1, "stack": 200, "category": "material", "value": 5,  "weight": 1.5, "tags": ["fuel"] },
+    { "id": "cave_crystal", "name": "Mağara Kristali", "icon": 104, "tier": 2, "stack": 100, "category": "material", "value": 30,  "weight": 0.5, "tags": ["gem"] },
     { "id": "copper_ingot", "name": "Bakır Külçe",     "icon": 12, "tier": 1, "stack": 100, "category": "material", "value": 18, "weight": 2.0, "tags": ["ingot", "refined"] },
     { "id": "iron_ingot",   "name": "Demir Külçe",     "icon": 13, "tier": 2, "stack": 100, "category": "material", "value": 40, "weight": 2.5, "tags": ["ingot", "refined"] },
     { "id": "steel_ingot",  "name": "Çelik Külçe",     "icon": 66, "tier": 3, "stack": 100, "category": "material", "value": 90, "weight": 2.6, "tags": ["ingot", "refined"],

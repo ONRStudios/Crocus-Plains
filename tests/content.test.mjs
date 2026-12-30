@@ -356,5 +356,28 @@ for (const rid of ['pants_wool', 'stew', 'pie']) {
     (r.inputs || []).map((i) => i.item).join(' + '));
 }
 
+/* ==========================================================================
+ * 6) MAGARANIN TOPLANACAKLARI (ic mekanlar tasarimi 10)
+ * ========================================================================== */
+console.log('\n--- magara ---');
+{
+  const { npcBuyPrice } = await import('../shared/formulas.js');
+  const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
+  const ozet = (n) => n && [n.name, n.skill, n.reqLevel, n.tool, n.gatherMs, n.xp, n.uses, n.respawnMs, !!n.nightOnly,
+    (n.yields || []).map((y) => `${y.item}:${y.min}-${y.max}:${y.chance}`).join(' ')].join('|');
+  const BEKLENEN = {
+    ore_crystal: 'Mağara Kristali|mining|8|pickaxe|3000|26|2|300000|false|cave_crystal:1-1:1',
+    cave_mushroom: 'Mağara Mantarı|foraging|1||1400|6|2|120000|false|mushroom:1-2:1',
+    fish_spot_cave: 'Mağara Olta Yeri|fishing|8|rod|3400|26|2|160000|false|fish_eel:1-2:1 fish_river:1-1:0.35',
+  };
+  for (const [id, deger] of Object.entries(BEKLENEN)) ok(`24. ${id} tasarimdaki degerlerde`, ozet(NODE[id]) === deger, ozet(NODE[id]) || 'YOK');
+  const k = itemById.cave_crystal;
+  ok('25. Magara kristali: kademe 2, yigin 100, deger 30, agirlik 0,5', !!k && k.name === 'Mağara Kristali' && k.tier === 2
+    && k.stack === 100 && k.category === 'material' && k.value === 30 && k.weight === 0.5 && k.tags.join() === 'gem');
+  ok('26. Kristal kazilarak ele gecer', nereden.get('cave_crystal') === 'node:ore_crystal', nereden.get('cave_crystal') || 'YOK');
+  ok('27. Idareye satisi 7 akce', npcBuyPrice(k?.value ?? 0) === 7, `${npcBuyPrice(k?.value ?? 0)} akce`);
+  ok('28. Uc dugum henuz haritada yok: kapaliOzellikler', Object.keys(BEKLENEN).every(kapaliOzellik));
+}
+
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

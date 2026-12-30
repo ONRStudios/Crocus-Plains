@@ -27,7 +27,7 @@ import { IKONLAR as GRUP3 } from './ikonlar/esya-3.js';
 import { HAVA, HARITA, CIZGI, ROZET } from './ikonlar/hud.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 208;
+const HUCRE = 16, SUTUN = 8, ATLAS_W = 128, ATLAS_H = 224;
 // GRUP3 sonda: greatsword:steel icin GRUP2'deki gecici sekli ezer
 export const IZGARALAR = { ...GRUP1, ...GRUP2, ...GRUP3 };
 

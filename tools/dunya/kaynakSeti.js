@@ -27,7 +27,7 @@
  * Cit ve kapi maskesi 'bina', 'agac' DEGIL: agac kurali her karonun iki kenarini yan yuz
  * boyar, yan yana dizilen citte isik her karoda bir dikis yapardi. Cizimleri yapi.js'te.
  *
- * Madenler, olta yeri, ay mantari maden.js'te; ulasim duraginin bekleyen arabasi atliAraba.js'te.
+ * Madenler, olta yeri, ay mantari, magaranin kristali ve mantari maden.js'te; ulasim duraginin bekleyen arabasi atliAraba.js'te.
  * fish_spot_swamp burada YOK: bataklik haritasina kadar tools/gen-placeholder-assets.js yazar.
  * ---------------------------------------------------------------------------
  */
@@ -51,6 +51,7 @@ const OCAK = { ust: renkKumesi(K.OCAK_UST), isik: renkKumesi(K.OCAK_ISIK) };
 const CIT = { ust: renkKumesi(Y.YAPI_UST) };
 const MANTAR = { isik: renkKumesi(M.MANTAR_ISIK), golgeZemin: true, hale: M.HALE };
 const MESALE = { isik: renkKumesi(Y.MESALE_ISIK) };
+const KRISTAL = { isik: renkKumesi(M.KRISTAL_ISIK), golgeZemin: true };
 
 // ad, cizim, kare, maske, maske ayari
 const TABLO = [
@@ -91,6 +92,8 @@ const TABLO = [
   ['ore_iron', M.demirDamari, 1, 'agac'], ['ore_iron_empty', M.demirBos, 1, 'agac', ZEMIN],
   ['fish_spot', M.balikYeri, M.BALIK_KARE, 'agac', ZEMIN], ['fish_spot_empty', M.balikBos, 1, 'agac', ZEMIN],
   ['glowcap', M.ayMantari, 1, 'fener', MANTAR], ['glowcap_empty', M.ayMantariBos, 1, 'agac', ZEMIN],
+  ['ore_crystal', M.kristal, 1, 'fener', KRISTAL], ['ore_crystal_empty', M.kristalBos, 1, 'agac', ZEMIN],
+  ['cave_mushroom', M.magaraMantari, 1, 'agac', ZEMIN], ['cave_mushroom_empty', M.magaraMantariBos, 1, 'agac', ZEMIN],
   ['coach_station', atliAraba, 1, 'agac'],
 ];
 

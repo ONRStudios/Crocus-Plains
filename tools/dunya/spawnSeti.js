@@ -27,7 +27,7 @@ import { HUCRE } from './karakter/iskelet.js';
 /**
  * Karosu olan spawn turleri. SIRA KIMLIKTIR: haritalar karoyu numarasiyla tutar, yeni tur
  * SONA eklenir. Ilk 14'u kasabanin (dugum, istasyon, canavar); sonrakiler buyuk bolgenin
- * (canavar, kaynak ve durak, insan); son uc magaranin.
+ * (canavar, kaynak ve durak, insan); son alti magaranin.
  */
 export const SPAWN_TURLERI = [
   'tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
@@ -37,6 +37,7 @@ export const SPAWN_TURLERI = [
   'ore_stone', 'ore_copper', 'ore_coal', 'ore_iron', 'fish_spot_river', 'glowcap', 'station_coach',
   'npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', 'npc_miller', 'npc_peddler',
   'mob_bat', 'mob_spider', 'mob_bear',
+  'ore_crystal', 'cave_mushroom', 'fish_spot_cave',
 ];
 
 /** Insanin Tiled onizlemesi (assets/sprites/ altina gore). */

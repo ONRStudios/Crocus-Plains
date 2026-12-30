@@ -4,7 +4,7 @@
   "tiledversion": "1.11.0",
   "name": "meadow_spawn",
   "columns": 0,
-  "tilecount": 35,
+  "tilecount": 38,
   "tilewidth": 80,
   "tileheight": 58,
   "margin": 0,
@@ -719,6 +719,70 @@
           "name": "kind",
           "type": "string",
           "value": "mob_bear"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "ore_crystal",
+      "image": "../sprites/resources/ore_crystal.png",
+      "imagewidth": 14,
+      "imageheight": 13,
+      "x": 0,
+      "y": 0,
+      "width": 14,
+      "height": 13,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "ore_crystal"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "cave_mushroom",
+      "image": "../sprites/resources/cave_mushroom.png",
+      "imagewidth": 18,
+      "imageheight": 14,
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 14,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "cave_mushroom"
+        },
+        {
+          "name": "ayakPay",
+          "type": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "fish_spot_cave",
+      "image": "../sprites/resources/fish_spot.png",
+      "imagewidth": 120,
+      "imageheight": 16,
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 16,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "fish_spot_cave"
         }
       ]
     }
