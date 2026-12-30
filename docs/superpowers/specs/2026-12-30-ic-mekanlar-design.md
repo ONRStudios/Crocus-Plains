@@ -28,9 +28,9 @@ hizin ya da FPS'in degismesi.
 
 ## 3. Yaklasimlar
 
-A. **Her kat ayri kucuk harita, herkese ortak (secildi, kullanici).** Dukkan icleri boyle calisir; her kat Tiled'da acilir. B.
-Her gruba ayri kopya: grup sistemi yok, sunucuda her kopya yer tutar, iceride kimseye rastlanmaz. C. Buyuk haritanin kosesine
-gizlemek: M haritasi, hava ve gece kurallari karisir.
+- A. **Her kat ayri kucuk harita, herkese ortak (secildi, kullanici).** Dukkan icleri boyle calisir; her kat Tiled'da acilir.
+- B. Her gruba ayri kopya: grup sistemi yok, sunucuda her kopya yer tutar, iceride kimseye rastlanmaz.
+- C. Buyuk haritanin kosesine gizlemek: M haritasi, hava ve gece kurallari karisir.
 
 Kullanicinin kararlari: **sandiklar dahil her sey ortak**; **bayilan en yakin durakta uyanir**; Donus Tomari kasaba meydanina.
 
@@ -254,7 +254,9 @@ tanimdir. Metinleri ben yazarim. Madenci Rasim ve avcinin diyaloguna kendi yerle
   8094'te gezer; boyut, koridor genisligi ve karanlik degeri kesinlesir. Test yazilmaz.
 
 1. **Magara:** 5-8. bolumlerin tamami (cati haric), kemer yuvasi, yarasa, orumcek, ayi, kristal, olta yeri, fener.
-2. **Maden:** tas yuruyen, gocuk, asansor, Bekci. 3. **Kule:** okcu, defter, cati ve hava, Komutan. 4. **Mezar ve kovuk.**
+2. **Maden:** tas yuruyen, gocuk, asansor, Bekci.
+3. **Kule:** okcu, defter, cati ve hava, Komutan.
+4. **Mezar ve kovuk.**
 
 Her adimin kendi plani, dali, denetimi ve main onayi olur.
 
