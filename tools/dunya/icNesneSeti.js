@@ -11,6 +11,8 @@
  * AYAK ve RESMIN ALTI ayri yerdir: ayagin altinda birkac satir golge ya da etek kalir.
  * `derinlik` bu paydir (cizimden okunur). Haritada nesne resmin altindan tutulur:
  * nesnenin y'si = ayagin y'si + derinlik.
+ * Uc karo tutanlar (obek, sutun, halat_inis) x = n,5 karoya konur: kapanan uc karo ancak
+ * orada cizimin altinda ortalanir, tam sayida biri sagda bos gorunen yere duser.
  *
  * taban "dx,dy,w,h" resmin alt ortasina gore. Kapladigi karo sayisi, nesne nereye
  * konursa konsun aynidir (tests/ic-nesne 9.2): 48 px her yerde uc sutun, 16 px'ten dar

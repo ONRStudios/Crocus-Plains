@@ -181,6 +181,42 @@ ok('5.16 bilinmeyen engel uyarilir ve yazilmaz', uyarilar.length === 1 && uyaril
   fs.rmSync(kok, { recursive: true, force: true });
 }
 
+/* 5.19: kayasi ve suyu uretecten gelen harita (`uretilenCarpisma`, magara): arac yalniz collision_nesne'yi yazar; tur -> karo haritanin KENDI engel setinden */
+{
+  const IC = ['ic_engel', 'ic_nesne'], nesneSeti = oku('assets/tilesets/ic_nesne.tsj'), engelSeti = oku('assets/tilesets/ic_engel.tsj');
+  const karo = (ad) => nesneSeti.tiles.find((t) => t.type === ad), NESNE_GID = engelSeti.tilecount + 1;
+  const engel = (tur) => 1 + engelSeti.tiles.find((t) => t.type === tur).id;
+  const nesne = (id, ad, a, b, ek) => ({ id, name: '', x: a * 16 + 8 - karo(ad).width / 2, y: b * 16 + 12, width: karo(ad).width, height: karo(ad).height, gid: NESNE_GID + karo(ad).id, ...ek });
+  const kat = (name, data) => ({ name, type: 'tilelayer', width: 8, height: 8, data, properties: [{ name: 'collision', type: 'bool', value: true }] });
+  const kaya = bos(64).map((v, i) => (i < 8 ? engel('kaya_yuzu') : v)), elle = bos(64); elle[63] = engel('duvar');
+  const magara = {
+    type: 'map', width: 8, height: 8, tilewidth: 16, tileheight: 16, properties: [{ name: 'uretilenCarpisma', type: 'bool', value: true }],
+    tilesets: IC.map((ad, i) => ({ firstgid: i ? NESNE_GID : 1, source: `../tilesets/${ad}.tsj` })),
+    layers: [
+      { name: 'nesneler', type: 'objectgroup', objects: [nesne(1, 'dikit_b1', 2, 3), nesne(2, 'dikit_o1', 5, 5, { properties: [{ name: 'engel', type: 'string', value: 'duvar' }] }),
+        nesne(3, 'dikit_o2', 6, 6, { properties: [{ name: 'engel', type: 'string', value: 'govde' }] })] },
+      kat('collision_elle', elle), kat('collision_nesne', bos(64).map((v, i) => (i === 40 ? engel('alcak') : v))), kat('collision_oto', kaya),
+    ],
+  };
+  const { tmj: y, degisen, uyarilar: u } = carpismaYenile(magara, haritaOf(magara));
+  const beklenen = bos(64); beklenen[3 * 8 + 2] = engel('alcak'); beklenen[5 * 8 + 5] = engel('duvar');
+  ok('5.19a uretilenCarpisma haritasinda nesne engelleri collision_nesne\'ye, ic_engel karolariyla', esit(katman(y, 'collision_nesne').data, beklenen) && degisen === 3, `${degisen} kare`);
+  const oteki = (j) => JSON.stringify({ ...j, layers: j.layers.filter((l) => l.name !== 'collision_nesne') });
+  ok('5.19b collision_oto, collision_elle ve geri kalani ayni kalir', oteki(y) === oteki(magara));
+  ok('5.19c setinde olmayan tur (ic_engel\'de govde yok) uyarilir, yazilmaz', u.length === 1 && u[0].id === 3 && u[0].engel === 'govde', JSON.stringify(u));
+
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'harita-magara-')), yol = path.join(kok, 'maps', 'magara.tmj');
+  for (const d of ['maps', 'tilesets']) fs.mkdirSync(path.join(kok, d));
+  for (const ad of IC) fs.copyFileSync(abs(`assets/tilesets/${ad}.tsj`), path.join(kok, 'tilesets', `${ad}.tsj`));
+  fs.writeFileSync(yol, JSON.stringify({ ...magara, properties: [...magara.properties, { name: 'ozet', type: 'string', value: 'abc' }] }));
+  const kos = (...ek) => { const r = spawnSync(process.execPath, ['tools/harita-carpisma.js', yol, ...ek], { cwd: ROOT, encoding: 'utf8' }); return { kod: r.status, cikti: `${r.stdout}${r.stderr}`.trim() }; };
+  const denetim = kos(), force = kos('--force'), sonra = JSON.parse(fs.readFileSync(yol, 'utf8'));
+  ok('5.19d denetim harita:carpisma:force\'u soyler, gen:bolge\'yi degil; uyari gecerli turleri setten yazar', denetim.kod === 0 && /: 3 kare değişecek .*harita:carpisma:force/.test(denetim.cikti)
+    && denetim.cikti.includes('duvar, kaya_yuzu, su, alcak'), denetim.cikti);
+  ok('5.19e --force ozeti olan bu haritayi atlamaz, yazar', force.kod === 0 && /3 kare yazildi/.test(force.cikti) && esit(katman(sonra, 'collision_nesne').data, beklenen), force.cikti);
+  fs.rmSync(kok, { recursive: true, force: true });
+}
+
 /* 5.12 - yeni Meadowbrook gelince (Gorev 8) gosterim haritasi sahne olmaktan cikti, test fiksturu kaldi */
 const sahneler = oku('data/scenes.json').scenes;
 ok('5.12 fikstur dosyasi var, sahne degil', fs.existsSync(abs(HARITA))

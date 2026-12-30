@@ -13,6 +13,11 @@
  *
  * URETILEN harita (`ozet` ozelligi, tools/gen-bolge.js) denetlenir ama --force ile
  * YAZILMAZ: yazilsa ozeti tutmaz, uretec onu elle degismis sanip durur.
+ *
+ * MAGARA katlari (`uretilenCarpisma` ozelligi, tools/gen-ic-magara.js) yazilir: kaya, su ve
+ * ucurum plandan gelir ('collision_oto', DOKUNULMAZ), nesnelerin engeli 'collision_nesne'dedir
+ * ve yalniz o yeniden hesaplanir. Boylece Tiled'da tasinan dikitin engeli de tasinir. Ozet
+ * artik tutmaz; nesne tasininca zaten tutmuyordu.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -20,8 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
-import { carpismaYenile } from './dunya/harita.js';
-import { ENGEL_TURLERI } from './dunya/zeminDuzen.js';
+import { carpismaYenile, engelSeti } from './dunya/harita.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FORCE = process.argv.includes('--force');
@@ -51,9 +55,9 @@ for (const rel of haritalar) {
     const harita = new TiledMap(tmj, ad, { tilesetDefs: readTilesetDefs(tmj, yol) });
     const { tmj: yeni, degisen, uyarilar } = carpismaYenile(tmj, harita);
     for (const u of uyarilar) {
-      console.log(`${ad}: UYARI - nesne ${u.id} (${u.ad}): bilinmeyen engel türü "${u.engel}" - çarpışma yazılmadı (geçerli türler: ${ENGEL_TURLERI.join(', ')})`);
+      console.log(`${ad}: UYARI - nesne ${u.id} (${u.ad}): bilinmeyen engel türü "${u.engel}" - çarpışma yazılmadı (geçerli türler: ${engelSeti(harita).turler.join(', ')})`);
     }
-    const uretilen = tmj.properties?.some((p) => p.name === 'ozet');
+    const uretilen = harita.properties.uretilenCarpisma !== true && tmj.properties?.some((p) => p.name === 'ozet');
     if (!FORCE) {
       console.log(`${ad}: ${degisen} kare değişecek (yazmak için npm run ${uretilen ? 'gen:bolge:force' : 'harita:carpisma:force'})`);
       continue;

@@ -113,9 +113,12 @@ konagi; `ic_maden_3` asansoru -> nobetci odasi. Kulede kestirme yok.
 | Magara gecidi | Nerede (karo) | Nereye |
 |---|---|---|
 | Çık (yuruyerek) | kat 1: 33, 102 | Meadowbrook, `giris_ic_magara_1` |
-| Halatla in / Halata tırman | kat 1: 16, 25 / kat 2: 14, 19 | birbirine |
-| Halatla in / Halata tırman | kat 2: 117, 93 / kat 3: 12, 47 | birbirine |
-| Çatlaktan çık (tek yon) | kat 3: 120, 86 | kat 1 avci konagi: 51, 86 |
+| Halatla in / Halata tırman | kat 1: (16.5, 25.4) / kat 2: (14.5, 19) | birbirine |
+| Halatla in / Halata tırman | kat 2: (117.5, 93.4) / kat 3: (12.5, 47) | birbirine |
+| Çatlaktan çık (tek yon) | kat 3: (121.3, 81.6) | kat 1 avci konagi: (51, 86) |
+
+Halatlar x = n.5'te: uc karo tutan delik ancak orada kapattigi karolarin ortasindadir. Catlak acik zeminde degil kayanin
+yuzunde durur (ayagi (121.3, 81)), gecidi hemen onundeki zemindedir. Varis noktalari ve adlari `tools/ic/magara/elle.js`'te.
 
 M haritasinda kapinin simgesi hedef sahnenin `mapIcon`'undan gelir: `cave`, `mine`, `tower`, `tomb`; ancak o yer kesfedilince
 gorunur. Numara ve ad yazilmaz. Dunya haritasindaki "buradasin" isareti `disari.sahne`'den bulunur. Her katin kendi sisi ve
@@ -134,7 +137,8 @@ Boylece camur, yosun, su ve kaya kenarlari yumusak birlesir, kaya duz cizgiyle b
   kalacaksa listeler ve yazmaz. Boylece kullanici duzenledikten sonra da kayanin sekli degisebilir, resim ile duvar ayri dusmez.
 - **Devir 1B bitince olur:** 1B haritaya sandik ve Ağ Anası ekler. O zamana kadar kat dosyalarini uretec yazar; dosya Tiled'da
   elle degismisse (`ozet` farki, buyuk haritadaki gibi) ustune yazmaz, durur ve soyler. Sonra `devredildi: true`.
-- `harita:carpisma` araci bu katlari atlar (`uretilenCarpisma: true`); yoksa kayanin engelini silerdi.
+- Kati nesnelerin engeli ayri katmandadir: `collision_nesne`. `uretilenCarpisma: true` olan haritada `harita:carpisma:force` YALNIZ
+  onu yeniden yazar, `collision_oto`'ya dokunmaz: yazsa kayanin engelini silerdi, katlari atlasa tasinan nesnenin engeli tasinmazdi.
 - Denemenin araclari temel alinir: `onizleme/magara/plan.mjs`, `boya.mjs`, `nesneler.mjs`, `yerlesim.mjs`, `uret.mjs`. Sikistirilmis
   deneme kodudur; depoya okunur, bolunmus ve aciklamali girer. `Math.random` yok, ayni plan ayni bayti verir.
 - Olcu: kat basina 0,65 / 0,76 / 0,93 MB resim, 0,16-0,20 MB harita, tarayicida 15-20 MB bellek. Ilk giriste inerler, sonra
@@ -411,7 +415,7 @@ sayfasi (`magara.html` gibi) kullaniciya gosterilir, onaylaninca yapilir. Her ad
   menzilli canavar duvarin cevresinden gorecek yere gelir; kapidan gecenin izi silinir; nehrin karsisindan vurulan ayi 4 sn'de
   doner ve can kaybetmez. `takilma.mjs` olcusu testlesir: butun canavarlar kovalarken TUR BASINA (ayi dahil) takilma %5'in altinda.
 - Gorus: `kaya_yuzu` isigi gecirir, gorusu ve oku keser; eski haritalarda gorus sonucu degismez.
-- Tiled: dikit tasininca engeli de tasinir; `--zemin` elle duzenlenen katmanlara dokunmaz; `harita:carpisma` katlari atlar.
+- Tiled: dikit tasininca engeli de tasinir; `--zemin` elle duzenlenen katmanlara dokunmaz; `harita:carpisma` yalniz `collision_nesne`'yi yazar.
 - Sunucu: duvar arkasindaki oyuncu fark edilmez, okla vurulamaz, ok eksilmez; cit ve su gorusu kesmez; 3 sn gormeyince birakir
   ve izden doner; her giriste bayilan dogru yerde uyanir (maden -> meydan, mezar -> Vadi Yolu); ayni tick'te iki vurus tek
   bayilma; kapidan gecerken bayilan kapiya degil duraga gider; varista ilk harekete kadar hasar yok; akce lesten cuzdana gecer;

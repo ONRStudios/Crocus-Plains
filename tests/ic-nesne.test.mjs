@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 import { decodePNG, encodePNG } from '../tools/png.js';
 import { hex } from '../tools/dunya/firca.js';
-import { nesneDosyalari } from '../tools/dunya/nesneYaz.js';
+import { nesneDosyalari, nesneTsj } from '../tools/dunya/nesneYaz.js';
+import { kimlikleriKoru } from '../tools/dunya/nesneSeti.js';
 import { IC_ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
 import { IC_NESNELER } from '../tools/dunya/icNesneSeti.js';
 import * as cizim from '../tools/ic/magara/cizim.js';
@@ -83,12 +84,16 @@ const { IC_NESNELER: IKINCI } = await import('../tools/dunya/icNesneSeti.js?ikin
 const farkli = IKINCI.flatMap((n) => nesneDosyalari(n))
   .filter(({ rel, tuval }) => !fs.existsSync(abs(rel)) || !Buffer.from(encodePNG(tuval.w, tuval.h, tuval.d)).equals(fs.readFileSync(abs(rel))))
   .map(({ rel }) => rel);
+const tsjMetni = `${JSON.stringify(nesneTsj('ic_nesne', IKINCI, kimlikleriKoru(ts, IKINCI.map((n) => n.ad))), null, 2)}\n`;
+if (!fs.existsSync(abs(TSJ)) || fs.readFileSync(abs(TSJ), 'utf8') !== tsjMetni) farkli.push(TSJ);
 ok('9.1e Uretecin ciktisi diskteki dosyalarla bayt bayt ayni', !farkli.length, farkli.length ? `${farkli.length} dosya, ilk: ${farkli[0]}` : '');
-ok('9.1f --force olmadan yazmaz', !!karo('mum') && (() => {
+// Eksik dosya varken uretec calistirilmaz: seceneksiz de olsa eksigi depoya yazardi
+const eksikler = [TSJ, ...IC_NESNELER.flatMap((n) => nesneDosyalari(n)).map(({ rel }) => rel)].filter((rel) => !fs.existsSync(abs(rel)));
+ok('9.1f --force olmadan yazmaz', !eksikler.length && (() => {
   const dosyalar = [TSJ, 'assets/sprites/dunya/mum.png'], damga = () => dosyalar.map((r) => fs.statSync(abs(r)).mtimeMs).join();
   const once = damga(), cikti = execSync('node tools/gen-ic-nesne.js', { cwd: ROOT, encoding: 'utf8' });
   return cikti.includes('atlandı') && !cikti.includes('yazıldı') && damga() === once;
-})());
+})(), eksikler.length ? `eksik: ${eksikler.join(', ')}` : '');
 
 /* --- 9.2 kati kareler ve uzunlar --- */
 /** Ayagi (x, y) olan nesnenin tabaninin kapladigi kareler. Resmin alti ayaktan `derinlik` kadar asagidadir. */

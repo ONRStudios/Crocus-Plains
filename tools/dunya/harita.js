@@ -12,13 +12,16 @@
  *      araziCiz kurali); olcu kose haritasindan okunur.
  *   3) carpismaOto / carpismaYenile: 'collision_oto' katmani. Su, sinir, yukselti
  *      ve nesne tabanlarindan turetilir; 'collision_elle' katmanina asla dokunulmaz.
+ *   4) nesneCarpismasi: kayasi ve suyu uretecten gelen haritanin (`uretilenCarpisma`,
+ *      magara) nesne engelleri. Onlar ayri katmandadir ('collision_nesne'): kayanin
+ *      turu yalniz plandan bilinir, haritadan yeniden turetilemez.
  *
  * Ayni dosyayi ureticiler (tools/gen-dunya-deneme.js, tools/gen-meadowbrook.js),
  * arac (tools/harita-carpisma.js) ve testler okur.
  * ---------------------------------------------------------------------------
  */
 import { hash, gurultu } from './firca.js';
-import { ZEMIN, zeminId, doluId, ENGEL_TURLERI } from './zeminDuzen.js';
+import { ZEMIN, zeminId, doluId } from './zeminDuzen.js';
 import { nesneleriCoz, tabanHucreleri } from '../../shared/nesne.js';
 import { sinirCoz, SINIR_ENGEL, guneyeBakar } from './sinirDuzen.js';
 import { yukseltiCoz } from './bolgeDuzen.js';
@@ -99,6 +102,42 @@ function setKarolari(tmj, map, katmanAdi, ad, coz) {
 }
 
 /**
+ * Haritanin KENDI engel seti (meadow_engel ya da ic_engel): { gid(tur), turler }.
+ * Tur karonun adindan bulunur, sirasindan degil: iki setin sirasi farklidir. Sette olmayan tur 0.
+ */
+export function engelSeti(map) {
+  const set = map.tilesets.find((t) => /_engel$/.test(t.def?.name || ''));
+  if (!set) throw new Error('harita engel karo setini kullanmıyor (meadow_engel ya da ic_engel)');
+  const karolar = set.def.tiles || [];
+  return {
+    turler: karolar.map((t) => t.type),
+    gid: (tur) => { const t = karolar.find((k) => k.type === tur); return t ? set.firstgid + t.id : 0; },
+  };
+}
+
+/** Nesnelerin tabanlarini karo dizisine yazar: once yurunurler 0 (kopru tahtasi), sonra katilar kendi turleriyle. */
+function tabanlariYaz(map, out, engelGid, uyarilar) {
+  const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);
+  const yaz = (n, deger) => {
+    for (const [x, y] of tabanHucreleri(n)) if (map.inBounds(x, y)) out[y * map.width + x] = deger;
+  };
+  for (const n of nesneler) if (n.props.yurunur) yaz(n, 0);
+  for (const n of nesneler) {
+    if (n.props.yurunur) continue;
+    const gid = engelGid(n.props.engel);
+    if (!gid) { uyarilar.push({ id: n.id, ad: n.ad, engel: n.props.engel }); continue; }
+    yaz(n, gid);
+  }
+}
+
+/** 'collision_nesne' katmani gid'leri: yalniz nesne tabanlari. */
+export function nesneCarpismasi(map, uyarilar = []) {
+  const out = new Array(map.width * map.height).fill(0);
+  tabanlariYaz(map, out, engelSeti(map).gid, uyarilar);
+  return out;
+}
+
+/**
  * 'collision_oto' katmani gid'leri. Sira (sonuncu kazanir):
  *   1) su ya da derin katmanda en az 2 kosesi su olan kare -> 'su' engeli
  *      (su/derin katmani yoksa adim atlanir: ic mekanlar)
@@ -112,15 +151,10 @@ function setKarolari(tmj, map, katmanAdi, ad, coz) {
  *      'duvar'i 'alcak' yapilmaz (isik sizmasin); katman yoksa atlanir
  *   4) yurunur nesnelerin taban hucreleri -> 0 (kopru tahtasi)
  *   5) tabani olan diger nesnelerin taban hucreleri -> nesnenin 'engel' turu
- *      (ENGEL_TURLERI disindaki tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)
+ *      (engel setinde olmayan tur: uyarilar'a { id, ad, engel } eklenir, yazilmaz)
  */
 export function carpismaOto(tmj, map, uyarilar = []) {
-  const engelSet = map.tilesets.find((t) => t.def?.name === 'meadow_engel');
-  if (!engelSet) throw new Error('harita meadow_engel karo setini kullanmıyor');
-  const engelGid = (tur) => {
-    const i = ENGEL_TURLERI.indexOf(tur);
-    return i < 0 ? 0 : engelSet.firstgid + i;
-  };
+  const { gid: engelGid } = engelSeti(map);
   const W = map.width, H = map.height;
   const su = katman(tmj, 'su')?.data, derin = katman(tmj, 'derin')?.data;
   const out = new Array(W * H).fill(0);
@@ -152,28 +186,23 @@ export function carpismaOto(tmj, map, uyarilar = []) {
       if (guneyeBakar(bit)) alcak(i - W);
     }
   }
-  const nesneler = nesneleriCoz(map).filter((n) => n.tabanPx);
-  const yaz = (n, deger) => {
-    for (const [x, y] of tabanHucreleri(n)) if (map.inBounds(x, y)) out[y * W + x] = deger;
-  };
-  for (const n of nesneler) if (n.props.yurunur) yaz(n, 0);
-  for (const n of nesneler) {
-    if (n.props.yurunur) continue;
-    const gid = engelGid(n.props.engel);
-    if (!gid) { uyarilar.push({ id: n.id, ad: n.ad, engel: n.props.engel }); continue; }
-    yaz(n, gid);
-  }
+  tabanlariYaz(map, out, engelGid, uyarilar);
   return out;
 }
 
-/** collision_oto'yu yeniden hesaplar; yalniz o katmanin data'si degisir. { tmj (kopya), degisen, uyarilar } */
+/**
+ * Nesne engellerini yeniden hesaplar: `uretilenCarpisma` haritasinda yalniz 'collision_nesne', digerlerinde
+ * yalniz 'collision_oto' katmaninin data'si degisir. { tmj (kopya), degisen, uyarilar }
+ */
 export function carpismaYenile(tmj, map) {
   const yeni = JSON.parse(JSON.stringify(tmj));
-  const eski = katman(tmj, 'collision_oto').data;
+  const uretilen = map.properties.uretilenCarpisma === true, ad = uretilen ? 'collision_nesne' : 'collision_oto';
+  if (!katman(tmj, ad)) throw new Error(`${ad} katmanı yok`);
+  const eski = katman(tmj, ad).data;
   const uyarilar = [];
-  const veri = carpismaOto(tmj, map, uyarilar);
+  const veri = uretilen ? nesneCarpismasi(map, uyarilar) : carpismaOto(tmj, map, uyarilar);
   let degisen = 0;
   for (let i = 0; i < veri.length; i++) if (veri[i] !== eski[i]) degisen++;
-  katman(yeni, 'collision_oto').data = veri;
+  katman(yeni, ad).data = veri;
   return { tmj: yeni, degisen, uyarilar };
 }

@@ -35,7 +35,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { TiledMap } from '../shared/tiledMap.js';
 import { nesneleriCoz, siraAnahtari } from '../shared/nesne.js';
@@ -45,6 +44,7 @@ import { spawnAyak } from '../server/game/spawns.js';
 import { decodePNG, encodePNG } from './png.js';
 import { hash } from './dunya/firca.js';
 import { carpismaOto } from './dunya/harita.js';
+import { ozetHesapla } from './dunya/koruma.js';
 import { TARIF } from './bolge/tarif.js';
 import { araziKur, yapiNesneleri } from './bolge/arazi.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
@@ -56,7 +56,7 @@ import { bitkiNesneleri } from './bolge/bitki.js';
 import { canliKatmani } from './bolge/canli.js';
 import { yasamKur } from './bolge/yasam.js';
 
-export { yapiNesneleri };
+export { yapiNesneleri, ozetHesapla };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -163,10 +163,6 @@ function parselAdlari() {
 }
 
 /* ------------------------------------------------------------------ harita */
-/** Icerigin ozeti (sha256); `ozet` ozelliginin kendisi haric. */
-export const ozetHesapla = (tmj) => crypto.createHash('sha256')
-  .update(JSON.stringify({ ...tmj, properties: tmj.properties.filter((p) => p.name !== 'ozet') })).digest('hex');
-
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
 /** Buyuk bolgenin Tiled JSON'u. Ayni girdi ayni baytlari verir; tasinamayan parca ya da yer haritasinda, cakisan kasaba nesnesinde, yeri bulunamayan canlida hata atar. */
@@ -253,7 +249,7 @@ function genelOnizleme(tmj, map) {
 }
 
 /** Pencere, oyundaki karolar, nesneler ve spawn'larla (isik, golge ve ruzgar yok; spawn Tiled'daki resmiyle). */
-function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
+export function pencereOnizleme(tmj, map, [x0, y0, w, h]) {
   const gen = w * K, yuk = h * K, px = Buffer.alloc(gen * yuk * 4, 255), resimler = new Map();
   const resim = (dosya) => { if (!resimler.has(dosya)) resimler.set(dosya, decodePNG(fs.readFileSync(dosya))); return resimler.get(dosya); };
   const bas = (r, sx, sy, sw, sh, dx, dy, ayna) => {

@@ -9,12 +9,20 @@
  *                         gen-lights) bu haritaya --force ile de YAZMAZ.
  *   devredildi: true      harita Tiled'a devredildi (kullanici elle duzenliyor);
  *                         yeni ureticiler de --force ile bile yazmaz.
+ *   ozet: "<sha256>"      dosyanin iceriginden hesaplanir (gen-bolge, gen-ic-magara).
+ *                         Dosya elle degisince tutmaz; uretec o dosyanin ustune yazmaz.
  *
  * Ozellikler Tiled'in harita ozelliklerinden okunur ([{ name, type, value }]).
  * ---------------------------------------------------------------------------
  */
 
+import crypto from 'node:crypto';
+
 export const YENI_URETEC = 'meadow-v2';
+
+/** Haritanin iceriginin ozeti (sha256); `ozet` ozelliginin kendisi haric. */
+export const ozetHesapla = (tmj) => crypto.createHash('sha256')
+  .update(JSON.stringify({ ...tmj, properties: tmj.properties.filter((p) => p.name !== 'ozet') })).digest('hex');
 
 /** Ham .tmj JSON'unun harita ozelligi (Tiled dizisi ya da duz nesne). */
 function ozellik(json, ad) {

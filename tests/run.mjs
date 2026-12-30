@@ -122,6 +122,7 @@ const CEVRIMDISI = [
   ['iz-surme', 'canavar oyuncunun izinden gider, takilmaz, ulasamayinca birakir, tikaninca engelsiz eve yurur'],
   ['magara-zemin', 'magaranin plani ve boyacisi - yollar, ayinin ini, engel turleri, golge siniri, su kareleri, dikis'],
   ['ic-nesne', 'magaranin nesne seti - kati kareler, mum ve mantar isigi, catlak, zemine islenen cizimler'],
+  ['magara', 'magaranin uc kati ve ureteci - sayilar, kapilar, varilirlik, bos yer, varis noktalari, isiklar, uretec korumasi'],
   ['magara-canavar', 'yarasa isiga gelir, orumcek isirigi yavaslatir (istemci ayni tick ogrenir), yasli ayi'],
   ['ic-karanlik', 'karanlik ic mekan - hep gece, sabit karartma rengi, disari noktasi, acilis dogrulamasi'],
   ['varis', 'varis korumasi - kapidan gecen, giren, uyanan ilk harekete kadar en cok 5 sn gorulmez ve vurulmaz'],
