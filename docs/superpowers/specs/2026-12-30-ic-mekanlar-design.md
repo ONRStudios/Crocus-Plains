@@ -146,8 +146,10 @@ Kayanin gorunen kenari ve on yuzu yeni bir engel turudur, `kaya_yuzu`: **isik ge
 aydinlatir, golge ardindaki kayadan (`duvar`) duser; isik koridorun yaninda duz cizgiyle kesilmez. Bugun isik ile gorus ayni
 bayragi okur (`isOpaqueTile`): gorus icin ayri bayrak eklenir (`gorusKeser`), mevcut haritalarda ikisi ayni kalir. Denemede kenarlar
 `alcak`ti ve en kotu yerdeki orumcek oyuncuyu kayanin icinden gorebiliyordu.
-- **Bilinen kusur, bu iste duzelir:** salon ortasindaki kaya adalarinin USTUNDE golge hala karo koseli. Uc karodan dar kaya adasi
-  butunuyle `kaya_yuzu` olur; daha buyugunde golge kenari kayanin boyali sinirina uyar.
+- **Kaya adalari golge dusurmez:** salon ortasinda tek basina duran her kaya adasi butunuyle `kaya_yuzu`dur: isik ustunden gecer,
+  gorus ve ok gecmez; arkasindaki isiksiz oyuncu aydinlikta sayilir. Ustu denemedeki gibi isikli ve yosunlu kalir. Adanin arkasina
+  golge denendi, birakildi: kenari karo karo kirildigi icin kayanin bir kismi simsiyah kaliyordu.
+- Buyuk kayada `duvar` karosunun ustu koyu boyanir: golgenin karo koseli kenari orada gorunmez.
 
 **6.3 Susler.** Ana haritadaki zenginlik burada da aranir; hepsi `ic_nesne` setinde ya da zemin resmine islenmis:
 sarmasik perdesi, kok, sarkit, dikit (4 boy, 4 obek), sutun (4), duvar mantari, minik mantar, egrelti, yosun, camur, su birikintisi

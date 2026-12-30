@@ -11,6 +11,7 @@
  * ---------------------------------------------------------------------------
  */
 import { gurultu } from '../../dunya/firca.js';
+import { parcalar } from './doku.js';
 
 export const KARO = { KAYA: 0, ZEMIN: 1, SU: 2, UCURUM: 3, TERAS: 4, GECIT: 5 };
 /** Yurunur karolar: zemin ve gecit (kopru, basamak, basma tasi). TERAS terasin kati kenaridir. */
@@ -182,6 +183,25 @@ export function uzaklik(kat, izgara, katiMi = () => false) {
   return D;
 }
 
+/* ------------------------------------------------------------------------ adalar */
+const ADA_EN_COK = 160;                                    // karo; adalar 24-74, sonraki kaya parcasi 1500'den buyuk
+
+/**
+ * KAYA ADALARI: salonun ortasinda duran, haritanin kenarina degmeyen kucuk kaya parcalari; karo basina 0 | 1.
+ * Boyaci bunlarin ustunu isikli taslarla boyar, engeller() butunuyle 'kaya_yuzu' yapar: karar tek yerde, ikisi ayrismaz.
+ */
+export function adalar(kat, izgara) {
+  const { W, H } = kat, dolu = Uint8Array.from({ length: W * H }, (_, i) => (izgara[Math.floor(i / W)][i % W] ? 1 : 0));
+  const ada = new Uint8Array(W * H);
+  const kenarda = (i) => i < W || i >= W * (H - 1) || i % W === 0 || i % W === W - 1;
+  parcalar(dolu, W, (p, n) => {
+    if (dolu[p[0]] || n >= ADA_EN_COK) return;
+    const parca = p.slice(0, n);
+    if (!parca.some(kenarda)) for (const i of parca) ada[i] = 1;
+  });
+  return ada;
+}
+
 /* -------------------------------------------------------------------- engeller */
 /** On yuzun uzandigi karo sayisi: yuz ~2,5 karodur, ayagi kenar karosunun ortasinda baslar. */
 const YUZ_KARO = 4;
@@ -190,12 +210,14 @@ const YUZ_KARO = 4;
  * Karo basina engel turu (b * W + a): '' | 'duvar' | 'kaya_yuzu' | 'su' | 'alcak'
  * (tools/dunya/zeminDuzen.js IC_ENGEL_TURLERI).
  *
- * Kayanin gorunen kismi 'kaya_yuzu'dur, isigi gecirir: mesale onu aydinlatir, golge ardindaki
+ * Kaya adasi (adalar) butunuyle 'kaya_yuzu'dur: isik ustunden gecer, golge dusurmez. Arkasina golge
+ * denendi, birakildi: karo karo kirilan kenari yuzunden kayanin bir kismi simsiyah kaliyordu.
+ * Buyuk kayanin gorunen kismi 'kaya_yuzu'dur, isigi gecirir: mesale onu aydinlatir, golge ardindaki
  * 'duvar'dan duser. Gorunen kisim: acik karoya komsu kaya ve altinda zemin olan on yuz.
  * Zeminin kuzeyinde dort karo (son karo haric caprazlariyla) gorunur sayilir (YUZ_KARO).
- * Uc karodan dar adada icerisi kalmaz, hepsi kaya yuzu olur.
  */
 export function engeller(kat, izgara) {
+  const ada = adalar(kat, izgara);
   const kaya = (a, b) => !izgara[b]?.[a];                  // harita disi da kaya
   const gorunur = (a, b) => {
     for (let j = -1; j <= YUZ_KARO; j++) for (const i of KOMSU) {
@@ -204,7 +226,7 @@ export function engeller(kat, izgara) {
     return false;
   };
   const tur = {
-    [KARO.KAYA]: (a, b) => (gorunur(a, b) ? 'kaya_yuzu' : 'duvar'),
+    [KARO.KAYA]: (a, b) => (ada[b * kat.W + a] || gorunur(a, b) ? 'kaya_yuzu' : 'duvar'),
     [KARO.ZEMIN]: () => '', [KARO.GECIT]: () => '',
     [KARO.SU]: () => 'su', [KARO.UCURUM]: () => 'su',
     [KARO.TERAS]: () => 'alcak',

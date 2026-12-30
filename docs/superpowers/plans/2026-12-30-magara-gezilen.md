@@ -263,11 +263,11 @@ Tasarim 6.1, 6.2, 6.3 (in). Kaynak: `onizleme/magara/plan.mjs`, `boya.mjs`.
   - 8.1 Uc katin olcusu; her yurunur karo giristen ulasilir (kat 3'teki kopuk (85,12) kapatilir); yurunur alan 4000 / 5100 / 5700'den az degil.
   - 8.2 Giristen inise (kat 3'te catlaga) yol 115-165 karo (30-42 sn, 3,9 karo/sn).
   - 8.3 Kat 3'te ayinin ini: evi (100,90) karo; evin 300 px cevresindeki, giristen ulasilan yurunur karolarin en az %97'sinin 26 px yakinina (vurus menzili) 26x10 px'lik govdeyle evden yurunur; (96,84) bunlarin icindedir.
-  - 8.4 `engeller`: uc karodan dar kaya adasinda `duvar` yok; kayanin zemine bakan kenar karosu ve on yuzunun iki karosu `kaya_yuzu`; 5 karodan kalin kayanin ici `duvar`.
-  - 8.5 `duvar` olan hicbir karonun hicbir pikseli kaya ustu paletinin dorduncu tonundan (`#1d191f`) acik degil: golge kenari orada gorunmez (tasarim 6.2 "bilinen kusur").
+  - 8.4 `engeller`: salon ortasindaki kaya adasi butunuyle `kaya_yuzu` (golge dusurmez); buyuk kayanin zemine bakan kenar karosu ve on yuzunun iki karosu `kaya_yuzu`; 5 karodan kalin buyuk kayanin ici `duvar`.
+  - 8.5 `duvar` olan hicbir karonun hicbir pikseli kaya ustu paletinin dorduncu tonundan (`#1d191f`) acik degil: golge kenari orada gorunmez (tasarim 6.2). Adalarda `duvar` yoktur, ustleri denemedeki gibi kalir.
   - 8.6 Boya: her piksel dolu (alfa 255); renk sayisi kat basina en cok 200; su karesi 4 karede degisir, su olmayan karo degismez; ayni plan iki kez ayni bayti verir; yan yana iki karonun sinirinda dikis yok (deneme resmiyle ayni uslup: camur, yosun, su ve kaya kenari puruzlu birlesir).
 - [ ] **Step 2: Kos, kaldigini gor.**
-- [ ] **Step 3: Uygula.** Deneme kodunun gorunusunu koru, okunur yaz: her adim adli bir islev (maske, on yuz, kaya ustu, zemin, su, birikinti). Fark yalniz: in genisler, 85,12 kapanir, ada ustleri icerde koyulasir (8.5). Uretim kat basina 15 sn'yi gecmez.
+- [ ] **Step 3: Uygula.** Deneme kodunun gorunusunu koru, okunur yaz: her adim adli bir islev (maske, on yuz, kaya ustu, zemin, su, birikinti). Fark yalniz: in genisler, 85,12 kapanir, buyuk kayanin `duvar` karosu koyu kalir (8.5); ada ustleri denemedekiyle ayni. Uretim kat basina 15 sn'yi gecmez.
 - [ ] **Step 4: Goz.** Uc katin tam resmini `onizleme/magara/cikti/asil-<kat>.png`'ye yaz, denemedeki `k1..k3.png` ile yan yana bak; rapora yollar ve gordugun fark.
 - [ ] **Step 5: Butun cevrimdisi testler gecer.** - [ ] **Step 6: Commit** `Magaranin plani ve zemin boyacisi`
 

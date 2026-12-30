@@ -8,15 +8,16 @@
  *
  * Isik sol ustten gelir. Ton buyudukce renk acilir (doku.js RENK).
  *
- * GOLGE KURALI: mesalenin golgesi 'duvar' karolarindan (sekil.js engeller) duser, yani
+ * GOLGE KURALI: buyuk kayanin golgesi 'duvar' karolarindan (sekil.js engeller) duser, yani
  * karo koselidir. Kenari gorunmesin diye duvar karosunda RENK.ust'un dorduncu tonundan
  * acik piksel olmaz: zemin ve on yuz oraya tasmaz, kayanin ustu oraya varmadan kararir.
+ * Salon ortasindaki adalarda 'duvar' yoktur: isik ustlerinden gecer, kararmazlar.
  *
  * Dosya yazmaz; ayni plan ayni bayti verir.
  * ---------------------------------------------------------------------------
  */
 import { hash } from '../../dunya/firca.js';
-import { koseler, karolar, engeller } from './sekil.js';
+import { koseler, karolar, engeller, adalar } from './sekil.js';
 import { RENK, ton, dalga, tasHucresi, maske, parcalar, ayikla, uzaklikAlani } from './doku.js';
 
 /** Suyun bir karesinin suresi (ms); kare sayisi 4. */
@@ -27,15 +28,11 @@ const K = 16;
 const YUZ = 37;                                            // kayanin on yuzu, px (siginakta tam bu, magarada oynar)
 const TERAS = 19;                                          // teras duvarinin boyu
 const DIP = 62;                                            // ucurumun gorunen duvari; altinda karanlik
-const ADA_EN_COK = 160 * K * K;                            // bundan kucuk kaya parcasi adadir: ustu isikli
 const GOLGE = { duvar: 9, su: 12, teras: 4 };              // kuzeydeki kayanin ve terasin dusurdugu golge, px
 
 const EN_ACIK = 3;                                         // duvar karosunda RENK.ust'un en acik tonu
-const KARARMA = 9;                                         // ada ustunun kararmaya basladigi yer: duvar karosuna uzaklik, px
 
 const BIRIKINTI = 2;                                       // su maskesinde: 1 su, 2 birikinti
-
-const sinirla = (v, enAz, enCok) => Math.max(enAz, Math.min(enCok, v));
 
 /** Kuzeye dogru en cok `boy` piksel icinde kosulu saglayan ilk pikselin uzakligi; yoksa 0. */
 function kuzeyde(i, W, boy, kosul) {
@@ -44,10 +41,12 @@ function kuzeyde(i, W, boy, kosul) {
 }
 
 /* ------------------------------------------------------------------ maskeler */
-/** Butun piksel maskeleri ve uzaklik alanlari. engel: karo basina engel turu (sekil.js engeller). */
-function maskeler(kat, kose, engel) {
-  const W = kat.W * K, H = kat.H * K, A = W * H;
-  const duvar = new Uint8Array(A).map((_, i) => (engel[Math.floor(i / W / K) * kat.W + ((i % W) >> 4)] === 'duvar' ? 1 : 0));
+/** Butun piksel maskeleri ve uzaklik alanlari. */
+function maskeler(kat, kose, izgara) {
+  const W = kat.W * K, H = kat.H * K, A = W * H, engel = engeller(kat, izgara);
+  /** Pikselin karosu (b * kat.W + a). */
+  const karoNo = (i) => Math.floor(i / W / K) * kat.W + ((i % W) >> 4);
+  const duvar = new Uint8Array(A).map((_, i) => (engel[karoNo(i)] === 'duvar' ? 1 : 0));
   const duvara = uzaklikAlani(duvar, W, 0, 16);
   const kes = (ad, genlik, kaba, tohum) => maske(kose[ad], kose.duz, { genlik, kaba, tohum });
   // Zemin duvar karosuna 4-7 px'ten cok yaklasmaz: kayanin isikli kenar seridi oraya tasmasin.
@@ -63,7 +62,7 @@ function maskeler(kat, kose, engel) {
   return {
     W, H, A, duvara, acik, su, ucurum, yuksek, camur,
     yosun: kes('yosun', 0.7, 5, 55), islak: kes('islak', 0.6, 9, 65), duz: kes('duz', 0, 9, 1),
-    ada: adalar(acik, W),
+    ada: adaPikselleri(kat, izgara, acik, W, karoNo),
     // uzakliklar: ...Ici = kendi icinden kenarina, ...ya = disaridan ona
     kayaIci: uzaklikAlani(acik, W, 0, 40), kayaya: uzaklikAlani(acik, W, 1, 40),
     suIci: uzaklikAlani(su, W, 1, 40), suya: uzaklikAlani(su, W, 0, 12),
@@ -71,10 +70,18 @@ function maskeler(kat, kose, engel) {
   };
 }
 
-/** Salonun ortasinda duran kaya parcalari. */
-function adalar(acik, W) {
-  const ada = new Uint8Array(acik.length);
-  parcalar(acik, W, (p, n) => { if (!acik[p[0]] && n < ADA_EN_COK) for (let i = 0; i < n; i++) ada[p[i]] = 1; });
+/**
+ * Ada pikselleri. Hangi kayanin ada oldugunu sekil.js soyler (adalar); burada karodan piksele iner:
+ * bagli kaya parcasi buyuk kayanin karosuna degmiyorsa adadir.
+ */
+function adaPikselleri(kat, izgara, acik, W, karoNo) {
+  const ada = new Uint8Array(acik.length), adada = adalar(kat, izgara);
+  const buyukKaya = (i) => { const no = karoNo(i); return !izgara[Math.floor(no / kat.W)][no % kat.W] && !adada[no]; };
+  parcalar(acik, W, (p, n) => {
+    if (acik[p[0]]) return;
+    for (let i = 0; i < n; i++) if (buyukKaya(p[i])) return;
+    for (let i = 0; i < n; i++) ada[p[i]] = 1;
+  });
   return ada;
 }
 
@@ -165,29 +172,23 @@ function buyukKayaUstu(x, y, uzak, duvara) {
   return ton(RENK.ust, Math.min(v, EN_ACIK + duvara * 0.1), x, y, 0.9);
 }
 
-/**
- * Salon ortasindaki kaya adasinin ustu: kenari isikli taslar ve yosun, ortasi ayni taslarin
- * karanlikta kalani. Kararma duvar karosuna varmadan biter; baslangici gurultuyle oynar ki
- * karo kosesi okunmasin.
- */
-function adaUstu(x, y, uzak, duvara) {
-  const koyu = duvara ? sinirla(1.25 - (duvara + (dalga(x, y, 6, 316) - 0.5) * 5) / KARARMA, 0, 1) : 1;
-  const yosun = dalga(x, y, 5, 314) + dalga(x, y, 14, 315) * 0.7 - koyu * 0.4;
-  if (yosun > 1.02 && duvara) return ton(RENK.yosun, 1.4 + (yosun - 1.02) * 9 - koyu * 2, x, y, 0.6);
+/** Salon ortasindaki kaya adasinin ustu: isikli taslar, kume kume yosun, acik kenar. */
+function adaUstu(x, y, uzak) {
+  const yosun = dalga(x, y, 5, 314) + dalga(x, y, 14, 315) * 0.7;
+  if (yosun > 1.02) return ton(RENK.yosun, 1.4 + (yosun - 1.02) * 9, x, y, 0.6);
   if (uzak <= 2.4) return ton(RENK.yuz, 7, x, y, 0.5);     // isikli kenar
   const h = tasHucresi(x, y, 14, 11, 312);
   const v = 4.5 + (h.zar - 0.5) * 1.5 - (h.dx + h.dy) * 1.6 - (h.ara < 1 ? 1.9 : 0) + (dalga(x, y, 18, 313) - 0.5) * 1.4;
-  if (koyu === 1) return ton(RENK.ust, Math.min(EN_ACIK, v * 0.6), x, y, 0.5);
-  return ton(RENK.yuz, v * (1 - koyu) + v * 0.2 * koyu, x, y, 0.5);
+  return ton(RENK.yuz, v, x, y, 0.5);
 }
 
 /** Kayanin ustu: yuzun ve kenarin dibinde koyu cizgi, buyuk kayada isikli serit ve iceri dogru karanlik. */
 function kayaUstuRengi(m, i, x, y) {
-  const uzak = m.kayaIci[i], duvara = m.duvara[i];
+  const uzak = m.kayaIci[i];
   if (uzak <= 1.1 || m.yuz[i + m.W]) return RENK.ust[0];
-  if (m.ada[i]) return adaUstu(x, y, uzak, duvara);
+  if (m.ada[i]) return adaUstu(x, y, uzak);
   if (uzak <= 3.9) return RENK.ust[hash(x >> 1, y >> 1, 9) < 0.18 ? 4 : uzak <= 2.4 ? 6 : 5];
-  return buyukKayaUstu(x, y, uzak, duvara);
+  return buyukKayaUstu(x, y, uzak, m.duvara[i]);
 }
 
 /* ---------------------------------------------------------------------- ucurum */
@@ -340,7 +341,7 @@ function suRengi(m, i, x, y, evre) {
  *   acik, yuzBoy, teras: piksel basina (susleri duvara ve basamagi terasa oturtmak icin).
  */
 export function boya(kat) {
-  const kose = koseler(kat), izgara = karolar(kat, kose), m = maskeler(kat, kose, engeller(kat, izgara));
+  const kose = koseler(kat), izgara = karolar(kat, kose), m = maskeler(kat, kose, izgara);
   Object.assign(m, onYuzler(m));
   const { W, H, A } = m, kareler = Array.from({ length: KARE }, () => new Uint8ClampedArray(A * 4));
   const yazici = (resim) => (i, renk) => { resim.set(renk, i * 4); };

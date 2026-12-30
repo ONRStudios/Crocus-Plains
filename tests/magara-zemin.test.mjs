@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 import { KATLAR } from '../tools/ic/magara/plan.js';
-import { KARO, koseler, karolar, yurunur, uzaklik, engeller } from '../tools/ic/magara/sekil.js';
+import { KARO, koseler, karolar, yurunur, uzaklik, engeller, adalar } from '../tools/ic/magara/sekil.js';
 import { boya, KARE_MS } from '../tools/ic/magara/boya.js';
+import { parcalar } from '../tools/ic/magara/doku.js';
 import { IC_ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
 import { Collider, footRect } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
@@ -156,35 +157,59 @@ function sina(boyali) {
   }
 
   /* --- 8.4 engel turleri --- */
+  /** Karo adada mi? Haritanin kenarina degmeyen, 160 karodan kucuk kaya parcasi (sekil.js'ten ayri hesap). */
+  const adaMi = (kat, karo) => {
+    const ada = new Array(kat.W * kat.H).fill(false), gorulen = new Set();
+    for (const [a, b, v] of gez(karo)) {
+      if (v || gorulen.has(b * kat.W + a)) continue;
+      const parca = [[a, b]];
+      gorulen.add(b * kat.W + a);
+      for (const [x, y] of parca) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const no = (y + j) * kat.W + x + i;
+        if (karo[y + j]?.[x + i] === KARO.KAYA && !gorulen.has(no)) { gorulen.add(no); parca.push([x + i, y + j]); }
+      }
+      const kenarda = parca.some(([x, y]) => !x || !y || x === kat.W - 1 || y === kat.H - 1);
+      if (!kenarda && parca.length < 160) for (const [x, y] of parca) ada[y * kat.W + x] = true;
+    }
+    return ada;
+  };
   {
     /** Harflerden karo: '#' kaya, '.' zemin, '~' su, 'v' ucurum, '|' teras kenari, '=' gecit. */
     const HARF = { '#': KARO.KAYA, '.': KARO.ZEMIN, '~': KARO.SU, v: KARO.UCURUM, '|': KARO.TERAS, '=': KARO.GECIT };
     const cevir = (satirlar) => satirlar.map((s) => Uint8Array.from(s, (h) => HARF[h]));
     const kucuk = (satirlar) => engeller({ W: satirlar[0].length, H: satirlar.length }, cevir(satirlar));
-    /** Zeminin ortasinda en x boy kaya; duvar karolari "a,b" (kayanin kendi icinde). */
-    const ada = (en, boy) => {
+    /** Zeminin ortasinda en x boy kaya; duvar karolari "a,b" (kayanin kendi icinde), sayilar tur basina. */
+    const kutle = (en, boy) => {
       const W = en + 4, H = boy + 4, zemin = '.'.repeat(W), kayali = `..${'#'.repeat(en)}..`;
       const e = kucuk(Array.from({ length: H }, (_, b) => (b > 1 && b < boy + 2 ? kayali : zemin)));
       const l = []; e.forEach((t, i) => { if (t === 'duvar') l.push(`${i % W - 2},${Math.floor(i / W) - 2}`); });
-      return { l, kaya: e.filter((t) => t === 'kaya_yuzu').length };
+      const say = (tur) => e.filter((t) => t === tur).length;
+      return { l, yuz: say('kaya_yuzu') };
     };
-    const dar = [[1, 1], [2, 2], [2, 10], [10, 2]].map(([en, boy]) => ada(en, boy));
-    ok('8.4a Uc karodan dar kaya adasinda duvar yok', dar.every((d) => !d.l.length) && dar[2].kaya === 20 && dar[3].kaya === 20);
-    // 7x9: yanlarda ve ustte bir karo; altta kenar, on yuzun iki karosu ve yuzun ucunun uzandigi karo. Kalani duvar
-    const buyuk = ada(7, 9), icerisi = [];
-    for (let b = 1; b < 5; b++) for (let a = 1; a < 6; a++) icerisi.push(`${a},${b}`);
-    ok('8.4b Kalin kayada yalniz kenar ve on yuz isigi gecirir', buyuk.l.join() === icerisi.join(), buyuk.l.join(' '));
-    ok('8.4c Bes karodan kalin kayanin ici duvar', ada(6, 6).l.length > 0 && ada(12, 6).l.length > 0 && ada(6, 12).l.length > 0);
+    const olculer = [[1, 1], [2, 10], [7, 9], [12, 12]];
+    ok('8.4a Salon ortasindaki kaya adasi butunuyle kaya_yuzu', olculer.every(([en, boy]) => {
+      const k = kutle(en, boy);
+      return k.yuz === en * boy && !k.l.length;
+    }));
+    // 13x14 (182 karo) ada degil: yanlarda ve ustte bir karo; altta kenar, on yuzun iki karosu ve yuzun ucunun uzandigi karo
+    const buyuk = kutle(13, 14), icerisi = [];
+    for (let b = 1; b < 10; b++) for (let a = 1; a < 12; a++) icerisi.push(`${a},${b}`);
+    ok('8.4b Buyuk kayada yalniz kenar ve on yuz isigi gecirir, ici duvar', buyuk.l.join() === icerisi.join(), `${buyuk.l.length} duvar`);
+    const kenar = kucuk(['######', '######', '######', '######', '######', '######', '......']);
+    ok('8.4c Haritanin kenarina dayanan kaya kucuk de olsa ada degil', kenar[2] === 'duvar' && kenar[5 * 6 + 2] === 'kaya_yuzu');
     const tur = kucuk(['.~v|=#']);
     ok('8.4d Su ve ucurum su, teras kenari alcak, zemin ve gecit bos', tur.slice(0, 5).join() === ',su,su,alcak,', tur.join());
     for (const id of adlar) {
       const { kat, karo, engel } = katlar[id], bozuk = [];
-      const kaya = (a, b) => !karo[b]?.[a];
+      const kaya = (a, b) => !karo[b]?.[a], adada = adaMi(kat, karo), siniflanan = adalar(kat, karo);
       for (const [a, b, v] of gez(karo)) {
         const e = engel[b * kat.W + a];
         if (e && !IC_ENGEL_TURLERI.includes(e)) bozuk.push(`${a},${b} tur ${e}`);
         if (yurunur(v) !== (e === '')) bozuk.push(`${a},${b} yurunurluk`);
         if (v) continue;
+        const ada = adada[b * kat.W + a];
+        if (ada !== !!siniflanan[b * kat.W + a]) bozuk.push(`${a},${b} ada ${ada}`);
+        if (ada) { if (e !== 'kaya_yuzu') bozuk.push(`${a},${b} adada ${e}`); continue; }
         const komsu = [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => !kaya(a + i, b + j)));
         const yuz = komsu || !kaya(a, b + 2) || !kaya(a, b + 3);           // kenar ve on yuzun iki karosu
         let derin = true;                                                  // cevresinde iki, altinda dort karo kaya
@@ -228,6 +253,29 @@ function sina(boyali) {
       if (n) parlak.push(`${a},${c}(${n} px)`);
     }
     ok(`8.5 ${id} duvar karosunda #1d191f'den acik piksel yok`, !parlak.length, liste(parlak));
+
+    // Ada: pikselde ayri duran kaya karoda da ayridir (boyacinin adasi engelinki); ustu isikli taslar ve yosundur, kararmaz
+    const karisik = [], adada = adalar(kat, karo);
+    let ustPx = 0, ustParlak = 0, adaSay = 0;
+    parcalar(b.acik, W, (p, n) => {
+      if (b.acik[p[0]]) return;
+      const turler = new Set();
+      for (let i = 0; i < n; i++) {
+        const no = (Math.floor(p[i] / W) >> 4) * kat.W + ((p[i] % W) >> 4);
+        if (!karo[Math.floor(no / kat.W)][no % kat.W]) turler.add(adada[no]);
+      }
+      if (turler.size > 1) karisik.push(`${p[0] % W >> 4},${Math.floor(p[0] / W) >> 4}`);
+      if (!turler.has(1)) return;
+      adaSay++;
+      for (let i = 0; i < n; i++) {
+        if (b.yuzBoy[p[i]]) continue;
+        const r = ilk[p[i]];
+        ustPx++;
+        ustParlak += ((r & 255) + ((r >> 8) & 255) + ((r >> 16) & 255)) / 3;
+      }
+    });
+    ok(`8.4f ${id} boyacinin adasi engelin adasidir`, adaSay >= 4 && !karisik.length, `${adaSay} ada, karisik ${liste(karisik)}`);
+    ok(`8.4g ${id} adalarin ustu kararmaz`, ustParlak / ustPx > 60, `ortalama parlaklik ${(ustParlak / ustPx).toFixed(1)}`);
 
     // 8.6 doluluk, renk sayisi, ayni bayt, sure
     const renkler = new Set();
