@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { INTERACT_RANGE, PLAYER_HITBOX, PLAYER_SPEED, PORTAL_USE_RANGE } from '../shared/constants.js';
 import { Collider, footRect } from '../shared/movement.js';
@@ -506,10 +506,27 @@ const sinamalar = [
   const kalan = kur2('kalan'), hata = dene(kalan.isler, { degistir: bozuk(3, true) });
   ok('10.9c Geri alinamazsa yeni kalan dosyayi adiyla soyler, eskisini yaninda birakir', /Yeni hali kalan: a \(eskisi: a\.eski\)/.test(hata?.message) && !/Hiçbir dosya değişmedi/.test(hata.message)
     && fs.readdirSync(kalan.kok).join() === 'a,a.eski,c' && oku2(dosya(kalan.kok, 'a')) === 'yeni a' && oku2(dosya(kalan.kok, 'a.eski')) === 'eski a' && oku2(dosya(kalan.kok, 'c')) === 'eski c', hata?.message);
-  const ikinci = kur2('ikinci');
-  fs.writeFileSync(dosya(ikinci.kok, 'c.eski'), 'tek kopya');
-  const once2 = agac(ikinci.kok), dur2 = dene(ikinci.isler);
-  ok('10.9d Onceki yarim yazmadan kalan yedegin ustune yazmaz, durur', agac(ikinci.kok) === once2 && /c\.eski/.test(dur2?.message), dur2?.message);
+  {
+    /* Onceki yazma ikinci ad degistirmede kesildi: a yeni, c eski. z baska bir isin yarim kalani, ayni klasorde */
+    const y = kur2('kesilen');
+    fs.writeFileSync(dosya(y.kok, 'z.eski'), 'eski z');
+    const kod = `import fs from 'node:fs'; import { topluYaz } from ${JSON.stringify(pathToFileURL(abs('tools/dunya/topluYaz.js')).href)}; let n = 0;
+      topluYaz(${JSON.stringify(y.isler)}, { degistir: (a, b) => { if (++n === 2) process.exit(7); fs.renameSync(a, b); } });`;
+    const kesik = await kos('--input-type=module', '-e', kod), once2 = agac(y.kok), dur2 = dene(y.isler)?.message ?? '';
+    ok('10.9d Yarida kesilen yazmadan sonraki calisma durur, hicbir seye dokunmaz', kesik.kod === 7 && oku2(dosya(y.kok, 'a')) === 'yeni a' && oku2(dosya(y.kok, 'c')) === 'eski c'
+      && agac(y.kok) === once2 && dur2 !== '', `${kesik.kod} ${kesik.cikti} ${dur2}`);
+    ok('10.9d2 ... butun kalanlari adiyla sayar, dosyalarin yarisi yeni olabilir der', ['a.eski', 'c.eski', 'z.eski', 'b.yazilan', 'c.yazilan'].every((ad) => dur2.includes(` ${ad}`))
+      && /yarıda kesilmiş/.test(dur2) && /bir kısmı yeni, bir kısmı eski/.test(dur2) && !/Hiçbir dosya değişmedi/.test(dur2), dur2);
+    ok('10.9d3 ... ne yapilacagini soyler; asli duran dosyanin (yarim olabilir) yedegini geri koydurmaz', /adından sondaki "\.eski"yi sil/.test(dur2) && /yedekleri sil/.test(dur2)
+      && /c\.eski .*değişmemiş/.test(dur2) && !/a\.eski .*değişmemiş/.test(dur2), dur2);
+    // Soyleneni yapinca eski haline doner ve arac yeniden calisir
+    fs.renameSync(dosya(y.kok, 'a.eski'), dosya(y.kok, 'a'));
+    for (const ad of ['c.eski', 'z.eski', 'b.yazilan', 'c.yazilan']) fs.rmSync(dosya(y.kok, ad));
+    ok('10.9d4 ... soyleneni yapinca klasor eski halinde, arac yazar', agac(y.kok) === y.once && dene(y.isler) === null && fs.readdirSync(y.kok).join() === 'a,b,c');
+  }
+  const yalniz = kur2('yalniz');
+  fs.writeFileSync(dosya(yalniz.kok, 'b.yazilan'), 'yarim');
+  ok('10.9g Yalniz yarim gecici kalmissa (dosyalara gelinmemis) durmaz, ustune yazar', dene(yalniz.isler) === null && fs.readdirSync(yalniz.kok).join() === 'a,b,c' && oku2(dosya(yalniz.kok, 'b')) === 'yeni b');
   for (const [ad, beklenen] of [['baska icerik', Buffer.from('okunan c')], ['yoktu, simdi var', null]]) {
     const d = kur2(`degisen${beklenen ? 1 : 0}`), e = dene([d.isler[0], d.isler[1], { ...d.isler[2], beklenen }]);
     ok(`10.9e Okunduktan sonra degisen dosyada (${ad}) hicbir sey yazmaz`, agac(d.kok) === d.once && /^c .*çalışırken değişti/.test(e?.message), e?.message);

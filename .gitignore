@@ -12,3 +12,7 @@ Thumbs.db
 
 # graphify bilgi grafigi ciktisi - /graphify ile uretilir
 /graphify-out/
+
+# Araclarin yarida kalan gecici dosyalari ve yedekleri (tools/dunya/topluYaz.js)
+*.yazilan
+*.eski

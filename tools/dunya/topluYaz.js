@@ -4,6 +4,8 @@
  * BIRDEN COK DOSYAYI YA HEP YA HIC yazar. Birbirine bagli dosyalar icin: haritanin
  * yarisi yeni, resmi eski kalmasin; elle duzenlenmis harita yarim yazilip bozulmasin.
  *
+ *   0) Yarida kesilmis bir yazmanin yedekleri duruyorsa (surec kapatilmis, elektrik gitmis)
+ *      hicbir seye dokunulmaz: eski haritanin tek kopyasi onlar olabilir. Hepsi listelenir.
  *   1) Hepsi yanina yazilir (<ad>.yazilan), eskisinin kopyasi alinir (<ad>.eski).
  *      Yer yoksa, dosya salt okunursa burada durulur: asil dosyalara dokunulmamistir.
  *   2) Okunduktan sonra degisen dosya var mi diye bakilir (uretim surerken kullanici
@@ -38,6 +40,9 @@ export function topluYaz(isler, { goster = (d) => d, degistir = fs.renameSync } 
     }
   };
 
+  const kalan = yarimKalan(isler, goster);
+  if (kalan) throw new Error(kalan);
+
   const geciciler = [], yedekler = new Set(), gecen = [];
   let yeniKalan = [];
   try {
@@ -46,7 +51,6 @@ export function topluYaz(isler, { goster = (d) => d, degistir = fs.renameSync } 
       geciciler.push(hedef + GECICI);                      // once listeye: yarim yazilan da silinsin
       dene(hedef + GECICI, () => fs.writeFileSync(hedef + GECICI, veri, { flush: true }));
       if (!dene(hedef, () => yazilirMi(hedef))) continue;
-      // Onceki yarim yazmadan kalan yedegin ustune yazilmaz: eski haritanin tek kopyasi o olabilir
       dene(hedef + YEDEK, () => fs.copyFileSync(hedef, hedef + YEDEK, fs.constants.COPYFILE_EXCL));
       yedekler.add(hedef);
     }
@@ -70,6 +74,30 @@ export function topluYaz(isler, { goster = (d) => d, degistir = fs.renameSync } 
   }
 }
 
+/**
+ * Onceki yazma yarida kesildiyse iletisi, yoksa ''. Kesinti 3. adimdaysa dosyalarin bir kismi yenidir. Yedekler
+ * hedeflerin klasorlerinde aranir: kesilen calisma bu seferkinden cok dosya (baska katlari da) yaziyor olabilirdi.
+ */
+function yarimKalan(isler, goster) {
+  if (!isler.some(({ hedef }) => fs.existsSync(hedef + YEDEK))) return '';
+  const bul = (ek) => [...new Set(isler.map(({ hedef }) => path.dirname(hedef)))]
+    .flatMap((klasor) => fs.readdirSync(klasor).filter((ad) => ad.endsWith(ek)).sort().map((ad) => path.join(klasor, ad)));
+  const geciciler = bul(GECICI);
+  // Gecicisi duran dosyaya sira gelmemistir: asli saglam, yedegi ise yarim kopyalanmis olabilir
+  const yedek = (dosya) => {
+    const asil = dosya.slice(0, -YEDEK.length);
+    return goster(dosya) + (geciciler.includes(asil + GECICI) ? `  (${path.basename(asil)} değişmemiş, bu yedek silinebilir)` : '');
+  };
+  return [
+    'önceki bir yazma yarıda kesilmiş: dosyaların bir kısmı yeni, bir kısmı eski olabilir. Şimdi hiçbir şey yazılmadı',
+    'Yazmadan önce alınan yedekler:', ...bul(YEDEK).map((dosya) => `  ${yedek(dosya)}`),
+    ...(geciciler.length ? ['Yarım kalanlar (hepsi silinebilir):', ...geciciler.map((dosya) => `  ${goster(dosya)}`)] : []),
+    'Eski haline dönmek için: yedeğin adından sondaki ".eski"yi sil, şimdiki dosyanın yerine geçsin.',
+    'Şimdiki dosyaların doğru olduğuna eminsen: yedekleri sil.',
+    'Yedek kalmayınca aracı yeniden çalıştır.',
+  ].join('\n    ');
+}
+
 /** Dosya var mi? Varsa ve ustune yazilamazsa hata. */
 function yazilirMi(hedef) {
   const durum = fs.statSync(hedef, { throwIfNoEntry: false });
@@ -89,12 +117,11 @@ function geriAl(hedef, yedekVar, degistir) {
 
 /** Kendi gecicimizi siler. Olmazsa susar (asil hatayi ortmesin); ayni adli klasore dokunmaz. */
 function sil(dosya) {
-  try { fs.rmSync(dosya, { force: true }); } catch { /* gecicinin ustune sonraki calisma yazar, yedek kalirsa durup soyler */ }
+  try { fs.rmSync(dosya, { force: true }); } catch { /* gecicinin ustune sonraki calisma yazar, yedek kalirsa o durup soyler */ }
 }
 
 function nedeni({ code }) {
   if (code === 'EISDIR') return 'yazılamadı: yerinde aynı adlı bir klasör var';
-  if (code === 'EEXIST') return 'yazılamadı: aynı adlı bir dosya zaten var (önceki yarım kalmış yazmanın yedeği olabilir); içine bak, gerekmiyorsa sil';
   if (code === 'ENOSPC') return 'yazılamadı: diskte yer yok';
   if (['EPERM', 'EACCES', 'EBUSY', 'EROFS'].includes(code)) return `yazılamadı: dosya salt okunur ya da başka bir programda açık (${code})`;
   return `yazılamadı (${code})`;

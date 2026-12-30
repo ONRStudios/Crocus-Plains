@@ -190,7 +190,36 @@ icindeki alcak yukselti duvari gorusu kesmez. Butun sahnelerde gecerlidir:
 - Ok, buyu ve diken duvardan gecmez. Oyuncuya "Arada engel var." yazar, ok harcanmaz. Menzilli
   canli gorene kadar yurur. Bosluk, yay ve asada once gorunen canavari secer.
 
-Kural `shared/shadow.js` `gorusAcik` (karo `isOpaqueTile`: isigi tam kesen); test `tests/gorus.test.mjs`.
+Kural `shared/shadow.js` `gorusAcik` (karo `gorusKeser`: isigi tam kesen, bir de magaranin `kaya_yuzu` -
+isigi gecirir, gorusu ve oku keser); test `tests/gorus.test.mjs`.
+
+### Iz surme ve eve donus
+
+Duz yolu kapali olan canavar hedefinin **izini** surer; veriye bir sey yazmazsin, butun canlilarda ve
+butun sahnelerde gecerlidir:
+
+- Oyuncu yururken gectigi yer 16 px'te bir yazilir (son 40 nokta). Kovalayan, onu goremese de duz
+  gidebildigi en yeni noktaya yurur; kose, kaya ve dikit boyle asilir. Yol bulma yoktur: oyuncunun hic
+  yurumedigi bir yoldan dolasmaz.
+- 4 sn ne yaklasabilir ne vurabilirse birakir (`MOB_ULASAMAMA_MS`): nehrin karsisindan ok atana saplanip
+  kalmaz.
+- Donerken kendi izini geri yurur. 3 sn ilerleyemezse ya da donus 8 sn'yi asarsa engellere bakmadan evine
+  yurur (`MOB_DONUS_TIKALI_MS`, `MOB_DONUS_TOPLAM_MS`).
+- Kapidan gecen oyuncunun izi silinir.
+
+Kural `server/game/izSurme.js`, sayilar `shared/constants.js`; test `tests/iz-surme.test.mjs`. Magaranin
+uc katinda tur basina takilma `tests/magara-takilma.test.mjs` ile olculur, sinir %5.
+
+### Istege bagli alanlar: `isigaGelir`, `isirik`, `bas`, `ucar`
+
+| Alan | Ornek | Ne yapar |
+|---|---|---|
+| `isigaGelir` | `140` | px. Yanan isik tasiyan oyuncuyu bu uzakliktan fark eder; isiksiza `aggroRange` gecerlidir, bu yuzden ondan buyuk yaz. Gorusu kesen sey bunu da keser. Yarasa. |
+| `isirik` | `{ "effect": "slowed", "ms": 2000 }` | hasar veren her vurus oyuncuya bu etkiyi verir; `effect` `data/effects.json` icindeki bir kimliktir. Orumcek. |
+| `bas` | `true` | bas canavar: ulasamadigi oyuncudan evine donerken hasar almaz, vurana "Ulaşılamıyor." yazar. Guvenli yerden okla bedava oldurulmesin. Yasli ayi. |
+| `ucar` | `true` | yalniz gorunus: dururken de dort kareyi oynatir (kanat cirpar). |
+
+`isigaGelir` ya da `isirik` bozuksa sunucu acilmaz, hangi canlida ne beklendigini yazar.
 
 ### Sadece gece cikan tur — `nightOnly`
 
@@ -423,6 +452,28 @@ dosyanin ustune yazmaz (`--force` demedikce).
 
 Bu alan olmasa gece dukkanin ici zifiri karanlik olurdu — disarisi karariyor
 diye tezgahtari goremezdin. Gun SAATI yine akar, sadece parlaklik sabittir.
+
+### Karanlik ic mekan (magara)
+
+Ayni kayda uc alan daha yazilir. Magaranin birinci kati:
+
+```json
+{ "id": "ic_magara_1", "mapIcon": "cave", "name": "Uğultulu Geçit",
+  "map": "assets/maps/ic_magara_1.tmj",
+  "ambient": "indoor", "indoorLight": 0.06,
+  "karanlik": true, "tint": [6, 7, 12],
+  "disari": { "sahne": "meadowbrook", "giris": "giris_ic_magara_1" } }
+```
+
+| Alan | Ne yapar |
+|---|---|
+| `karanlik` | `true`: icerisi **hep gece** sayilir. Isiksiz oyuncu gunduz de karanlik cezasi alir, mesale kaldirir; gece turleri (`nightOnly`) hep vardir, canlilar gece gucundedir. `indoorLight` ve `tint` ister. |
+| `tint` | karartmanin rengi, `[kirmizi, yesil, mavi]`, 0-255 arasi tam sayilar. Gun dongusunun rengi yerine gecer: ogle de gece de ayni karanlik. |
+| `disari` | bu yerin acik dunyadaki yeri: `sahne` acik bir dis sahnenin kimligi, `giris` o haritadaki varis noktasinin adi. Iceride bayilan oraya **en yakin durakta** uyanir. Kapinin otesindeki alt katlara da ayni `disari` yazilir. |
+
+Haritadaki simge `mapIcon`dan gelir: kapinin gittigi sahnenin simgesi cizilir.
+Uc alan sunucu acilirken denetlenir (`server/game/icMekan.js`); yanlissa sunucu acilmaz ve neyi nasil
+yazacagini soyler. Test: `tests/ic-karanlik.test.mjs`. Magaranin haritalari: bolum 52.
 
 ### Dikkat: spawn'in IKI kaynagi var
 
@@ -1291,7 +1342,7 @@ Tiled'da yeni isik acmak icin `lights` katmanina bir nokta koy:
 
 | Ozellik | Ne yapar |
 |---|---|
-| `kind` | tur kimligi — `torch`, `brazier`, `firepit`, `lantern`, `window`, `arcane` |
+| `kind` | tur kimligi — `torch`, `brazier`, `firepit`, `lantern`, `window`, `arcane`, `cigdem`, `kristal`, `mantar`, `mum`, `agiz` |
 | `radius` | istege bagli; yazarsan **turun** yaricapini ezer (piksel) |
 
 Olcu turden gelir, yani sehrin butun sokak isiklarini **tek satirdan**
@@ -1301,6 +1352,24 @@ ayarlarsin — 67 nesneyi tek tek duzeltmek gerekmez.
 { "id": "torch",   "radius": 104, "color": "#ffb45a", "weatherProof": false }
 { "id": "lantern", "radius": 92,  "color": "#ffd9a0", "weatherProof": true  }
 ```
+
+Kucuk ve sonuk isiklar icin turun dort istege bagli alani daha var (magaranin isiklari):
+
+| Alan | Yazilmazsa | Ne yapar |
+|---|---|---|
+| `sabit` | `false` | `true`: isik titremez, buyumez. Alev olmayan her sey (kristal, mantar, gun isigi). |
+| `guc` | `1` | perdeyi ne kadar acar; 0'dan buyuk, en cok 1. **1'den kucukse karanlik cezasini kaldirmaz**: yer belli olur ama mesale yerine gecmez. |
+| `parilti` | yok | `[kirmizi, yesil, mavi]`: karanligin ustune eklenen renkli, noktali isik. Kucuk sayilar yeter (kristal 44, 70, 104). |
+| `hale` | `true` | `false`: isikli nesnenin cevresindeki sicak hale ve yerdeki sicak leke cizilmez. |
+
+```json
+{ "id": "kristal", "name": "Kristal", "radius": 15, "color": "#d6ecff", "weatherProof": true,
+  "sabit": true, "guc": 0.35, "parilti": [44, 70, 104], "hale": false }
+```
+
+`guc` ya da `parilti` bozuksa sunucu acilmaz. Mum ve isildayan mantar bir **nesnedir**, isigini karosundaki
+`isik` ozelliginden alir: `lights` katmanina ayrica nokta koyma. Kristal ise kazilan bir **kaynaktir**
+(`ore_crystal`); isigi icin ayagina `kristal` turunde bir nokta konur.
 
 `player.aura`: elinde isik **yokken** oyuncunun etrafindaki kucuk hale.
 Sadece gorseldir — karanlik cezasindan **kurtarmaz**, o is gercek bir isik
@@ -2814,7 +2883,7 @@ yazmaz (`--force` ister) ve harita `devredildi` isaretliyse hic yazmaz (asagida)
 |---|---|---|
 | `cim` | karo | taban cim, her kare dolu |
 | `acik_cim`, `yol`, `kum`, `su`, `derin` | karo | arazi firca katmanlari (asagida) |
-| `nesneler` | nesne | binalar, agaclar, cicek, fener, cit, kopru, bariyer... (`meadow_nesne` karolari) |
+| `nesneler` | nesne | binalar, agaclar, cicek, fener, cit, kopru, bariyer... (`meadow_nesne` karolari; magarada bir de `ic_nesne`, bolum 52) |
 | `spawns` | nesne | kaynak, istasyon, canavar, insan (`meadow_spawn` karolari) |
 | `canli` | nesne | ördek yolu, balık (elips), dere (çizgi), kuş alanı (dikdörtgen); 3. alt parça |
 | `zones` | nesne | `player_start`, `town_safe_zone`, `door_*`, `from_indoor_*` |
@@ -2869,6 +2938,17 @@ Kati nesnenin karosunda `taban` ozelligi var: **ayak noktasina gore PIKSEL**
 `-48,-50,110,43`). Merkezi bu dikdortgenin icinde kalan her karo yurunmez olur;
 turu `engel` ozelliginden (`duvar`, `govde`, `su`, `alcak`) - isigin nasil
 kesilecegini de o soyler.
+
+Engel turleri haritanin kendi engel setindedir; her harita birini kullanir:
+
+| Set | Hangi harita | Turler |
+|---|---|---|
+| `meadow_engel` | dis dunya, yerler, bina icleri | `duvar`, `govde`, `su`, `alcak` |
+| `ic_engel` | magara | `duvar`, `kaya_yuzu`, `su`, `alcak` |
+
+Dordu de yurunmez. `duvar` isigi ve gorusu keser. `kaya_yuzu` isigi gecirir, gorusu ve oku keser (kayanin on
+yuzu). `su` ve `alcak` ikisini de gecirir. Magaraya `engel`i `govde` olan bir nesne (agac) koyarsan
+`harita:carpisma` uyarir ve engelini yazmaz: nesneye `engel` = `alcak` ozelligi ver.
 
 Nesne koyduktan, tasidiktan ya da sildikten sonra:
 
@@ -4004,3 +4084,146 @@ Hız (2026-12-28, bu bilgisayar): bir ekranda ortalama 5-10 canlı ve kaynak çi
 | `7.7` | kurtlar sürü olmaktan çıkmış | bir yere elle kurt koyduysanız silin; sayıyı sürü boyunun katı yapın |
 | `7.8 yabanda sus cam, hus, agac_mese kalmadi` | satırdaki ağaç iri türüne dönseydi bir yeri ya da yolu örtecekti, olduğu gibi kaldı | yanındaki nesneyi bir iki karo uzaklaştırın |
 | `7.9 ikinci uretim diskteki baytlari verir` | bir sayı, kural ya da küçük harita değişti, büyük harita eski | `npm run gen:bolge:force` |
+
+## 52. Mağarayı düzenlemek
+
+Mağara üç kattır; her kat ayrı bir Tiled haritasıdır:
+
+| Kat | Dosya | Oyundaki adı | Ölçü (karo) |
+|---|---|---|---|
+| 1 | `assets/maps/ic_magara_1.tmj` | Uğultulu Geçit | 124x104 |
+| 2 | `assets/maps/ic_magara_2.tmj` | Kayıp Sığınak | 132x116 |
+| 3 | `assets/maps/ic_magara_3.tmj` | Dipsiz Göl | 132x110 |
+
+Kapısı büyük haritada, 1 numaralı yerdedir (bölüm 50): karo 149,14. Karanlık, renk ve bayılınca uyanılan yer haritada değil `data/scenes.json` dosyasındadır (bölüm 11). Tasarım: `docs/superpowers/specs/2026-12-30-ic-mekanlar-design.md`.
+
+### Zemin bir resimdir
+
+Mağaranın zemini karo karo boyanmaz. Kaya, su, uçurum, çamur, yosun ve yerdeki ağlar **tek bir resim** olarak çizilir ve karolara bölünür; kenarları bu yüzden yumuşaktır. Bunun bir bedeli var: **kayanın şeklini Tiled'da değiştiremezsiniz.** Şekil bir plan dosyasından gelir. Resmin üstünde duran her şey Tiled'dadır.
+
+| Ne | Nerede değişir |
+|---|---|
+| Kayanın, suyun, uçurumun, köprünün, terasın şekli; çamur ve yosun | `tools/ic/magara/plan.js` ("Kayanın şeklini değiştirmek" başlığı) |
+| Yerdeki örümcek ağı, kaya yüzüne gömülü ışıksız kristal | `tools/ic/magara/elle.js` içindeki `aglar` ve `duvarKristali`; komutları kayanınkiyle aynı |
+| Nesneler, canavarlar, madenler, mantarlar, olta yerleri, ışıklar, kapılar | Tiled (kat devredildikten sonra) |
+
+### Katlar henüz size devredilmedi
+
+Mağaranın ikinci yarısı (sandıklar ve Ağ Anası) yapılırken haritaları üretici bir kez daha baştan yazacak. O iş bitince her kat size **devredilir**: haritanın `devredildi` özelliği işaretlenir ve üretici ona bir daha baştan yazmaz.
+
+- **O zamana kadar haritaları açıp bakmak serbesttir, ama kaydetmeyin.** Kaydederseniz bir şey kaybolmaz: üretici bunu haritanın `ozet` özelliğinden anlar, "harita Tiled'da elle değiştirilmiş, üstüne yazılmadı" der ve durur. Ama yeni eklenecekler o kata elle taşınmak zorunda kalır, `npm test` de kalır (aşağıda).
+- Yanlışlıkla kaydettiyseniz: dosyayı başka bir klasöre taşıyın, `npm run gen:ic-magara` çalıştırın. Eksik katı ilk haliyle yeniden yazar, ötekilere dokunmaz.
+- `devredildi` kutusunu kendiniz işaretlemeyin: aynı anda testlerin de güncellenmesi gerekir.
+
+**Şimdi küçük bir değişiklik istiyorsanız** onu Tiled'da değil listede yapın; ikinci yarıda da kalır:
+
+1. `tools/ic/magara/elle.js` dosyasını açın. Her satır bir nesnedir: `['fici', 47.5, 79.6]` adı, soldan ve üstten karosudur (nesnenin ayağı).
+2. Sayıyı değiştirin, dosyayı kaydedin. Üç karo tutan nesnelerde (`obek`, `sutun`, `halat`) ilk sayı `,5` ile biter: `61.5`.
+3. `npm run gen:ic-magara:force`: üç katı yeniden yazar (yaklaşık 10 saniye).
+4. `npm test`.
+
+Canavar ya da kaynak **sayısını** değiştirdiyseniz aynı sayıyı `tests/magara.test.mjs` içindeki `BEKLENEN` tablosuna da yazın. Bir nesne kayaya denk gelirse üretici hiçbir şey yazmaz; nesnenin adını ve karesini söyler.
+
+### Devredildikten sonra: Tiled'da düzenlemek
+
+1. Katın dosyasını Tiled'da açın.
+2. Düzenleyin, kaydedin.
+3. `npm run harita:carpisma:force`: taşınan nesnelerin engelini yeni yerlerine yazar. Çalıştırmazsanız oyuncu boş yere çarpar, nesnenin içinden geçer.
+4. `npm test`.
+5. Sunucuyu kapatıp açın, tarayıcıda sayfayı yenileyin: sunucu haritaları açılırken okur.
+
+| Katman | Ne konur |
+|---|---|
+| `nesneler` | dikit, sütun, mum, fıçı, yatak, kemik...: `ic_nesne`, `yer_nesne` ve `meadow_nesne` setleri |
+| `spawns` | canavar, maden, mantar, olta yeri: `meadow_spawn` seti |
+| `zones` | kapılar ve varış noktaları |
+| `lights` | yalnız kristallerin ışığı ve girişteki gün ışığı |
+| `collision_elle` | kendi görünmez engeliniz: `ic_engel` setinin karoları (katman gizlidir, önce gözünü açın) |
+
+**Nesneler**
+
+- `ic_nesne` setinde: `dikit_k1`-`k4` (küçük), `dikit_o1`-`o4` (orta), `dikit_b1`-`b4` (büyük), `obek1`-`4` (dikit öbeği), `sutun1`-`4`, `isikmantar1`-`3`, `kese1`-`3` (yumurta kesesi), `mum`, `halat_inis`, `halat_cikis`, `catlak`. Engeli ve ışığı kendindendir. Nesne koymanın kuralları bölüm 42'dedir.
+- **Üç karo tutanlar** (`obek`, `sutun`, `halat_inis`) karonun tam ortasında durur, yoksa oyuncu bir yanında boşluğa çarpar. Yenisini setten sürüklemek yerine haritadakini kopyalayın ve `X` değerini yalnız **16'nın katı** kadar değiştirin: 16 fazlası bir karo sağdır.
+- `mum` ve `isikmantar` ışığını kendi verir, `lights` katmanına nokta koymayın.
+- `catlak` ve `ic_raf` (asılı raf) kaya duvarının yüzüne konur, yere değil.
+- Ağaç koymayın. Başka bir nesnede `bilinmeyen engel türü "govde"` uyarısı çıkarsa nesneye `engel` (string) özelliği verin, değeri `alcak` olsun.
+
+**Canavarlar ve kaynaklar**
+
+- Türler: `mob_bat` yarasa, `mob_spider` örümcek, `mob_slime` balçık, `mob_skeleton` iskelet, `mob_bear` yaşlı ayı; `ore_stone`, `ore_copper`, `ore_coal`, `ore_iron`, `ore_crystal`; `glowcap` ay mantarı, `cave_mushroom` mağara mantarı; `fish_spot_cave` olta yeri.
+- Canavarı açık yere koyun: çevresindeki sekiz karo da boş olsun. Kayanın ya da sütunun içinde doğan canavar evine dönemez. Ayının gövdesi geniştir, inini daraltmayın.
+- **Kristali taşırsanız ışığını da taşıyın:** `lights` katmanında ayağının altında `kind` = `kristal` olan bir nokta vardır. Yeni kristale yeni nokta koyun.
+- Olta yeri suyun üstüne konur; yanında durulacak bir kıyı bırakın.
+
+**Kapılar**
+
+- Bir inişi taşırken dördünü birlikte taşıyın: `halat_inis` nesnesi, `zones` katmanındaki kapı noktası (`asagi`), yanındaki varış noktası (`alttan`) ve mum. Varış noktası boş bir karede olsun, kapının tam üstünde olmasın.
+- **Kapıların ve varış noktalarının adını değiştirmeyin:** öteki kat ve büyük harita onları adıyla bulur. Yanlış adda sunucu açılmaz ve hangi kapı olduğunu yazar.
+
+### Kayanın şeklini değiştirmek
+
+1. `tools/ic/magara/plan.js` dosyasında o katın sayılarını değiştirin. Hepsi karodur; `elips(33, 76, 8, 11)` ortası 33,76 olan, sağa sola 8, yukarı aşağı 11 karo açılan bir odadır. Listelerin ne olduğu dosyanın başında yazar. Haritanın ölçüsünü (`W`, `H`) değiştirmeyin.
+2. **Kat henüz devredilmediyse** `npm run gen:ic-magara:force`: her şeyi baştan yazar, serpilen dikitler yeni şekle göre yerleşir.
+
+   **Devredildiyse** yalnız kayayı, suyu ve zemini yenileyin:
+
+   ```
+   npm run gen:ic-magara -- --zemin            # üç kat
+   npm run gen:ic-magara -- --zemin --kat 2    # yalnız kat 2
+   ```
+
+3. Tiled o haritayı açık tutuyorsa sorunca yeniden yükleyin.
+4. `npm test`.
+
+`--zemin` nesnelerinize, canavarlarınıza, ışıklarınıza ve kapılarınıza dokunmaz. Bunlardan biri yeni kayanın ya da suyun içinde kalacaksa üretici **hiçbir şey yazmaz**, hangisi olduğunu ve karesini söyler. İleti `elle.js` diyorsa o dosyadaki satırı, harita adı diyorsa Tiled'daki nesneyi taşıyın. Tarayıcı eski resmi 5 dakika kadar tutabilir.
+
+### Dokunmayın
+
+- `zemin`, `collision_oto` ve `collision_nesne` katmanlarını elle boyamayın: üçünü de araçlar yeniden yazar, boyadığınız silinir. Oyuncunun geçmesini istemediğiniz yer için `collision_elle` katmanı vardır.
+- Katmanların adını ve sırasını değiştirmeyin, katman silmeyin.
+- Haritanın `uretec`, `uretilenCarpisma`, `ozet`, `ambient` ve `sceneId` özelliklerini değiştirmeyin. `uretilenCarpisma` silinirse `harita:carpisma:force` o katı "atlandı" deyip geçer, taşıdığınız nesnenin engeli eski yerinde kalır.
+- `assets/tilesets/ic_magara_1.png` gibi zemin resimlerini elle boyamayın: `--zemin` baştan yazar.
+
+### Bakmak ve denemek
+
+```
+npm run gen:ic-magara -- --onizleme            # üç katın tam resmi: onizleme/magara/cikti/kat-1.png ...
+npm run gen:ic-magara -- --onizleme --kat 3    # yalnız kat 3
+```
+
+Resim haritanın diskteki halidir, karanlık ve ışık çizilmez. Oyunda görmek için deneme sunucusunu bölüm 49'daki komutla açın; mağaraya en yakın durak Dağ Yolu Durağı'dır. Yanınıza meşale alın.
+
+### Üretici durursa
+
+| İletide geçen | Anlamı | Ne yapmalı |
+|---|---|---|
+| `elle değiştirilmiş, üstüne yazılmadı` | kat Tiled'da kaydedilmiş | yalnız kayayı yenileyecekseniz `--zemin`; baştan yazılsın istiyorsanız önce dosyayı başka klasöre taşıyın |
+| `harita Tiled'a devredildi` | kat sizindir, `:force` ona yazmaz | kayayı yenilemek için `--zemin` |
+| `yürünen zeminde değil` | bir nesne, canavar ya da kapı kayada veya suda kalıyor | satırdakini boş yere taşıyın |
+| `--zemin ölçüyü değiştiremez` | planın `W` ya da `H` sayısı haritaya uymuyor | plandaki sayıyı geri alın |
+| `önceki bir yazma yarıda kesilmiş` | bilgisayar ya da araç yazarken kapanmış; dosyaların bir kısmı yeni, bir kısmı eski olabilir | aşağıda |
+| `dosya salt okunur ya da başka bir programda açık` | dosya kilitli | o programı kapatıp yeniden çalıştırın |
+
+**Yarıda kesilen yazma.** Üretici yazmadan önce her dosyanın yanına yedeğini koyar (`ic_magara_1.tmj.eski`), işi bitince siler. Araya elektrik kesintisi girerse yedekler kalır ve sonraki çalıştırma hepsini sayıp durur. İki yol var:
+
+- **Eski hale dönmek:** listedeki her yedeğin adından sondaki `.eski`yi silin, aynı adlı dosyanın yerine geçsin. Yanında `değişmemiş` yazanı geri koymayın, silin.
+- **Şimdiki dosyalarla sürdürmek:** haritayı Tiled'da açıp doğru olduğundan emin olun, yedekleri silin.
+
+Sonu `.yazilan` olan dosyalar yarım kalmış geçicilerdir, her durumda silinebilir. Sonra aracı yeniden çalıştırın.
+
+### `npm test` kalırsa
+
+Bu numaralar `magara` testinin satırlarıdır.
+
+| Satır | Anlamı | Ne yapmalı |
+|---|---|---|
+| `10.0c`, `10.6b`, `10.6c`, `10.6k`, `10.6m`, `10.6n`, `10.8a` birlikte | devredilmemiş bir kat Tiled'da kaydedilmiş | yukarıdaki "Yanlışlıkla kaydettiyseniz" |
+| `10.6b`, `10.6c`, `10.8a` birlikte | devredilmemiş bir katta plan değişmiş ama kat baştan yazılmamış | `npm run gen:ic-magara:force` |
+| `10.0i` | bir nesne taşındı ama engeli eski yerinde; ya da `collision_elle` boyandı | `npm run harita:carpisma:force` |
+| `10.0j` | üç karoluk bir nesne karonun ortasında değil | `X` değerini düzeltin (yukarıda) |
+| `10.1a` | canavar ya da kaynak sayısı testin tablosundan farklı | bilerek yaptıysanız `BEKLENEN` tablosunu değiştirin |
+| `10.2...` | bir kapı ya da varış noktası taşınmış, adı değişmiş ya da kapalı bir karede | satırda adı yazan kapıyı düzeltin |
+| `10.3a`, `10.3b` | bir nesne yolu kapatıyor; bir yere ya da kaynağa yürünemiyor | nesneyi yoldan çekin |
+| `10.5a`, `10.5a2` | canavarın evi dolu ya da çevresi dar; satırda türü ve karosu yazar | açık yere taşıyın |
+| `10.5c`, `10.5d` | bir kristalin ışığı ayağında değil ya da `lights` katmanında tanınmayan bir tür var | noktayı kristalin ayağına taşıyın, `kind` değerini düzeltin |
+| `magara-takilma` `12.1b` | bir tür, kovalarken 100 denemenin 5'inden çoğunda takılıyor; satırda kat, tür ve yüzde yazar | son koyduğunuz nesnelerin arasını açın |

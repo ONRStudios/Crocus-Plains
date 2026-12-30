@@ -161,12 +161,13 @@ stack'i yok, yer kaplamaz, agirligi yok. Yerde dusmus halde gorunebilir
 (mob loot'u) ama alindiginda `Content.isCurrency()` kontrolu ile cantaya
 degil cuzdana gider. `Inventory.add()` de akceyi kabul etmez.
 
-**Su anki acik sahneler (11):**
+**Su anki acik sahneler (14):**
 
 | | |
 |---|---|
 | `meadowbrook` | dis dunya + kasaba (768x672, `meadowbrook_ovasi.tmj`) |
 | `indoor_*` | 10 bina ici (yedi dukkan ve kurum, uc kiralik bina) |
+| `ic_magara_1..3` | magaranin uc kati: Uğultulu Geçit, Kayıp Sığınak, Dipsiz Göl |
 
 Kapali duranlar: `darkwood`, `stonepass`, `mirefen`, `homestead` ve deneme haritasi
 `sinir_deneme`.
@@ -176,6 +177,16 @@ Ic mekanlar gun dongusunu **izlemez**: `data/scenes.json` icindeki
 Aksi halde gece dukkanin ici zifiri karanlik olurdu. Gun saati yine akar,
 sadece parlaklik sabittir — BLOK B'nin "her sahne kendi isiklandirmasi"
 gerekcesi bu.
+
+Magara **karanlik** bir ic mekandir (`karanlik`, `tint`, `disari`; CONTENT bolum 11). `Scene.isNight()`
+orada hep dogrudur: karanlik cezasi, gece turleri ve gece gucu gunduz de isler. `disari` sahnenin acik
+dunyadaki noktasidir; bayilan ona en yakin durakta uyanir, dunya haritasi oyuncuyu o bolgede sayar.
+Alanlari acilista `server/game/icMekan.js` denetler.
+
+**Kovalama ve iz.** Canavarda yol bulma (A*) yoktur. Duz yol kapaliysa hedefinin son 40 iz noktasindan
+duz gidebildigi en yenisine yurur, donerken kendi izini geri izler; tikanirsa engelsiz yuruyup evine varir
+(`server/game/izSurme.js`, CONTENT bolum 5). Bir kattaki butun canavarlar kovalarken sunucunun bir adimi
+0,06 ms surer; sinir 1 ms (`tests/magara-takilma.test.mjs`).
 
 **Karar sunucunundur.** Istemci yalnizca *hangi kapi* oldugunu soyler
 (`usePortal { id }`); hedef sahneyi, varis koordinatini ve mesafe kontrolunu
