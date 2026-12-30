@@ -82,6 +82,19 @@ export function openCorpse(scene, player, e) {
 }
 
 /**
+ * Bulunan esyayi oyuncuya verir. AKCE CANTAYA GIRMEZ (canta reddeder): cuzdana
+ * eklenir, yer istemez. Digerleri cantaya.
+ * @returns {number} sigmayan miktar
+ */
+export function bulunaniVer(content, player, { item, qty }, tur) {
+  if (!content?.isCurrency(item)) return player.inventory.placeEntry({ item, qty });
+  player.coins += qty;
+  player.session?.send(S2C.TOAST, { text: `+${qty} akçe`, kind: 'loot' });
+  logTransaction({ kind: tur, characterId: player.characterId, coins: qty });
+  return 0;
+}
+
+/**
  * Lesten cantaya. Tek yon - lese esya konulmaz.
  *
  * ANTI-DUPE: once cantaya sigiyor mu diye bakilir, SONRA lesten dusulur.
@@ -97,7 +110,7 @@ export function requestCorpseLoot(scene, player, { targetId, slot, qty }) {
   if (!kaynak) return fail(player, ERR.INVALID);
 
   const istenen = Math.min(kaynak.qty, Math.max(1, qty | 0));
-  const artan = player.inventory.placeEntry({ item: kaynak.item, qty: istenen });
+  const artan = bulunaniVer(scene.content, player, { item: kaynak.item, qty: istenen }, 'corpse_coin');
   if (artan >= istenen) return fail(player, ERR.NO_SPACE);
 
   const alinan = istenen - artan;

@@ -561,7 +561,8 @@ Bir mob'a akce dusurmek icin loot tablosuna ekle:
 { "item": "coin", "min": 2, "max": 6, "chance": 0.55 }
 ```
 
-Yerde bir esya gibi gorunur ama alinca **cuzdana** gider, cantaya degil.
+Yerde ya da leste bir esya gibi gorunur ama alinca **cuzdana** gider, cantaya
+degil: canta doluyken de alinir.
 Isaret `data/items.json` -> `category: "currency"`.
 
 **NPC alis fiyati** `value` * 0.6'dir (`server/game/shop.js` -> `NPC_BUY_RATE`).
