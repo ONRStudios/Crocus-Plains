@@ -7,6 +7,7 @@ gitmek istedigi bir yer olucak o yuzden kucuk tutmamak lazim genel olarak", inis
 alevi olsun sadece", kristal icin "kucultelim ve isigi kucuk sabit (flickersiz) ve beyaz-mavi tonunda olsun", "ana mapteki gibi
 ortam cizimlerini unutma". Uc katli bir kagit cizimi verdi (baglayici degil). Ikinci kaba deneme buna gore yapildi; "evet yenile"
 dedi. Magara artik **uc buyuk kat**. Degisen bolumler: 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14.
+Yenilenen kisim da koda karsi bagimsiz denetlendi (2026-12-30); 14 bulgunun hepsi islendi.
 Kat planlari: `onizleme/magara/magara.html` (magara), `onizleme/ic-mekan/taslak.html` (digerleri, KUCUK hali; 12. bolum).
 
 Ilk tasarimin durumu:
@@ -23,7 +24,7 @@ Magara, insanlarin **bilerek gittigi** bir yerdir. Gitme sebepleri: Yasli Ayi ve
 fenerin malzemesi); yilan baliginin acik tek yeri; gunduz de biten ay mantari; ve gorulesi yerler (uzun kopru, siginak, dev
 iskelet, isildayan bahce).
 
-**Basari:** bakir kilicli yeni oyuncu mesaleyle magaraya girer, birinci katta mantar toplar, ikinci katta siginagi bulur,
+**Basari:** bakir kilicli yeni oyuncu mesaleyle magaraya girer, birinci katta magara mantari toplar ve tas kazar, ikinci katta siginagi bulur,
 ucuncu katta arkadasiyla ayiyi yener, sandigi acar, catlaktan avci konagina cikar. Hicbir yerde uzun sure bos yurumez. Bayilan,
 dunyanin neresinde olursa olsun en yakin durakta kendine gelir.
 
@@ -125,10 +126,15 @@ haritasi vardir (varsayilan sis: 4 karoluk hucre, 7 karo).
 **6.1 Magaranin zemini boyanir, karo secilmez (karar).** Ikinci denemenin begenilen gorunusu buradan gelir: `tools/ic/magara/`
 bir plani (oda, yol, su, ucurum, teras, camur, yosun, islak) alir, zemini ve kayayi TEK RESIM olarak boyar, 16 px karolara boler.
 Boylece camur, yosun, su ve kaya kenarlari yumusak birlesir, kaya duz cizgiyle bitmez.
-- **Bedeli:** kullanici Tiled'da kayanin SEKLINI degistiremez; onun icin plan dosyasi degisir ve yeniden uretilir. Nesne, canavar,
-  kaynak, isik, kapi ve engel katmanlari Tiled'da serbestce duzenlenir.
-- `--force` olmadan var olan dosyaya yazmaz; `devredildi: true` olan kata hic yazmaz (kullanici Tiled'da duzenlemeye basladiysa
-  harita onundur). Zemin resmi yine de tek basina yenilenebilir (`--zemin`): nesnelere dokunmaz.
+- **Bedeli:** kullanici Tiled'da kayanin SEKLINI degistiremez; onun icin plan dosyasi degisir. Nesne, canavar, kaynak, isik ve kapi
+  Tiled'da serbestce duzenlenir. Kati nesnelerin (dikit, sutun, sandik) kendi `taban`'i vardir: tasininca engeli de tasinir.
+  `collision_oto` yalniz kaya, su ve ucurumdur.
+- **Iki tur katman:** uretilen (`zemin`, `collision_oto`) ve elle duzenlenen (gerisi). Uretec `--force` olmadan var olan dosyaya
+  yazmaz. `--zemin` yalniz uretilen katmanlari yeniler, elle olanlara dokunmaz; bir nesne, canavar ya da kapi kaya icinde
+  kalacaksa listeler ve yazmaz. Boylece kullanici duzenledikten sonra da kayanin sekli degisebilir, resim ile duvar ayri dusmez.
+- **Devir 1B bitince olur:** 1B haritaya sandik ve Ağ Anası ekler. O zamana kadar kat dosyalarini uretec yazar; dosya Tiled'da
+  elle degismisse (`ozet` farki, buyuk haritadaki gibi) ustune yazmaz, durur ve soyler. Sonra `devredildi: true`.
+- `harita:carpisma` araci bu katlari atlar (`uretilenCarpisma: true`); yoksa kayanin engelini silerdi.
 - Denemenin araclari temel alinir: `onizleme/magara/plan.mjs`, `boya.mjs`, `nesneler.mjs`, `yerlesim.mjs`, `uret.mjs`. Sikistirilmis
   deneme kodudur; depoya okunur, bolunmus ve aciklamali girer. `Math.random` yok, ayni plan ayni bayti verir.
 - Olcu: kat basina 0,65 / 0,76 / 0,93 MB resim, 0,16-0,20 MB harita, tarayicida 15-20 MB bellek. Ilk giriste inerler, sonra
@@ -136,10 +142,12 @@ Boylece camur, yosun, su ve kaya kenarlari yumusak birlesir, kaya duz cizgiyle b
 
 **6.2 Zemin karolari** (`shared/tiles.js` renk ve isik tablosuna): `magara_zemin`, `magara_kaya`, `magara_duvar` (kayanin on yuzu),
 `su_magara` (4 karelik hareketli su; isik ve gorus gecer), `magara_ucurum` (gecilmez, isik gecer). Duvarin on yuzu yaklasik 2 karo.
-Kayanin gorunen kenari ve on yuzu `alcak` engeldir: mesale onlari aydinlatir, golge ardindaki kayadan (`duvar`) duser. Boylece isik
-koridorun yaninda duz cizgiyle kesilmez.
+Kayanin gorunen kenari ve on yuzu yeni bir engel turudur, `kaya_yuzu`: **isik gecer, gorus ve ok GECMEZ.** Mesale onlari
+aydinlatir, golge ardindaki kayadan (`duvar`) duser; isik koridorun yaninda duz cizgiyle kesilmez. Bugun isik ile gorus ayni
+bayragi okur (`isOpaqueTile`): gorus icin ayri bayrak eklenir (`gorusKeser`), mevcut haritalarda ikisi ayni kalir. Denemede kenarlar
+`alcak`ti ve en kotu yerdeki orumcek oyuncuyu kayanin icinden gorebiliyordu.
 - **Bilinen kusur, bu iste duzelir:** salon ortasindaki kaya adalarinin USTUNDE golge hala karo koseli. Uc karodan dar kaya adasi
-  butunuyle `alcak` olur; daha buyugunde golge kenari kayanin boyali sinirina uyar.
+  butunuyle `kaya_yuzu` olur; daha buyugunde golge kenari kayanin boyali sinirina uyar.
 
 **6.3 Susler.** Ana haritadaki zenginlik burada da aranir; hepsi `ic_nesne` setinde ya da zemin resmine islenmis:
 sarmasik perdesi, kok, sarkit, dikit (4 boy, 4 obek), sutun (4), duvar mantari, minik mantar, egrelti, yosun, camur, su birikintisi
@@ -147,11 +155,12 @@ sarmasik perdesi, kok, sarkit, dikit (4 boy, 4 obek), sutun (4), duvar mantari, 
 ve dev kemikler mevcut setlerden.
 - Bos nokta kurali: yurunur her kareden en yakin adli yere, kaynaga ya da canavara en cok **10 sn** (denemede 4,3 / 5,4 / 6,0).
 - Serpilen sus yolu kapatmaz: giristen her yurunur kareye varilir. Kopru, inis ve girisin 4 karo cevresi bos kalir.
-- Canavarin evi bos bir karededir: susun ya da baska canavarin ustunde degil (denemede bazilari oyleydi, eve donemiyordu).
+- Canavarin evi bos bir karededir: susun ya da baska canavarin ustunde degil (denemede bazilari oyleydi, eve donemiyordu). Ayinin ini ve tasmasinin ici
+  26 px'lik govdeyle de yurunur: denemede ayi (96,84)'teki dar aralikta takiliyordu, orasi acilir.
 
 **6.4 Isiklar (kullanicinin istegi).** `data/lights.json`'a dort tur ve dort yeni alan: `sabit` (titremez, buyumez), `guc`
 (perdedeki delik ne kadar acar, 0-1), `parilti: [r,g,b]` (perdeden sonra eklenen renkli, noktali isik), `hale: false` (sicak hale
-yok).
+ve sicak zemin havuzu yok; dordunun de hepsi `false`).
 
 | Tur | Yaricap | sabit | guc | parilti | Nerede |
 |---|---|---|---|---|---|
@@ -162,12 +171,15 @@ yok).
 
 - **Iniste buyuk isik YOK**, yaninda bir mum durur. Bu, maden, kule ve mezarin merdivenleri icin de gecerlidir.
 - Mum cizimi 3 karelik minik alevdir. Kristalin cizimi 14 x 13 px'i gecmez.
-- Isik haritanin `lights` katmaninda durur: kristal kazilinca da dibi isildar, yol gosterir.
+- **Her isigin tek sahibi vardir.** Sus (isikli mantar, mum) isigini kendi `isik` alanindan verir. Kazilan kristal bir kaynaktir,
+  isigi `lights` katmanindadir: kazilinca da dibi isildar. Bir nesnede ikisi birden olmaz. Isikli maskesi (`.yuzey`) olup `isik`i
+  olmayan nesne "pencere" sayilir ve sicak hale alir: bu setlerde boyle nesne olmaz, test bakar.
+- `guc` 1'den kucuk isik (kristal, mantar) karanlik cezasini KALDIRMAZ: 15 px'lik soluk isikta durmak mesale yerine gecmesin.
 - Mevcut isik turleri, renkleri ve haleleri DEGISMEZ (kullanici: "renkler ayni kalsin"). Isik resimleri yaricap ve renk basina bir
   kez uretilir.
 
 **6.5 Diger yerler** (maden, kule, mezar, kovuk): zemin yolu kendi adimlarinda secilir; insan yapisi olduklari icin duz duvarli ve
-karoludur. Ortak kurallar: varis kurali (asagida), `alcak`/`duvar` ayrimi, minik mum, `devredildi`.
+karoludur. Ortak kurallar: varis kurali (asagida), `kaya_yuzu`/`duvar` ayrimi, minik mum, `devredildi`.
 
 **6.6 Yeni nesne ve canavar cizimleri.** Nesne: halat (inis, cikis), catlak, kristal, buyuk ve kucuk sandik (kapali/acik); sonraki
 adimlarda merdiven, asansor, gocuk, lahit, parmaklik, defter, sancak. Canavar sayfalari `tools/dunya/canavar/` duzeninde, golge ve
@@ -181,10 +193,12 @@ karo (kat 2, alttaki halat). Avci konaginin atesi ve girisin 10 karo cevresinde 
 **7.1 Karanlik.** Sahnede tek yardimci, `geceMi()`: `karanlik` sahnede hep dogru. `isNight()` ve ceza kontrolu
 (`_refreshDarkness`) bunu okur: ceza isler, `nightOnly` canli ve ay mantari hep vardir, `nightBuff` hep aciktir (balcik
 saldirgan). `phaseId()` DEGISMEZ; ekrandaki saat ve rengi gercek saati gosterir. Istemci bu sahnede `tint`'i kullanir. Her
-girisin yaninda bir isik vardir (magarada gun isigi, inislerde mum).
+girisin yaninda bir isik vardir (magarada gun isigi, inislerde 2 karo icinde bir mum). Mum yalniz yol gosterir; varis noktasi onun 13 px'lik
+isiginin disindadir, mesalesiz inen cezayi yer. Istenen budur.
 
-**7.2 Gorus (BITTI, main 62f6121).** Fark: korkak av hayvani tehlikeyi duvarin ardindan da sezer. `scene.goruyor(a, b)`: arada isigi tam kesen HARITA karosu (`isOpaqueTile`: duvar, bina, sinir kayaligi) yoksa
-dogru. Agac govdesi, cit, su, sandik, tek kaya ve ova icindeki alcak yukselti duvari kesmez (onlar isigi de gecirir; kesmeleri
+**7.2 Gorus (BITTI, main 62f6121).** Fark: korkak av hayvani tehlikeyi duvarin ardindan da sezer.
+`scene.goruyor(a, b)`: arada isigi tam kesen HARITA karosu (`isOpaqueTile`: duvar, bina, sinir kayaligi; magarayla birlikte
+`gorusKeser`, 6.2) yoksa dogru. Agac govdesi, cit, su, sandik, tek kaya ve ova icindeki alcak yukselti duvari kesmez (onlar isigi de gecirir; kesmeleri
 dis isigi degistirirdi). `occluders()` dikdortgenleri KULLANILMAZ. Butun sahnelerde gecerli; acik havada olculdu: 6087 isindan
 yalniz mezarlik iskeletlerinin %6'si etkileniyor, isin basina 2 us.
 
@@ -194,17 +208,25 @@ yalniz mezarlik iskeletlerinin %6'si etkileniyor, isin basina 2 us.
 - Suru haberi duvardan gecer; goremeyen uye 3 sn'de birakir.
 
 **7.3 Iz surme ve eve donus.** Tam yol bulma YOK; ucuz ve olculmus bir kural var. Butun sahnelerde.
-- **Oyuncunun izi:** her oyuncu gectigi yeri 16 px'te bir yazar (son 40 nokta). **Canavarin izi:** kovalarken gectigi yeri 24 px'te
+- **Oyuncunun izi:** her oyuncu gectigi yeri 16 px'te bir yazar (son 40 nokta). Her sicramada (kapi, araba, tomar, bayilma, giris)
+  iz SILINIR; canavar baska sahnenin ya da sicramadan onceki noktalarin pesinden gitmez. **Canavarin izi:** kovalarken gectigi yeri 24 px'te
   bir yazar (en cok 40 nokta, ilki evi).
 - **Kovalarken:** canavar 300 ms'de bir, kendi govde kutusuyla hedefe duz yolun acik olup olmadigina bakar. Aciksa duz gider.
   Kapaliysa oyuncunun izinde, duz gidebildigi EN YENI noktaya gider. Menzilli canavar da gormuyorsa boyle yaklasir.
-- **Donerken:** aynisi kendi izinde, duz gidebildigi EN ESKI (eve en yakin) noktaya. 3 sn hic ilerleyemezse ya da donus 15 sn'yi
-  asarsa `_mobEveDon` ile evindedir.
+- **Donerken:** aynisi kendi izinde, duz gidebildigi EN ESKI (eve en yakin) noktaya. 3 sn hic ilerleyemezse ya da donus 8 sn'yi
+  asarsa evine **engelsiz** yurur (kayaya, suya ve suse takilmaz). Isinlanma YOK: canavar oyuncunun gozu onunde kaybolmaz.
+  Uyuyan bolgedeki `_mobEveDon` bugunku gibi kalir.
+- **Canavarlar birbirine takilmaz:** kovalayan ve donen canavar icin diger canavarlar engel degildir (oyuncu icin yine engeldir;
+  yarasa ona da degil). Vurus menzilinde duranlar ust uste binmesin diye en yakin esinden yavasca ayrilir.
+- **Gorup de ulasamazsa** (nehrin, ucurumun karsisi): 4 sn boyunca hem yaklasamaz hem vuramazsa birakir, evine doner, cani dolar.
+  Yoksa karsi kiyidan okla ayi avlanir, sandik bedavaya acilirdi. Bas ve ara canavar bu donuste **dokunulmazdir** (vuran
+  "Ulaşılamıyor" gorur); kucuk canavarlar bugunku gibi vurulabilir.
 - **Tam yon:** kovalayan ve donen canavar 8 yon yerine hedefe tam yonde yurur; yoksa dar araliktan sapip koseye takilir. Hiz ayni.
 - 3 sn goremezse birakma kurali (7.2) ve tasma aynen kalir: iz surme canavari sonsuz takipci yapmaz.
 
-Olculdu (ayni ~2900 kovalama): takilma %20-25'ten **%2-3**'e indi, oyuncuya yetisen %71-78'den **%94-98**'e cikti. Donuste 35 sn'de
-varamayan %27-33'ten %7-12'ye indi; kalani 15 sn sinirina ve 6.3'teki "evi bos karede" kuralina kalir. Kovalamalar bugunkunden
+Olculdu (~2900 kovalama): takilma %20-25'ten **%2-3**'e indi, oyuncuya yetisen %71-78'den **%95-98**'e cikti. Butun canavarlar ayni
+anda kovalarken de %2-3 kalir; birbirlerine takilsalardi %5-13 olurdu. Ayi tek basina %13-20 takiliyordu: 6.3'teki genis in bunun
+icindir, ayri olculur. Donuste 35 sn'de varamayan %27-33'ten %7-11'e indi; kalani engelsiz donuse ve "evi bos karede" kuralina kalir. Kovalamalar bugunkunden
 biraz daha israrli olur; acik havada da boyle hissedilecek.
 
 **7.4 Bayilma** (`server/game/uyanma.js`). **BITTI (62f6121), biri haric:** `disari`. O gelene kadar ic mekanda bayilan hep meydana
@@ -249,8 +271,9 @@ kilitlenir. Durum `kilitli | dolu | bos`; bos sandik acik cizilir.
 - Kilitliyken E: "Kilitli. <Bas canavar> ayaktayken açılmaz." Pencere acikken kilitlenirse pencere kapanir.
 - Magaranin sandiklari: kat 1 Örümcek oyuğu, kat 2 Dev iskelet, kat 3 Mantar adası (kucuk); kat 3 Yaşlı Ayı'nın ini (buyuk).
   Hepsi yolun ucunda: gezene odul.
-- **Akce dengesi:** buyuk sandik bas canavarla 20 dakikada bir geldigi icin saatte en cok 3, ortalama 68 akce. Magaranin uc kucuk
-  sandigi buna saatte en cok 66 ekler; uc kati durmadan dolanan tek kisi 134 akceyi gecemez, kalabalikta bolunur. Taslaktaki
+- **Akce dengesi:** buyuk sandik bas canavarla 20 dakikada bir geldigi icin saatte en cok 3: ortalama 68, en sansli 90 akce.
+  Magaranin uc kucuk sandigi ortalama 66, en sansli 96 ekler. Uc kati bir saat durmadan dolanan tek kisi ortalama 134, en cok 186
+  akce alir; kalabalikta bolunur. Taslaktaki
   "gunde bir, 40-80 akce" kisiye ozel sandik icindi; ortak sandikta gunde bir dolum tek kisinin olurdu.
 - **Kisiye ozel yol acik:** sandik icerigi `icerikAl(sandik, oyuncu)` ile okunur. Gorevler gelince yalniz bu fonksiyon degisir.
 
@@ -274,10 +297,12 @@ hasar. Demir kilic + bakir zirh, 20. seviye, 157 can: 42, 80, 70. Ozel vuruslar 
 
 Huylar veriyle, `mobs.json` alanlariyla:
 - **Yarasa:** suru (96 px). Yanan isik tasiyani 140 px'ten fark eder. Carpismasi yok.
-- **Orumcek:** isirinca 2 sn `slowed` etkisi (hareket -%30; tazelenir, birikmez, tazelenirken bildirim cikmaz).
+- **Orumcek:** isirinca 2 sn `slowed` etkisi (hareket **-%15**; tazelenir, birikmez, tazelenirken bildirim cikmaz). -%30
+  yuruyeni 43 px/sn'ye, orumcegin (46) altina indirirdi: "yuruyen kacabilir" kurali bozulurdu. -%15 ile 53.
 - **Ağ Anası - ara canavar** (onerim; kat 2, Örümcek yuvası): iri orumcek, isirigi yavaslatir. **Cagri:** cani ilk kez yariya
   inince keselerden iki orumcek cikar; o olunce ya da evine donunce dagilirlar, odul vermezler (Komutanin cagrisiyla ayni kod).
-  Hesap: bakir kilicla 13 sn, yavrulariyla yaklasik 96 hasar (127 candan): ayidan biraz kolay. Leste 3-5 lif, 1-2 kristal; sandigi
+  Hesap: bakir kilicla 13 sn, yavrulariyla yaklasik 96 hasar (127 candan): ayidan biraz kolay.
+  Yuvada ayrica uc orumcek yasar; suru degiller, once tek tek temizlenirler. Leste 3-5 lif, 1-2 kristal; sandigi
   yok. Boylece ikinci katin da bir doruk noktasi olur.
 - **Okcu:** `arrow` mermisi, gormeden atmaz. **Tas yuruyen:** `pusu`: tas yatagi gibi durur, gozleri kor; ad, can cubugu ve E
   rozeti cikmaz; 36 px'e girince ya da vurulunca uyanir, evine donunce yine gizlenir. Pusudayken yakin vurulabilir.
@@ -299,9 +324,12 @@ Ganimet: yarasa lif; orumcek lif ve ot; okcu ahsap/demir ok; tas yuruyen 2-4 tas
 
 ## 10. Kaynaklar ve esya
 
-- **Magara kristali:** kaynak `ore_crystal` (madencilik 8, kazma, 3000 ms, 26 XP, 2 kez, 5 dk), esya `cave_crystal` (deger 30).
+- **Magara kristali:** kaynak `ore_crystal` (madencilik 8, kazma, 3000 ms, 26 XP, 2 kez, 5 dk), esya `cave_crystal` (deger 30, kademe 2).
   **Yerde isildayan her kristal kazilir**; duvardaki kucuk parcalar isiksiz sustur. Yoksa oyuncu hangisinin kazilacagini bilemez.
-  Kazim basina gelir (7,5 akce) ay mantarininkinin (9,75) altinda.
+  Kazim basina 5 akce (3 sn); ay mantarinda 6 (1,4 sn): fener icin toplanir,
+  satmak icin degil.
+- **Magara mantari** `cave_mushroom`: toplayicilik **1**, alet yok, 1400 ms, 6 XP, 2 kez, 2 dk; 1-2 `mushroom` (var olan esya). Ay
+  mantari 6, bakir 5, komur 3, kristal 8. seviye ister: bu olmasa yeni oyuncu magarada tastan baska bir sey toplayamazdi.
 - **Gocuk** `rubble`: madencilik 1, kazma, 2600 ms, 3 kez, 1-2 tas, 2 dk'da yeniden coker. **Kazmasi olmayan elle uc kat yavas
   kazar** (`elle: 3`): arkadasinin pesinden giren iceride kilitli kalmaz. Doluyken gecidi tam kapatir, iki yandan da kazilir.
   Tanimda `bosGecilir: true`: bosken kati degil ve isik gecirir. `collisionBoxFor` ve `shadowRectsFor` yeni `empty` secenegini
@@ -321,8 +349,8 @@ kare, ilk planin yaklasik 4 kati. Durmadan en dipteki catlaga 105 sn.
 
 | Kat, olcu (karo) | Adli yerler | Canli | Kaynak ve sandik |
 |---|---|---|---|
-| 1 Uğultulu Geçit 124x104 | Giriş, Uçurum kenarı, Avcı konağı, Asma köprü, Dikitli salon, Çamur çukuru, Örümcek oyuğu, Yeraltı nehri, Yarasa galerisi, Işıldayan bahçe, Halat | 12 yarasa, 7 balcik, 2 orumcek | 5 ay mantari, 3 kristal, 2 tas, bakir, komur, olta yeri, kucuk sandik |
-| 2 Kayıp Sığınak 132x116 | Halatın dibi, Uçurum köprüsü, Yosunlu galeri, Kristal teras, Örümcek yuvası, Çamurlu geçit, Eski sığınak, Göletli salon, Dev iskelet, Dikit ormanı, Halat | 9 yarasa, 5 balcik, 7 orumcek, 5 iskelet, Ağ Anası | 5 kristal, 2 bakir, 2 komur, tas, 2 ay mantari, olta yeri, kucuk sandik |
+| 1 Uğultulu Geçit 124x104 | Giriş, Uçurum kenarı, Avcı konağı, Asma köprü, Dikitli salon, Çamur çukuru, Örümcek oyuğu, Yeraltı nehri, Yarasa galerisi, Işıldayan bahçe, Halat | 12 yarasa, 7 balcik, 2 orumcek | 6 magara mantari, 5 ay mantari, 3 kristal, 2 tas, bakir, komur, olta yeri, kucuk sandik |
+| 2 Kayıp Sığınak 132x116 | Halatın dibi, Uçurum köprüsü, Yosunlu galeri, Kristal teras, Örümcek yuvası, Çamurlu geçit, Eski sığınak, Göletli salon, Dev iskelet, Dikit ormanı, Halat | 9 yarasa, 5 balcik, 5 orumcek, 5 iskelet, Ağ Anası | 3 magara mantari, 5 kristal, 2 bakir, 2 komur, tas, 2 ay mantari, olta yeri, kucuk sandik |
 | 3 Dipsiz Göl 132x110 | Halatın dibi, Yosunlu kıyı, Batık sandal, Uzun köprü, Mantar adası, Kuzey kıyı, Büyük salon, Kılıçlı teras, Çamur kıyısı, Yaşlı Ayı'nın ini, Çatlak | 10 yarasa, 5 balcik, 6 orumcek, 4 iskelet, Yaşlı Ayı | 4 kristal, 2 bakir, tas, komur, 2 ay mantari, 2 olta yeri, kucuk ve buyuk sandik |
 
 - Zorluk iner: kat 1 yeni oyuncu tek basina; kat 2 dikkatli tek kisi; kat 3'un ini iki kisi ya da bakir zirh. Yazili kapi yok.
@@ -353,10 +381,10 @@ tanimdir. Metinleri ben yazarim. Madenci Rasim ve avcinin diyaloguna kendi yerle
 
 1. **Magara, iki teslim.** Her biri tek basina oynanir ve ayri main onayi alir; kullanici ilkini erken gorur.
    - **1A Gezilen magara:** uc kat, zemin ve sus araclari, isiklar, kapilar ve `disari`, karanlik, iz surme (7.3), varis korumasi
-     (7.6), yarasa, orumcek ve ayinin asil cizimleri, bilinen kaynaklar, avcinin cumlesi. Ayi bu teslimde duz vurur; kristaller
-     isildar, henuz kazilmaz (E rozeti cikmaz); sandik yerleri bos durur.
-   - **1B Magaranin odulleri:** ayinin hucumu, Ağ Anası, ortak sandiklar (8), kristal kazma, kemer yuvasi ve madenci feneri, olta
-     yerleri.
+     (7.6), yarasa, orumcek ve ayinin asil cizimleri, butun kaynaklar (kristal, magara mantari ve olta yerleri dahil: yalniz
+     veridir), avcinin cumlesi. Ayi bu teslimde duz vurur; Ağ Anası ve sandiklar yoktur, yerleri bos durur.
+   - **1B Magaranin odulleri:** ayinin hucumu, Ağ Anası, ortak sandiklar (8), kemer yuvasi ve madenci feneri. Bitince katlar
+     kullaniciya devredilir (6.1).
 2. **Maden:** tas yuruyen, gocuk, asansor, Bekci.
 3. **Kule:** okcu, defter, cati ve hava, Komutan.
 4. **Mezar ve kovuk.**
@@ -367,7 +395,7 @@ sayfasi (`magara.html` gibi) kullaniciya gosterilir, onaylaninca yapilir. Her ad
 ## 13. Sinama
 
 - Harita: her katta her yurunur kare, kaynak, sandik ve cikis giristen yurunur (olta yeri kiyidan; denemede kat 3'te tek kare,
-  85,12, kopuk: kapatilir); bos nokta 10 sn'yi gecmez; canavarin evi bos; varis kurali; gocuk doluyken cep kapali, bosken
+  85,12, kopuk: kapatilir); bos nokta 10 sn'yi gecmez; canavarin evi bos; ayinin ini 26 px govdeyle yurunur; varis kurali; gocuk doluyken cep kapali, bosken
   acik; uretec ciktisi dosyayla ayni (`devredildi` olanlar haric); buyuk haritada `zones`, `nextobjectid`, `ozet` disinda fark
   yok; her kapi cizimin ayaginda, varisi yurunur.
 - Bilerek degisen eski kurallar (denendi: uc kat eklenince 83 paketten 10'u kalir, hepsi beklenen): `sinir` 3.1, 3.5 (kenar
@@ -377,8 +405,11 @@ sayfasi (`magara.html` gibi) kullaniciya gosterilir, onaylaninca yapilir. Her ad
   tutulmaz), `map` 23 (cikisin etiketi).
 - Isik: `kristal` ve `mantar` 5 sn boyunca hic oynamaz; mum en cok 13 px + buyume payi; `hale: false` olana sicak hale cizilmez;
   var olan turlerin karesi bayt bayt ayni kalir.
-- Iz surme: L bicimli koridorda ve dikit obeginde kovalayan takilmaz; donen 15 sn'de evindedir; menzilli canavar duvarin
-  cevresinden gorecek yere gelir; `takilma.mjs` olcusu testlesir (takilma %5'in altinda).
+- Iz surme: L bicimli koridorda ve dikit obeginde kovalayan takilmaz; donen en gec 8 sn'de engelsiz yuruyuse gecer ve evine varir;
+  menzilli canavar duvarin cevresinden gorecek yere gelir; kapidan gecenin izi silinir; nehrin karsisindan vurulan ayi 4 sn'de
+  doner ve can kaybetmez. `takilma.mjs` olcusu testlesir: butun canavarlar kovalarken TUR BASINA (ayi dahil) takilma %5'in altinda.
+- Gorus: `kaya_yuzu` isigi gecirir, gorusu ve oku keser; eski haritalarda gorus sonucu degismez.
+- Tiled: dikit tasininca engeli de tasinir; `--zemin` elle duzenlenen katmanlara dokunmaz; `harita:carpisma` katlari atlar.
 - Sunucu: duvar arkasindaki oyuncu fark edilmez, okla vurulamaz, ok eksilmez; cit ve su gorusu kesmez; 3 sn gormeyince birakir
   ve izden doner; her giriste bayilan dogru yerde uyanir (maden -> meydan, mezar -> Vadi Yolu); ayni tick'te iki vurus tek
   bayilma; kapidan gecerken bayilan kapiya degil duraga gider; varista ilk harekete kadar hasar yok; akce lesten cuzdana gecer;
@@ -394,5 +425,6 @@ sayfasi (`magara.html` gibi) kullaniciya gosterilir, onaylaninca yapilir. Her ad
 Benim kararim, kolay degisir: meydanin da uyanma yeri olmasi; varis korumasi; fenerin kemere takilmasi; gocugun elle de
 kazilmasi; gorus kuralinin acik havada da gecerli olmasi; buyuk sandigin bas canavara bagli olmasi ve sureler; akce miktarlari;
 bas canavarda XP ve lesin ortakligi; fenerin 1 saat yanmasi; merdivenlerin E ile kullanilmasi; **yeni:** zeminin boyanmasi (6.1);
-Ağ Anası; her kata bir kucuk sandik; canavarin iz surmesinin acik havada da gecerli olmasi; magaranin iki teslimle gelmesi. **Yapana kalan:** karo ve canavar
+Ağ Anası; her kata bir kucuk sandik; canavarin iz surmesinin, birbirine takilmamasinin ve ulasamayinca
+donmesinin acik havada da gecerli olmasi; yavaslatmanin -%15 olmasi; magara mantari; magaranin iki teslimle gelmesi. **Yapana kalan:** karo ve canavar
 cizimlerinin ayrintisi, dosya ic duzeni, defter ve lahit metinleri.
