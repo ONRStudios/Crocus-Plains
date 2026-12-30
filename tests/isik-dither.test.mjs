@@ -313,5 +313,152 @@ console.log('\n--- 5.7) kendi golgesinde kalan nesne ---');
   ok('5.7k haritada onunde (40 px guneyde) isik olan cadir, kapi diregi, kuyu aydinlanir', sonuc.every((q) => q.v > 0.45), sonuc.map((q) => `${q.ad} ${q.v.toFixed(2)}`).join(', ') || 'onu acik nesne kalmadi: hicbir sey sinanmadi');
 }
 
+/* --- 6) dort isik turu: eski turler --------------------------------------------------------------------- */
+console.log('\n--- 6) dort isik turu: eski turler ayni ---');
+const { createHash } = await import('node:crypto');
+const { RESIM } = await import('./_sahte-tuval.mjs');
+const { loadImages, PATHS } = await import('../client/js/assets.js');
+const { canliUrlleri } = await import('../shared/canliCizim.js');
+/* Sentetik hale resimleri (gercek cizim degisse de ozet oynamasin): her ad kendi renginde, yari saydam. */
+for (const [i, url] of canliUrlleri().entries()) {
+  const cv = new Tuval(); cv.width = 48; cv.height = 40;
+  const g = cv.getContext('2d'); g.fillStyle = `rgba(${40 + i * 7 % 200}, 90, 60, 0.3)`; g.fillRect(0, 0, 48, 40);
+  RESIM.set(url, cv);
+}
+await loadImages(canliUrlleri().map(PATHS.sprite));
+
+/** Perdenin ve ekranin piksellerini bayt olarak ozete katar. */
+const katla = (ozet, ...tuvaller) => { for (const cv of tuvaller) ozet.update(Uint8Array.from(cv.px, (v) => Math.round(v * 255))); };
+{
+  const TURLER = ['torch', 'brazier', 'firepit', 'lantern', 'window', 'arcane', 'cigdem'];
+  /** Sirayla butun eski turler; yaricap turun kendisinden, haritada iki duvar, her isikta bir haleli nesne. */
+  const yerler = TURLER.map((tur, i) => ({ tur, x: 50 + (i % 4) * 100, y: 60 + Math.floor(i / 4) * 130 }));
+  const map = { objectLayers: { lights: yerler.map((l, i) => ({ id: i + 1, kind: l.tur, x: l.x, y: l.y, props: {} })) },
+    isOpaqueTile: (x, y) => (x === 7 && y >= 2 && y <= 6) || (y === 10 && x >= 12 && x <= 15), tileShadesRow: () => false };
+  const liste = yerler.map((l, i) => ({ sx: l.x, sy: l.y + 20, wx: l.x, wy: l.y + 20, e: { id: `n${i + 1}`, t: NESNE, n: { id: i + 1, isik: l.tur, x: l.x, y: l.y + 20, w: 10, h: 20 } } }));
+  // Bir de isiksiz (pencereli) nesne: pencere halesi ve zemin havuzu da ozete girsin
+  liste.push({ sx: 340, sy: 210, wx: 340, wy: 210, e: { id: 'n20', t: NESNE, n: { id: 20, isik: '', x: 340, y: 210, w: 10, h: 20 } } });
+  // Ozetler 01073f0 kodundan (dort yeni tur eklenmeden once)
+  const beklenen = { acik: '4b5af51e736efc7e', yagmur: '754d48ca631fa98c' };
+  for (const [ad, hava] of [['acik', null], ['yagmur', { radiusMult: 0.8 }]]) {
+    const s = sahne({ map, w: 400, h: 260 }); s.durum.hava = hava;
+    s.R._emitNoktalari = () => [{ dx: 0, dy: -10 }]; s.R._emitler = new Map(); s.R._emitNesne = new WeakMap(); s.R._isikParca = { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 };
+    const ozet = createHash('sha256'); let hale = 0;
+    for (const t of [0, 330, 1000, 1700, 2470, 3100, 4990]) {
+      s.R.ctx.clearRect(0, 0, 400, 260);
+      s.kare(t, liste);
+      const once = SAYAC.cagri; s.R._drawParilti(liste, t); hale += SAYAC.cagri - once;
+      katla(ozet, s.cv, s.R.ctx.canvas);
+      ozet.update(yerler.map((l) => s.R._secilme(l.x + 30, l.y).toFixed(5)).join());
+    }
+    const bulunan = ozet.digest('hex').slice(0, 16);
+    ok(`T5.5 eski turlerin karesi degisiklikten onceki kodla bayt bayt ayni (${ad})`, bulunan === beklenen[ad] && hale === 7 * liste.length, `${bulunan}, ${hale} hale`);
+  }
+}
+
+/* --- 6) dort isik turu: yeni turler -------------------------------------------------------------------- */
+console.log('\n--- 6) dort isik turu: kristal, mantar, mum, gun isigi ---');
+const { lightsFromMap } = await import('../shared/light.js');
+const TUR = Object.fromEntries(Data.lights.types.map((t) => [t.id, t]));
+/** Harita nesnesi karosu: nesneleriCoz'un istedigi en az alanlar. */
+const karoNesne = (id, isik) => ({ id, x: 40 * id, y: 100, props: { isik }, tile: { name: isik, image: 'x.png', rect: { x: 0, y: 0, w: 16, h: 16 } } });
+{
+  const turler = ['torch', 'brazier', 'firepit', 'lantern', 'window', 'arcane', 'cigdem', 'kristal', 'mantar', 'mum', 'agiz'];
+  const L = lightsFromMap({ objectLayers: { lights: turler.map((kind, i) => ({ id: i + 1, kind, x: 0, y: 0, props: {} })), nesneler: [karoNesne(20, 'mum'), karoNesne(21, 'mantar')] } }, Data.lights);
+  const dort = (l) => JSON.stringify([l.sabit, l.guc, l.parilti, l.hale]), ara = (k) => L.find((l) => l.kind === k);
+  ok('T5.1a eski turler: sabit false, guc 1, parilti null, hale true', turler.slice(0, 7).every((k) => dort(ara(k)) === '[false,1,null,true]'), turler.slice(0, 7).map((k) => dort(ara(k))).join(' '));
+  const yeni = { kristal: '[true,0.35,[44,70,104],false]', mantar: '[true,0.35,[8,48,38],false]', mum: '[false,1,null,false]', agiz: '[true,1,null,false]' };
+  ok('T5.1b yeni turler dort alani verir', Object.entries(yeni).every(([k, v]) => dort(ara(k)) === v), Object.keys(yeni).map((k) => `${k} ${dort(ara(k))}`).join(' '));
+  const olcu = { kristal: [15, '#d6ecff', true], mantar: [14, '#9ff0d0', true], mum: [13, '#ffc070', false], agiz: [64, '#cfd8e6', true] };
+  ok('T5.1c yeni turlerin yaricapi, rengi, hava muafiyeti; varsayilan tur degismedi', Object.entries(olcu).every(([k, [r, c, w]]) => ara(k).radius === r && ara(k).color === c && ara(k).weatherProof === w) && Data.lights.defaultType === 'torch');
+  ok('T5.1d nesnenin isik alanindan gelen isik da dort alani tasir', dort(L.find((l) => l.id === 20)) === yeni.mum && dort(L.find((l) => l.id === 21)) === yeni.mantar);
+}
+
+/** Turun kendi yaricapiyla haritada duran isik(lar). */
+const turSahnesi = (turler, ek = {}) => sahne({ map: { objectLayers: { lights: turler.map(([kind, x, y], i) => ({ id: i + 1, kind, x, y, props: {} })) }, isOpaqueTile: () => false, tileShadesRow: () => false }, ...ek });
+/** 5 sn'de 60 kare: her karede perde (cv) ve ekran (ctx) pikselleri; isinma kareleri sayilmaz. */
+const altmisKare = (s) => { for (let i = 0; i < 4; i++) s.kare(0); return Array.from({ length: 60 }, (_, i) => { s.R.ctx.clearRect(0, 0, 240, 180); s.kare(i * 5000 / 60); return { perde: s.cv.px.slice(), ekran: s.R.ctx.canvas.px.slice() }; }); };
+const esit = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+{
+  const sabitler = [['kristal', 40, 40], ['mantar', 100, 40], ['agiz', 160, 100]];
+  const K = altmisKare(turSahnesi(sabitler));
+  ok('T5.2a sabit isik 5 sn boyunca bayt bayt ayni (delik ve parilti)', K.every((q) => esit(q.perde, K[0].perde) && esit(q.ekran, K[0].ekran)));
+  const s = turSahnesi(sabitler); s.kare(0); s.kare(0);
+  const merkez = [s.silinen(40, 40), s.silinen(100, 40), s.silinen(160, 100)];
+  ok('T5.2b guc delik ne kadar acar: kristal ve mantar 0.35, gun isigi tam', yakin(merkez[0], 0.35 * TAM, 0.01) && yakin(merkez[1], 0.35 * TAM, 0.01) && yakin(merkez[2], TAM, 0.01), merkez.map((v) => v.toFixed(3)).join(' '));
+  // Yagmurda gun isigi ve kristal (weatherProof) kisalmaz
+  const y = turSahnesi(sabitler); y.durum.hava = { radiusMult: 0.5 }; y.kare(0); const q = y.kare(0);
+  ok('T5.2c yagmur sabit ve camli isiga dokunmaz', esit(q.px, K[0].perde));
+
+  const m = turSahnesi([['mum', 120, 90]]), M = altmisKare(m), mumda = M.map((q) => 1 - q.perde[(90 * 240 + 120) * 4 + 3] / KARANLIK);
+  let disarida = 0, icte = 0;
+  for (const q of M) for (let y = 70; y < 111; y++) for (let x = 100; x < 141; x++) { const v = 1 - q.perde[(y * 240 + x) * 4 + 3] / KARANLIK, d = Math.hypot(x + 0.5 - 120, y + 0.5 - 90); if (v > 0.002) { if (d >= 13 + 4 * Math.round(13 * ALEV_BUYUME / 4) / 2) disarida++; else icte++; } }
+  ok('T5.2d mum titrer, menzili 13 px (+ buyume payi) gecmez', Math.max(...mumda) - Math.min(...mumda) > LIGHT_FLICKER * 0.8 && disarida === 0 && icte > 0, `oynama ${(Math.max(...mumda) - Math.min(...mumda)).toFixed(3)}, disarida ${disarida}`);
+
+  // Perdenin ustundeki etiket (can cubugu) de kisik isigi bilir
+  const soluk = turSahnesi([['kristal', 120, 90]]); soluk.kare(0); const tam = turSahnesi([['agiz', 120, 90]]); tam.kare(0);
+  const sol = soluk.R._secilme(120, 90);
+  ok('T5.2e secilme (can cubugu) kisik isikta azdir', sol < 0.4 && tam.R._secilme(120, 90) > 0.7, `${sol.toFixed(3)} / ${tam.R._secilme(120, 90).toFixed(3)}`);
+}
+
+/* --- hale ve parilti ------------------------------------------------------------------------------------ */
+{
+  /** drawImage'i (resim, kip, alfa, konum) kaydeden baglam. */
+  const kayitci = () => ({ globalCompositeOperation: 'source-over', globalAlpha: 1, log: [], _y: [],
+    save() { this._y.push([this.globalCompositeOperation, this.globalAlpha]); }, restore() { [this.globalCompositeOperation, this.globalAlpha] = this._y.pop(); }, translate() {}, scale() {},
+    drawImage(im, ...a) { this.log.push({ im, kip: this.globalCompositeOperation, alfa: this.globalAlpha, x: a.at(-2), y: a.at(-1) }); } });
+  const nesneOge = (isik, i) => ({ sx: 0, sy: 0, e: { id: `n${i}`, t: NESNE, n: { id: i, isik, x: 40 * i, y: 100, w: 16, h: 16 } } });
+  const cizilen = (isik) => {
+    const s = turSahnesi([]), ctx = kayitci(), lc = kayitci();
+    Object.assign(s.R, { ctx, _emitNoktalari: () => [{ dx: 0, dy: -8 }], _emitler: new Map(), _emitNesne: new WeakMap(), _isikParca: { ad: '', kare: 0, x: 0, y: 0, ayna: false, alfa: 1, sira: 0 } });
+    s.R._drawParilti([nesneOge(isik, 1)], 1000); s.R._delikleriAc(lc, [nesneOge(isik, 1)], 0.05);
+    return [ctx.log.length, lc.log.length];
+  };
+  const halesiz = ['kristal', 'mantar', 'mum', 'agiz'].map(cizilen);
+  ok('T5.4a hale: false nesneye ne sicak hale ne zemin havuzu; fenerin halesi durur', halesiz.every(([a, b]) => a === 0 && b === 0) && cizilen('lantern')[0] === 1, JSON.stringify([halesiz, cizilen('lantern')]));
+
+  /** Ekrana (perdeden sonra) giden cizimler. */
+  const ekran = (s) => { const g = s.R.ctx, asil = g.drawImage, log = []; g.drawImage = function (im, ...a) { log.push({ im, kip: this.globalCompositeOperation, alfa: this.globalAlpha, x: a[0], y: a[1] }); return asil.call(this, im, ...a); }; return log; };
+  const otuz = Array.from({ length: 30 }, (_, i) => ['kristal', 20 + (i % 6) * 36, 20 + Math.floor(i / 6) * 32]);
+  const s = turSahnesi(otuz), log = ekran(s); SAYAC.tuval = 0; s.R._drawLight([], 0);
+  const perde = log.findIndex((c) => c.im === s.cv), P = log.filter((c, i) => i > perde);
+  ok('T5.4b parilti perdeden SONRA, toplayarak (lighter); kip ve alfa geri doner', perde === 0 && P.length === 30 && P.every((c) => c.kip === 'lighter' && c.alfa === 1 && c.im !== s.cv) && s.R.ctx.globalCompositeOperation === 'source-over' && s.R.ctx.globalAlpha === 1, `${P.length} parilti`);
+  ok('T5.4c parilti isigin ortasinda: sol ust kose merkez - yaricap', P[0]?.x === 20 - 15 && P[0]?.y === 20 - 15);
+  ok('T5.4d yaricap ve renk basina BIR resim: 30 kristalde 1', new Set(P.map((c) => c.im)).size === 1, `${new Set(P.map((c) => c.im)).size}`);
+  for (let i = 0; i < 20; i++) s.kare(i);                    // golgeli isik resimleri de hazirlansin
+  log.length = 0; SAYAC.tuval = 0; s.R._drawLight([], 16);
+  ok('T5.4e sonraki karede yeni parilti resmi kurulmaz', log.filter((c) => c.kip === 'lighter').length === 30 && log.filter((c) => c.kip === 'lighter').every((c) => c.im === P[0].im) && SAYAC.tuval === 0);
+  {
+    const iki = turSahnesi([['kristal', 40, 40], ['mantar', 100, 40], ['mum', 160, 40], ['agiz', 100, 120]]), l = ekran(iki); iki.R._drawLight([], 0);
+    const p = l.filter((c) => c.kip === 'lighter');
+    ok('T5.4f mum ve gun isiginda parilti yok; kristal ve mantarin resimleri ayri', p.length === 2 && p[0].im !== p[1].im);
+  }
+  const im = P[0]?.im, alfalar = new Set(), renkler = new Set();
+  let dis = 0;
+  if (im) for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+    const i = (y * im.width + x) * 4, a = Math.round(im.px[i + 3] * 4) / 4;
+    alfalar.add(a); if (a) renkler.add([0, 1, 2].map((n) => Math.round(im.px[i + n] / im.px[i + 3] * 255)).join());
+    if (a && Math.hypot(x + 0.5 - 15, y + 0.5 - 15) >= 15) dis++;
+  }
+  // Halka cizgisi degil nokta: her piksel kendi basamagi ya da bir ustu; bir ustune cikan cok piksel var
+  let noktali = 0, sapan = 0;
+  if (im) for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+    const u = 1 - Math.hypot(x + 0.5 - 15, y + 0.5 - 15) / 15; if (u <= 0) continue;
+    const fark = Math.round(im.px[(y * im.width + x) * 4 + 3] * 4) - Math.min(4, Math.floor(u * 4));
+    if (fark === 1) noktali++; else if (fark !== 0) sapan++;
+  }
+  ok('T5.4g resim 2r kenarli, yalniz 4 basamak ve turun rengi, menzil disi bos, basamaklar noktali', im?.width === 30 && im.height === 30 && [...alfalar].every((a) => [0, 0.25, 0.5, 0.75, 1].includes(a)) && alfalar.size >= 4 && [...renkler].join(' ') === '44,70,104' && dis === 0 && noktali > 100 && sapan === 0, `basamak ${[...alfalar].sort().join(' ')}, renk ${[...renkler].join(' ')}, ${noktali} noktali, ${sapan} sapan`);
+  const g = turSahnesi([['kristal', 120, 90]], { isik: 0.99 }), gl = ekran(g); g.R._drawLight([], 0);
+  ok('T5.4h gunduz parilti yok', gl.length === 0);
+
+  /* --- tuval okunmaz --- */
+  const proto = Object.getPrototypeOf(new Tuval().getContext('2d')), oku = proto.getImageData;
+  let okuma = 0; proto.getImageData = function (...a) { okuma++; return oku.apply(this, a); };
+  const t = turSahnesi([['kristal', 40, 40], ['mantar', 100, 90]]); t.durum.hava = { radiusMult: 0.9 };
+  for (let i = 0; i < 20; i++) t.kare(i * 100);
+  proto.getImageData = oku;
+  ok('T5.6 parilti tuvali hic okunmaz (getImageData yok)', okuma === 0, `${okuma}`);
+}
+
 console.log(`\n${pass} gecti, ${fail} kaldi`);
 process.exit(fail ? 1 : 0);

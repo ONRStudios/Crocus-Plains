@@ -727,6 +727,7 @@ export class Scene {
 
     const hava = this.weatherMix(now);
     for (const l of this.lights) {
+      if (l.guc < 1) continue;          // kisik isik (kristal, mantar) mesale yerine gecmez
       const r = effectiveRadius(l.radius, l, hava);
       if (r > 0 && dist(p.x, p.y, l.x, l.y) <= r && ulasir(l.x, l.y)) { p.inDark = false; return; }
     }

@@ -43,7 +43,7 @@ import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
 import { ParselZemin } from './parselZemin.js';
 import { mermiCiz } from './mermi.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
-import { isikAlfasi, IsikDeposu } from './isikResmi.js';
+import { isikAlfasi, IsikDeposu, pariltiResmi } from './isikResmi.js';
 import { Onbellek } from './onbellek.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
@@ -126,6 +126,17 @@ const ATES_E = { t: ATES };
 const ATES_SIRA_PAY = 0.01;
 /** Isikli nesnenin gece halesi (isik turune gore); burada olmayan tur fener halesi. */
 const HALE = { firepit: 'kor_isik', cigdem: 'cigdem_isik' };
+
+let haleTurleri = null, halesizTurler = new Set();
+/** lights.json'da hale: false olan tur mu (kristal, mum...)? Kume tur listesi basina bir kez kurulur. */
+function halesiz(isik) {
+  const turler = Data.lights?.types;
+  if (turler !== haleTurleri) {
+    haleTurleri = turler;
+    halesizTurler = new Set((turler || []).filter((t) => t.hale === false).map((t) => t.id));
+  }
+  return halesizTurler.has(isik);
+}
 
 /**
  * Haritanin susleri (Tiled 'nesneler') cizime hazir: zemine yatan 'yer' olanlar zemin
@@ -942,15 +953,17 @@ export class Renderer {
    * @param duran  yeri degismeyen isik (fener, ocak, yildirim atesi); tasinan mesalede false
    * @param duz    yuzlerin okudugu puruzsuz maskenin baglami (_duzPerde) | null
    * @param cam     camin ardindaki isik (fener, pencere): CAM_TITREME kati titrer, buyumez
+   * @param sabit   hic titremez, buyumez (kristal, mantar, gun isigi)
+   * @param acma    turun gucu (lights.json guc): delik perdeyi ne kadar acar, 0-1
    */
-  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, cam = false) {
-    const kisik = alevKisilmasi(timeMs, isikTohumu(tohum0));
+  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, cam = false, sabit = false, acma = 1) {
+    const kisik = sabit ? 0 : alevKisilmasi(timeMs, isikTohumu(tohum0));
     const guc = lc.globalAlpha, r = Math.max(1, Math.round(taban));
     const x = Math.round(sx) + this.cam.x, y = Math.round(sy) + this.cam.y;
-    const halka = cam ? 0 : 4 * Math.round(r * ALEV_BUYUME / 4), ic = Math.max(1, r - halka / 2);
+    const halka = cam || sabit ? 0 : 4 * Math.round(r * ALEV_BUYUME / 4), ic = Math.max(1, r - halka / 2);
     // +1: cokgenin kenari resmin en dis noktalarini yarim kesmesin
     const kayit = this._golgeBilgisi(tohum0, x, y, ic + halka + 1);
-    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r: ic, duran, t: timeMs, halka, nefes: 1 - kisik }, guc * (1 - 2 * LIGHT_FLICKER * (cam ? CAM_TITREME : 1) * kisik), this.cam);
+    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r: ic, duran, t: timeMs, halka, nefes: 1 - kisik }, guc * acma * (1 - 2 * LIGHT_FLICKER * (cam ? CAM_TITREME : 1) * kisik), this.cam);
     lc.globalAlpha = guc;
   }
 
@@ -966,7 +979,7 @@ export class Renderer {
       const uzak = Math.hypot(wx - L.wx, wy - L.wy);
       if (uzak >= L.r) continue;
       const poly = Data.lights?.shadows === false ? null : this._golgeler.get(L.key)?.poly;
-      if (!poly || noktaCokgende(wx, wy, poly)) karanlik *= 1 - guc * isikAlfasi(uzak, L.r);
+      if (!poly || noktaCokgende(wx, wy, poly)) karanlik *= 1 - guc * (L.guc ?? 1) * isikAlfasi(uzak, L.r);
     }
     return 1 - karanlik;
   }
@@ -1033,6 +1046,21 @@ export class Renderer {
     // ctx donusumu zaten scale(pixelScale); yumusatma kapali oldugu icin
     // maske komsu-piksel yontemiyle buyur - kenarlar kare kare kalir.
     this.ctx.drawImage(this.lightCanvas, 0, 0);
+    if (guc > 0) this._renkliIsik(guc);
+  }
+
+  /** RENKLI ISIK (kristal, mantar): perdenin USTUNE eklenir; delik soluktur, rengi bu verir. */
+  _renkliIsik(guc) {
+    const ctx = this.ctx;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = guc;
+    for (const L of this._isiklar) {
+      if (!L.parilti) continue;
+      const r = Math.round(L.r);
+      ctx.drawImage(pariltiResmi(r, L.parilti), Math.round(L.wx - this.cam.x) - r, Math.round(L.wy - this.cam.y) - r);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   /** Karanlik perdeyi g'nin tuvaline bastan boyar: W x H ekran, altta `alt` satir pay. */
@@ -1122,7 +1150,9 @@ export class Renderer {
     const ekranda = (sx, sy, r0) => { const r = enGenis(r0); return !(sx < -r || sy < -r || sx > W + r || sy > H + r); };
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
-      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, cam: !!l.weatherProof });
+      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) {
+        isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, cam: !!l.weatherProof, sabit: l.sabit, guc: l.guc, parilti: l.parilti });
+      }
     }
     for (const f of this.fires) {
       if (timeMs < f.t0 || timeMs >= f.until || f.sahne !== this.world.sceneId) continue;
@@ -1145,7 +1175,7 @@ export class Renderer {
 
     (this._isikDeposu ||= new IsikDeposu()).yeniKare();
     const duz = isiklar.length && Data.lights?.shadows !== false ? this._duzPerde(light) : null;
-    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz, L.cam);
+    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz, L.cam, L.sabit, L.guc);
 
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
     this._drawLitFaces(lc, list, timeMs, guc, isiklar, duz ? duz.canvas : this.lightCanvas);
@@ -1194,7 +1224,7 @@ export class Renderer {
   /**
    * GECE PARLAMASI - perdeden (_drawLight) SONRA, havadan once. Gorunen
    * nesnelerin EMIT kumelerine 'lighter' ile hale: isikli nesneye turunun
-   * titreyen halesi (HALE, yoksa fener_isik), binanin penceresine pencere_isik. Sonra ates bocekleri
+   * titreyen halesi (HALE, yoksa fener_isik; turu halesizse hic), binanin penceresine pencere_isik. Sonra ates bocekleri
    * source-over (perdenin ustunde parlak). Gunduz (parlama 0) hic cizilmez.
    */
   _drawParilti(list, timeMs) {
@@ -1205,7 +1235,7 @@ export class Renderer {
     for (let i = 0; i < list.length; i++) {
       const e = list[i].e;
       if (e.t !== NESNE) continue;
-      const n = e.n, K = this._emitNoktalari(n);
+      const n = e.n, K = halesiz(n.isik) ? null : this._emitNoktalari(n);
       if (!K || !K.length) continue;
       P.ad = n.isik ? (HALE[n.isik] || 'fener_isik') : 'pencere_isik';
       // Tohum yerdeki isiginkiyle ayni (_isiklariIsle: m + nesne numarasi): hale ve isik birlikte oynar

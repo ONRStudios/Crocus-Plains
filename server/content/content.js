@@ -416,6 +416,19 @@ this.mobSettings = {
       }
     }
 
+    /* --- Isik turleri (data/lights.json) ---------------------------------
+     * Bozuk "guc" isigi sessizce yok eder ya da cezayi yanlis kaldirir,
+     * bozuk "parilti" ekranda renk yerine hicbir sey birakir. */
+    for (const t of this.lights.types || []) {
+      if (t.guc !== undefined && !(typeof t.guc === 'number' && t.guc > 0 && t.guc <= 1)) {
+        err.push(`lights.json/${t.id}: "guc" 0'dan büyük, en çok 1 olan bir sayı olmalı`);
+      }
+      const p = t.parilti;
+      if (p !== undefined && !(Array.isArray(p) && p.length === 3 && p.every((v) => Number.isInteger(v) && v >= 0 && v <= 255))) {
+        err.push(`lights.json/${t.id}: "parilti" 0 ile 255 arasında üç tam sayı olmalı, örneğin [44, 70, 104]`);
+      }
+    }
+
     /* --- Hava (BLOK H) --------------------------------------------------- */
     const havaSanslari = [this.weather.default || {}, ...Object.values(this.weather.byScene || {})];
     for (const grup of havaSanslari) {

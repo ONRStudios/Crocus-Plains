@@ -796,6 +796,39 @@ console.log('\n--- yildirim atesi ---');
     sonuc.join() === 'false,true,false', `karanlik mi: ${sonuc.join(' -> ')}`);
 }
 
+/* --- Kisik isik (kristal, mantar) cezayi kaldirmaz; mum kaldirir ------------------------- */
+console.log('\n--- kisik isik ve karanlik cezasi ---');
+{
+  /** Gercek lightsFromMap'ten gecen tek isik, (500, 500)'de; oyuncu mesalesiz, `uzak` px saginda. */
+  const karanlikMi = (kind, uzak) => {
+    const statik = lightsFromMap({ objectLayers: { lights: [{ id: 1, kind, x: 500, y: 500, props: {} }] } }, content.lights);
+    const p = sahtePlayer(500 + uzak, 500);
+    ortakKaranlikSahne(content, { isik: 0.05, faz: 'night', statik })._refreshDarkness(p, 1000);
+    return p.inDark;
+  };
+  ok('T5.3a guc 0.35 olan isigin dibindeki mesalesiz oyuncu karanliktadir', karanlikMi('kristal', 0) === true && karanlikMi('mantar', 2) === true);
+  ok('T5.3b mumun 13 px icindeki oyuncu karanlikta degil, disindaki karanlikta', karanlikMi('mum', 12) === false && karanlikMi('mum', 14) === true);
+  ok('T5.3c gun isigi cezayi kaldirir', karanlikMi('agiz', 40) === false);
+}
+
+/* --- Isik turu dogrulamasi (content.js) ---------------------------------------------- */
+console.log('\n--- isik turu dogrulamasi ---');
+{
+  const hata = (ek) => {
+    const types = content.lights.types.map((t) => (t.id === 'kristal' ? { ...t, ...ek } : t));
+    try { Object.assign(Object.create(content), { lights: { ...content.lights, types } }).validate(); return ''; } catch (e) { return e.message; }
+  };
+  ok('T5.7a depodaki data/lights.json hatasiz', hata({}) === '' && hata({ guc: 1 }) === '' && hata({ parilti: [0, 0, 255] }) === '');
+  for (const guc of [0, -0.1, 1.01, '0.5', null]) {
+    const m = hata({ guc });
+    ok(`T5.7b guc bozuk: ${JSON.stringify(guc)}`, /kristal/.test(m) && /"guc"/.test(m) && /0'dan büyük, en çok 1/.test(m), m);
+  }
+  for (const parilti of [[1, 2], [1, 2, 3, 4], [1, 2, 256], [1.5, 2, 3], [-1, 0, 0], '1,2,3']) {
+    const m = hata({ parilti });
+    ok(`T5.7c parilti bozuk: ${JSON.stringify(parilti)}`, /kristal/.test(m) && /"parilti"/.test(m) && /üç tam sayı/.test(m), m);
+  }
+}
+
 /* ========================================================================== */
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

@@ -23,7 +23,14 @@
     "  cati altindaki pencere yagmurda sonmez. Acik alevler (mesale, ates",
     "  cukuru, mangal) etkilenir - firtinada yagmurdan daha cok.",
     "",
-    "YARICAP OLCUSU PIKSELDIR. 16 px = 1 tile."
+    "YARICAP OLCUSU PIKSELDIR. 16 px = 1 tile.",
+    "",
+    "ISTEGE BAGLI TUR ALANLARI (yazilmazsa parantezdeki deger)",
+    "  sabit   (false)  titremez, buyumez",
+    "  guc     (1)      perdedeki delik ne kadar acar, 0'dan buyuk en cok 1.",
+    "                   1'den kucukse karanlik cezasini KALDIRMAZ",
+    "  parilti (yok)    [r,g,b]: perdeden sonra eklenen renkli, noktali isik",
+    "  hale    (true)   false: isikli nesne sicak hale ve zemin havuzu almaz"
   ],
 
   "types": [
@@ -33,7 +40,11 @@
     { "id": "lantern", "name": "Fener",        "radius": 110, "color": "#ffd9a0", "weatherProof": true },
     { "id": "window",  "name": "Işıklı Pencere","radius": 72, "color": "#ffe0a8", "weatherProof": true },
     { "id": "arcane",  "name": "Büyülü Işık",  "radius": 110, "color": "#a8c8ff", "weatherProof": true },
-    { "id": "cigdem",  "name": "Çiğdem Işığı",  "radius": 64, "color": "#c9b2ff", "weatherProof": true }
+    { "id": "cigdem",  "name": "Çiğdem Işığı",  "radius": 64, "color": "#c9b2ff", "weatherProof": true },
+    { "id": "kristal", "name": "Kristal", "radius": 15, "color": "#d6ecff", "weatherProof": true, "sabit": true, "guc": 0.35, "parilti": [44, 70, 104], "hale": false },
+    { "id": "mantar",  "name": "Işıldayan Mantar", "radius": 14, "color": "#9ff0d0", "weatherProof": true, "sabit": true, "guc": 0.35, "parilti": [8, 48, 38], "hale": false },
+    { "id": "mum",     "name": "Mum", "radius": 13, "color": "#ffc070", "weatherProof": false, "hale": false },
+    { "id": "agiz",    "name": "Gün Işığı", "radius": 64, "color": "#cfd8e6", "weatherProof": true, "sabit": true, "hale": false }
   ],
 
   "defaultType": "torch",

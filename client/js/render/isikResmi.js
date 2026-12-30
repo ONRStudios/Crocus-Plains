@@ -22,6 +22,9 @@
  * hazirlamak hem pahali olurdu hem kenar noktalari yanip sonerdi. Onun yerine iki resim ust uste
  * basilir: en KUCUK hali ve onu en BUYUK haline tamamlayan HALKA; halkanin gucu 0 -> 1 surulur.
  *
+ * PARILTI: renkli isik (kristal, mantar) perdeyi delmekle renk vermez; rengi perdeden SONRA
+ * toplayarak basilan ayri bir resim verir (pariltiResmi). Yaricap ve renk basina bir kez hazirlanir.
+ *
  * HIZ: her isigi her karede golge cokgeniyle kirpmak geceyi dortte bir
  * yavaslatiyordu (denemede olculdu). Duran isigin kirpilmis iki resmi saklanir
  * (IsikDeposu); karede maske basina bir kopya kalir (alevde halkasiyla iki).
@@ -113,6 +116,32 @@ export function isikResmi(r, { puruzsuz = false, fx = 0, fy = 0, halka = 0 } = {
     }
     cv.width = W; cv.height = H;
     cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(piksel.buffer), W, H), 0, 0);
+    return cv;
+  });
+}
+
+/** Parilti merkezden disari bu kadar basamakta soner. */
+const PARILTI_BASAMAK = 4;
+const pariltilar = new Onbellek(16);
+
+/**
+ * r yaricapli renkli isik resmi: kenari 2r, merkezi (r, r). Basamaklar 4x4 Bayer noktalariyla gecer.
+ * Yalniz bellekteki piksellerden kurulur, tuval okunmaz. Ayni istek ayni tuvali verir.
+ */
+export function pariltiResmi(r, [kirmizi, yesil, mavi]) {
+  return pariltilar.al(r * 2 ** 24 + kirmizi * 65536 + yesil * 256 + mavi, () => {
+    const en = 2 * r, piksel = new Uint8ClampedArray(en * en * 4);
+    for (let y = 0; y < en; y++) {
+      for (let x = 0; x < en; x++) {
+        const u = 1 - Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
+        if (u <= 0) continue;
+        const basamagi = Math.floor(u * PARILTI_BASAMAK + BAYER4[(y & 3) * 4 + (x & 3)]);
+        piksel.set([kirmizi, yesil, mavi, Math.round(255 * Math.min(1, basamagi / PARILTI_BASAMAK))], (y * en + x) * 4);
+      }
+    }
+    const cv = tuval();
+    cv.width = cv.height = en;
+    cv.getContext('2d').putImageData(new ImageData(piksel, en, en), 0, 0);
     return cv;
   });
 }

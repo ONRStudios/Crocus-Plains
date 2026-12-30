@@ -120,6 +120,11 @@ export function lightsFromMap(map, lightData) {
       radius: Number(props?.radius) || def?.radius || 0,
       color: props?.color || def?.color || '#ffb45a',
       weatherProof: def?.weatherProof === true,
+      // Turun ozellikleri (data/lights.json ustundeki not)
+      sabit: def?.sabit === true,
+      guc: def?.guc ?? 1,
+      parilti: def?.parilti || null,
+      hale: def?.hale !== false,
     };
   };
 
