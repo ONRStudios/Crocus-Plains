@@ -27,8 +27,14 @@ import { puskurten } from './canavar/puskurten.js';
 import { geceGolgesi } from './canavar/golge.js';
 import { kurt } from './canavar/kurt.js';
 import { iskelet } from './canavar/iskelet.js';
+import { yarasa } from './canavar/yarasa.js';
+import { orumcek } from './canavar/orumcek.js';
+import { ayi } from './canavar/ayi.js';
 
-export const CANAVARLAR = [domuz, koyun, balcik, karga, yabanDomuzu, puskurten, geceGolgesi, kurt, iskelet];
+export const CANAVARLAR = [
+  domuz, koyun, balcik, karga, yabanDomuzu, puskurten, geceGolgesi, kurt, iskelet,
+  yarasa, orumcek, ayi,
+];
 CANAVARLAR.forEach(tanimDenetle);
 
 const MOBS = 'assets/sprites/mobs';
@@ -53,10 +59,12 @@ IZGARA (her canavar sayfasi):
   4 sutun (kare) x 4 satir (yon). Hucre = PNG genisligi/4 x yuksekligi/4;
   OLCU KODA YAZILI DEGIL, oyun hucreyi PNG'den okur.
   SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari   (sol, sag bakisin piksel piksel aynasi)
-  SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir.
-  Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi; ust satir ve sol/sag
-  kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu satir 1 ya da 2 (can cubugu
-  hucre boyuna gore konur). Anahat INK #2a1f24 (gece golgesinde yok).
+  SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir
+                    (ucan, mobs.json "ucar": durunca da dort kareyi oynatir).
+  Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi (ucanin alti 6-8 px
+  yukarida); ust satir ve sol/sag kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu
+  satir 1 ya da 2 (can cubugu hucre boyuna gore konur). Anahat INK #2a1f24 (gece
+  golgesinde yok).
 
 CANAVARLAR:
 ${canavarlar}

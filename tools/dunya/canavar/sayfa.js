@@ -7,7 +7,7 @@
  * Tanim:
  *   { ad, hucre: { en, boy }, palet: { harf: renk }, belge: [satirlar],
  *     gorunus: { asagi: [k0, k1, k2, k3], yan: [...], yukari: [...] },
- *     olu: [satirlar], golge: { en, boy }, anahat?: false }
+ *     olu: [satirlar], golge: { en, boy }, anahat?: false, ucar?: true }
  *   - ad: data/mobs.json dosya adi (tools/dunya/canavar/adlar.js CANAVAR_ADLARI)
  *   - her kare bir satir dizisi (Tuval.izgara bicimi, '.' bos), ANAHATSIZ: kontur(INK) her
  *     kareye ve lese 1 px anahat ekler. Bir gorunusun dort karesi ayni olcude.
@@ -15,6 +15,8 @@
  *     ayak cizgisi), yatayda ortali. Kare icindeki bos satirlar yerinde kalir (sekme, ziplama).
  *   - anahat: false (gece golgesi) - anahat EKLENMEZ, kenari izgaranin kendi yari saydam
  *     harfleri cizer; kare o 1 px'i de kullanir, alt satiri boy-1'e basar.
+ *   - ucar: true (yarasa) - yere basmaz: her karenin altinda UCUS_PAYI kadar bos satir kalir, golge
+ *     yerdedir. mobs.json'da da "ucar": true ister (istemci dururken de kanat cirptirir).
  *   - yan gorunus saga bakar; sol satiri sag satirin piksel piksel aynasidir (K2).
  *   - yalniz yan bakan canavar (karga): gorunus yalniz { yan }; asagi ve yukari satirlari da sag
  *     satirin aynisi olur. mobs.json'da "sideOnly": true ister (sunucu o yonleri secmez).
@@ -34,6 +36,7 @@ import { INK } from '../nesne.js';
 
 export const YONLER = ['asagi', 'sol', 'sag', 'yukari'];
 export const KARE_SAYISI = 4;
+const UCUS_PAYI = [6, 8];                   // ucan canavarin alti yerden en az, en cok kac px yukarida
 const GORUNUSLER = ['asagi', 'yan', 'yukari'];
 const YON_GORUNUSU = { asagi: 'asagi', sol: 'yan', sag: 'yan', yukari: 'yukari' };
 
@@ -123,6 +126,7 @@ export function tanimDenetle(tanim) {
     dur('', 'belge satırları yok (mobs/_LAYOUT.txt için)');
   }
   if (tanim.anahat !== undefined && tanim.anahat !== false) dur('', 'anahat yalnız false olabilir (yoksa anahat çizilir)');
+  if (tanim.ucar !== undefined && tanim.ucar !== true) dur('', 'ucar yalnız true olabilir (yoksa canavar yere basar)');
   const pay = anahatPayi(tanim), payAdi = pay ? 'anahat ve ' : '';     // iletide: hucrede neye yer birakildi
 
   let enUst = boy;
@@ -143,8 +147,12 @@ export function tanimDenetle(tanim) {
       if (k.length > boyCok) dur(yer, `boy ${k.length}, hücrede en çok ${boyCok} (${payAdi}boş satır 0)`);
       const ilkDolu = k.findIndex((s) => [...s].some(doluMu));
       enUst = Math.min(enUst, boy - 2 * pay - k.length + ilkDolu);
+      const alt = k.length - 1 - k.findLastIndex((s) => [...s].some(doluMu));       // alttaki bos satirlar
+      if (tanim.ucar && (alt < UCUS_PAYI[0] || alt > UCUS_PAYI[1])) {
+        dur(yer, `uçan canavar yerden ${alt} px yukarıda, ${UCUS_PAYI.join('-')} olmalı`);
+      }
     });
-    if (![...ilk[ilk.length - 1]].some(doluMu)) dur(`${gorunus} görünüş, kare 0`, 'alt satır boş - duran canavar yere basmalı');
+    if (!tanim.ucar && ![...ilk[ilk.length - 1]].some(doluMu)) dur(`${gorunus} görünüş, kare 0`, 'alt satır boş - duran canavar yere basmalı');
   }
   if (enUst !== 1 && enUst !== 2) {
     dur('hücre', `sayfanın en üst dolu satırı ${enUst}, 1 ya da 2 olmalı (K1 sıkı hücre) - hücre boyu ${boy - enUst + 1} ya da ${boy - enUst + 2} olmalı`);

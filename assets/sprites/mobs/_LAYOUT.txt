@@ -7,10 +7,12 @@ IZGARA (her canavar sayfasi):
   4 sutun (kare) x 4 satir (yon). Hucre = PNG genisligi/4 x yuksekligi/4;
   OLCU KODA YAZILI DEGIL, oyun hucreyi PNG'den okur.
   SATIRLAR (yon):   0=asagi  1=sol  2=sag  3=yukari   (sol, sag bakisin piksel piksel aynasi)
-  SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir.
-  Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi; ust satir ve sol/sag
-  kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu satir 1 ya da 2 (can cubugu
-  hucre boyuna gore konur). Anahat INK #2a1f24 (gece golgesinde yok).
+  SUTUNLAR (kare):  her kare 150 ms; duran canavar yalniz kare 0'i gosterir
+                    (ucan, mobs.json "ucar": durunca da dort kareyi oynatir).
+  Cizim hucrenin ALT-ORTASINDA: alt satir (boy-1) ayak cizgisi (ucanin alti 6-8 px
+  yukarida); ust satir ve sol/sag kenar sutunlari bos. Hucre SIKI: sayfadaki en ust dolu
+  satir 1 ya da 2 (can cubugu hucre boyuna gore konur). Anahat INK #2a1f24 (gece
+  golgesinde yok).
 
 CANAVARLAR:
   pig.png     hucre 24x14, sayfa 96x56
@@ -82,6 +84,28 @@ CANAVARLAR:
                 yan bakista 1 yakin bacak onde, 3 uzak bacak onde ve el one uzanir
               les: dagilmis kemik yigini, solda kaburga, sagda kafatasi
               dosyalar: skeleton_dead.png 21x10 (les), skeleton_golge.png 12x4 (golge)
+  bat.png     hucre 24x23, sayfa 96x92
+              yarasa (magara): koyu mor-kahve, sivri uzun kulak, capraz iki kor goz (sirtta yok), iki
+                dis; UCAR: cizimin alti yerden 6-8 px yukarida, golge yerde
+              kareler: dordu de farkli - 0 kanat yukarida, 1 acik, 2 asagida (govde 1 px yukarida),
+                3 toplanmis; duran yarasa da kanat cirpar (mobs.json "ucar")
+              les: yere serilmis, kanatlar iki yanda acik, goz kapali
+              dosyalar: bat_dead.png 21x9 (les), bat_golge.png 8x3 (golge)
+  spider.png  hucre 24x15, sayfa 96x60
+              magara orumcegi: basik, kul rengi karin, sirtinda acik leke, kapkara bas, alti goz;
+                sekiz bacak, dizler govdeden yukarida
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, bacaklar ikiserli yer degistirir
+                (3, 1'in tersi), govde oynamaz
+              les: sirt ustu, bacaklar ice kivrik
+              dosyalar: spider_dead.png 20x13 (les), spider_golge.png 16x4 (golge)
+  bear.png    hucre 44x29, sayfa 176x116
+              yasli ayi (magaranin bas canavari): kirli koyu kahve, kambur omuz, alcak bas, acik burun
+                ve gogus; bir kulagi yirtik, bir gozu kor, bogrunde uc pence izi
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, govde 1 px iner;
+                yan bakista bir bacak cifti disa acilir, oteki karnin altinda (1 ve 3 ters),
+                asagi/yukari bakista bir bacak 1 px kisa (1 solda, 3 sagda)
+              les: karin ustu yigilmis, on pence one uzanmis, goz kapali
+              dosyalar: bear_dead.png 42x17 (les), bear_golge.png 28x6 (golge)
 
 LES (<ad>_dead.png): ayri, tek kareli, siki olculu PNG; sayfaya satir eklenmez.
   Yatik poz, gozler kapali; ayakta duran kareden alcak, alt satiri yere basar.

@@ -439,11 +439,8 @@ function wireNet() {
   // Karakter penceresi: statlar SUNUCUDA hesaplanir, istemci sadece gosterir
   net.on(S2C.STATS, (m) => {
     panels.setStats(m);
-    /* TAHMIN ICIN: bu yuzde ekipmani VE aktif etkileri (aclik, karanlik,
-     * yagmur) birlikte tasiyor - sunucunun hiz hesabinda kullandigi sayinin
-     * ta kendisi. Buraya yazilmazsa istemci gercekte olmayan bir hizla
-     * kosar ve sunucu her tick geri ceker; bu da "kasma" olarak hissedilir. */
-    local.moveSpeedPct = m.moveSpeed ?? 0;
+    // Hiz tahmine girer: yazilmazsa sunucu her tick geri ceker, "kasma" olarak hissedilir
+    local.onServerStats(m);
   });
 
   net.on(S2C.INVENTORY, (m) => {

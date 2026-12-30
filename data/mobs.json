@@ -23,6 +23,11 @@
     "              sunucu zaten tavanini kirpar (shared/constants.js).",
     "nightOnly   : true ise SADECE GECE dunyada durur, safakta dagilir.",
     "nightBuff   : gece degisen alanlar (hp/damage carpani, mizac, aggro).",
+    "isigaGelir  : px. YANAN isik tasiyan oyuncuyu bu mesafeden fark eder (aggroRange'den",
+    "              buyuk olmali; karanlikta gelen onu gormez, aggroRange gecerli). Duvar keser.",
+    "isirik      : { effect, ms } - CAN YAKAN her vurus oyuncuya bu etkiyi verir (effects.json).",
+    "ucar        : true ise durunca da dort kareyi oynatir (kanat cirpar). Yalniz gorunus.",
+    "bas         : true ise BAS CANAVAR: ulasamadigi oyuncudan eve donerken hasar almaz (\"Ulaşılamıyor.\").",
     "loot.rare   : true ise dustugunde bildirim + ses ile 'an' hissi verir."
   ],
   "_lootNote": [
@@ -307,6 +312,82 @@
         { "item": "coin", "min": 5, "max": 12, "chance": 0.8 },
         { "item": "arrow_iron", "min": 1, "max": 3, "chance": 0.25 },
         { "item": "ring_copper", "min": 1, "max": 1, "chance": 0.02, "rare": true }
+      ]
+    },
+    {
+      "id": "mob_bat",
+      "name": "Yarasa",
+      "sheet": "mobs/bat.png", "spriteDead": "mobs/bat_dead.png", "spriteShadow": "mobs/bat_golge.png",
+      "ucar": true,
+      "hp": 12,
+      "damage": 3,
+      "armor": 0,
+      "speed": 58,
+      "temperament": "aggressive",
+      "wanderRadius": 48,
+      "wanderIdleMs": [1200, 3500],
+      "aggroRange": 80,
+      "isigaGelir": 140,
+      "pack": 96,
+      "attackType": "melee",
+      "attackRange": 18,
+      "attackMs": 1000,
+      "leashRange": 200,
+      "xp": 8,
+      "respawnMs": 120000,
+      "collision": null,
+      "loot": [
+        { "item": "fiber", "min": 1, "max": 1, "chance": 0.4 }
+      ]
+    },
+    {
+      "id": "mob_spider",
+      "name": "Mağara Örümceği",
+      "sheet": "mobs/spider.png", "spriteDead": "mobs/spider_dead.png", "spriteShadow": "mobs/spider_golge.png",
+      "hp": 36,
+      "damage": 7,
+      "armor": 1,
+      "speed": 46,
+      "temperament": "aggressive",
+      "wanderRadius": 48,
+      "wanderIdleMs": [1200, 3500],
+      "aggroRange": 72,
+      "attackType": "melee",
+      "attackRange": 22,
+      "attackMs": 1200,
+      "isirik": { "effect": "slowed", "ms": 2000 },
+      "leashRange": 180,
+      "xp": 20,
+      "respawnMs": 150000,
+      "collision": { "w": 10, "h": 6 },
+      "loot": [
+        { "item": "fiber", "min": 1, "max": 2, "chance": 0.6 },
+        { "item": "herb", "min": 1, "max": 1, "chance": 0.2 }
+      ]
+    },
+    {
+      "id": "mob_bear",
+      "name": "Yaşlı Ayı",
+      "sheet": "mobs/bear.png", "spriteDead": "mobs/bear_dead.png", "spriteShadow": "mobs/bear_golge.png",
+      "bas": true,
+      "hp": 180,
+      "damage": 14,
+      "armor": 3,
+      "speed": 46,
+      "temperament": "aggressive",
+      "wanderRadius": 32,
+      "wanderIdleMs": [1200, 3500],
+      "aggroRange": 110,
+      "attackType": "melee",
+      "attackRange": 26,
+      "attackMs": 1500,
+      "leashRange": 300,
+      "xp": 120,
+      "respawnMs": 1200000,
+      "collision": { "w": 26, "h": 10 },
+      "loot": [
+        { "item": "leather", "min": 3, "max": 5, "chance": 1, "skill": "skinning" },
+        { "item": "meat_raw", "min": 2, "max": 3, "chance": 1 }
       ]
     }
   ]

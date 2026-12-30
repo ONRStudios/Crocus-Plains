@@ -42,7 +42,7 @@ function tamEtki(def, endsAt = null, source = 'timed') {
  * Ayni etki zaten varsa:
  *   - tanimda "upgradesTo" varsa ONA yukselir (bir bira cakirkeyif,
  *     ikincisi sarhos eder - alkolun buff/debuff dengesi budur)
- *   - yoksa suresi tazelenir
+ *   - yoksa suresi tazelenir; tanimda "sessizTazele" varsa bildirim tekrarlanmaz
  *
  * @returns uygulanan etki tanimi ya da null
  */
@@ -63,6 +63,7 @@ export function applyEffect(player, content, effectId, durationMs = null) {
   else player.timedEffects.push({ id: def.id, endsAt });
 
   syncEffects(player, content);
+  if (mevcut && def.sessizTazele) return def;
   player.session?.send(S2C.TOAST, {
     text: `${def.name}${def.note ? ` - ${def.note}` : ''}`,
     kind: def.kind === 'debuff' ? 'warn' : 'buff',
@@ -129,9 +130,14 @@ export function weatherEffectFor(content, player) {
   return player.weatherEffect ? content.effect(player.weatherEffect) : null;
 }
 
-/** player.effects listesini yeniden kurar ve ust sinirlari tazeler. */
+/**
+ * player.effects listesini yeniden kurar ve ust sinirlari tazeler.
+ *
+ * HIZ DEGISTIYSE STATS HEMEN GIDER, snapshot'i (iki tick'te bir) beklemez: istemci yuruyusu ayni hizla tahmin
+ * ediyor (client/js/localPlayer.js), gec ogrendigi her tick'te oyuncu geri cekilirdi.
+ */
 export function syncEffects(player, content) {
-  const now = Date.now();
+  const now = Date.now(), oncekiHiz = player.cachedStats?.moveSpeed;
   const liste = [];
   for (const t of player.timedEffects) {
     const def = content.effect(t.id);
@@ -146,6 +152,10 @@ export function syncEffects(player, content) {
 
   player.effects = liste;
   player.refreshVitals();
+  if (player.cachedStats?.moveSpeed !== oncekiHiz) {
+    player.session?.send(S2C.STATS, player.statsNet());
+    player.dirtyStats = false;
+  }
   return liste;
 }
 

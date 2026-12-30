@@ -14,6 +14,8 @@
     "durationMs : varsayilan sure. Item kendi suresini verirse o kazanir.",
     "stats      : shared/stats.js -> EQUIP_STAT_KEYS icindeki alanlar.",
     "             Bilinmeyen bir alan yazarsan sunucu ACILISTA soyler.",
+    "sessizTazele: true ise SURERKEN yeniden gelen etki yalniz sureyi uzatir, bildirim",
+    "             tekrarlanmaz (dovuste saniyede bir gelen isirik ekrani doldurmasin).",
     "hungerTiers: aclik esikleri. 'below' degerinin ALTINA inince o etki",
     "             kendiliginden yapisir, karni doyunca kendiliginden kalkar.",
     "             Sirali olmasi sart degil - en dusuk esik kazanir."
@@ -134,6 +136,13 @@
       "id": "weather_storm", "name": "Fırtınada", "kind": "debuff",
       "stats": { "moveSpeed": -12, "gatherSpeed": -15, "craftQuality": -5 },
       "note": "Rüzgâr yürütmüyor - ağaçlardan uzak dur"
+    },
+
+    {
+      "id": "slowed", "name": "Yavaşladın", "kind": "debuff",
+      "durationMs": 2000, "sessizTazele": true,
+      "stats": { "moveSpeed": -15 },
+      "note": "Bacağına ağ dolandı"
     }
   ]
 }

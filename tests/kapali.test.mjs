@@ -52,7 +52,7 @@ ok('2.2 varsayilan sahne kapali olamaz',
 
 ok('2.3 Content yalniz acik sahneleri listeler, kapalinin adi bulunur',
   !content.sceneList.some((s) => s.kapali) && content.scenes.homestead?.name === 'Çayır Arazileri'
-  && [...content.kapaliOzellikler].join() === 'fish_spot_swamp');
+  && [...content.kapaliOzellikler].join() === 'fish_spot_swamp,mob_bat,mob_spider,mob_bear');
 
 /* 2.4: tek sahneli dunya, portal kapali sahneye bakiyor */
 {

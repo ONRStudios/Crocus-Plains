@@ -4,7 +4,7 @@
   "tiledversion": "1.11.0",
   "name": "meadow_spawn",
   "columns": 0,
-  "tilecount": 32,
+  "tilecount": 35,
   "tilewidth": 80,
   "tileheight": 58,
   "margin": 0,
@@ -665,6 +665,60 @@
           "name": "onizleme",
           "type": "bool",
           "value": true
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "mob_bat",
+      "image": "../sprites/mobs/bat.png",
+      "imagewidth": 96,
+      "imageheight": 92,
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 23,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_bat"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "mob_spider",
+      "image": "../sprites/mobs/spider.png",
+      "imagewidth": 96,
+      "imageheight": 60,
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 15,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_spider"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "mob_bear",
+      "image": "../sprites/mobs/bear.png",
+      "imagewidth": 176,
+      "imageheight": 116,
+      "x": 0,
+      "y": 0,
+      "width": 44,
+      "height": 29,
+      "properties": [
+        {
+          "name": "kind",
+          "type": "string",
+          "value": "mob_bear"
         }
       ]
     }

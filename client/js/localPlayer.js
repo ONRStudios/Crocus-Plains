@@ -126,6 +126,12 @@ export class LocalPlayer {
     });
   }
 
+  /**
+   * STATS paketi: yuzde ekipmani VE aktif etkileri (aclik, karanlik, yagmur, isirik) birlikte tasir - sunucunun hiz
+   * hesabinda kullandigi sayinin ta kendisi. Sayi paketin "stats" blogunda (server/game/entities.js statsNet).
+   */
+  onServerStats(m) { this.moveSpeedPct = m.stats?.moveSpeed ?? 0; }
+
   /** Sunucudan otoriter durum geldi -> uzlastir. */
   onServerSelf(s) {
     // Duzeltmeden onceki TAHMIN - sunucunun soyledigi bundan ne kadar farkli?

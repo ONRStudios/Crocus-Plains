@@ -11,6 +11,9 @@
  *   canavarDosyalari(ad)  assets/sprites/ altina gore: sayfa, les, golge
  * ---------------------------------------------------------------------------
  */
-export const CANAVAR_ADLARI = ['pig', 'sheep', 'slime', 'crow', 'boar', 'spitter', 'nightshade', 'wolf', 'skeleton'];
+export const CANAVAR_ADLARI = [
+  'pig', 'sheep', 'slime', 'crow', 'boar', 'spitter', 'nightshade', 'wolf', 'skeleton',
+  'bat', 'spider', 'bear',                              // magara
+];
 
 export const canavarDosyalari = (ad) => [`mobs/${ad}.png`, `mobs/${ad}_dead.png`, `mobs/${ad}_golge.png`];

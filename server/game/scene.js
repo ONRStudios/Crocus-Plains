@@ -26,7 +26,7 @@ import { S2C, msg } from '../../shared/protocol.js';
 import { ResourceNode, Mob, Npc, Station, Drop, PlotObject } from './entities.js';
 import { collectSpawns } from './spawns.js';
 import { checkWalkPortals } from './portals.js';
-import { tickEffects } from './effects.js';
+import { applyEffect, tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
 import { uyanmaYeri, gotur } from './uyanma.js';
 import { korumali, korumaBitir } from './varis.js';
@@ -1047,12 +1047,15 @@ export class Scene {
   /** a, b'yi goruyor mu? Duvarin, binanin, sinir kayaliginin arkasi gorulmez (shared/shadow.js gorusAcik; magarada kaya yuzu de). */
   goruyor(a, b) { return gorusAcik(this.map, a.x, a.y, b.x, b.y); }
 
-  /** Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. Varis korumasindaki sayilmaz. */
-  _nearestPlayer(e, radius, gorerek = false, now = Date.now()) {
+  /**
+   * Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. Varis korumasindaki
+   * sayilmaz. uyan(p): verilirse yalniz uyan oyuncu sayilir.
+   */
+  _nearestPlayer(e, radius, gorerek = false, now = Date.now(), uyan = null) {
     if (!(radius > 0)) return null;
     let best = null, bestD = radius;
     for (const p of this.players.values()) {
-      if (p.down || korumali(p, now)) continue;
+      if (p.down || korumali(p, now) || (uyan && !uyan(p))) continue;
       const d = dist(e.x, e.y, p.x, p.y);
       if (d < bestD && (!gorerek || this.goruyor(e, p))) { best = p; bestD = d; }
     }
@@ -1117,8 +1120,11 @@ export class Scene {
         else if (now - e.gorduAt >= MOB_SIGHT_LOST_MS) { this._mobGiveUp(e); return; }
       }
       if (!hedef) {
-        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange, true, now);
-        else hedef = kizdiran;              // notr: sadece vurana karsilik verir
+        if (mizac === 'aggressive') {
+          // Isiga gelen (mobs.json -> isigaGelir) yanan isik tasiyani daha uzaktan fark eder
+          hedef = this._nearestPlayer(e, aggroRange, true, now)
+            ?? this._nearestPlayer(e, e.def.isigaGelir, true, now, (p) => this.lightRadiusOf(p) > 0);
+        } else hedef = kizdiran;            // notr: sadece vurana karsilik verir
       }
       if (hedef) {
         const yeni = e.ai !== 'chase' || e.targetId !== hedef.id;
@@ -1355,6 +1361,7 @@ export class Scene {
     target.session.send(S2C.TOAST, { text: `-${applied} can (${mob.def.name})`, kind: 'damage' });
 
     if (target.hp <= 0) this._playerDown(target);
+    else if (applied > 0 && mob.def.isirik) applyEffect(target, this.content, mob.def.isirik.effect, mob.def.isirik.ms);
   }
 
   /**

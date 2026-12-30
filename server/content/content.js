@@ -295,6 +295,17 @@ this.mobSettings = {
       if (m.pack !== undefined && !(typeof m.pack === 'number' && m.pack > 0)) {
         err.push(`mobs/${m.id}: "pack" 0'dan büyük bir sayı olmalı`);
       }
+      // Isiga gelme mesafesi yanlissa canavar mesaleye sessizce aldirmaz
+      if (m.isigaGelir !== undefined && !(typeof m.isigaGelir === 'number' && m.isigaGelir > 0)) {
+        err.push(`mobs/${m.id}: "isigaGelir" 0'dan büyük bir sayı olmalı`);
+      }
+      // Isirik: etkisi yanlis yazilirsa canavar sessizce yalniz can yakar
+      if (m.isirik !== undefined) {
+        const yer = `mobs/${m.id}.isirik`;
+        if (!m.isirik?.effect) err.push(`${yer}: "effect" alanı zorunlu`);
+        else if (!this.effects[m.isirik.effect]) err.push(`${yer}: bilinmeyen etki "${m.isirik.effect}" (data/effects.json)`);
+        if (!(typeof m.isirik?.ms === 'number' && m.isirik.ms > 0)) err.push(`${yer}: "ms" 0'dan büyük bir sayı olmalı`);
+      }
       // Korkak canlinin kacacak yeri olmali; aggro menzili onun icin anlamsizdir
       if (m.temperament === 'skittish' && !(m.fleeRange > 0)) {
         warn(`mobs/${m.id}: korkak canlıda "fleeRange" yok, varsayılan kullanılacak`);

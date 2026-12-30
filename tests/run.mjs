@@ -120,6 +120,7 @@ const CEVRIMDISI = [
   ['siper', 'citin arkasi - canavar isiramaz, oyuncu kilicla vuramaz, ok ve diken ustunden gecer'],
   ['gorus', 'duvarin arkasi - canavar fark etmez, izini kaybeden birakir, ok, buyu ve diken duvardan gecmez'],
   ['iz-surme', 'canavar oyuncunun izinden gider, takilmaz, ulasamayinca birakir, tikaninca engelsiz eve yurur'],
+  ['magara-canavar', 'yarasa isiga gelir, orumcek isirigi yavaslatir (istemci ayni tick ogrenir), yasli ayi'],
   ['ic-karanlik', 'karanlik ic mekan - hep gece, sabit karartma rengi, disari noktasi, acilis dogrulamasi'],
   ['varis', 'varis korumasi - kapidan gecen, giren, uyanan ilk harekete kadar en cok 5 sn gorulmez ve vurulmaz'],
   ['uyanma', 'bayilan en yakin durakta ya da meydanda uyanir, donus tomari her yerden meydana goturur'],

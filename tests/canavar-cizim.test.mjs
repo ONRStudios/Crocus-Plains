@@ -3,7 +3,7 @@
  * Sunucu gerekmez. Genel testler CANAVARLAR tablosunu dolasir: sonraki gorevler yalniz
  * tabloya satir ekler. 1.10 uretec denetimini gecici bir kopya klasorde yapar.
  *
- *   - dokuz canavar mobs.json'da ayni sayfa ve les adiyla; tablo o sirada
+ *   - on iki canavar mobs.json'da ayni sayfa ve les adiyla; tablo o sirada
  *   - sayfa 4 kare x 4 yon, hucre tanimdan (en: asagidaki EN tablosu)
  *   - sol satiri sag satirin aynasi (K2); kare kurali (K3); siki hucre (K1)
  *   - les siki ve ayakta durandan alcak (K4); golge yari saydam, K5 olcusu
@@ -17,6 +17,8 @@
  *     gaga her satirda var; on ve arka gorunusu yok, o satirlar da yandan (kullanici karari)
  *   - buyuk bolgenin canavarlari (6.x): kurt/yaban domuzu ve golge/iskelet uzaktan karismaz;
  *     golge anahatsiz ve bulanik kenarli, gozleri parlak; yaban domuzu evcilden iri ve disli
+ *   - magaranin canavarlari (7.x): yarasa havada (ucar), orumcegin bacaklari oynar ve sirti lekeli,
+ *     yasli ayi kurttan belirgin buyuk, bir kulagi yirtik; ucu de magara zemininde okunur
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,12 +43,17 @@ const ok = (ad, kosul, ayrinti = '') => {
 };
 
 /* Testin kendi beklentileri (tanimdan bagimsiz): hucre eni (K1) ve golge olcusu (K5). */
-const EN = { pig: 24, sheep: 24, slime: 16, crow: 16, boar: 28, spitter: 24, nightshade: 20, wolf: 28, skeleton: 20 };
+const EN = {
+  pig: 24, sheep: 24, slime: 16, crow: 16, boar: 28, spitter: 24, nightshade: 20, wolf: 28, skeleton: 20,
+  bat: 24, spider: 24, bear: 44,
+};
 const GOLGE = {
   pig: [16, 4], sheep: [16, 4], slime: [12, 3], crow: [8, 3],
   boar: [20, 5], spitter: [16, 4], nightshade: [12, 3], wolf: [20, 4], skeleton: [12, 4],
+  bat: [8, 3], spider: [16, 4], bear: [28, 6],
 };
-const ZIPLAYAN = 'slime';                                // K3: dort karesi birbirinden farkli
+const DORT_KARELI = ['slime', 'bat'];                    // K3: ziplar ya da kanat cirpar, dort karesi de farkli
+const UCAN = 'bat';                                      // yere basmaz: cizimin alti yerden 6-8 px yukarida
 
 const MOBS = 'assets/sprites/mobs';
 const png = (rel) => decodePNG(fs.readFileSync(abs(rel)));
@@ -80,8 +87,8 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     return !m || m.sheet !== `mobs/${ad}.png` || m.spriteDead !== `mobs/${ad}_dead.png`;
   });
   const sira = tabloAdlari.every((ad, i) => ad === CANAVAR_ADLARI[i]);
-  ok('1.1 CANAVAR_ADLARI dokuz ad, mobs.json sheet/spriteDead ayni ad; tablo ayni dokuz ad, o sirada',
-    CANAVAR_ADLARI.join() === 'pig,sheep,slime,crow,boar,spitter,nightshade,wolf,skeleton'
+  ok('1.1 CANAVAR_ADLARI on iki ad, mobs.json sheet/spriteDead ayni ad; tablo ayni on iki ad, o sirada',
+    CANAVAR_ADLARI.join() === 'pig,sheep,slime,crow,boar,spitter,nightshade,wolf,skeleton,bat,spider,bear'
     && hatalar.length === 0 && sira && tabloAdlari.length === CANAVAR_ADLARI.length,
   `tablo: ${tabloAdlari.join(', ')}${hatalar.length ? `; uyusmayan: ${hatalar.join(', ')}` : ''}`);
 }
@@ -149,7 +156,7 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
     const p = sayfaOf(c), { en, boy } = c.hucre;
     for (let satir = 0; satir < 4; satir++) {
       const k = [0, 1, 2, 3].map((kare) => hucre(p, en, boy, satir, kare).anahtar);
-      if (c.ad === ZIPLAYAN) {
+      if (DORT_KARELI.includes(c.ad)) {
         if (new Set(k).size !== 4) hatalar.push(`${c.ad} satir ${satir}: dort kare birbirinden farkli degil`);
       } else {
         if (k[0] !== k[2]) hatalar.push(`${c.ad} satir ${satir}: kare 0 ve 2 farkli`);
@@ -158,7 +165,7 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
       }
     }
   }
-  ok('1.5 kareler: 0 ve 2 birebir ayni, 1 ve 3 duranla ve birbiriyle farkli (balcikta dort kare farkli)', hatalar.length === 0, hatalar.join('; '));
+  ok('1.5 kareler: 0 ve 2 birebir ayni, 1 ve 3 duranla ve birbiriyle farkli (balcik ve yarasada dort kare farkli)', hatalar.length === 0, hatalar.join('; '));
 }
 
 /* --- 1.6 siki hucre (K1) ----------------------------------------------------- */
@@ -174,12 +181,14 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
       const a = satirAraligi(h.dolu, en, boy);
       if (!a) { hatalar.push(`${yer}: bos`); continue; }
       enUst = Math.min(enUst, a.ust);
-      if (kare === 0 && a.alt !== boy - 1) hatalar.push(`${yer}: duran karenin alti ${a.alt}, ${boy - 1} olmali`);
+      const pay = boy - 1 - a.alt;                         // cizimin altinda kalan bos satir
+      if (c.ad === UCAN) { if (pay < 6 || pay > 8) hatalar.push(`${yer}: yerden ${pay} px yukarida, 6-8 olmali`); }
+      else if (kare === 0 && pay) hatalar.push(`${yer}: duran karenin alti ${a.alt}, ${boy - 1} olmali`);
     }
     ustler.push(`${c.ad} ${enUst}`);
     if (enUst !== 1 && enUst !== 2) hatalar.push(`${c.ad}: sayfanin en ust dolu satiri ${enUst}, 1 ya da 2 olmali`);
   }
-  ok('1.6 her karede satir 0 ve kenar sutunlari bos; duran kare boy-1\'e basar; sayfanin en ust dolu satiri 1 ya da 2',
+  ok('1.6 her karede satir 0 ve kenar sutunlari bos; duran kare boy-1\'e basar (yarasa hep 6-8 px yukarida); sayfanin en ust dolu satiri 1 ya da 2',
     hatalar.length === 0, hatalar.slice(0, 4).join('; ') || `en ust satir: ${ustler.join(', ')}`);
 }
 
@@ -247,9 +256,12 @@ const tabloAdlari = CANAVARLAR.map((c) => c.ad);
   // Haritalar karoyu kimligiyle tutar: eski turler yerinde, yeniler sona eklenir
   const SIRA = ['tree_oak', 'tree_birch', 'tree_pine', 'bush_berry', 'plant_fiber', 'herb_patch', 'hive_wild',
     'station_well', 'station_signpost', 'station_workbench', 'mob_pig', 'mob_sheep', 'mob_slime', 'mob_crow',
-    'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton'];
+    'mob_boar', 'mob_spitter', 'mob_nightshade', 'mob_wolf', 'mob_skeleton',
+    'ore_stone', 'ore_copper', 'ore_coal', 'ore_iron', 'fish_spot_river', 'glowcap', 'station_coach',
+    'npc_woodcutter', 'npc_miner', 'npc_shepherd', 'npc_hunter', 'npc_miller', 'npc_peddler',
+    'mob_bat', 'mob_spider', 'mob_bear'];
   const kayan = SIRA.filter((tur, id) => tiles.find((t) => t.id === id)?.type !== tur);
-  ok('1.9b spawn kimlikleri: 0-13 eski turler, 14-18 yaban domuzu, puskurten, golge, kurt, iskelet', kayan.length === 0,
+  ok('1.9b spawn kimlikleri: eski 32 karo yerinde (0-31), sona yarasa, orumcek, ayi (32-34)', kayan.length === 0 && SIRA.length === 35,
     `kayan: ${kayan.join(', ') || '-'}`);
 }
 
@@ -553,6 +565,63 @@ if (['boar', 'spitter', 'nightshade', 'wolf', 'skeleton'].every((ad) => tabloAdl
   const iletiler = ['nightshade', 'wolf'].map((ad) => [olcuIletisi(ad, genis), olcuIletisi(ad, uzun)]);
   ok('6.5 sigmayan kare: iletide anahat yalniz anahatli canavarda gecer', iletiler.flat().every((m) => /hücrede en çok \d+/.test(m)) && iletiler[0].every((m) => !/anahat/.test(m) && /\(boş /.test(m)) && iletiler[1].every((m) => /\(anahat ve boş /.test(m)), iletiler.flat().join(' | '));
 } else ok('6. buyuk bolgenin bes canavari tabloda', false, `tablo: ${tabloAdlari.join(', ')}`);
+
+/* --- 7.x magaranin canavarlari ------------------------------------------------------------ */
+if (['bat', 'spider', 'bear'].every((ad) => tabloAdlari.includes(ad))) {
+  const tanim = (ad) => CANAVARLAR.find((c) => c.ad === ad);
+  const parlaklik = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  /** Bir karenin dolu pikselleri: [{ x, y, c }]. */
+  const pikseller = (ad, satir, kare = 0) => {
+    const { en, boy } = tanim(ad).hucre, h = hucre(sayfaOf(tanim(ad)), en, boy, satir, kare), out = [];
+    for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) if (h.dolu(x, y)) out.push({ x, y, c: h.px(x, y) });
+    return out;
+  };
+  const enOf = (p) => Math.max(...p.map((q) => q.x)) - Math.min(...p.map((q) => q.x)) + 1;
+
+  // Yarasa havada: veri ile cizim ayni bayragi tasir; duran yarasa da kanat cirpar
+  const veride = oku('data/mobs.json').mobs.filter((m) => m.ucar).map((m) => m.id);
+  const cizimde = CANAVARLAR.filter((c) => c.ucar).map((c) => `mob_${c.ad}`);
+  const cizer = fs.readFileSync(abs('client/js/render/renderer.js'), 'utf8');
+  ok('7.1 yalniz yarasa ucar (mobs.json ve cizim tanimi ayni); ucan canavar dururken de kanat cirpar',
+    veride.join() === 'mob_bat' && cizimde.join() === 'mob_bat' && /walkFrame\(e\.m === 1 \|\| def\.ucar === true,/.test(cizer), `veri ${veride}, cizim ${cizimde}`);
+  const yerdeki = (ad, ucar) => { try { tanimDenetle({ ...tanim(ad), ucar }); return ''; } catch (e) { return e.message; } };
+  ok('7.1b yere basan canavara ucar yazilirsa ya da ucandan silinirse tanim reddedilir',
+    /yerden/.test(yerdeki('wolf', true)) && /yere basmalı/.test(yerdeki('bat', undefined)), `${yerdeki('wolf', true)} | ${yerdeki('bat', undefined)}`);
+
+  // Kor goz: parlak turuncu; asagi bakista iki, yanda bir goz; sirtta yok
+  const kor = ({ c }) => c[0] >= 230 && c[1] >= 90 && c[1] <= 190 && c[2] <= 110;
+  const gozler = [0, 2, 3].map((satir) => [0, 1, 2, 3].map((kare) => pikseller('bat', satir, kare).filter(kor).length));
+  ok('7.2 yarasanin kor gozleri on ve yan bakisin her karesinde, sirtta yok',
+    gozler[0].every((n) => n >= 2) && gozler[1].every((n) => n >= 1) && gozler[2].every((n) => n === 0), gozler.map((g) => g.join('/')).join(' | '));
+
+  // Orumcek: adimda yalniz bacak oynar (sutun olarak dista), sirttaki acik leke dort yonde
+  const leke = [0, 1, 2, 3].map((satir) => pikseller('spider', satir).filter(({ c }) => parlaklik(c) >= 165).length);
+  const oynayan = [0, 2, 3].map((satir) => {
+    const anahtar = (kare) => new Set(pikseller('spider', satir, kare).map(({ x, y }) => `${x},${y}`));
+    const [k0, k1] = [anahtar(0), anahtar(1)];
+    return [...k1].filter((k) => !k0.has(k)).length;
+  });
+  const boylar = pikseller('spider', 2), orumcekBoy = Math.max(...boylar.map((q) => q.y)) - Math.min(...boylar.map((q) => q.y)) + 1;
+  ok('7.3 orumcek basik (yan bakista eni boyunun en az 1.4 kati), sirt lekesi dort yonde, bacaklar adimda yer degistirir',
+    enOf(boylar) >= 1.4 * orumcekBoy && leke.every((n) => n >= 3) && oynayan.every((n) => n >= 8),
+    `${enOf(boylar)}x${orumcekBoy}, leke ${leke.join('/')}, oynayan ${oynayan.join('/')}`);
+
+  // Ayi: kurttan belirgin buyuk; asagi bakista bir kulak otekinden kisa (yirtik)
+  const ayi = pikseller('bear', 2), kurdun = pikseller('wolf', 2);
+  const on = pikseller('bear', 0), orta = (Math.min(...on.map((q) => q.x)) + Math.max(...on.map((q) => q.x))) / 2;
+  const ustSatir = Math.min(...on.map((q) => q.y));
+  const kulak = (yan) => on.filter((q) => (yan < 0 ? q.x < orta : q.x > orta) && q.y <= ustSatir + 5).map((q) => q.y * 100 + Math.abs(q.x - orta)).sort().join();
+  ok('7.4 yasli ayi yandan kurdun en az 1.4 kati uzun ve iki kati kutleli; on bakista iki kulagi ayni degil',
+    enOf(ayi) >= 1.4 * enOf(kurdun) && ayi.length >= 2 * kurdun.length && kulak(-1) !== kulak(1), `en ${enOf(ayi)} / ${enOf(kurdun)}, piksel ${ayi.length} / ${kurdun.length}`);
+
+  // Magara zemini (98, 86, 73): her yonde zeminden acik isikli kenar ve koyu anahat var
+  const zemin = parlaklik([98, 86, 73]);
+  const sonuk = ['bat', 'spider', 'bear'].flatMap((ad) => [0, 2, 3].map((satir) => {
+    const p = pikseller(ad, satir), acik = p.filter(({ c }) => parlaklik(c) >= zemin + 35).length;
+    return acik >= 0.08 * p.length ? null : `${ad} satir ${satir}: ${acik}/${p.length}`;
+  })).filter(Boolean);
+  ok('7.5 magara zemininde okunur: her yonde pikselin en az %8 i zeminden belirgin acik', sonuk.length === 0, sonuk.join('; '));
+} else ok('7. magaranin uc canavari tabloda', false, `tablo: ${tabloAdlari.join(', ')}`);
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

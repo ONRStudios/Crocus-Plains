@@ -833,7 +833,8 @@ export class Renderer {
         if (!def) break;
         // Olu canli yok olmaz: lesi kalir ve uzerindekiler E ile alinir
         if (e.s === 'dead') { drawMobDead(ctx, def, x, y); break; }
-        drawMob(ctx, def, e.f ?? 0, walkFrame(e.m === 1, timeMs, e.animOffset), x, y);
+        // Ucan (mobs.json "ucar") durunca da kanat cirpar
+        drawMob(ctx, def, e.f ?? 0, walkFrame(e.m === 1 || def.ucar === true, timeMs, e.animOffset), x, y);
         break;
       }
       case ENTITY.NODE: {
