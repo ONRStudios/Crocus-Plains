@@ -194,6 +194,7 @@ await dene('4.4f2 sahne karti ekrandayken gelen bildirim kart kalkinca, sirayla 
   const ara = g.gunluk.join('/'); y.bekleyen[0].bitir(); await a; S.bildir({ text: 'sonra', kind: 'info' });
   return [ara === 'UYARI once/kart' && g.gunluk.join('/').endsWith('kart kalkti/UYARI bayildin/UYARI bedel/UYARI sonra'), g.gunluk.join('/')];
 });
+await dene('4.4f4 sunucunun bildirimi bu siradan gecer (main.js baglantisi)', () => [!!parca(/net\.on\(S2C\.TOAST, bildir\);/)]);
 await dene('4.4f3 kopan oturumdan bekleyen bildirim yeni girise tasinmaz', async () => {
   const g = gecisKur(), { y, S } = g; S.enterScene(g.DUKKAN); S.bildir({ text: 'eski', kind: 'down' });
   const giris = S.giris(); await tur(); for (const b of y.bekleyen.slice(1)) b.bitir(); await giris; y.bekleyen[0].bitir(); await tur();

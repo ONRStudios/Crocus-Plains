@@ -109,6 +109,15 @@ function birakma(tur, hazirla, sure = 6000) {
   }
   ok('3.3 2 sn gozden kaybolup yeniden gorunen oyuncuyu birakmaz', !birakti);
 }
+for (const [ad, tur, basla] of [
+  ['yeni gordugunu', 'mob_nightshade', (s, m) => { m.nextThinkAt = 0; kos(s, 1); }],
+  ['vurani', 'mob_boar', (s, m, p) => m.provoke(p.id, simdi)],
+]) { // Sure kovalamanin basindan sayilir: ilk dusunmeden once saklanan aninda birakilmaz
+  const s = sahne({ duvar: PERDE(X) }), p = oyuncu(s, SOL - 60, Y), m = uyusuk(s, tur, SOL, Y); m.gorduAt = 0; basla(s, m, p);
+  const basladi = m.targetId === p.id; p.x = SAG; s._indexChunk(p); let birakti = false;
+  kos(s, 36, () => { birakti ||= m.targetId !== p.id; });
+  ok(`3.5 ${ad} hemen gozden kaybeden canavar 1,8 sn sonra hala pesinde`, basladi && !birakti);
+}
 { // 3.4 Suru haberi duvardan gecer, goremeyen es birakir
   const s = sahne({ duvar: PERDE(X) }), p = oyuncu(s, SOL - 60, Y), gozcu = canli(s, 'mob_wolf', SOL - 20, Y), es = canli(s, 'mob_wolf', SAG - 28, Y);
   es.nextThinkAt = Infinity; let haber = false, t0 = null, ms = null;
@@ -124,7 +133,7 @@ function birakma(tur, hazirla, sure = 6000) {
   p.x = m.x - 60; s._mobAttack(m, simdi, null);
   ok('4.2 Gordugune atar', p.hp < can);
 }
-{ // Duvar kisa: gorecegi yere yurur, sonra atar
+{ // Yurumesi sinanir; duz gittigi icin her duvari dolanamaz, o zaman 3 sn sonra birakir
   const s = sahne({ duvar: [[X, 48]] }), p = oyuncu(s, X * 16 + 40, Y + 6), m = uyusuk(s, 'mob_spitter', X * 16 - 24, Y + 6), can = p.hp;
   Object.assign(m, { ai: 'chase', targetId: p.id, attackReadyAt: 0 }); const y0 = m.y, x0 = m.x;
   let yurudu = false; for (let i = 0; i < 10; i++) { simdi += 50; s._mobMove(m, 0.05, simdi, null); yurudu ||= m.x !== x0 || m.y !== y0; }
