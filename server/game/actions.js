@@ -22,6 +22,7 @@ import { stationFee, repairQuote, repairMainhand } from './economy.js';
 import { openLandOffice } from './plots.js';
 import { interactBuild } from './build.js';
 import { openCorpse } from './corpse.js';
+import { lesiCikar } from './izSurme.js';
 import { interactFarm, fillBucket } from './farm.js';
 import { interactStall } from './market.js';
 import { interactRental } from './rentals.js';
@@ -285,6 +286,7 @@ export function attackMob(scene, player, mob) {
     mob.targetId = null;
     // Les yol kesmesin: engel kalkmazsa oldurdugun yerde gorunmez bir duvar kalir
     scene.refreshBlocker(mob);
+    lesiCikar(scene, mob, player);
 
     /* GANIMET LESIN ICINDE KALIR - yere savrulmaz.
      * Once yere dusuyordu; cantasi dolu oyuncu ganimetini kaybediyordu ve

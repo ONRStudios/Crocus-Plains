@@ -144,6 +144,7 @@ export const CANAVAR_IZ_ARALIK   = 24;     // px - kovalayan canavar da; ilk nok
 export const IZ_NOKTA            = 40;     // iki izde de en cok bu kadar nokta
 export const IZ_BAKIS_MS         = 300;    // canavar yoluna bu aralikla bakar
 export const MOB_ULASAMAMA_MS    = 4000;   // ne yaklasabilen ne vurabilen kovalayan birakir
+export const MOB_ULASAMAMA_EK_MS = 600;    // yol son anda acildiysa bir kez bu kadar daha (en yavas canavar 12 px gider)
 export const MOB_DONUS_TIKALI_MS = 3000;   // donerken bu kadar ilerleyemeyen engellere bakmadan yurur
 export const MOB_DONUS_TOPLAM_MS = 8000;   // donusu bunu asan da
 export const ESTEN_UZAKLIK       = 12;     // px - vuran canavar esine bundan yakinsa ayrilir

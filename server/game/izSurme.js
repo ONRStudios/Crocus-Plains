@@ -11,15 +11,15 @@
  *
  * Karar burada, hareket scene._mobMove'da. Suren kovalamanin ya da donusun
  * hesabi Mob.takip'te durur: { amac, iz, gecilen, ara, acik, bakAt,
- * yer, ilerlediAt, basladiAt }.
+ * yer, ilerlediAt, basladiAt, acikti, ekAt }.
  * ---------------------------------------------------------------------------
  */
 import {
   CANAVAR_IZ_ARALIK, CHUNK_PX, ENTITY, ESTEN_HIZ, ESTEN_UZAKLIK, IZ_BAKIS_MS, IZ_NOKTA,
-  MOB_DONUS_TIKALI_MS, MOB_DONUS_TOPLAM_MS, MOB_ULASAMAMA_MS, OYUNCU_IZ_ARALIK,
-  PLAYER_HITBOX,
+  MOB_DONUS_TIKALI_MS, MOB_DONUS_TOPLAM_MS, MOB_ULASAMAMA_EK_MS, MOB_ULASAMAMA_MS, OYUNCU_IZ_ARALIK,
+  PLAYER_HITBOX, TILE_SIZE,
 } from '../../shared/constants.js';
-import { dist, footRect, kaydir, yuzDon } from '../../shared/movement.js';
+import { dist, findFreeSpot, footRect, kaydir, yuzDon } from '../../shared/movement.js';
 
 const YOL_ADIMI = 6;         // px - duz yol bakilirken govde bu adimla suruklenir
 const HEDEF_PAYI = 14;       // px - hedefin dibi dar olabilir: yolun son bu kadari kapali olsa da olur
@@ -83,14 +83,20 @@ export function duzYol(scene, e, x, y) {
   return true;
 }
 
-/** Suren kovalamanin ya da donusun hesabi; hedef degisince bastan baslar. */
+/**
+ * Suren kovalamanin ya da donusun hesabi. Hedef degisince yol bastan aranir ama sayac SURER: canavar her
+ * vurusta vurana doner, sirayla atan iki okcu onu yoksa sonsuza dek karsi kiyida tutardi.
+ */
 function takipAl(e, now) {
-  const amac = e.ai === 'return' ? 'ev' : e.targetId;
-  if (e.takip?.amac !== amac) {
-    e.takip = {
-      amac, iz: null, gecilen: null, ara: null, acik: true, bakAt: 0,
-      yer: { x: e.x, y: e.y }, ilerlediAt: now, basladiAt: now,
-    };
+  const amac = e.ai === 'return' ? 'ev' : e.targetId, eski = e.takip;
+  if (eski?.amac === amac) return eski;
+  e.takip = {
+    amac, iz: null, gecilen: null, ara: null, acik: true, bakAt: 0,
+    yer: { x: e.x, y: e.y }, ilerlediAt: now, basladiAt: now, acikti: false, ekAt: null,
+  };
+  if (eski && eski.amac !== 'ev' && amac !== 'ev') {
+    const { yer, ilerlediAt, ekAt } = eski;
+    Object.assign(e.takip, { yer, ilerlediAt, ekAt });
   }
   return e.takip;
 }
@@ -108,8 +114,10 @@ function sigdigiYer(scene, e, n, sonraki) {
   const sigar = (dx, dy) => !engelde(scene, e, n.x + dx, n.y + dy)
     && (!sonraki || !engelde(scene, e, sonraki.x + dx, sonraki.y + dy));
   if (sigar(0, 0)) return n;
-  for (let r = 2; r <= pay + 1; r += 2) for (const [yx, yy] of YONLER) {
-    if (sigar(yx * r, yy * r)) return { x: n.x + yx * r, y: n.y + yy * r, no: n.no };
+  for (let r = 2; r <= pay + 1; r += 2) {
+    for (const [yx, yy] of YONLER) {
+      if (sigar(yx * r, yy * r)) return { x: n.x + yx * r, y: n.y + yy * r, no: n.no };
+    }
   }
   return n;
 }
@@ -134,7 +142,7 @@ function izNoktasi(scene, e, t, donuyor) {
 const IZSIZ = Object.freeze([]);
 
 /**
- * Canavar simdi nereye yurusun? Yola 300 ms'de bir ve ara noktaya varinca bakilir.
+ * Canavar simdi nereye yurusun? Yola 300 ms'de bir, ara noktaya varinca ve birakmadan hemen once bakilir.
  * @param hedef kovalarken oyuncu, donerken evi {x, y}
  * @returns {{x:number, y:number, acik:boolean}} acik=false: ne duz yol ne iz noktasi var, nokta hedefin kendisi
  */
@@ -143,7 +151,8 @@ export function sonrakiNokta(scene, e, hedef, now) {
   const iz = donuyor ? e.iz : hedef.iz ?? IZSIZ;
   if (t.iz !== iz) { t.iz = iz; t.gecilen = null; t.bakAt = 0; }    // sicrayan oyuncunun izi yeni dizidir
 
-  if (now >= t.bakAt || (t.ara && dist(e.x, e.y, t.ara.x, t.ara.y) <= VARIS)) {
+  const vardi = t.ara && dist(e.x, e.y, t.ara.x, t.ara.y) <= VARIS;
+  if (now >= t.bakAt || vardi || (!t.acik && now - t.ilerlediAt >= MOB_ULASAMAMA_MS)) {
     t.bakAt = now + IZ_BAKIS_MS;
     const duz = duzYol(scene, e, hedef.x, hedef.y);
     t.ara = duz ? null : izNoktasi(scene, e, t, donuyor);
@@ -155,11 +164,12 @@ export function sonrakiNokta(scene, e, hedef, now) {
 
 /* --- Ilerleme -------------------------------------------------------- */
 
-/** Vurdu ya da yol aldi: sayac bastan. */
+/** Vurdu ya da yol aldi: sayac ve ek sure hakki bastan. */
 export function ilerledi(e, now) {
   if (!e.takip) return;
   e.takip.yer = { x: e.x, y: e.y };
   e.takip.ilerlediAt = now;
+  e.takip.ekAt = null;
 }
 
 const yerDegisti = (e, t) => dist(e.x, e.y, t.yer.x, t.yer.y) >= ILERLEME;
@@ -167,12 +177,17 @@ const yerDegisti = (e, t) => dist(e.x, e.y, t.yer.x, t.yer.y) >= ILERLEME;
 /**
  * Kovalayan canavar MOB_ULASAMAMA_MS'dir ne yaklasabiliyor ne vurabiliyor mu? Sayac iki halde isler: yol yokken
  * (kiyida suruklense bile) ya da yerinde sayarken. Yalniz hizli kosan oyuncunun pesindeki canavar birakmaz.
+ * Yol sure dolarken acildiysa yurumeye vakti olsun diye MOB_ULASAMAMA_EK_MS taninir; ilerleyene dek YALNIZ BIR
+ * KEZ, yoksa acilip kapanan yol canavari tutardi.
  */
 export function ulasamiyor(e, acik, now) {
   const t = takipAl(e, now);
   if (!acik) t.yer = { x: e.x, y: e.y };          // kiyida gidilen yol ilerleme degil
   else if (yerDegisti(e, t)) ilerledi(e, now);
-  return now - t.ilerlediAt >= MOB_ULASAMAMA_MS;
+  const gecen = now - t.ilerlediAt;
+  if (acik && !t.acikti && gecen > MOB_ULASAMAMA_MS - MOB_ULASAMAMA_EK_MS) t.ekAt ??= now + MOB_ULASAMAMA_EK_MS;
+  t.acikti = acik;
+  return gecen >= MOB_ULASAMAMA_MS && now >= (t.ekAt ?? 0);
 }
 
 /** Donen canavar 3 sn ilerleyemedi ya da donusu 8 sn'yi asti mi? */
@@ -182,6 +197,12 @@ export function donusTikandi(e, now) {
   return now - t.ilerlediAt >= MOB_DONUS_TIKALI_MS || now - t.basladiAt >= MOB_DONUS_TOPLAM_MS;
 }
 
+/** Yuruyen canavarin yuzu: baskin eksene; yalniz yan gorunusu olan (`sideOnly`) dikine giderken `yan`i korur. */
+export function yuzCevir(e, dx, dy, yan = e.facing) {
+  if (!e.def.sideOnly) yuzDon(e, dx, dy);
+  else e.facing = Math.abs(dx) > Math.hypot(dx, dy) / 4 ? (dx > 0 ? 'right' : 'left') : yan;
+}
+
 /**
  * Evine engellere bakmadan, dumduz `yol` px yurur; tam evinin ustunde durur (kutusu bir kayaya degmesin).
  * @returns {boolean} vardi mi
@@ -189,10 +210,24 @@ export function donusTikandi(e, now) {
 export function engelsizYuru(scene, e, yol) {
   const dx = e.homeX - e.x, dy = e.homeY - e.y, uzak = Math.hypot(dx, dy), vardi = uzak <= yol;
   if (vardi) { e.x = e.homeX; e.y = e.homeY; }
-  else { e.x += dx / uzak * yol; e.y += dy / uzak * yol; yuzDon(e, dx, dy); }
+  else { e.x += dx / uzak * yol; e.y += dy / uzak * yol; yuzCevir(e, dx, dy); }
   e.moving = !vardi;
   scene.refreshBlocker(e);
   return vardi;
+}
+
+/**
+ * Engelsiz yururken kayanin ya da suyun icinde olen canavarin lesi en yakin bos yere konur, yoksa yagmalanamazdi.
+ * Vuran bos bir yerde durur: ondan uzaga bakilmaz, baska yer yoksa onun yani.
+ */
+export function lesiCikar(scene, e, vuran) {
+  if (!engelde(scene, e)) return;
+  const uzak = dist(e.x, e.y, vuran.x, vuran.y);
+  const { x, y } = findFreeSpot(e.x, e.y, PLAYER_HITBOX, scene.collider, uzak + TILE_SIZE);
+  const bos = !scene.collider.blocked(...footRect(x, y, PLAYER_HITBOX));
+  e.x = bos ? x : vuran.x;
+  e.y = bos ? y : vuran.y;
+  scene._indexChunk(e);
 }
 
 /* --- Esinden ayrilma ------------------------------------------------- */
@@ -201,12 +236,14 @@ export function engelsizYuru(scene, e, yol) {
 function yakinEs(scene, e) {
   const chunk = (v) => Math.floor(v / CHUNK_PX), r = ESTEN_UZAKLIK;
   let en = null, enUzak = r;
-  for (let cy = chunk(e.y - r); cy <= chunk(e.y + r); cy++) for (let cx = chunk(e.x - r); cx <= chunk(e.x + r); cx++) {
-    for (const es of scene.chunks?.get(`${cx},${cy}`) ?? []) {
-      if (Math.abs(es.x - e.x) >= r || Math.abs(es.y - e.y) >= r) continue;    // cogu burada elenir
-      if (es === e || es.type !== ENTITY.MOB || !es.isAlive()) continue;
-      const d = dist(e.x, e.y, es.x, es.y);
-      if (d < enUzak) { en = es; enUzak = d; }
+  for (let cy = chunk(e.y - r); cy <= chunk(e.y + r); cy++) {
+    for (let cx = chunk(e.x - r); cx <= chunk(e.x + r); cx++) {
+      for (const es of scene.chunks?.get(`${cx},${cy}`) ?? []) {
+        if (Math.abs(es.x - e.x) >= r || Math.abs(es.y - e.y) >= r) continue;    // cogu burada elenir
+        if (es === e || es.type !== ENTITY.MOB || !es.isAlive()) continue;
+        const d = dist(e.x, e.y, es.x, es.y);
+        if (d < enUzak) { en = es; enUzak = d; }
+      }
     }
   }
   return en;

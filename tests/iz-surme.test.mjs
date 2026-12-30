@@ -19,7 +19,8 @@ import { Mob, Player } from '../server/game/entities.js';
 import { Inventory } from '../server/game/inventory.js';
 import { Skills } from '../server/game/skills.js';
 import { handleAttack } from '../server/game/actions.js';
-import { duzYol, izSil, izYaz, sonrakiNokta } from '../server/game/izSurme.js';
+import { canLoot } from '../server/game/corpse.js';
+import { duzYol, izSil, izYaz, sonrakiNokta, ulasamiyor } from '../server/game/izSurme.js';
 import { gotur } from '../server/game/uyanma.js';
 import { korumaBitir, varis } from '../server/game/varis.js';
 
@@ -35,7 +36,9 @@ console.log('=== IZ SURME VE EVE DONUS ===\n');
 
 const content = new Content(ROOT), world = new World(content, ROOT, {});
 const uzaklik = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const { mob_wolf: KURT, mob_nightshade: GOLGE, mob_boar: DOMUZ, mob_spitter: PUSKURTEN } = content.mobs;
+const {
+  mob_wolf: KURT, mob_nightshade: GOLGE, mob_boar: DOMUZ, mob_spitter: PUSKURTEN, mob_slime: BALCIK, mob_crow: KARGA,
+} = content.mobs;
 
 /**
  * Yazi haritasindan sahne, hep gunduz. '#' kaya (gorusu de keser), 'o' dikit, '~' su (kati ama saydam);
@@ -44,7 +47,9 @@ const { mob_wolf: KURT, mob_nightshade: GOLGE, mob_boar: DOMUZ, mob_spitter: PUS
 function kur(satirlar) {
   const en = Math.max(...satirlar.map((r) => r.length)), boy = satirlar.length;
   const katman = (name) => ({ name, type: 'tilelayer', width: en, height: boy, data: new Array(en * boy).fill(0) });
-  const harita = new TiledMap({ type: 'map', width: en, height: boy, tilewidth: 16, tileheight: 16, tilesets: [], layers: ['zemin', 'collision'].map(katman) }, 'assets/maps/iz.tmj', {});
+  const harita = new TiledMap({
+    type: 'map', width: en, height: boy, tilewidth: 16, tileheight: 16, tilesets: [], layers: ['zemin', 'collision'].map(katman),
+  }, 'assets/maps/iz.tmj', {});
   const yer = {};
   satirlar.forEach((satir, y) => [...satir].forEach((c, x) => {
     if ('#o~'.includes(c)) harita.collision[y * en + x] = 1;
@@ -69,7 +74,8 @@ function oyuncu(s, { x, y }, silah = null, okTuru = null) {
   if (silah) inventory.equip.mainhand = { item: silah, durability: null };
   if (okTuru) { inventory.equip.offhand = { item: okTuru, durability: null }; inventory.add(okTuru, 200); }
   const session = { send: (t, m) => giden.push([t, m]), sendRaw() {} };
-  const p = new Player({ session, inventory, skills: new Skills(content), appearance: {}, character: { id: ++no, player_id: no, name: `D${no}`, x, y } });
+  const character = { id: ++no, player_id: no, name: `D${no}`, x, y };
+  const p = new Player({ session, inventory, skills: new Skills(content), appearance: {}, character });
   s.addPlayer(p);
   return Object.assign(p, { giden });
 }
@@ -99,9 +105,13 @@ const kati = (s, m) => s.collider.blocked(...footRect(m.x, m.y, m.def.collision)
   yuru(p, [{ x: 1200, y: 80 }]);
   kos(s, 1);
   const aralik = p.iz.slice(1).map((n, i) => uzaklik(n, p.iz[i]));
-  ok('0.1 Oyuncu gectigi yeri 16 px\'te bir yazar', OYUNCU_IZ_ARALIK === 16 && p.iz.length === 4 && p.iz[0].x < 45 && aralik.every((a) => a >= 16 && a < 20), aralik.map((a) => a.toFixed(1)).join(' '));
+  ok('0.1 Oyuncu gectigi yeri 16 px\'te bir yazar',
+    OYUNCU_IZ_ARALIK === 16 && p.iz.length === 4 && p.iz[0].x < 45 && aralik.every((a) => a >= 16 && a < 20),
+    aralik.map((a) => a.toFixed(1)).join(' '));
   kos(s, 14);
-  ok('0.2 Son 40 nokta kalir, en eskisi atilir', IZ_NOKTA === 40 && p.iz.length === 40 && p.iz[0].x > 40 + 100 && uzaklik(p.iz.at(-1), p) < 16, `${p.iz.length} nokta`);
+  ok('0.2 Son 40 nokta kalir, en eskisi atilir',
+    IZ_NOKTA === 40 && p.iz.length === 40 && p.iz[0].x > 40 + 100 && uzaklik(p.iz.at(-1), p) < 16,
+    `${p.iz.length} nokta`);
   izSil(p);
   ok('0.3 izSil bosaltir', p.iz.length === 0);
   izYaz({ x: 1, y: 1 });
@@ -114,9 +124,14 @@ const kati = (s, m) => s.collider.blocked(...footRect(m.x, m.y, m.def.collision)
   yuru(p, [{ x: 2300, y: 48 }], 48);
   kos(s, 3);
   const aralik = m.iz.slice(1).map((n, i) => uzaklik(n, m.iz[i]));
-  ok('0.5 Kovalayan canavar 24 px\'te bir yazar, ilki evi', CANAVAR_IZ_ARALIK === 24 && m.iz[0].x === 40 && m.iz[0].y === 48 && aralik.length >= 4 && aralik.every((a) => a >= 24 && a < 28), aralik.map((a) => a.toFixed(1)).join(' '));
+  ok('0.5 Kovalayan canavar 24 px\'te bir yazar, ilki evi',
+    CANAVAR_IZ_ARALIK === 24 && m.iz[0].x === 40 && m.iz[0].y === 48 && aralik.length >= 4
+      && aralik.every((a) => a >= 24 && a < 28),
+    aralik.map((a) => a.toFixed(1)).join(' '));
   kos(s, 30);
-  ok('0.6 En cok 40 nokta, evi hic atilmaz', m.iz.length === 40 && m.iz[0].x === 40 && m.iz[1].x > 200, `${m.iz.length} nokta, ikincisi ${m.iz[1]?.x.toFixed(0)}`);
+  ok('0.6 En cok 40 nokta, evi hic atilmaz',
+    m.iz.length === 40 && m.iz[0].x === 40 && m.iz[1].x > 200,
+    `${m.iz.length} nokta, ikincisi ${m.iz[1]?.x.toFixed(0)}`);
 }
 { // Gercek _tickPlayer da yazar
   const { s } = kur(ACIK(40, 10));
@@ -155,7 +170,9 @@ for (const [ad, duzen] of [['L koridor', KORIDOR], ['3x3 dikit', DIKIT]]) {
       return sure;
     };
     const izli = dene(false), izsiz = dene(true);
-    ok(`4.1 ${ad}, ${def.name}: 15 sn icinde vurus menziline girer; iz bosaltilinca giremez`, izli !== null && izsiz === null, `izli ${izli} sn, izsiz ${izsiz}`);
+    ok(`4.1 ${ad}, ${def.name}: 15 sn icinde vurus menziline girer; iz bosaltilinca giremez`,
+      izli !== null && izsiz === null,
+      `izli ${izli} sn, izsiz ${izsiz}`);
   }
 }
 { // Canavarin izi: evine donen, geldigi yoldan doner
@@ -170,16 +187,21 @@ for (const [ad, duzen] of [['L koridor', KORIDOR], ['3x3 dikit', DIKIT]]) {
     return { sure, duvar };
   };
   const izli = dene(false), izsiz = dene(true);
-  ok('4.1b Donen canavar kendi iziyle engelin cevresinden evine varir; izi yoksa takilir, engelsiz yurur', izli.sure !== null && !izli.duvar && izsiz.duvar, `izli ${izli.sure} sn, izsiz ${izsiz.sure} sn`);
+  ok('4.1b Donen canavar kendi iziyle engelin cevresinden evine varir; izi yoksa takilir, engelsiz yurur',
+    izli.sure !== null && !izli.duvar && izsiz.duvar,
+    `izli ${izli.sure} sn, izsiz ${izsiz.sure} sn`);
 }
 { // Citin dibinde: gerisi 14 px'ten kisa diye arada siper varken yol acik sayilmaz
   const { s, yer } = kur(['..........', '..........', '....C.....', '..oooo....', '....P.....', '..........', '..........']);
   const m = uyusuk(s, GOLGE, { x: yer.C.x, y: yer.C.y + 3 }), p = oyuncu(s, { x: yer.P.x, y: yer.P.y - 5.9 });
-  ok('4.1c Ince duvarin iki yani duz yol degildir', !duzYol(s, m, p.x, p.y) && duzYol(s, m, m.x + 60, m.y), `${uzaklik(m, p).toFixed(0)} px`);
+  ok('4.1c Ince duvarin iki yani duz yol degildir',
+    !duzYol(s, m, p.x, p.y) && duzYol(s, m, m.x + 60, m.y),
+    `${uzaklik(m, p).toFixed(0)} px`);
 }
 
 { // Oyuncu koseyi siyirip gecti: genis govde onun bastigi yere sigmaz ama yanindan gecer
-  const KOSE = [...Array(5).fill('............'), '....########', ...Array(5).fill('............')], AYI = { ...DOMUZ, collision: { w: 26, h: 14 }, aggroRange: 1e3, leashRange: 1e4 };
+  const BOS = Array(5).fill('............'), KOSE = [...BOS, '....########', ...BOS];
+  const AYI = { ...DOMUZ, collision: { w: 26, h: 14 }, aggroRange: 1e3, leashRange: 1e4 };
   const sonuc = [];
   for (let kayma = 0; kayma < 16; kayma += 3) for (const tersi of [false, true]) {
     const { s } = kur(tersi ? KOSE.map((r) => [...r].reverse().join('')) : KOSE), X = (x) => (tersi ? 192 - x : x);
@@ -196,13 +218,16 @@ for (const [ad, duzen] of [['L koridor', KORIDOR], ['3x3 dikit', DIKIT]]) {
 {
   const hizlar = [];
   for (const def of [KURT, PUSKURTEN, { ...KURT, speed: 200 }]) for (const aci of [0, 22, 45, 70, 90, 200]) {
-    const { s } = kur(ACIK(80, 80)), a = aci * Math.PI / 180, m = uyusuk(s, { ...def, aggroRange: 1e4, leashRange: 1e4 }, { x: 640, y: 640 });
+    const { s } = kur(ACIK(80, 80)), a = aci * Math.PI / 180;
+    const m = uyusuk(s, { ...def, aggroRange: 1e4, leashRange: 1e4 }, { x: 640, y: 640 });
     const p = oyuncu(s, { x: 640 + Math.cos(a) * 400, y: 640 + Math.sin(a) * 400 });
     kovalat(m, p); m.nextThinkAt = Infinity; kos(s, 1);
     const gidilen = Math.hypot(m.x - 640, m.y - 640), sapma = Math.abs((m.x - 640) * Math.sin(a) - (m.y - 640) * Math.cos(a));
     hizlar.push({ ad: `${def.speed}/${aci}`, oran: gidilen / s._chaseSpeed(m), sapma });
   }
-  ok('4.2a Her yonde 1 sn\'lik yol kovalama hizi kadar (+-%2), dogrultudan sapmaz', hizlar.every((h) => Math.abs(h.oran - 1) <= 0.02 && h.sapma < 0.5), hizlar.map((h) => `${h.ad} ${h.oran.toFixed(3)}`).join(', '));
+  ok('4.2a Her yonde 1 sn\'lik yol kovalama hizi kadar (+-%2), dogrultudan sapmaz',
+    hizlar.every((h) => Math.abs(h.oran - 1) <= 0.02 && h.sapma < 0.5),
+    hizlar.map((h) => `${h.ad} ${h.oran.toFixed(3)}`).join(', '));
   const { s } = kur(ACIK(4, 4)), hizli = canli(s, { ...KURT, speed: 200 }, { x: 30, y: 30 });
   ok('4.2b Hiz tavani kodda: 200 yazilsa da oyuncunun 0,92 kati', s._chaseSpeed(hizli) === PLAYER_SPEED * MOB_CHASE_SPEED_MAX);
 }
@@ -217,14 +242,19 @@ for (const [ad, duzen] of [['L koridor', KORIDOR], ['3x3 dikit', DIKIT]]) {
     if (uzaklik(m, p) <= m.attackRange()) { sure = i / 20; return false; }
   });
   const beklenen = (uzaklik(A, B) - m.attackRange()) / s._chaseSpeed(m);
-  ok('4.2c Egimli dar araliktan sapmadan gecer', w === 10 && sure !== null && enSapma < 1 && sure < beklenen + 0.2, `${sure} sn (${beklenen.toFixed(1)}), sapma ${enSapma.toFixed(2)} px`);
+  ok('4.2c Egimli dar araliktan sapmadan gecer',
+    w === 10 && sure !== null && enSapma < 1 && sure < beklenen + 0.2,
+    `${sure} sn (${beklenen.toFixed(1)}), sapma ${enSapma.toFixed(2)} px`);
 }
 {
-  const { s } = kur(ACIK(60, 60)), m = uyusuk(s, { ...GOLGE, leashRange: 1e4 }, { x: 480, y: 480 }), yan = uyusuk(s, { ...GOLGE, sideOnly: true, leashRange: 1e4 }, { x: 480, y: 480 });
+  const { s } = kur(ACIK(60, 60)), m = uyusuk(s, { ...GOLGE, leashRange: 1e4 }, { x: 480, y: 480 });
+  const yan = uyusuk(s, { ...GOLGE, sideOnly: true, leashRange: 1e4 }, { x: 480, y: 480 });
   const bak = (e, dx, dy) => { e.ai = 'chase'; s._moveEntityToward(e, e.x + dx, e.y + dy, 0.05, 40); return e.facing; };
   const dort = [[100, 40], [40, 100], [-100, 40], [40, -100]].map(([x, y]) => bak(m, x, y)).join();
   const iki = [[100, 40], [10, 100], [-60, 100], [5, -100]].map(([x, y]) => bak(yan, x, y)).join();
-  ok('4.2d Yuzu baskin eksene bakar, sideOnly yalniz yana', dort === 'right,down,left,up' && iki === 'right,right,left,left', `${dort} / ${iki}`);
+  ok('4.2d Yuzu baskin eksene bakar, sideOnly yalniz yana',
+    dort === 'right,down,left,up' && iki === 'right,right,left,left',
+    `${dort} / ${iki}`);
 }
 
 /* --- 4.3 eve donus --- */
@@ -253,7 +283,8 @@ for (const [ad, def, yerAdi] of [['kayanin', KURT, 'C'], ['suyun', GOLGE, 'S']])
   Object.assign(m, { ...yer[yerAdi], ai: 'return', hp: 5 }); s._indexChunk(m);
   const r = donus(s, m), adim = def.speed * MOB_RETURN_SPEED * 0.05;
   ok(`4.3a 3 sn ilerleyemeyen ${ad} ustunden engelsiz yurur, isinlanmaz, varinca cani dolar`,
-    r.engelsizAt >= MOB_DONUS_TIKALI_MS / 1000 && r.engelsizAt < 6 && r.kayada && r.enAdim <= adim + 1e-6 && r.vardi !== null && !m.engelsiz && m.hp === m.maxHp && m.x === m.homeX && m.y === m.homeY,
+    r.engelsizAt >= MOB_DONUS_TIKALI_MS / 1000 && r.engelsizAt < 6 && r.kayada && r.enAdim <= adim + 1e-6
+      && r.vardi !== null && !m.engelsiz && m.hp === m.maxHp && m.x === m.homeX && m.y === m.homeY,
     `engelsiz ${r.engelsizAt} sn, en buyuk adim ${r.enAdim.toFixed(2)}/${adim.toFixed(2)} px, varis ${r.vardi} sn`);
 }
 {
@@ -261,22 +292,43 @@ for (const [ad, def, yerAdi] of [['kayanin', KURT, 'C'], ['suyun', GOLGE, 'S']])
   oyuncu(s, { x: 500, y: 8 }).down = true;
   Object.assign(m, { x: 400, ai: 'return' }); s._indexChunk(m);
   const r = donus(s, m, 30);
-  ok('4.3b Yavas ama ilerleyen canavar 8 sn dolunca engelsiz olur', Math.abs(r.engelsizAt - MOB_DONUS_TOPLAM_MS / 1000) <= 0.11 && r.vardi !== null && !m.engelsiz, `${r.engelsizAt} sn`);
+  ok('4.3b Yavas ama ilerleyen canavar 8 sn dolunca engelsiz olur',
+    Math.abs(r.engelsizAt - MOB_DONUS_TOPLAM_MS / 1000) <= 0.11 && r.vardi !== null && !m.engelsiz,
+    `${r.engelsizAt} sn`);
 }
 {
   const { s } = kur(ACIK(40, 10)), m = uyusuk(s, KURT, { x: 60, y: 80 });
   oyuncu(s, { x: 500, y: 8 }).down = true;
   Object.assign(m, { x: 260, ai: 'return', hp: 3 }); m.iz.push({ x: 160, y: 80 }); s._indexChunk(m);
   const r = donus(s, m);
-  ok('4.3c Onu acik canavar evine duz doner, engelsiz olmaz; hizi tick basina hiz x dt', r.engelsizAt === null && r.vardi < 200 / (KURT.speed * MOB_RETURN_SPEED) + 0.2 && r.enAdim <= KURT.speed * MOB_RETURN_SPEED * 0.05 + 1e-6 && m.hp === m.maxHp && m.iz.length === 1, `${r.vardi} sn, adim ${r.enAdim.toFixed(2)}`);
+  ok('4.3c Onu acik canavar evine duz doner, engelsiz olmaz; hizi tick basina hiz x dt',
+    r.engelsizAt === null && r.vardi < 200 / (KURT.speed * MOB_RETURN_SPEED) + 0.2
+      && r.enAdim <= KURT.speed * MOB_RETURN_SPEED * 0.05 + 1e-6 && m.hp === m.maxHp && m.iz.length === 1,
+    `${r.vardi} sn, adim ${r.enAdim.toFixed(2)}`);
 }
 { // Kayanin icindeyken vurulan canavar orada kovalamaya baslasa bir daha kimildayamazdi
-  const { s, yer } = kur(['....................', '....................', '.E..######..........', '....................', '...P................']);
+  const { s, yer } = kur([
+    '....................',
+    '....................',
+    '.E..######..........',
+    '....................',
+    '...P................']);
   const m = uyusuk(s, GOLGE, yer.E), p = oyuncu(s, yer.P);
   Object.assign(m, { x: 8 * 16, y: yer.E.y, ai: 'return', engelsiz: true }); s._indexChunk(m);
   const kayada = kati(s, m); kovalat(m, p);
   let ciktiMi = false; kos(s, 8, () => { p.hp = p.maxHp; ciktiMi ||= !m.engelsiz && !kati(s, m); });
-  ok('4.3d Kayanin icinde vurulan canavar once disari cikar, sonra kovalar', kayada && ciktiMi && uzaklik(m, p) < m.attackRange() && m.ai === 'chase', `${m.ai}, ${uzaklik(m, p).toFixed(0)} px`);
+  ok('4.3d Kayanin icinde vurulan canavar once disari cikar, sonra kovalar',
+    kayada && ciktiMi && uzaklik(m, p) < m.attackRange() && m.ai === 'chase',
+    `${m.ai}, ${uzaklik(m, p).toFixed(0)} px`);
+}
+
+{ // Karganin on ve arka gorunusu yok
+  const { s, yer } = kur(KAPALI), m = uyusuk(s, KARGA, yer.E), yonler = new Set();
+  oyuncu(s, { x: 310, y: 8 }).down = true;
+  Object.assign(m, { x: yer.E.x + 3, y: yer.E.y + 50, ai: 'return', engelsiz: true }); s._indexChunk(m);
+  kos(s, 10, () => { yonler.add(m.facing); return m.ai === 'return'; });
+  ok('4.3e Yalniz yana bakan canavar engelsiz yururken de yukari asagi bakmaz',
+    m.ai === 'idle' && [...yonler].every((y) => y === 'left' || y === 'right'), [...yonler].join());
 }
 
 /* --- 4.4 canavarlar birbirine takilmaz --- */
@@ -288,7 +340,9 @@ const DAR = ['####################', '#..C.....E.....P...#', '##################
   const kovaladi = uzaklik(m, p) <= m.attackRange();
   s._mobGiveUp(m); m.nextThinkAt = Infinity;
   const r = donus(s, m);
-  ok('4.4a Kovalayan ve donen canavar yolu tikayan canavarin icinden gecer', kovaladi && r.vardi !== null && r.engelsizAt === null && tikac.x === yer.E.x, `donus ${r.vardi} sn`);
+  ok('4.4a Kovalayan ve donen canavar yolu tikayan canavarin icinden gecer',
+    kovaladi && r.vardi !== null && r.engelsizAt === null && tikac.x === yer.E.x,
+    `donus ${r.vardi} sn`);
 
   const w = uyusuk(s, GOLGE, { x: yer.E.x - 40, y: yer.E.y });
   Object.assign(w, { ai: 'wander', wanderTarget: { x: yer.E.x + 60, y: yer.E.y } });
@@ -297,10 +351,18 @@ const DAR = ['####################', '#..C.....E.....P...#', '##################
 
   // Istemci (client/js/world.js) engeli isaretsiz kaydeder; oyuncu iki tarafta da ayni yerde durur
   const istemci = new Collider(s.map);
-  for (const e of s.entities.values()) if (e instanceof Mob) istemci.addBlocker(e.id, { x: e.x, y: e.y, ...e.def.collision, opaque: false, shadow: null });
-  const surukle = (c) => { const o = { x: yer.P.x, y: yer.P.y }; for (let i = 0; i < 40; i++) applyInput(o, { left: true }, 0.05, PLAYER_SPEED, PLAYER_HITBOX, c, 1); return o; };
+  for (const e of s.entities.values()) {
+    if (e instanceof Mob) istemci.addBlocker(e.id, { x: e.x, y: e.y, ...e.def.collision, opaque: false, shadow: null });
+  }
+  const surukle = (c) => {
+    const o = { x: yer.P.x, y: yer.P.y };
+    for (let i = 0; i < 40; i++) applyInput(o, { left: true }, 0.05, PLAYER_SPEED, PLAYER_HITBOX, c, 1);
+    return o;
+  };
   const a = surukle(s.collider), b = surukle(istemci);
-  ok('4.4c Oyuncu canavara takilir, sunucu ve istemci ayni', a.x === b.x && a.y === b.y && a.x >= yer.E.x + 14 && a.x < yer.E.x + 18, `${(a.x - yer.E.x).toFixed(1)} px`);
+  ok('4.4c Oyuncu canavara takilir, sunucu ve istemci ayni',
+    a.x === b.x && a.y === b.y && a.x >= yer.E.x + 14 && a.x < yer.E.x + 18,
+    `${(a.x - yer.E.x).toFixed(1)} px`);
 }
 { // Kovalarken ust uste gelip bosta kalan ikisi birbirini tutmaz
   const { s } = kur(ACIK(20, 20)), a = uyusuk(s, KURT, { x: 160, y: 160 }), b = uyusuk(s, KURT, { x: 163, y: 161 });
@@ -317,9 +379,16 @@ for (const [ad, sira] of [['ust uste', [0, 0]], ['yan yana', [0, 5]], ['arka ark
   for (const m of [a, b]) { kovalat(m, p); m.nextThinkAt = Infinity; }
   const ilk = uzaklik(a, b); let vurus = 0, enHiz = 0, eski = { x: a.x, y: a.y }, yakin = Infinity;
   const vur = s._mobAttack.bind(s); s._mobAttack = (...x) => { vurus++; vur(...x); };
-  kos(s, 3, () => { p.hp = p.maxHp; enHiz = Math.max(enHiz, uzaklik(a, eski) * 20); eski = { x: a.x, y: a.y }; yakin = Math.min(yakin, uzaklik(a, p), uzaklik(b, p)); });
+  kos(s, 3, () => {
+    p.hp = p.maxHp;
+    enHiz = Math.max(enHiz, uzaklik(a, eski) * 20); eski = { x: a.x, y: a.y };
+    yakin = Math.min(yakin, uzaklik(a, p), uzaklik(b, p));
+  });
   ok(`4.5a ${ad} duran iki kurt 10 px/sn ile ayrilir, vurmayi surdurur, oyuncunun ustune cikmaz`,
-    ilk < ESTEN_UZAKLIK && uzaklik(a, b) >= ESTEN_UZAKLIK && uzaklik(a, b) < 16 && enHiz <= 10.01 && vurus >= 4 && yakin >= 13, `${ilk.toFixed(1)} -> ${uzaklik(a, b).toFixed(1)} px, ${vurus} vurus, ${enHiz.toFixed(1)} px/sn, oyuncuya en yakin ${yakin.toFixed(1)}`);
+    ilk < ESTEN_UZAKLIK && uzaklik(a, b) >= ESTEN_UZAKLIK && uzaklik(a, b) < 16
+      && enHiz <= 10.01 && vurus >= 4 && yakin >= 13,
+    `${ilk.toFixed(1)} -> ${uzaklik(a, b).toFixed(1)} px, ${vurus} vurus, ${enHiz.toFixed(1)} px/sn, `
+      + `oyuncuya en yakin ${yakin.toFixed(1)}`);
 }
 {
   const { s, yer } = kur(['##########', '#..CP....#', '##########']), p = oyuncu(s, yer.P);
@@ -330,27 +399,64 @@ for (const [ad, sira] of [['ust uste', [0, 0]], ['yan yana', [0, 5]], ['arka ark
 }
 
 /* --- 4.6 gorup de ulasamazsa --- */
-const NEHIR = ['....................', '........P...........', '~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~', '........C...........', '....................', '....................', '....................'];
-/** Karsi kiyida gidip gelen, okla vuran oyuncu. */
-function kiyida(def, { ates = true } = {}) {
-  const { s, yer } = kur(NEHIR), p = oyuncu(s, yer.P, 'bow_simple', 'arrow_wood'), m = canli(s, { ...def, hp: 5000 }, yer.C);
-  let yon = 1; p.adim = (dt) => { p.x += yon * PLAYER_SPEED * dt; if (Math.abs(p.x - yer.P.x) > 40) yon = -Math.sign(p.x - yer.P.x); };
+const NEHIR = [
+  '....................',
+  '........P...........',
+  '~~~~~~~~~~~~~~~~~~~~',
+  '~~~~~~~~~~~~~~~~~~~~',
+  '........C...........',
+  '....................',
+  '....................',
+  '....................'];
+/** Silahli oyuncu; p.at(m) hazirsa bir kez vurur: { hasar, ok, hata }, degilse null. */
+function vuran(s, yer, silah, okTuru = null) {
+  const p = oyuncu(s, yer, silah, okTuru);
   const oklar = () => p.inventory.slots.reduce((n, x) => n + (x?.item === 'arrow_wood' ? x.qty : 0), 0);
-  const at = () => { if (simdi < p.attackReadyAt) return null; const can = m.hp, ok1 = oklar(); p.giden.length = 0; handleAttack(s, p, { targetId: m.id }); return { hasar: can - m.hp, ok: ok1 - oklar(), hata: p.giden.find(([t]) => t === S2C.ERROR)?.[1] }; };
+  p.at = (m) => {
+    if (simdi < p.attackReadyAt) return null;
+    const can = m.hp, ok1 = oklar();
+    p.giden.length = 0;
+    handleAttack(s, p, { targetId: m.id });
+    return { hasar: can - m.hp, ok: ok1 - oklar(), hata: p.giden.find(([t]) => t === S2C.ERROR)?.[1] };
+  };
+  return p;
+}
+const okcu = (s, yer) => vuran(s, yer, 'bow_simple', 'arrow_wood');
+
+/** Oyuncu yatayda `genlik` px gidip gelir. */
+function gidipGel(p, genlik = 40) {
+  const x = p.x; let yon = 1;
+  p.adim = (dt) => {
+    p.x += yon * PLAYER_SPEED * dt;
+    if (Math.abs(p.x - x) > genlik) yon = -Math.sign(p.x - x);
+  };
+}
+/** Karsi kiyida gidip gelen, okla vuran oyuncu; canavar birakana dek (en cok 8 sn). */
+function kiyida(def, { ates = true } = {}) {
+  const { s, yer } = kur(NEHIR), p = okcu(s, yer.P), m = canli(s, { ...def, hp: 5000 }, yer.C), t0 = simdi;
   let birakti = null, once = null;
-  const t0 = simdi;
-  kovalat(m, p);
-  kos(s, 8, () => { p.hp = p.maxHp; if (m.ai === 'return') { birakti = (simdi - t0) / 1000; return false; } if (ates) once = at() ?? once; });
-  return { s, p, m, at, birakti, once };
+  gidipGel(p); kovalat(m, p);
+  kos(s, 8, () => {
+    p.hp = p.maxHp;
+    if (m.ai === 'return') { birakti = (simdi - t0) / 1000; return false; }
+    if (ates) once = p.at(m) ?? once;
+  });
+  return { s, p, m, at: () => p.at(m), birakti, once };
 }
 for (const def of [KURT, GOLGE, DOMUZ]) {
   const k = kiyida(def), vurus = (kos(k.s, 0.05), k.p.attackReadyAt = 0, k.at());
-  ok(`4.6a Kiyidaki ${def.name} okla vurulsa da 4 sn sonra birakir; donerken vurulabilir`, k.birakti >= MOB_ULASAMAMA_MS / 1000 && k.birakti <= 4.2 && k.once?.hasar > 0 && vurus.hasar > 0 && vurus.ok === 1 && !k.m.dokunulmaz, `${k.birakti} sn, donerken ${vurus.hasar} hasar`);
+  ok(`4.6a Kiyidaki ${def.name} okla vurulsa da 4 sn sonra birakir; donerken vurulabilir`,
+    k.birakti >= MOB_ULASAMAMA_MS / 1000 && k.birakti <= 4.2 && k.once?.hasar > 0 && vurus.hasar > 0 && vurus.ok === 1
+      && !k.m.dokunulmaz,
+    `${k.birakti} sn, donerken ${vurus.hasar} hasar`);
 }
 {
   const k = kiyida({ ...KURT, bas: true }); k.m.x = k.m.homeX + 60; k.s._indexChunk(k.m); k.p.attackReadyAt = 0;
   const vurus = k.at();
-  ok('4.6b Bas canavar kovalarken vurulur, o donuste dokunulmazdir: "Ulaşılamıyor.", ok harcanmaz', k.birakti !== null && k.once?.hasar > 0 && vurus.hasar === 0 && vurus.ok === 0 && vurus.hata?.code === ERR.UNREACHABLE && vurus.hata.message === 'Ulaşılamıyor.' && k.p.attackReadyAt === 0 && k.m.ai === 'return', JSON.stringify(vurus));
+  ok('4.6b Bas canavar kovalarken vurulur, o donuste dokunulmazdir: "Ulaşılamıyor.", ok harcanmaz',
+    k.birakti !== null && k.once?.hasar > 0 && vurus.hasar === 0 && vurus.ok === 0 && vurus.hata?.code === ERR.UNREACHABLE
+      && vurus.hata.message === 'Ulaşılamıyor.' && k.p.attackReadyAt === 0 && k.m.ai === 'return',
+    JSON.stringify(vurus));
   k.p.down = true; kos(k.s, 5, () => k.m.ai === 'return'); k.p.down = false; k.p.attackReadyAt = 0;
   const evde = k.at();
   ok('4.6c Bas evine varinca cani dolu ve yine vurulabilir', !k.m.dokunulmaz && evde.hasar > 0 && k.m.hp === k.m.maxHp - evde.hasar);
@@ -362,7 +468,8 @@ for (const def of [KURT, GOLGE, DOMUZ]) {
   ok('4.6e Yaklasamayan ama vuran menzilli canavar birakmaz', k.birakti === null && k.m.ai === 'chase');
 }
 for (const hiz of [PLAYER_SPEED, 90]) {
-  const { s } = kur(ACIK(120, 6)), p = oyuncu(s, { x: 120, y: 48 }), m = canli(s, { ...KURT, aggroRange: 1e3, leashRange: 1e4 }, { x: 60, y: 48 });
+  const { s } = kur(ACIK(120, 6)), p = oyuncu(s, { x: 120, y: 48 });
+  const m = canli(s, { ...KURT, aggroRange: 1e3, leashRange: 1e4 }, { x: 60, y: 48 });
   yuru(p, [{ x: 1900, y: 48 }], hiz); kovalat(m, p); let birakti = false;
   kos(s, 10, () => { birakti ||= m.ai !== 'chase'; });
   ok(`4.6f ${hiz} px/sn kosanin pesindeki kurt 10 sn birakmaz`, !birakti && m.homeDist() > 500, `${m.homeDist().toFixed(0)} px`);
@@ -370,30 +477,182 @@ for (const hiz of [PLAYER_SPEED, 90]) {
 { // Dar gecit: oyuncu gecti, genis canavar sigmaz. Iz noktalari arasinda gidip gelmek ilerleme sayilmaz
   const GECIT = [...Array(6).fill('...............'), 'ooooooo.ooooooo', ...Array(7).fill('...............')], sonuc = [];
   for (let kayma = 0; kayma < 16; kayma++) for (const hiz of [40, PLAYER_SPEED, 90]) {
-    const { s } = kur(GECIT), x = 7 * 16 + 8, p = oyuncu(s, { x, y: 40 + kayma }), m = uyusuk(s, { ...DOMUZ, aggroRange: 1e3 }, { x: x - 30, y: 24 });
+    const { s } = kur(GECIT), x = 7 * 16 + 8, p = oyuncu(s, { x, y: 40 + kayma });
+    const m = uyusuk(s, { ...DOMUZ, aggroRange: 1e3 }, { x: x - 30, y: 24 });
     yuru(p, [{ x, y: 180 }], hiz); kovalat(m, p); m.nextThinkAt = Infinity; let sure = null;
     kos(s, 20, (i) => { if (m.ai === 'return') { sure = i / 20; return false; } });
     sonuc.push(sure);
   }
-  ok('4.6g Oyuncunun gectigi aralikten sigmayan domuz da birakir', DOMUZ.collision.w === 18 && sonuc.every((t) => t !== null && t >= 4 && t <= 9), `${Math.min(...sonuc.map((t) => t ?? 0))}-${Math.max(...sonuc.map((t) => t ?? 99))} sn, ${sonuc.filter((t) => t === null).length} birakmayan`);
+  ok('4.6g Oyuncunun gectigi aralikten sigmayan domuz da birakir',
+    DOMUZ.collision.w === 18 && sonuc.every((t) => t !== null && t >= 4 && t <= 9),
+    `${Math.min(...sonuc.map((t) => t ?? 0))}-${Math.max(...sonuc.map((t) => t ?? 99))} sn, `
+      + `${sonuc.filter((t) => t === null).length} birakmayan`);
+}
+
+/* Hedef her vurusta vurana doner (Mob.provoke): sayac hedefle bastan baslasaydi sirayla atan iki okcu
+ * canavari sonsuza dek karsi kiyida tutardi. */
+for (const kac of [2, 3]) {
+  const { s, yer } = kur(NEHIR), m = canli(s, { ...KURT, hp: 5000, bas: true, pack: 0 }, yer.C), t0 = simdi;
+  const okcular = Array.from({ length: kac }, (_, i) => okcu(s, { x: yer.P.x + (i - 1) * 24, y: yer.P.y }));
+  let birakti = null, degisme = 0, once = null; const donuste = { hasar: 0, ok: 0, red: 0 };
+  for (const p of okcular) gidipGel(p, 20);
+  kos(s, 12, (i) => {
+    if (m.ai === 'return' && birakti === null) { birakti = (simdi - t0) / 1000; m.x = m.homeX + 100; s._indexChunk(m); }
+    okcular.forEach((p, j) => {
+      p.hp = p.maxHp;
+      const donuyor = m.ai === 'return', v = i >= j * 22 / kac ? p.at(m) : null;    // yay 1100 ms: atislar esit aralikli
+      if (!v || !donuyor) return;
+      donuste.hasar += v.hasar; donuste.ok += v.ok; donuste.red += v.hata?.code === ERR.UNREACHABLE ? 1 : 0;
+    });
+    if (birakti === null && m.targetId !== once) { degisme++; once = m.targetId; }
+  });
+  ok(`4.6h Karsi kiyidan sirayla atan ${kac} okcu da bas canavari tutamaz: 4 sn'de birakir, donuste hasar almaz`,
+    birakti >= 4 && birakti <= 4.7 && degisme >= 6 && donuste.hasar === 0 && donuste.ok === 0 && donuste.red > 0,
+    `${birakti} sn, ${degisme} hedef degisimi, ${JSON.stringify(donuste)}`);
+}
+{ // Ikisi de ayni dar gecitten gecti; genis canavar birinin izinden otekininkine gidip gelerek "ilerlemis" sayilmaz
+  const GECIT = [...Array(6).fill('...............'), 'ooooooo.ooooooo', ...Array(7).fill('...............')], sonuc = [];
+  for (let kayma = 0; kayma < 16; kayma += 2) for (const ara of [500, 1000]) {
+    const { s } = kur(GECIT), x = 7 * 16 + 8;
+    const [a, b] = [0, 8].map((fark) => oyuncu(s, { x, y: 30 + kayma + fark }));
+    const m = uyusuk(s, { ...DOMUZ, aggroRange: 1e3, leashRange: 1e4 }, { x: x - 30, y: 24 });
+    yuru(a, [{ x, y: 150 }, { x: x - 30, y: 180 }]); yuru(b, [{ x, y: 150 }, { x: x + 30, y: 180 }]);
+    kos(s, 3); let sure = null;
+    kos(s, 20, (i) => {
+      if (m.ai === 'return') { sure = i / 20; return false; }
+      if (i % (ara / 50) === 0) kovalat(m, i / (ara / 50) % 2 ? a : b);
+    });
+    sonuc.push(sure);
+  }
+  ok('4.6i Ayni araliktan gecen iki oyuncuya sigmayan canavar sirayla vurulsa da birakir',
+    sonuc.every((t) => t !== null && t <= 9), sonuc.join(' '));
+}
+{ // Biri yaninda dovusurken oteki karsi kiyidan atar: ulasabildigi biri varken birakmaz
+  const sonuc = [];
+  for (let gecikme = 0; gecikme < 22; gecikme++) {
+    const { s, yer } = kur(NEHIR), m = canli(s, { ...KURT, hp: 5000, bas: true, pack: 0 }, yer.C);
+    const p = okcu(s, yer.P), q = vuran(s, { x: yer.C.x + 16, y: yer.C.y + 20 }, 'sword_copper');
+    let vurus = 0, birakti = null; const vur = s._mobAttack.bind(s);
+    s._mobAttack = (...x) => { const can = q.hp; vur(...x); if (q.hp < can) vurus++; };
+    q.adim = (dt) => {                                    // canavarin dibinden ayrilmaz
+      const d = uzaklik(q, m), yol = Math.min(PLAYER_SPEED * dt, Math.max(0, d - 16));
+      if (d > 0) { q.x += (m.x - q.x) / d * yol; q.y += (m.y - q.y) / d * yol; }
+    };
+    kos(s, 20, (i) => {
+      p.hp = p.maxHp; q.hp = q.maxHp; q.at(m);
+      if (i >= gecikme) p.at(m);
+      if (m.ai === 'return') { birakti = i / 20; return false; }
+    });
+    sonuc.push({ birakti, vurus });
+  }
+  ok('4.6j Yaninda dovusen varken karsi kiyidaki okcu canavari biraktirmaz, canavar vurmayi surdurur',
+    sonuc.every((x) => x.birakti === null && x.vurus >= 5), sonuc.map((x) => x.birakti ?? `+${x.vurus}`).join(' '));
+}
+/** Duvarla ayrilmis canavar; yol `acilMs` sonra acilir. Birakti mi? */
+function gecAcilan(def, acilMs) {
+  const { s } = kur(ACIK(30, 12)), p = oyuncu(s, { x: 400, y: 100 });
+  const m = uyusuk(s, { ...def, pack: 0, attackType: 'melee', attackRange: 20, aggroRange: 1e4, leashRange: 1e4 }, { x: 60, y: 100 });
+  s.collider.addBlocker('duvar', { x: 200, y: 400, w: 10, h: 800 });
+  m.x = 185; s._indexChunk(m); kovalat(m, p); m.nextThinkAt = Infinity;
+  const t0 = simdi; let birakti = null;
+  kos(s, 6, () => {
+    if (simdi - t0 >= acilMs) s.collider.removeBlocker('duvar');
+    if (m.ai === 'return') { birakti = (simdi - t0) / 1000; return false; }
+  });
+  return birakti;
+}
+for (const def of [KURT, BALCIK, PUSKURTEN]) {
+  const anlar = Array.from({ length: 21 }, (_, i) => 3000 + i * 50), birakan = anlar.filter((t) => gecAcilan(def, t) !== null);
+  const kapali = gecAcilan(def, Infinity);
+  ok(`4.6k ${def.name} (hiz ${def.speed}): 4 sn dolmadan acilan yola girer; hic acilmazsa yine 4 sn'de birakir`,
+    birakan.length === 0 && kapali >= 4 && kapali <= 4.2, `birakan ${birakan.join(' ') || 'yok'}, kapali ${kapali} sn`);
+}
+{ // Eski hedefin sayaci dolmak uzereyken ulasilabilen biri vurdu
+  const sonuc = [];
+  for (const def of [KURT, BALCIK]) for (let an = 3000; an < 4000; an += 50) {
+    const { s, yer } = kur(NEHIR), p = oyuncu(s, yer.P), q = oyuncu(s, { x: yer.C.x + 90, y: yer.C.y + 40 });
+    const m = canli(s, { ...def, pack: 0, aggroRange: 200 }, yer.C), t0 = simdi; let vurdu = false;
+    const vur = s._mobAttack.bind(s); s._mobAttack = (...x) => { vurdu ||= m.targetId === q.id; vur(...x); };
+    kovalat(m, p);
+    kos(s, 9, () => {
+      p.hp = p.maxHp; q.hp = q.maxHp;
+      if (m.targetId === p.id && simdi - t0 >= an) kovalat(m, q);
+      return m.ai !== 'return' && !vurdu;
+    });
+    sonuc.push(vurdu);
+  }
+  ok('4.6l Sayac dolarken ulasilabilen hedefe donen canavar ona varip vurur', sonuc.every(Boolean),
+    `${sonuc.filter(Boolean).length}/${sonuc.length}`);
+}
+{ // Yol bir acilip bir kapanir ama canavar ilerlemez: ek sure bir kez verilir
+  const { s } = kur(ACIK(20, 20)), p = oyuncu(s, { x: 200, y: 100 });
+  const dene = (acikTick, kapaliTick) => {
+    const m = uyusuk(s, KURT, { x: 100, y: 100 }), t0 = simdi; kovalat(m, p);
+    for (let i = 0; i < 400; i++) {
+      const acik = i % (acikTick + kapaliTick) >= kapaliTick;
+      if (!acik) m.x += i % 2 ? 2 : -2;                  // kiyida suruklenir
+      if (ulasamiyor(m, acik, simdi)) return (simdi - t0) / 1000;
+      simdi += 50;
+    }
+    return Infinity;
+  };
+  const sonuc = [];
+  for (let a = 1; a <= 14; a++) for (let k = 1; k <= 14; k++) sonuc.push(dene(a, k));
+  ok('4.6m Acilip kapanan yol canavari tutamaz: en gec 4,6 sn\'de birakir', Math.min(...sonuc) >= 4 && Math.max(...sonuc) <= 4.65,
+    `${Math.min(...sonuc)}-${Math.max(...sonuc)} sn`);
+
+  const m = uyusuk(s, KURT, { x: 100, y: 100 }); kovalat(m, p);
+  /** 3,9 sn kapali, sonra acik: ek sure icinde 8 px ilerlerse sayac da ek sure hakki da yenilenir. */
+  const tur = () => {
+    for (let i = 0; i < 78; i++) { if (ulasamiyor(m, false, simdi)) return false; simdi += 50; }
+    for (let i = 0; i < 10; i++) { m.x += i === 9 ? 9 : 0; if (ulasamiyor(m, true, simdi)) return false; simdi += 50; }
+    return true;
+  };
+  ok('4.6n Gercekten ilerleyince ek sure hakki yenilenir', tur() && tur());
+
+  // Yolu acik gorunen ama sigmadigi icin yerinde sayan canavara, sure dolarken baskasi vurdu
+  const q = oyuncu(s, { x: 40, y: 100 }), k = uyusuk(s, DOMUZ, { x: 100, y: 100 });
+  kovalat(k, p);
+  for (let i = 0; i < 79; i++) { ulasamiyor(k, true, simdi); simdi += 50; }
+  kovalat(k, q); let sure = 0;
+  while (!ulasamiyor(k, true, simdi)) { simdi += 50; sure += 50; }
+  ok('4.6o Son anda hedef degisince de yeni hedefe yurumeye 600 ms kalir', sure === 600, `${sure} ms`);
 }
 
 /* --- 4.7 menzilli canavar --- */
 {
-  const { s, yer } = kur(['..........', '...P..1...', '....#.....', '..C.#..2..', '....#.....', '....#.....', '..........']), p = oyuncu(s, yer.P), m = canli(s, PUSKURTEN, yer.C);
+  const { s, yer } = kur([
+    '..........',
+    '...P..1...',
+    '....#.....',
+    '..C.#..2..',
+    '....#.....',
+    '....#.....',
+    '..........']);
+  const p = oyuncu(s, yer.P), m = canli(s, PUSKURTEN, yer.C);
   yuru(p, [yer[1], yer[2]]); Object.assign(m, { attackReadyAt: simdi + 1500 }); kovalat(m, p);
   let gormedi = false, atis = null; const vur = s._mobAttack.bind(s);
   s._mobAttack = (...x) => { const can = p.hp; vur(...x); if (p.hp < can) atis ??= s.goruyor(m, p); };
   kos(s, 8, () => { p.hp = p.maxHp; gormedi ||= !s.goruyor(m, p); return atis === null; });
-  ok('4.7 Menzilli canavar duvarin cevresinden gorecek yere gelir ve atar', gormedi && atis === true, `${m.x.toFixed(0)},${m.y.toFixed(0)}`);
+  ok('4.7 Menzilli canavar duvarin cevresinden gorecek yere gelir ve atar',
+    gormedi && atis === true,
+    `${m.x.toFixed(0)},${m.y.toFixed(0)}`);
 }
 
 /* --- 4.8 sicrama --- */
 {
-  const { s, yer } = kur(['..................', '..C...P...........', '..................', '..........########', '..........#.......', '..........#...S...', '..........#.......']);
+  const { s, yer } = kur([
+    '..................',
+    '..C...P...........',
+    '..................',
+    '..........########',
+    '..........#.......',
+    '..........#...S...',
+    '..........#.......']);
   const p = oyuncu(s, yer.P), m = canli(s, { ...GOLGE, aggroRange: 1e3 }, yer.C);
   yuru(p, [{ x: yer.P.x + 60, y: yer.P.y }]); kovalat(m, p); kos(s, 0.5);
   const vardi = p.iz.length; p.adim = null;
+  m.nextThinkAt = simdi + 700;                            // karar sirasi uzak: durduran _mobKovala olsun
   gotur(s, p, { scene: s, ...yer.S }, 'down');
   const konum = { x: m.x, y: m.y };
   ok('4.8a Sicrayanin izi silinir', vardi > 1 && p.iz.length === 0);
@@ -401,21 +660,31 @@ for (const hiz of [PLAYER_SPEED, 90]) {
   ok('4.8b Kovalayan, hedefi sicrayinca hemen birakir', durdu && m.ai !== 'chase' && m.targetId === null, m.ai);
   korumaBitir(p); kos(s, 0.05); s._mobGiveUp(m); kovalat(m, p);
   const n = sonrakiNokta(s, m, p, simdi);
-  ok('4.8c Eski noktalara gidilmez: yol yoksa hedefin kendisi, acik degil', n.acik === false && n.x === p.x && n.y === p.y, JSON.stringify(n));
+  ok('4.8c Eski noktalara gidilmez: yol yoksa hedefin kendisi, acik degil',
+    n.acik === false && n.x === p.x && n.y === p.y,
+    JSON.stringify(n));
 }
 { // Korunan hedefin yanindaki baska oyuncuyu gormezden gelmez
-  const { s } = kur(ACIK(30, 10)), p = oyuncu(s, { x: 200, y: 80 }), q = oyuncu(s, { x: 130, y: 100 }), m = canli(s, GOLGE, { x: 100, y: 80 });
+  const { s } = kur(ACIK(30, 10)), p = oyuncu(s, { x: 200, y: 80 }), q = oyuncu(s, { x: 130, y: 100 });
+  const m = canli(s, GOLGE, { x: 100, y: 80 });
   kovalat(m, p); m.nextThinkAt = simdi + 700; varis(p, simdi); kos(s, 0.15);
   ok('4.8d Hedefi sicrayan saldirgan yanindaki oyuncuya doner', m.ai === 'chase' && m.targetId === q.id, `${m.ai}/${m.targetId}`);
 }
 
 /* --- 4.9 uyku ve geri gelme --- */
 {
-  const { s } = kur(ACIK(96, 96)), kirli = (m) => Object.assign(m, { x: m.homeX + 50, engelsiz: true, ulasamadi: true, iz: [...m.iz, { x: 1, y: 1 }, { x: 2, y: 2 }], ai: 'return' });
-  const temiz = (m) => m.iz.length === 1 && m.iz[0].x === m.homeX && m.iz[0].y === m.homeY && !m.engelsiz && !m.ulasamadi && !m.takip && !m.dokunulmaz && m.x === m.homeX;
+  const { s } = kur(ACIK(96, 96));
+  const kirli = (m) => Object.assign(m, {
+    x: m.homeX + 50, engelsiz: true, ulasamadi: true, iz: [...m.iz, { x: 1, y: 1 }, { x: 2, y: 2 }], ai: 'return',
+  });
+  const temiz = (m) => m.iz.length === 1 && m.iz[0].x === m.homeX && m.iz[0].y === m.homeY
+    && !m.engelsiz && !m.ulasamadi && !m.takip && !m.dokunulmaz && m.x === m.homeX;
   const uyuyan = kirli(uyusuk(s, KURT, { x: 300, y: 300 })); s._mobEveDon(uyuyan);
-  const olen = kirli(uyusuk(s, KURT, { x: 400, y: 300 })); Object.assign(olen, { hp: 0, ai: 'dead', deadUntil: simdi - 1 }); s._tickDeadMob(olen, simdi);
-  ok('4.9a Uyuyan bolgede eve konan ve geri gelen canavar iz, engelsiz ve ulasamama bilgisi tasimaz', temiz(uyuyan) && temiz(olen) && olen.hp === olen.maxHp);
+  const olen = kirli(uyusuk(s, KURT, { x: 400, y: 300 }));
+  Object.assign(olen, { hp: 0, ai: 'dead', deadUntil: simdi - 1 });
+  s._tickDeadMob(olen, simdi);
+  ok('4.9a Uyuyan bolgede eve konan ve geri gelen canavar iz, engelsiz ve ulasamama bilgisi tasimaz',
+    temiz(uyuyan) && temiz(olen) && olen.hp === olen.maxHp);
 
   const p = oyuncu(s, { x: 760, y: 768 }), m = canli(s, { ...GOLGE, aggroRange: 200 }, { x: 700, y: 768 });
   kos(s, 1); s._mobEveDon(m); p.down = true; kos(s, 10); p.down = false; Object.assign(m, { x: 700, y: 768 }); kovalat(m, p);
@@ -423,13 +692,63 @@ for (const hiz of [PLAYER_SPEED, 90]) {
   ok('4.9b Ara veren canavar yeniden kovalarken sayaci bastan baslar', !birakti);
 }
 
+/* --- 4.11 les --- */
+for (const [ad, c] of [['kayanin', 'o'], ['suyun', '~']]) {
+  const satir = `....${c.repeat(12)}....`, { s, yer } = kur([
+    '....................',
+    ...Array(4).fill(satir),
+    `.E..${c.repeat(12)}..P.`,
+    ...Array(4).fill(satir),
+    '....................']);
+  const sonuc = [];
+  for (let x = 70; x < 250; x += 9) {
+    const p = okcu(s, yer.P), m = uyusuk(s, { ...KURT, loot: [{ item: 'arrow_wood', min: 1, max: 1 }] }, yer.E);
+    Object.assign(m, { x, ai: 'return', engelsiz: true, hp: 1 }); s._indexChunk(m); s.refreshBlocker(m);
+    p.x = Math.min(x + 125, yer.P.x);
+    const icinde = kati(s, m), v = p.at(m), kaydi = Math.hypot(m.x - x, m.y - yer.E.y);
+    // En yakin bos yer: ustten, alttan ya da yandan cikis; findFreeSpot karo adimiyla arar
+    const enYakin = Math.min(x - 64, 256 - x, 5 * 16 + 12 - 16, 10 * 16 + 6 - yer.E.y) + 8;
+    Object.assign(p, { x: m.x, y: m.y });
+    const durur = !s.collider.blocked(...footRect(m.x, m.y, PLAYER_HITBOX), m.id, true);
+    const dizinde = [...s.entitiesNear(m.x, m.y, 8)].includes(m);
+    const yagma = m.ai === 'dead' && durur && dizinde && canLoot(s, p, m, simdi);
+    sonuc.push({ iyi: icinde && v?.hasar > 0 && yagma && kaydi <= enYakin + 24, x, kaydi });
+    s.removeEntity(m); s.removeEntity(p);
+  }
+  const kaymalar = sonuc.map((x) => x.kaydi), bozuk = sonuc.filter((x) => !x.iyi).map((x) => x.x);
+  ok(`4.11a ${ad} icinde olen canavarin lesi en yakin bos yere konur, yagmalanir`,
+    sonuc.length === 20 && bozuk.length === 0,
+    `kayma ${Math.min(...kaymalar).toFixed(0)}-${Math.max(...kaymalar).toFixed(0)} px, bozuk ${bozuk.join(' ') || 'yok'}`);
+}
+{
+  const { s } = kur(ACIK(20, 20)), p = okcu(s, { x: 200, y: 100 }), m = uyusuk(s, KURT, { x: 120, y: 100 });
+  uyusuk(s, KURT, { x: 124, y: 101 });                    // ustune binen esi yer kapatmis sayilmaz
+  m.hp = 1; p.at(m);
+  ok('4.11b Acikta olen canavarin lesi oldugu yerde kalir', m.ai === 'dead' && m.x === 120 && m.y === 100, `${m.x},${m.y}`);
+}
+
+{ // Her yer kaya, tek bos karo vuranin durdugu: aramanin 16 yonu de onu kacirir
+  const kaya = 'o'.repeat(24), { s, yer } = kur([...Array(6).fill(kaya), `${'o'.repeat(16)}P${'o'.repeat(7)}`, ...Array(5).fill(kaya)]);
+  const p = okcu(s, yer.P), m = uyusuk(s, KURT, { x: p.x - 100, y: p.y - 20 });
+  m.hp = 1; p.at(m);
+  ok('4.11c Yakinda bos yer bulunamazsa les vuranin yanina konur', m.ai === 'dead' && m.x === p.x && m.y === p.y, `${uzaklik(m, p)} px`);
+}
+
 /* --- 4.10 hiz --- */
 {
-  const satirlar = Array.from({ length: 48 }, (_, y) => Array.from({ length: 64 }, (_, x) => (y % 6 === 3 && x % 9 > 1 ? '#' : y % 6 === 0 && x % 11 === 5 ? 'o' : '.')).join(''));
+  const karo = (x, y) => (y % 6 === 3 && x % 9 > 1 ? '#' : y % 6 === 0 && x % 11 === 5 ? 'o' : '.');
+  const satirlar = Array.from({ length: 48 }, (_, y) => Array.from({ length: 64 }, (_, x) => karo(x, y)).join(''));
   const { s } = kur(satirlar), p = oyuncu(s, { x: 500, y: 360 }), turler = [KURT, GOLGE, DOMUZ, PUSKURTEN];
-  const suru = Array.from({ length: 26 }, (_, i) => canli(s, { ...turler[i % 4], pack: 0, aggroRange: 1e4, leashRange: 1e4 }, { x: 120 + (i % 7) * 120, y: 120 + Math.floor(i / 7) * 96 }));
+  const suru = Array.from({ length: 26 }, (_, i) => canli(s,
+    { ...turler[i % 4], pack: 0, aggroRange: 1e4, leashRange: 1e4 },
+    { x: 120 + (i % 7) * 120, y: 120 + Math.floor(i / 7) * 96 }));
   let a = 0; p.adim = (dt) => { a += dt * 0.6; p.x = 500 + Math.cos(a) * 110; p.y = 360 + Math.sin(a) * 90; };
-  const olc = () => { for (const m of suru) if (m.ai !== 'chase') kovalat(m, p); const t = performance.now(); simdi += 50; s.tick(50, simdi); p.hp = p.maxHp; return performance.now() - t; };
+  const olc = () => {
+    for (const m of suru) if (m.ai !== 'chase') kovalat(m, p);
+    const t = performance.now();
+    simdi += 50; s.tick(50, simdi); p.hp = p.maxHp;
+    return performance.now() - t;
+  };
   for (let i = 0; i < 100; i++) olc();
   let toplam = 0; for (let i = 0; i < 100; i++) toplam += olc();
   ok('4.10 26 canavar birden kovalarken tick 1 ms\'nin altinda', toplam / 100 < 1, `${(toplam / 100).toFixed(3)} ms`);

@@ -17,7 +17,7 @@ import {
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
   MOB_PACK_KEEP, MOB_SIGHT_LOST_MS, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
-import { Collider, applyInput, footRect, dist, findFreeSpot, kaydir, yuzDon } from '../../shared/movement.js';
+import { Collider, applyInput, footRect, dist, findFreeSpot, kaydir } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor, siperMi } from '../../shared/collision.js';
 import { hasLineOfSight, gorusAcik } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
@@ -32,7 +32,7 @@ import { uyanmaYeri, gotur } from './uyanma.js';
 import { korumali, korumaBitir } from './varis.js';
 import {
   canavarIzYaz, donusTikandi, engelde, engelsizYuru, estenAyril, govde, ilerledi, izYaz, sonrakiNokta,
-  takipSifirla, ulasamiyor,
+  takipSifirla, ulasamiyor, yuzCevir,
 } from './izSurme.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
@@ -1157,7 +1157,7 @@ export class Scene {
   _mobMove(e, dtSec, now, buff) {
     if (e.engelsiz) {
       /* Kayanin icinden gecerken vurulan canavar once bos yere cikar, sonra kovalar: orada kovalamaya
-       * baslasa bir daha kipirdayamazdi. */
+       * baslasa bir daha kipirdayamazdi. Cikana dek karsilik veremez; boyle kabul edildi. */
       if (e.ai === 'return' || engelde(this, e)) {
         if (engelsizYuru(this, e, e.speed * MOB_RETURN_SPEED * dtSec)) this._mobVardi(e);
         return;
@@ -1277,7 +1277,7 @@ export class Scene {
     if (e.ai === 'chase' || e.ai === 'return') {
       const yol = Math.min(speed * dtSec, len);
       e.moving = true;
-      yuzDon(e, dx, dy);
+      yuzCevir(e, dx, dy);
       kaydir(e, dx / len * yol, dy / len * yol, box, this.collider, e.id, true);
     } else {
       const { x, y } = e;
@@ -1286,9 +1286,8 @@ export class Scene {
       if (e.x === x && e.y === y && !engelde(this, e) && this.collider.blocked(...footRect(x, y, box), e.id)) {
         applyInput(e, input, dtSec, speed, box, this.collider, e.id, true);
       }
+      if (e.def.sideOnly) yuzCevir(e, dx, dy, yan);     // applyInput yukari asagi da baktirir
     }
-    // Yalniz yan bakan canli dikine giderken son baktigi yani korur
-    if (e.def.sideOnly) e.facing = input.right ? 'right' : input.left ? 'left' : yan;
     this.refreshBlocker(e);
   }
 
