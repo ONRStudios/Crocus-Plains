@@ -2631,7 +2631,7 @@ Bir ikonu degistir, sonra:
 npm run gen:ikonlar -- --force
 ```
 
-`assets/sprites/items/items.png` (128x208), `ui/weather.png`, `ui/map_icons.png`,
+`assets/sprites/items/items.png` (128x224), `ui/weather.png`, `ui/map_icons.png`,
 `ui/line_cart.png`, `ui/line_caravan.png` yeniden yazilir. `--force` olmadan
 var olan dosyaya dokunmaz (kati kural).
 

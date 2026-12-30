@@ -361,7 +361,7 @@ for (const rid of ['pants_wool', 'stew', 'pie']) {
  * ========================================================================== */
 console.log('\n--- magara ---');
 {
-  const { npcBuyPrice } = await import('../shared/formulas.js');
+  const { npcBuyPriceOf } = await import('../shared/formulas.js');
   const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
   const ozet = (n) => n && [n.name, n.skill, n.reqLevel, n.tool, n.gatherMs, n.xp, n.uses, n.respawnMs, !!n.nightOnly,
     (n.yields || []).map((y) => `${y.item}:${y.min}-${y.max}:${y.chance}`).join(' ')].join('|');
@@ -375,7 +375,7 @@ console.log('\n--- magara ---');
   ok('25. Magara kristali: kademe 2, yigin 100, deger 30, agirlik 0,5', !!k && k.name === 'Mağara Kristali' && k.tier === 2
     && k.stack === 100 && k.category === 'material' && k.value === 30 && k.weight === 0.5 && k.tags.join() === 'gem');
   ok('26. Kristal kazilarak ele gecer', nereden.get('cave_crystal') === 'node:ore_crystal', nereden.get('cave_crystal') || 'YOK');
-  ok('27. Idareye satisi 7 akce', npcBuyPrice(k?.value ?? 0) === 7, `${npcBuyPrice(k?.value ?? 0)} akce`);
+  ok('27. Idareye satisi 5 akce (kademe 2)', !!k && npcBuyPriceOf(k) === 5, `${k && npcBuyPriceOf(k)} akce`);
   ok('28. Uc dugum henuz haritada yok: kapaliOzellikler', Object.keys(BEKLENEN).every(kapaliOzellik));
 }
 

@@ -240,7 +240,7 @@ Tasarim 10 (kristal, mantar, olta yeri).
   - `fish_spot_cave` "Mağara Olta Yeri": `fishing` 8, `rod`, 3400 ms, 26 XP, 2 kez, 160000; `resources/fish_spot.png` (kare 4, 260 ms), bos `resources/fish_spot_empty.png`; `fish_eel` 1-2 kesin, `fish_river` 1 %35.
   - `cave_crystal` "Mağara Kristali": kademe 2, yigin 100, `material`, deger 30, agirlik 0,5, `tags ["gem"]`.
 - [ ] **Step 2: Cizim.** Kristal 14x13 px'i GECMEZ, beyaz-mavi (denemedeki palet `#16283f #2f5f8e #6aa6d2 #aed8f0 #e6f6ff #ffffff`), kristal renkleri EMIT; bos hali kirik dipler, isiksiz. Mantar boz-kahve kume, isiksiz; bos hali saplar. Ikon 16x16, obur ikonlarin uslubunda. `gen:kaynak:force`, `gen:ikonlar -- --force`, `gen:spawn:force`.
-- [ ] **Step 3: Testleri yaz, kaldigini gor, uygula.** Yeni uc dugum tabloda; kristalin iki resmi 14x13'e sigar; ikon atlasi 128x224, eski 104 hucre bayt bayt ayni; `cave_crystal` kazilarak ele gecer; NPC'ye satisi 7 akce (`shops` arbitraj testi gecer). Daha haritada yoklar: `kapaliOzellikler`.
+- [ ] **Step 3: Testleri yaz, kaldigini gor, uygula.** Yeni uc dugum tabloda; kristalin iki resmi 14x13'e sigar; ikon atlasi 128x224, eski 104 hucre bayt bayt ayni; `cave_crystal` kazilarak ele gecer; NPC'ye satisi 5 akce (`shops` arbitraj testi gecer). Daha haritada yoklar: `kapaliOzellikler`.
 - [ ] **Step 4: Butun cevrimdisi testler gecer.** - [ ] **Step 5: Commit** `Magara kristali, magara mantari ve magara olta yeri`
 
 ---
