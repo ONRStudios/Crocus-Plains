@@ -1,6 +1,6 @@
 /**
  * MAGARANIN PLANI VE ZEMIN BOYACISI - uc katin olcusu, yollari, ayinin ini, engel turleri, boya.
- * Sunucu gerekmez, dosya yazmaz. Uc kat ayri is parcaciginda AYNI ANDA boyanir (kat basina ~3 sn);
+ * Sunucu gerekmez, dosya yazmaz. Uc kat ayri is parcaciginda AYNI ANDA boyanir (kat basina ~5 sn);
  * her kat iki kez boyanir: ayni plan ayni bayti vermeli.
  */
 import fs from 'node:fs';

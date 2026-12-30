@@ -33,7 +33,7 @@ const GOLGE = { duvar: 9, su: 12, teras: 4 };              // kuzeydeki kayanin 
 const EN_ACIK = 3;                                         // duvar karosunda RENK.ust'un en acik tonu
 const KARARMA = 9;                                         // ada ustunun kararmaya basladigi yer: duvar karosuna uzaklik, px
 
-const SU = 1, BIRIKINTI = 2;                               // su maskesinin degerleri
+const BIRIKINTI = 2;                                       // su maskesinde: 1 su, 2 birikinti
 
 const sinirla = (v, enAz, enCok) => Math.max(enAz, Math.min(enCok, v));
 
