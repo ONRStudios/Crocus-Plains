@@ -147,24 +147,25 @@ export function requestTravel(world, scene, player, { stationId, stopId }) {
   // 4) Devam eden is varsa iptal (toplama/uretim ortasinda isinlanma olmasin)
   if (player.action) scene.cancelAction(player, 'travel');
 
-  player.coins -= ucret;
-  logTransaction({
-    kind: 'travel', characterId: player.characterId, coins: -ucret,
-    detail: { line, from: scene.id, to: hedef.scene.id, stop: hedef.station.label },
-  });
-
   /**
    * Gecis motorunu yeniden kullaniyoruz: executeTravel bir "gecit benzeri"
    * nesne bekliyor. Varis noktasi haritadaki bir entry degil, HEDEF DURAGIN
    * KENDI KONUMU - o yuzden toEntry yerine dogrudan koordinat veriyoruz.
    */
   const varis = arrivalOf(hedef.station);
-  world.queueTravel(player, scene, {
+  const sirada = world.queueTravel(player, scene, {
     to: hedef.scene.id,
     toEntry: null,
     at: varis,                          // executeTravel bunu entry'ye tercih eder
     name: `coach:${hedef.station.label}`,
   }, 'coach');
+  if (!sirada) return false;            // zaten yolda: ikinci istek ucret almaz
+
+  player.coins -= ucret;
+  logTransaction({
+    kind: 'travel', characterId: player.characterId, coins: -ucret,
+    detail: { line, from: scene.id, to: hedef.scene.id, stop: hedef.station.label },
+  });
 
   player.session.send(S2C.TOAST, {
     text: `${hedef.station.label} - ${ucret} akçe`, kind: 'info',

@@ -10,10 +10,10 @@ import { S2C } from '../shared/protocol.js';
 import { TILE_SIZE } from '../shared/constants.js';
 import { Content } from '../server/content/content.js';
 import { World } from '../server/game/world.js';
-import { Mob, Player } from '../server/game/entities.js';
+import { Mob, Player, ResourceNode } from '../server/game/entities.js';
 import { Inventory } from '../server/game/inventory.js';
 import { Skills } from '../server/game/skills.js';
-import { allStops } from '../server/game/travel.js';
+import { allStops, requestTravel } from '../server/game/travel.js';
 import { handleUseItem } from '../server/game/actions.js';
 import { uyanmaYeri } from '../server/game/uyanma.js';
 import { openDatabase, closeDatabase } from '../server/db/database.js';
@@ -119,6 +119,21 @@ const yakinMi = (p, n, pay = 1) => Math.hypot(p.x - n.x, p.y - n.y) <= pay;
   ok('3.8 Bayilinca kopan oyuncu hayalet birakmaz', ![...w.scenes.values()].some((s) => s.players.has(p.id)) && !w.travelQueue.length);
 }
 
+/** Yarim kalmis uretim: malzeme ve ucret geri verilecek. */
+const uretiyor = (p) => { p.action = { kind: 'craft', targetId: null, endsAt: simdi + 9999, refund: [{ item: 'bread', qty: 2 }], refundCoins: 7 }; return p; };
+const adet = (p, id) => p.inventory.slots.reduce((n, s) => n + (s?.item === id ? s.qty : 0), 0);
+for (const [ad, scene] of [['kirda', ova], ['dukkanda', dukkan]]) {
+  const p = uretiyor(oyuncu(scene, scene === ova ? meydan.x + 600 : dukkan.startPoint.x, scene === ova ? meydan.y : dukkan.startPoint.y)); p.hp = 0; scene._playerDown(p); sessizAdim();
+  ok(`3.9 Uretirken ${ad} bayilanin malzemesi ve ucreti bir kez geri gelir`, p.action === null && adet(p, 'bread') === 2 && p.coins === 7, `${adet(p, 'bread')} ekmek, ${p.coins} akce`); cik(p);
+}
+{ // 3.10 Yildirim baygini carpmaz
+  const p = oyuncu(ova, meydan.x + 100, meydan.y + 100), agac = new ResourceNode(content.nodes.tree_oak, p.x, p.y), eski = [ova.weather, ova.entitiesNear, ova.nextBoltAt, ova.fires];
+  Object.assign(ova, { weather: 'storm', entitiesNear: () => [agac], fires: [] });
+  const carp = (down) => { p.hp = p.maxHp; p.down = down; agac.state = 'full'; ova.nextBoltAt = 1; ova._tickLightning(simdi); return p.maxHp - p.hp; };
+  const baygin = carp(true), ayik = carp(false); delete ova.entitiesNear; [ova.weather, , ova.nextBoltAt, ova.fires] = eski;
+  ok('3.10 Yildirim baygini atlar, ayaktakini carpar', baygin === 0 && ayik > 0, `${baygin} / ${ayik} can`); cik(p);
+}
+
 /* --- 4. Donus Tomari --- */
 const tomarli = (scene, x, y) => { const p = oyuncu(scene, x, y); p.inventory.add('scroll_recall', 2); return p; };
 const tomar = (p) => p.inventory.slots.reduce((n, s) => n + (s?.item === 'scroll_recall' ? s.qty : 0), 0), yuva = (p) => p.inventory.slots.findIndex((s) => s?.item === 'scroll_recall');
@@ -133,6 +148,17 @@ const tomar = (p) => p.inventory.slots.reduce((n, s) => n + (s?.item === 'scroll
   w.queueTravel(r, dukkan, dukkan.map.walkPortals[0], 'walk');
   const s3 = handleUseItem(dukkan, r, { slot: yuva(r) });
   ok('4.3 Yolculuk zaten siradaysa tomar harcanmaz', s3 === false && tomar(r) === 2); sessizAdim(); cik(r);
+}
+
+{ // Yolculuk sirasi: araba ve tomar
+  const d = durak('Köy Yolu Durağı'), p = tomarli(ova, d.x, d.y + 16); p.coins = 100;
+  const git = () => requestTravel(w, ova, p, { stationId: d.id, stopId: durak('Kasaba Durağı').id });
+  const ilk = git(), ikinci = git(), ucret = content.travel.prices.city;
+  ok('4.4 Ayni anda iki kez istenen araba bir kez ucret alir', ilk === true && ikinci === false && p.coins === 100 - ucret, `${p.coins} akce, ucret ${ucret}`);
+  ok('4.5 Araba siradayken kirda tomar harcanmaz', handleUseItem(ova, p, { slot: yuva(p) }) === false && tomar(p) === 2 && yakinMi(p, { x: d.x, y: d.y + 16 }, 20));
+  sessizAdim(); ok('4.6 Araba yine duragina goturur', yakinMi(p, { x: durak('Kasaba Durağı').x, y: durak('Kasaba Durağı').y + 16 }, 20)); cik(p);
+  const u = uretiyor(tomarli(ova, meydan.x + 600, meydan.y)); handleUseItem(ova, u, { slot: yuva(u) });
+  ok('4.7 Uretirken tomar: is iptal, malzeme geri gelir, meydandadir', u.action === null && adet(u, 'bread') === 2 && u.coins === 7 && yakinMi(u, meydan)); cik(u);
 }
 
 closeDatabase(); fs.rmSync(gecici, { recursive: true, force: true });
