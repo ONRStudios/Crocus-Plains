@@ -139,7 +139,7 @@
     },
 
     {
-      "id": "slowed", "name": "Yavaşladın", "kind": "debuff",
+      "id": "slowed", "name": "Yavaşlama", "kind": "debuff",
       "durationMs": 2000, "sessizTazele": true,
       "stats": { "moveSpeed": -15 },
       "note": "Bacağına ağ dolandı"

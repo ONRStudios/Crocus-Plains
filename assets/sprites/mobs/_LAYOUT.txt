@@ -92,10 +92,10 @@ CANAVARLAR:
               les: yere serilmis, kanatlar iki yanda acik, goz kapali
               dosyalar: bat_dead.png 21x9 (les), bat_golge.png 8x3 (golge)
   spider.png  hucre 24x15, sayfa 96x60
-              magara orumcegi: basik, kul rengi karin, sirtinda acik leke, kapkara bas, alti goz;
-                sekiz bacak, dizler govdeden yukarida
-              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, bacaklar ikiserli yer degistirir
-                (3, 1'in tersi), govde oynamaz
+              magara orumcegi: basik, kul rengi karin, sirtinda acik leke, kapkara bas, dort goz;
+                sekiz bacak (yandan dordu acik, uzaktakiler koyu ve az)
+              kareler: 0 = 2 duruyor (birebir ayni); 1 ve 3 adim, bacaklar ikiserli yer degistirir;
+                yandan govde 1 px iner, 1'de dis bacaklar acik, 3'te onde ve arkada ikiser toplu
               les: sirt ustu, bacaklar ice kivrik
               dosyalar: spider_dead.png 20x13 (les), spider_golge.png 16x4 (golge)
   bear.png    hucre 44x29, sayfa 176x116

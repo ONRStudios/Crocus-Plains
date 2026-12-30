@@ -594,7 +594,7 @@ if (['bat', 'spider', 'bear'].every((ad) => tabloAdlari.includes(ad))) {
   ok('7.2 yarasanin kor gozleri on ve yan bakisin her karesinde, sirtta yok',
     gozler[0].every((n) => n >= 2) && gozler[1].every((n) => n >= 1) && gozler[2].every((n) => n === 0), gozler.map((g) => g.join('/')).join(' | '));
 
-  // Orumcek: adimda yalniz bacak oynar (sutun olarak dista), sirttaki acik leke dort yonde
+  // Orumcek: adimda bacaklar yer degistirir (yandan govde de 1 px iner), sirttaki acik leke dort yonde
   const leke = [0, 1, 2, 3].map((satir) => pikseller('spider', satir).filter(({ c }) => parlaklik(c) >= 165).length);
   const oynayan = [0, 2, 3].map((satir) => {
     const anahtar = (kare) => new Set(pikseller('spider', satir, kare).map(({ x, y }) => `${x},${y}`));
@@ -605,6 +605,14 @@ if (['bat', 'spider', 'bear'].every((ad) => tabloAdlari.includes(ad))) {
   ok('7.3 orumcek basik (yan bakista eni boyunun en az 1.4 kati), sirt lekesi dort yonde, bacaklar adimda yer degistirir',
     enOf(boylar) >= 1.4 * orumcekBoy && leke.every((n) => n >= 3) && oynayan.every((n) => n >= 8),
     `${enOf(boylar)}x${orumcekBoy}, leke ${leke.join('/')}, oynayan ${oynayan.join('/')}`);
+
+  // Yandan adim durandan belirgin farkli olmali: ince bacaklarin arasinda kucuk oynama goze carpmaz
+  const degisen = [1, 3].map((kare) => {
+    const renkler = (k) => new Map(pikseller('spider', 2, k).map(({ x, y, c }) => [`${x},${y}`, c.join()]));
+    const duran = renkler(0), adim = renkler(kare);
+    return [...new Set([...duran.keys(), ...adim.keys()])].filter((k) => duran.get(k) !== adim.get(k)).length;
+  });
+  ok('7.3b orumcegin yan adimi durandan en az 120 piksel ayrilir', degisen.every((n) => n >= 120), degisen.join('/'));
 
   // Ayi: kurttan belirgin buyuk; asagi bakista bir kulak otekinden kisa (yirtik)
   const ayi = pikseller('bear', 2), kurdun = pikseller('wolf', 2);

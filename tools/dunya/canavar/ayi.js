@@ -140,31 +140,32 @@ const ON_ADIM_3 = [
   '..acbcbcbB................',
 ];
 
-/* YUKARI (sirt bize): omuz kamburu ustte, genis sagri onde, kisa kuyruk; yirtik kulak solda. */
+/* YUKARI (sirt bize): ustte yirtik kulakli bas, omuz kamburu (sol ustu isikli), ortasinda sirt cizgisi kisa kuyruga
+ * iner; altta iki yanda kalca, aralari golgede. Yirtik kulak solda. */
 const ARKA_GOVDE = [
   '............bb......bb....',
   '....a...aaaaabbbbb.bbbB...',
-  '...Aa..aAAaabBbbbbbbkkB...',
-  '...aabaAAaaabBbbbbbBBbB...',
-  '...BabaAaaabbBbbbbBBB.....',
-  '....baaaaaabbBbbbBBBBD....',
-  '....bbaAAAAaaaabbbBBBD....',
-  '...baAAAAAAAAaaaabbBBDD...',
-  '...aAAAAAAAAaaaaaabbbBD...',
-  '...AAAAAAAAaaaaaaabbbbb...',
-  '..aAArAArAaaaaaaaabbbbBB..',
-  '.aAAAArAAraaaaaaabbbbbBBD.',
-  '.aaAAARaARaaaaabbbbbBBBBD.',
-  '.baaaaaRaaRaabbbbbbbBBBDD.',
-  'bbaaaaaabbaAAabbbbbBBBBDDD',
-  'BbbaabbbbbaAAabbbBBBBBDDDD',
-  '.bbbbbbbbbbaabBbbbBBBBDDD.',
-  '.bbbbbBBbbbBbBBBBBBBBDDDD.',
-  '.BbbbbBBBBBBBBBBBBBBDDDDD.',
+  '...Aa..aAAaabbbbbbbbkkB...',
+  '...aabaAAaaabbbbbbbBBbB...',
+  '....BbbbbbbbbbbbbbBBBB....',
+  '....BbaaAAAAaBabbbbBBD....',
+  '...BaaAAAAAAaBaabbbbBBD...',
+  '...aAAAAAAAaaBaaabbbBBD...',
+  '...aAAAAAAaabBaaabbbbBD...',
+  '...baAAAAaaabBabbbbbBBD...',
+  '...BbaaaaabbbBbbbbbBBBD...',
+  '..aabbbbbbbbbBbbbBBBBbbD..',
+  '.aAAaaBBbbbbbBbBBBaaabbBD.',
+  '.AAAAaabBBbbbbBBbaaaabbBD.',
+  'aAArAArAabBbAAbBaaaabbbBDD',
+  'aAAArAArbbBAAabBaaabbbbBDD',
+  'baaaaRaaRbBaabBBbabbbbBBDD',
+  '.bbaaaabbbDBBBDBbbbbbBBDD.',
+  '.BbbbbbbbBDDDDDBBbbbBBDDD.',
 ];
 const ARKA_DURAN = [
-  '..BBBBBBBBBBBBBDDBDDDDDD..',
-  '...BDDBBBDDDDDDDDDDDDDD...',
+  '..bbbbbbbBDDDDDBbbbbBBBD..',
+  '..BbbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbbbbbBB...',
@@ -172,7 +173,7 @@ const ARKA_DURAN = [
   '..abbbbbbB......bbbbbbBB..',
 ];
 const ARKA_ADIM_1 = [
-  '..abbbbbBDDDDDDDDBDDDDDD..',
+  '..abbbbbBDDDDDDBbbbbBBBD..',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..aabbbbbBDDDDDDbbbbbBB...',
@@ -180,7 +181,7 @@ const ARKA_ADIM_1 = [
   '................bbbbbbBB..',
 ];
 const ARKA_ADIM_3 = [
-  '..BBBBBBBDDDDDDDbbbbbBBD..',
+  '..bbbbbbBDDDDDDDbbbbbBBD..',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbbbbbBB...',
   '..abbbbbBDDDDDDDbabbbbBB..',

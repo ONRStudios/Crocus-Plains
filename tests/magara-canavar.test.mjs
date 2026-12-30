@@ -79,7 +79,9 @@ const canli = (s, def, x, y) => s.addEntity(new Mob(def, x, y));
 /** Yerinde duran ama vuran canavar: hedefi elle verilir. */
 const bekci = (s, def, x, y, hedef) => Object.assign(canli(s, { ...def, speed: 0 }, x, y),
   { ai: 'chase', targetId: hedef.id, gorduAt: simdi, nextThinkAt: Infinity });
-const bildirim = (p, metin) => p.giden.filter(([t, m]) => t === S2C.TOAST && m.text.startsWith(metin)).length;
+/** Oyuncuya tam bu metinle giden bildirim sayisi. */
+const bildirim = (p, metin) => p.giden.filter(([t, m]) => t === S2C.TOAST && m.text === metin).length;
+const BASLADI = 'Yavaşlama - Bacağına ağ dolandı', BITTI = 'Yavaşlama geçti';
 const yavaslama = (p) => p.effects.filter((e) => e.id === 'slowed').length;
 
 /* --- 6.2 orumcek isirigi --- */
@@ -100,19 +102,19 @@ const yavaslama = (p) => p.effects.filter((e) => e.id === 'slowed').length;
   ok('6.2a Can yakan her isirik "slowed" verir ya da sureyi 2 sn\'ye tazeler', isirik === 5 && etkisiz === 0,
     `${isirik} isirik, ${etkisiz} etkisiz`);
   ok('6.2b Hiz -%15; art arda isirik ust uste binmez', enCok === 1 && enYavas === -15, `${enCok} etki, ${enYavas}`);
-  ok('6.2c Bildirim bir kez cikar, tazelenince tekrarlanmaz', bildirim(p, 'Yavaşladın - ') === 1,
-    `${bildirim(p, 'Yavaşladın - ')} bildirim`);
+  ok(`6.2c "${BASLADI}" bir kez cikar, tazelenince tekrarlanmaz`, bildirim(p, BASLADI) === 1 && bildirim(p, BITTI) === 0,
+    `${bildirim(p, BASLADI)} bildirim`);
 
   s.removeEntity(m);
   const son = p.timedEffects[0]?.endsAt ?? 0;
   let bitti = null;
   kos(s, 3, () => { if (bitti === null && !yavaslama(p)) bitti = simdi; });
-  ok('6.2d Son isiriktan 2 sn sonra biter, hiz eski haline doner',
-    bitti === son && p.cachedStats.moveSpeed === hizOnce && bildirim(p, 'Yavaşladın geçti') === 1, `${bitti - son} ms`);
+  ok(`6.2d Son isiriktan 2 sn sonra "${BITTI}" ile biter, hiz eski haline doner`,
+    bitti === son && p.cachedStats.moveSpeed === hizOnce && bildirim(p, BITTI) === 1, `${bitti - son} ms`);
 
   bekci(s, ORUMCEK, 215, 100, p);
   kos(s, 0.1);
-  ok('6.2e Bittikten sonraki isirik yeniden bildirir', bildirim(p, 'Yavaşladın - ') === 2);
+  ok('6.2e Bittikten sonraki isirik yeniden bildirir', bildirim(p, BASLADI) === 2);
 }
 {
   const s = kur(ACIK), p = oyuncu(s, 200, 100);
