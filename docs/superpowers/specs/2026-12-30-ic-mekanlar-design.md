@@ -3,7 +3,7 @@
 Tarih: 2026-12-30 - Dal: `ic-mekanlar` (main 4df7fea ustunde) - Proje boyu, tam tasarim.
 Taslak ve kat planlari: `onizleme/ic-mekan/taslak.html`, plan verisi `onizleme/ic-mekan/planlar.mjs` (git disi; 1. adimda
 `tools/ic/planlar.js` olarak depoya girer).
-Durum: ONAY BEKLIYOR. Taslak onaylandi (kullanici, 2026-12-30): "bence ortak olsun hersey. ama kisiye ozel seyler de ilerde
+Durum: ONAYLANDI (kullanici, 2026-12-30: "evet onayliyorum dedigin gibi devam et"). Taslak onaylandi (kullanici, 2026-12-30): "bence ortak olsun hersey. ama kisiye ozel seyler de ilerde
 gorevler sonrasi falan gelebilir. bayilirsan en yakin istasyonda uyanirsin (ESO gibi). uygun ayrintili tasarima gec".
 Bagimsiz denetim koda karsi yapildi (2026-12-30), bulgular asagida islendi.
 
