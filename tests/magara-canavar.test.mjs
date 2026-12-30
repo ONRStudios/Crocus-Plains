@@ -259,8 +259,8 @@ function yuruyus({ gecikme, kayma }) {
   for (const isigaGelir of [0, -10, '140', null]) {
     bekle(`6.6e isigaGelir ${JSON.stringify(isigaGelir)}`, 'mob_bat', { isigaGelir }, 'mobs/mob_bat', '"isigaGelir"');
   }
-  ok('6.6f Ucu de henuz hicbir haritada yok, kapaliOzellikler\'de; sirasi mobs.json\'un sonunda',
-    ['mob_bat', 'mob_spider', 'mob_bear'].every((id, i) => content.kapaliOzellikler.has(id)
+  ok('6.6f Ucu de acik, kapaliOzellikler\'de degil; sirasi mobs.json\'un sonunda',
+    ['mob_bat', 'mob_spider', 'mob_bear'].every((id, i) => !content.kapaliOzellikler.has(id)
       && content.mobList.at(i - 3).id === id));
 }
 

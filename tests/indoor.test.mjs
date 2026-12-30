@@ -32,8 +32,9 @@ const spawnsOf = (m) => m.layers.find((l) => l.name === 'spawns').objects;
 const base = acikHarita().json;
 const scenes = JSON.parse(fs.readFileSync(`${ROOT}/data/scenes.json`, 'utf8')).scenes;
 
+// Yalniz binalar: magaranin kapisi tests/magara-dunya.test.mjs'te
 const BINALAR = zonesOf(base)
-  .filter((o) => props(o).kind === 'door' && props(o).to)
+  .filter((o) => props(o).kind === 'door' && props(o).to?.startsWith('indoor_'))
   .map((door) => {
     const p = props(door);
     const ic = readMap(`assets/maps/${p.to}.tmj`);

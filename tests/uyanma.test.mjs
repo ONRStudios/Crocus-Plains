@@ -67,8 +67,10 @@ const yakinMi = (p, n, pay = 1) => Math.hypot(p.x - n.x, p.y - n.y) <= pay;
     if (Math.abs(Math.hypot(s.x - x, s.y - y) - enYakin) > 0.001) yanlis.push(`${x / 16},${y / 16}`);
   }
   ok('1.3 Haritanin her yerinde en yakin uyanma yeri secilir, altisi da kullanilir', !yanlis.length && secilen.size === 6, `${yanlis.length} yanlis, ${[...secilen].join(', ')}`);
-  const ic = [...w.scenes.values()].filter((s) => s.indoor).map((s) => uyanmaYeri(s, 50, 50));
+  const ic = [...w.scenes.values()].filter((s) => s.indoor && !s.def.disari).map((s) => uyanmaYeri(s, 50, 50));
   ok('1.4 Dukkan ve bina iclerinin hepsinden meydana', ic.length > 5 && ic.every((y) => y.scene === ova && y.x === meydan.x && y.y === meydan.y), `${ic.length} ic mekan`);
+  const magara = [...w.scenes.values()].filter((s) => s.def.disari).map((s) => uyanmaYeri(s, 50, 50).ad);
+  ok('1.4b "disari"si olan katlardan (magara) kapisina en yakin duraga', magara.length === 3 && magara.every((ad) => ad === 'Dağ Yolu Durağı'), magara.join());
   const kopuk = uyanmaYeri({ startPoint: { x: 11, y: 22 }, def: { name: 'Bos' }, world: null }, 500, 500);
   ok('1.5 Dunyasi ya da duragi olmayan sahnede baslangic noktasi', kopuk.x === 11 && kopuk.y === 22 && /Bos/.test(kopuk.ad), kopuk.ad);
   ok('1.6 Uyanma yerlerinin hepsi bos karoda', adaylar.every((a) => !ova.collider.blocked(a.x - 5, a.y - 6, a.x + 5, a.y)));

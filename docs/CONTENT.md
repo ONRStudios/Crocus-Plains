@@ -2623,7 +2623,7 @@ Ikonlar **harf izgarasi**: 16x16, her harf bir renk.
 | `tools/ikonlar/esya-1.js` | 0-33: malzeme, gida, iksir |
 | `tools/ikonlar/esya-2.js` | 34-68 + alet/kilic kademeleri |
 | `tools/ikonlar/esya-3.js` | 69-97 + `greatsword:steel` |
-| `tools/ikonlar/hud.js` | hava (4), harita simgeleri (16), yolculuk cizgileri (64x40) |
+| `tools/ikonlar/hud.js` | hava (4), harita simgeleri (17), yolculuk cizgileri (64x40) |
 
 Bir ikonu degistir, sonra:
 

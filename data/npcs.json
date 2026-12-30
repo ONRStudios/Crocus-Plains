@@ -295,12 +295,17 @@
           "options": [
             { "text": "Mallarına bakayım.", "action": "open_shop" },
             { "text": "Buralarda kurt var mı?", "goto": "tip" },
+            { "text": "Kuzeydeki mağarayı bilir misin?", "goto": "magara" },
             { "text": "Avın bol olsun.", "goto": null }
           ]
         },
         "tip": {
           "text": "Güneybatıdaki büyük bozkırda kurtlar üçer üçer gezer. Birine vurdun mu ötekiler de üstüne gelir, hesabını ona göre yap.",
           "options": [{ "text": "Gözümü açık tutarım.", "goto": null }]
+        },
+        "magara": {
+          "text": "Bilirim. Dağ Yolu Durağı'ndan batıya yürü, kayalığın ağzını görürsün. İçerisi hep karanlıktır, meşalesiz girme. En dipte yaşlı bir ayı yatar; yanına yalnız gitme.",
+          "options": [{ "text": "Aklımda tutarım.", "goto": null }]
         }
       }
     },

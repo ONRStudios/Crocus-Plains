@@ -7,7 +7,7 @@
  *       dikdortgen cizilen tezgah ve bina, oyunun koydugu yerden (alt kenar) sinanir
  *   5.3 22 parsel: olcu, ad, sira; icinde kati kare, su, spawn yok; eksik ya da iki kez yazilan ad uretimi durdurur
  *   5.4 DENEME_SAHNE=sinir_deneme: deneme sahnesi kendi kimligiyle acilir, oteki sahneler degismez
- *   5.5 on ic mekana kapidan girilir, cikinca buyuk haritadaki kapinin onune gelinir; acilis dogrulamalari gecer;
+ *   5.5 on ic mekana ve magaraya kapidan girilir, cikinca buyuk haritadaki kapinin onune gelinir; acilis dogrulamalari gecer;
  *       Kale'deki tapu masasindan parsel alinir
  *   5.6 eski boyda sis maskesi buyuk haritada sorun cikarmaz; arabayla bir duraktan otekine (ayni sahne)
  *       gidince gezilen yerler silinmez, kapidan girince her sahnenin sisi kendi adiyla saklanir
@@ -39,7 +39,7 @@ import { spawnAyak } from '../server/game/spawns.js';
 import { openDatabase, closeDatabase } from '../server/db/database.js';
 import { findOrCreatePlayer, createCharacter, saveExplored, loadExplored, plotOwnedBy } from '../server/db/repositories.js';
 import { S2C } from '../shared/protocol.js';
-import { TARIF } from '../tools/bolge/tarif.js';
+import { IC_KAPILAR, TARIF } from '../tools/bolge/tarif.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const abs = (rel) => path.join(ROOT, rel);
@@ -85,9 +85,10 @@ const oz = (tmj, o, dx = 0, dy = 0) => JSON.stringify(Object.entries({ ...o, id:
     const eksik = beklenen.filter((o) => !orada.has(oz(kucuk, o, P.x, P.y))).map((o) => `#${o.id} ${o.name}`);
     ok(`5.1 her ${ad} kaymis yerinde, baska hicbir sey degismemis`, beklenen.length > 0 && !eksik.length, eksik.length ? `eksik ${ilk(eksik)}` : `${beklenen.length} tane`);
   }
-  // Uretecin ekledigi baska kapi, tezgah, bina yok
+  // Uretecin ekledigi baska kapi, tezgah, bina yok; yalniz yerlerdeki ic mekanlarin birer kapisi ve girisi
   const say = (tmj) => [nesneleri(tmj, 'stalls').length, nesneleri(tmj, 'buildings').length, nesneleri(tmj, 'zones').filter(kapiMi).length, nesneleri(tmj, 'zones').filter(girisMi).length].join();
-  ok('5.1 fazladan tezgah, bina, kapi ya da giris yok', say(buyuk) === say(kucuk), `${say(buyuk)}; kucukte ${say(kucuk)}`);
+  const [tezgah, bina, kapi, giris] = say(kucuk).split(',').map(Number), beklenen = [tezgah, bina, kapi + IC_KAPILAR.length, giris + IC_KAPILAR.length].join();
+  ok('5.1 fazladan tezgah, bina, kapi ya da giris yok (IC_KAPILAR haric)', say(buyuk) === beklenen, `${say(buyuk)}; kucukte ${say(kucuk)}, ic mekan kapisi ${IC_KAPILAR.length}`);
   const balcik = nesneleri(kucuk, 'spawns').filter((o) => spawnTuru(o) === 'mob_slime'), gelen = new Set(nesneleri(buyuk, 'spawns').map((o) => oz(buyuk, o)));
   ok('5.1 kasabanin dusman balcigi gelmez', balcik.length > 0 && !balcik.some((o) => gelen.has(oz(kucuk, o, P.x, P.y))), `kucukte ${balcik.length}`);
   const guvenli = harita.zones.filter((z) => z.kind === 'safe').map((z) => z.name);
@@ -255,7 +256,7 @@ try {
       if (burada !== sahne || uzak > 40 || player.y <= kapi.cy || sahne.map.isSolidTile(kx, ky)) eksik.push(`${ic} cikisi: ${burada.id} ${kx},${ky} (kapiya ${Math.round(uzak)} px)`);
       else donen.push(ic);
     }
-    const icler = normal.sceneList.filter((s) => s.id.startsWith('indoor_')).map((s) => s.id);
+    const icler = [...normal.sceneList.filter((s) => s.id.startsWith('indoor_')).map((s) => s.id), ...IC_KAPILAR.map((k) => k.sahne)];
     ok('5.5 her ic mekana kapisindan girilir, cikinca buyuk haritadaki kapinin onunde', !eksik.length && donen.includes('indoor_town_hall') && donen.sort().join() === icler.sort().join(), eksik.length ? ilk(eksik) : donen.join());
   }
 
@@ -319,7 +320,7 @@ try {
 
   /* --- 5.7 DENEME_SAHNE yokken --- */
   {
-    const ACIK = ['meadowbrook', 'indoor_town_hall', 'indoor_smithy', 'indoor_general_shop', 'indoor_kitchen', 'indoor_lodge', 'indoor_seed_shop', 'indoor_butcher', 'indoor_rent_west', 'indoor_rent_east', 'indoor_rent_south'];
+    const ACIK = ['meadowbrook', 'indoor_town_hall', 'indoor_smithy', 'indoor_general_shop', 'indoor_kitchen', 'indoor_lodge', 'indoor_seed_shop', 'indoor_butcher', 'indoor_rent_west', 'indoor_rent_east', 'indoor_rent_south', 'ic_magara_1', 'ic_magara_2', 'ic_magara_3'];
     const KAPALI = ['darkwood', 'stonepass', 'mirefen', 'homestead', 'sinir_deneme'];
     ok('5.7 acik sahneler ve kapali liste', normal.sceneList.map((s) => s.id).join() === ACIK.join() && [...normal.kapaliSahneler].join() === KAPALI.join() && normal.sceneListTum.length === ACIK.length + KAPALI.length && normal.denemeSahne === '', `${normal.sceneList.map((s) => s.id).join()} / ${[...normal.kapaliSahneler].join()}`);
     const { w, hata: h } = ac(normal), yol = (id) => (id === 'meadowbrook' ? BUYUK : `assets/maps/${id}.tmj`);

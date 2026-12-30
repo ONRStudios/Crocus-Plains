@@ -7,14 +7,17 @@
     "dayLengthMin : bir tam gun-gece dongusunun gercek dakika olarak uzunlugu",
     "indoorLight  : VARSA gun dongusu yok sayilir, isik bu sabit degerde kalir.",
     "               Ic mekanlar icin: gece dukkanin ici zifiri karanlik olmasin.",
+    "karanlik     : true ise orada hep gece sayilir (ceza, gece canlilari, ay mantari); indoorLight ve tint ister.",
+    "tint         : [r, g, b], 0-255: karartmanin sabit rengi; yazmayan sahnede gunun saatinin rengi.",
+    "disari       : { sahne, giris }: ic mekanin acik dunyadaki yeri (oradaki bir varis noktasinin adi); bayilan",
+    "               ona en yakin durakta uyanir, dunya haritasi o sahneyi isaretler.",
     "kapali       : true ise sahne YUKLENMEZ (harita dosyasi durur, silinmez); ona giden",
     "               gecitler sessizce atlanir, parsel kira/yikinti saatleri donar.",
     "kapaliOzellikler: henuz hicbir acik haritada olmayan spawn turleri.",
     "deneme       : true ise deneme haritasi (hep kapali); yalniz DENEME_SAHNE=<id> ile acilan sunucuda",
     "               yuklenir ve her giris onun baslangicina duser (docs/CONTENT.md bolum 48)."
   ],
-  "kapaliOzellikler": ["fish_spot_swamp", "mob_bat", "mob_spider", "mob_bear",
-    "ore_crystal", "cave_mushroom", "fish_spot_cave"],
+  "kapaliOzellikler": ["fish_spot_swamp"],
   "scenes": [
     {
       "id": "meadowbrook",
@@ -165,6 +168,45 @@
       "dayLengthMin": 48,
       "ambient": "indoor",
       "indoorLight": 0.82
+    },
+    {
+      "id": "ic_magara_1",
+      "mapIcon": "cave",
+      "name": "Uğultulu Geçit",
+      "map": "assets/maps/ic_magara_1.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.06,
+      "karanlik": true,
+      "tint": [6, 7, 12],
+      "disari": { "sahne": "meadowbrook", "giris": "giris_ic_magara_1" }
+    },
+    {
+      "id": "ic_magara_2",
+      "mapIcon": "cave",
+      "name": "Kayıp Sığınak",
+      "map": "assets/maps/ic_magara_2.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.06,
+      "karanlik": true,
+      "tint": [6, 7, 12],
+      "disari": { "sahne": "meadowbrook", "giris": "giris_ic_magara_1" }
+    },
+    {
+      "id": "ic_magara_3",
+      "mapIcon": "cave",
+      "name": "Dipsiz Göl",
+      "map": "assets/maps/ic_magara_3.tmj",
+      "pvp": false,
+      "dayLengthMin": 48,
+      "ambient": "indoor",
+      "indoorLight": 0.06,
+      "karanlik": true,
+      "tint": [6, 7, 12],
+      "disari": { "sahne": "meadowbrook", "giris": "giris_ic_magara_1" }
     },
     {
       "id": "sinir_deneme",

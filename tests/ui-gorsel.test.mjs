@@ -318,11 +318,11 @@ const IZGARALAR = Object.assign({}, ...esyaGruplari);
   const dolu = (p, ox, oy, w, h) => { const d = pikselleri(p); for (let y = oy; y < oy + h; y++) for (let x = ox; x < ox + w; x++) if (d[(y * p.width + x) * 4 + 3]) return true; return false; };
   const hv = pngOku('assets/sprites/ui/weather.png'), hr = pngOku('assets/sprites/ui/map_icons.png');
   const ca = pngOku('assets/sprites/ui/line_cart.png'), kv = pngOku('assets/sprites/ui/line_caravan.png');
-  const olcuTamam = hv?.width === 64 && hv?.height === 16 && hr?.width === 256 && hr?.height === 16
+  const olcuTamam = hv?.width === 64 && hv?.height === 16 && hr?.width === haritaAdlari.length * 16 && hr?.height === 16
     && ca?.width === 64 && ca?.height === 40 && kv?.width === 64 && kv?.height === 40;
   const bosHucreler = olcuTamam ? [
     ...[0, 1, 2, 3].filter((i) => !dolu(hv, i * 16, 0, 16, 16)).map((i) => `hava ${i}`),
-    ...Array.from({ length: 16 }, (_, i) => i).filter((i) => !dolu(hr, i * 16, 0, 16, 16)).map((i) => `harita ${i}`),
+    ...haritaAdlari.map((_, i) => i).filter((i) => !dolu(hr, i * 16, 0, 16, 16)).map((i) => `harita ${i}`),
   ] : ['olcu'];
   ok('28. Uretilen dosyalar dogru olcude ve dolu', olcuTamam && bosHucreler.length === 0, bosHucreler.join(', '));
 

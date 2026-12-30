@@ -2,7 +2,7 @@
  * ILK BUYUK BOLGE (meadowbrook_ovasi, 768 x 672) - tools/gen-bolge.js ciktisi. Sunucu gerekmez.
  *
  *   6.1  olcu, katman sirasi, sahne kaydi: asil meadowbrook sahnesi bu haritayla acilir;
- *        zonlar: baslangic, kasaba siniri, kasabanin kapilari ve giris noktalari
+ *        zonlar: baslangic, kasaba siniri, kasabanin ve ic mekanlarin (IC_KAPILAR) kapilari ve giris noktalari
  *   6.2  meydandan 12 gecidin iki yanina, 3 cikisin onune, 35 yere, kasabanin her kapisina, tezgahina,
  *        kiralik tabelasina, her spawn'a (olta yerleri yasam testinde) ve 22 parselin her karesine yurunur
  *   6.3  harita kenari ne yuruyerek ne isikla sizar; cikislar bariyerle kapali
@@ -50,7 +50,7 @@ import { sinirCoz } from '../tools/dunya/sinirDuzen.js';
 import { hash } from '../tools/dunya/firca.js';
 import { bolgeId } from '../tools/dunya/bolgeDuzen.js';
 import { KAPI_YANI } from '../tools/dunya/bolgeNesneSeti.js';
-import { TARIF } from '../tools/bolge/tarif.js';
+import { IC_KAPILAR, TARIF } from '../tools/bolge/tarif.js';
 import { yolEgrileri, gecitAcikligi, cikisAcikligi } from '../tools/bolge/arazi.js';
 import { parcaCoz, TASINAN, TASINMAYAN } from '../tools/bolge/parca.js';
 import { araziHazirla, bolgeKur, ozetHesapla, yerNesneleri } from '../tools/gen-bolge.js';
@@ -124,9 +124,10 @@ const varilir = (x, y) => icinde(x, y) && meydandan[y * W + x] === 1;
     const env = fs.readFileSync(abs(f), 'utf8').split(/\r?\n/);
     ok(`6.1 ${f}: asil harita, ayri port ve veritabani`, !env.some((l) => l.startsWith('DENEME_SAHNE=')) && env.includes(`PORT=${port}`) && env.includes('DB_FILE=data/db/dunya-deneme.sqlite'));
   }
+  const icKapilar = IC_KAPILAR.map((k) => `kapi_${k.sahne}`), icZonlari = [...icKapilar, ...IC_KAPILAR.map((k) => `giris_${k.sahne}`)];
   const zonAdlari = (kosul) => map.zones.filter(kosul).map((z) => z.name).sort().join(), kasabada = oku(PARCA_REL).layers.find((l) => l.name === 'zones').objects.filter((z) => z.properties.some((p) => p.name === 'kind' && ['door', 'portal', 'entry'].includes(p.value))).map((z) => z.name).sort();
-  ok('6.1 zonlar: baslangic, tek guvenli bolge kasabanin siniri, kasabanin kapilari ve giris noktalari; baska zon yok', zonAdlari((z) => z.kind === 'safe') === 'kasaba' && zonAdlari((z) => z.kind === 'player_start') === 'player_start'
-    && kasabada.length > 0 && zonAdlari((z) => !['safe', 'player_start'].includes(z.kind)) === kasabada.join() && map.portals.length + map.entries.length === kasabada.length && map.portals.every((p) => p.mode === 'use' && p.to.startsWith('indoor_')), map.zones.map((z) => z.name).join());
+  ok('6.1 zonlar: baslangic, tek guvenli bolge kasabanin siniri, kasabanin ve ic mekanlarin (IC_KAPILAR) kapilari ve giris noktalari; baska zon yok', zonAdlari((z) => z.kind === 'safe') === 'kasaba' && zonAdlari((z) => z.kind === 'player_start') === 'player_start'
+    && kasabada.length > 0 && zonAdlari((z) => !['safe', 'player_start'].includes(z.kind)) === [...kasabada, ...icZonlari].sort().join() && map.portals.length + map.entries.length === kasabada.length + icZonlari.length && map.portals.every((p) => p.mode === 'use' && p.to.startsWith(icKapilar.includes(p.name) ? 'ic_' : 'indoor_')), map.zones.map((z) => z.name).join());
 }
 
 /* ------------------------------------------------------------------ 6.2 */
@@ -445,8 +446,10 @@ const kati = (x, y) => { const a = seviyeKose[y * M + x]; return [seviyeKose[y *
   ok('6.11 dosya butcesi: 24 MB ham, 2 MB gzip', boy <= 24e6 && gz <= 2e6, `${(boy / 1e6).toFixed(1)} MB, gzip ${(gz / 1e6).toFixed(2)} MB`);
   // Duragin adi (`label`) yolculuk menusunde gorunur, yerin adini tasiyabilir ("Değirmen Durağı")
   const duraksiz = map.spawns.filter((o) => o.kind === 'station_coach').reduce((m, o) => m.replaceAll(`"value":${JSON.stringify(o.props.label)}`, ''), metin);
-  const adlar = TARIF.yerler.filter((y) => duraksiz.includes(y.ad)).map((y) => y.ad);
-  ok('6.11 haritada yer adi yok (durak adlari haric)', !adlar.length, adlar.join());
+  // Ic mekan kapisinin etiketi haritada gorunur, yerin adiyla ayni olabilir: her kapida bir kez
+  const kapisiz = IC_KAPILAR.reduce((m, k) => m.replace(`"value":${JSON.stringify(k.etiket)}`, ''), duraksiz);
+  const adlar = TARIF.yerler.filter((y) => kapisiz.includes(y.ad)).map((y) => y.ad);
+  ok('6.11 haritada yer adi yok (durak adlari ve ic mekan kapilarinin etiketi haric)', !adlar.length, adlar.join());
   const kaynak = ['tools/gen-bolge.js', ...fs.readdirSync(abs('tools/bolge')).map((f) => `tools/bolge/${f}`)];
   ok('6.11 uretecte Math.random yok', kaynak.every((f) => !fs.readFileSync(abs(f), 'utf8').includes('Math.random')), kaynak.join());
 }

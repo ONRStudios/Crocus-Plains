@@ -96,6 +96,13 @@ function oyuncu(s) {
     const m = hata({ karanlik: true, tint });
     ok(`2.3e karanlik var, tint bozuk: ${JSON.stringify(tint)}`, /ic_deneme/.test(m) && /"tint"/.test(m) && /\[6, 7, 12\]/.test(m), m);
   }
+  for (const karanlik of ['evet', 1, 'false', null]) {
+    const m = hata({ karanlik, tint: TINT });
+    ok(`2.3i karanlik true ya da false olmali: ${JSON.stringify(karanlik)}`, /ic_deneme/.test(m) && /"karanlik"/.test(m) && /true ya da false/.test(m), m);
+  }
+  const r = hata({ tint: [6, 7, 256] });
+  ok('2.3j tint karanlik olmayan sahnede de sinanir', /ic_deneme/.test(r) && /"tint"/.test(r) && /\[6, 7, 12\]/.test(r), r);
+  ok('2.3k karanlik false ya da yok, tint saglam: hata yok', hata({ karanlik: false, tint: TINT }) === '' && hata({ tint: TINT }) === '' && hata({}) === '');
   let depo = ''; try { icMekanDogrula(w); } catch (e) { depo = e.message; }
   ok('2.3f Depodaki data/scenes.json hatasiz gecer', depo === '', depo);
   const bozuk = Object.assign(Object.create(content), { sceneList: content.sceneList.map((s) => (s.id === dukkan ? { ...s, karanlik: true } : s)) });

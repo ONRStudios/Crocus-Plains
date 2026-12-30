@@ -1,7 +1,7 @@
 /**
  * tools/ikonlar/hud.js - arayuz simgeleri (gorsel yenileme 1. parca):
  *   HAVA   4 x 16x16  -> assets/sprites/ui/weather.png   (data/weather.json "icon" sirasi)
- *   HARITA 16 x 16x16 -> assets/sprites/ui/map_icons.png (data/mapicons.json "icons" sirasi)
+ *   HARITA 17 x 16x16 -> assets/sprites/ui/map_icons.png (data/mapicons.json "icons" sirasi)
  *   CIZGI  2 x 64x40  -> assets/sprites/ui/line_cart.png, line_caravan.png (yolculuk penceresi)
  *   ROZET  2 x 3 x 16x16 -> assets/sprites/ui/e_rozeti.png (yakindaki hedefin ustunde "E" tusu)
  * Harita simgeleri koyu haritanin ustunde cizilir: kalin dis cizgi sart.
@@ -123,6 +123,24 @@ export const HARITA = {
     kutu(g, 3, 11, 2, 4, 'W'); kutu(g, 11, 11, 2, 4, 'W');
     kutu(g, 4, 4, 3, 4, '2'); kutu(g, 9, 3, 3, 3, '2'); kutu(g, 8, 7, 4, 3, '2');
     nokta(g, 5, 4, '6'); nokta(g, 10, 3, '6');
+  }),
+  // Magara: engebeli gri kayada koyu agiz
+  cave: simge((g) => {
+    bas(g, 1, 1, [
+      '....rrr.......',
+      '...rrRRr..rr..',
+      '..rrRRRRrrRRq.',
+      '..rRRRRRRRRRq.',
+      '.rrRRR444RRqqq',
+      '.rRRq44444RRqq',
+      'rrRq4444444Rqq',
+      'rRRq4444444Rqq',
+      'rRR44444444qRq',
+      'RRR444444444Rq',
+      'RRq444444444qq',
+      'rRR44444444rRq',
+      'RqqNNNNNNNNRqq',
+    ]);
   }),
 };
 

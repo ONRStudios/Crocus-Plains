@@ -46,6 +46,14 @@ const YERLER = [
   ['Kıyıya vurmuş sandal', 446, 735], ['Dağ yolundaki durak'], ['Köy yolundaki durak'], ['Vadi yolundaki durak'],
 ].map(([ad, x, y], i) => { const [a, b] = KAYAN_YERLER[i + 1] ?? karo([x, y]); return { no: i + 1, ad, x: Math.round(a), y: Math.round(b) }; });
 
+/**
+ * Yerlerdeki ic mekan kapilari: `yer` numarali yerin dosyasindaki `cizim` nesnesi `sahne`nin kapisidir. Koordinat
+ * yazilmaz: kapi cizimin ayagina konur, cizim yer dosyasinda tasininca onunla gider (gen-bolge.js icKapilari).
+ */
+export const IC_KAPILAR = [
+  { yer: 1, cizim: 'magara_agzi', sahne: 'ic_magara_1', etiket: 'Mağara' },
+];
+
 export const TARIF = {
   W: 768, H: 672,
   parca: PARCA,

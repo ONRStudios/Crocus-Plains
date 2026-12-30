@@ -458,10 +458,11 @@ ok('35. Ceza gercekten CEZA (butun statlari dusuruyor)',
   JSON.stringify(content.effect(np.effect).stats));
 
 /* Ic mekanlar sabit isiklidir: dukkanda otururken karanlik cezasi yemek
- * sacma olurdu. Esigin ic mekan isiginin ALTINDA kalmasi bunu garantiler. */
+ * sacma olurdu. Esigin ic mekan isiginin ALTINDA kalmasi bunu garantiler.
+ * "karanlik" sahne (magara) bilerek karanliktir: orada ceza isler. */
 const icMekanlar = JSON.parse(fs.readFileSync(`${ROOT}/data/scenes.json`, 'utf8'))
-  .scenes.filter((s) => typeof s.indoorLight === 'number');
-ok('36. Ic mekanda karanlik cezasi yok', icMekanlar.every((s) => s.indoorLight >= np.belowLight),
+  .scenes.filter((s) => typeof s.indoorLight === 'number' && !s.karanlik);
+ok('36. Ic mekanda karanlik cezasi yok ("karanlik" sahne haric)', icMekanlar.length > 5 && icMekanlar.every((s) => s.indoorLight >= np.belowLight),
   icMekanlar.map((s) => `${s.id}=${s.indoorLight}`).slice(0, 3).join(', ') + ` / esik ${np.belowLight}`);
 
 

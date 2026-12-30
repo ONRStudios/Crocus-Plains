@@ -15,7 +15,8 @@
  *   canli     : balik, ordek yolu, kus alani (bolge/canli.js)
  *   spawns, zones, stalls, buildings : kasabanin insanlari, kapilari, tezgahlari ve kiralik
  *               binalari (bolge/kasabaSpawn.js); spawns'ta onlardan sonra yerlerinkiler (bolge/yer.js),
- *               en sonda bolgeye serpilen canlilar ve kaynaklar (bolge/yasam.js)
+ *               en sonda bolgeye serpilen canlilar ve kaynaklar (bolge/yasam.js); zones'un sonunda yerlerdeki
+ *               ic mekanlarin kapi ve varis noktalari (tarif.js IC_KAPILAR)
  *   plots     : 22 satilik parsel (tarif.js)
  *   collision_oto : carpismaOto (tools/dunya/harita.js)
  *
@@ -29,8 +30,8 @@
  *
  * KORUMA: harita ozelligi `ozet`, iceriginin sha256'si. Dosya elle degisince ozet tutmaz.
  * Eksik ya da bozuk yer haritasi, tasinamayan kasaba parcasi, bir engelin ustune gelen kasaba
- * nesnesi, eksik ya da iki kez yazilmis parsel adi, yer bulunamayan canli ya da kaynak: sorun
- * soylenir, hicbir sey yazilmaz.
+ * nesnesi, eksik ya da iki kez yazilmis parsel adi, cizimi bulunamayan ic mekan kapisi, yer
+ * bulunamayan canli ya da kaynak: sorun soylenir, hicbir sey yazilmaz.
  * ---------------------------------------------------------------------------
  */
 import fs from 'node:fs';
@@ -45,11 +46,11 @@ import { decodePNG, encodePNG } from './png.js';
 import { hash } from './dunya/firca.js';
 import { carpismaOto } from './dunya/harita.js';
 import { ozetHesapla } from './dunya/koruma.js';
-import { TARIF } from './bolge/tarif.js';
+import { IC_KAPILAR, TARIF } from './bolge/tarif.js';
 import { araziKur, yapiNesneleri } from './bolge/arazi.js';
 import { setleriOku, zeminVerileri } from './bolge/katman.js';
 import { parcaCoz } from './bolge/parca.js';
-import { yerleriOku } from './bolge/yer.js';
+import { yerDosyasi, yerleriOku } from './bolge/yer.js';
 import { kasabaNesneleri } from './bolge/kasaba.js';
 import { kasabaTasi, cakisanlar, SPAWN_SETI } from './bolge/kasabaSpawn.js';
 import { bitkiNesneleri } from './bolge/bitki.js';
@@ -137,14 +138,14 @@ function nesneKilidi({ W, H, kilit }, nesneler, olcu) {
 }
 
 /**
- * Bolgenin arazisi ve konmus her sey: kurulu (kasaba, yapilar, yerler) ve bitki ortusu, sirayla. Bitkilerde kesilecek
+ * Bolgenin arazisi ve konmus her sey: kurulu (kasaba, yapilar, yerNesne) ve bitki ortusu, sirayla. Bitkilerde kesilecek
  * agaclar daha secilmemistir (yasam.js). olcu(ad) -> { w, h } px.
  */
 function kur(parca, tarif, olcu, yerKlasoru) {
   const { arazi, yerNesne, yerSpawn } = yerliArazi(tarif, yerKlasoru);
   const kurulu = [...parcaNesneleri(parca), ...yapiNesneleri(), ...kasabaNesneleri(arazi, tarif, olcu), ...yerNesne];
   const kilit = nesneKilidi(arazi, [...kurulu, ...yerSpawn.map((s) => ({ ...s, ad: s.kind }))], olcu);
-  return { arazi, yerSpawn, kurulu, kilit, bitkiler: bitkiNesneleri(arazi, tarif, kilit) };
+  return { arazi, yerNesne, yerSpawn, kurulu, kilit, bitkiler: bitkiNesneleri(arazi, tarif, kilit) };
 }
 
 /** Bitki ortusu, agaclarin bir kismi kesilen agaca donmeden once: [{ ad, x, y, flipX? }], ayak noktasi, KARO. */
@@ -162,6 +163,24 @@ function parselAdlari() {
   return adlar;
 }
 
+/* ------------------------------------------------------------------ ic mekan kapilari */
+/**
+ * IC_KAPILAR'in yerleri, KARO: [{ sahne, etiket, x, y }]. Nokta, cizimin ayagi. Cizim o yerin dosyasinda yoksa ya da
+ * birden coksa kapinin yeri belli degildir: hata atar.
+ */
+function icKapilari(yerNesne) {
+  const sorunlar = [];
+  const kapilar = IC_KAPILAR.map(({ yer, cizim, sahne, etiket }) => {
+    const bulunan = yerNesne.filter((n) => n.no === yer && n.ad === cizim);
+    if (bulunan.length !== 1) sorunlar.push(`yer/${yerDosyasi(yer)}: "${cizim}" çizimi ${bulunan.length ? `${bulunan.length} tane, tek olmalı` : 'yok'}; "${sahne}" sahnesinin kapısı onun ayağına konur`);
+    return { sahne, etiket, x: bulunan[0]?.x, y: bulunan[0]?.y };
+  });
+  if (sorunlar.length) throw new Error(`iç mekân kapıları konamıyor (tools/bolge/tarif.js IC_KAPILAR); çizimi yer dosyasında düzeltin ya da listeyi değiştirin:\n  ${sorunlar.join('\n  ')}`);
+  return kapilar;
+}
+/** Disari cikan, kapinin bu kadar guneyinde durur, karo. */
+const KAPI_ONU = 1.5;
+
 /* ------------------------------------------------------------------ harita */
 const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value });
 
@@ -169,7 +188,8 @@ const ozellik = (name, value) => ({ name, type: typeof value === 'boolean' ? 'bo
 export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const adlar = parselAdlari();
   const parca = parcaOku(parcaDosyasi), tarif = parcaliTarif(parca), { tilesets, ilkGid, karolar } = setleriOku(SETLER), olcu = (ad) => karolar.get(ad);
-  const { arazi, yerSpawn, kurulu, kilit, bitkiler } = kur(parca, tarif, olcu, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
+  const { arazi, yerNesne, yerSpawn, kurulu, kilit, bitkiler } = kur(parca, tarif, olcu, yerKlasoru), { W, H } = arazi, { parca: P } = TARIF;
+  const icKapilar = icKapilari(yerNesne);
   const zemin = zeminVerileri(arazi, ilkGid, P);
 
   /* --- nesneler --- */
@@ -184,7 +204,7 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const kuruluNesneler = kurulu.map(nesne), numarali = bitkiler.map((b) => ({ ...b, id: yeniId() }));
   const xs = TARIF.kasaba.sinir.map((p) => p[0]), ys = TARIF.kasaba.sinir.map((p) => p[1]);
   const [gx, gy] = [Math.min(...xs), Math.min(...ys)];
-  const zon = (name, kind, ek) => ({ id: yeniId(), name, type: 'zone', point: false, width: 0, height: 0, rotation: 0, visible: true, ...ek, properties: [ozellik('kind', kind)] });
+  const zon = (name, kind, ek, ozellikler = {}) => ({ id: yeniId(), name, type: 'zone', point: false, width: 0, height: 0, rotation: 0, visible: true, ...ek, properties: Object.entries({ kind, ...ozellikler }).map(([ad, v]) => ozellik(ad, v)) });
   const zonlar = [
     zon('player_start', 'player_start', { point: true, x: parca.baslangic.x + P.x * K, y: parca.baslangic.y + P.y * K }),
     zon('kasaba', 'safe', { x: gx * K, y: gy * K, width: (Math.max(...xs) - gx) * K, height: (Math.max(...ys) - gy) * K }),
@@ -228,6 +248,13 @@ export function bolgeKur(parcaDosyasi, yerKlasoru) {
   const katman = (ad) => tmj.layers.find((l) => l.name === ad);
   katman('nesneler').objects = [...kuruluNesneler, ...yasam.bitkiler.map(nesne)];
   katman('spawns').objects.push(...yasam.spawnlar.map((s) => nesne({ ...s, ad: s.kind })));
+  // Ic mekan kapilarinin numaralari hepsinden sonra: eklenen kapi hicbir nesnenin numarasini kaydirmaz
+  for (const { sahne, etiket, x, y } of icKapilar) {
+    katman('zones').objects.push(
+      zon(`kapi_${sahne}`, 'door', { point: true, x: x * K, y: y * K }, { to: sahne, toEntry: 'from_outside', mode: 'use', label: etiket }),
+      zon(`giris_${sahne}`, 'entry', { point: true, x: x * K, y: (y + KAPI_ONU) * K }, { facing: 'down' }),
+    );
+  }
   tmj.nextobjectid = sonId + 1;
   carpismaYaz();
   const sorunlar = [...kasaba.sorunlar, ...cakisanlar(parca.tmj, haritaAc(tmj, REL), P)];

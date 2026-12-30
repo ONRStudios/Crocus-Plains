@@ -376,7 +376,8 @@ console.log('\n--- magara ---');
     && k.stack === 100 && k.category === 'material' && k.value === 30 && k.weight === 0.5 && k.tags.join() === 'gem');
   ok('26. Kristal kazilarak ele gecer', nereden.get('cave_crystal') === 'node:ore_crystal', nereden.get('cave_crystal') || 'YOK');
   ok('27. Idareye satisi 5 akce (kademe 2)', !!k && npcBuyPriceOf(k) === 5, `${k && npcBuyPriceOf(k)} akce`);
-  ok('28. Uc dugum henuz haritada yok: kapaliOzellikler', Object.keys(BEKLENEN).every(kapaliOzellik));
+  const haritada = acikSpawnTurleri();
+  ok('28. Uc dugum acik haritalarda (magara), kapaliOzellikler\'de degil', Object.keys(BEKLENEN).every((id) => haritada.has(id) && !kapaliOzellik(id)));
 }
 
 console.log(`\n${pass}/${pass + fail} gecti`);

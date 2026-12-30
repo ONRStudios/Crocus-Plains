@@ -1,11 +1,12 @@
 /**
  * SINIR DEKORU - carpisma, isik, harita rengi ve kenar sizintisi. Sunucu gerekmez.
  *
- *   3.1     acik her sahnede kenar sizintisi yok
+ *   3.1     acik her sahnede kenar sizintisi yok; cikis gecidinin arkasindaki esik sayilmaz (magara agzi)
  *   3.3     sentetik haritada sizinti bulucu: bant, bosluk, tek kose, gecit;
  *           3.3e bos gecme: baslangic yok ya da duvar icinde -> baslangic 0 (3.1/4.1 bunu kaldirir)
  *   3.4     carpismaOto: 2+ kose -> engel, 1 kose -> yok
- *   3.5     carpismaOto butun mevcut haritalarda dosyadaki collision_oto ile ayni
+ *   3.5     carpismaOto butun mevcut haritalarda dosyadaki collision_oto ile ayni; carpismasini kendi ureten
+ *           haritada (uretilenCarpisma) nesnelerin tabani collision_nesne ile ayni
  *   3.6     isik: sinirin 'duvar'i isigi keser (on yuz 'alcak': tests/yukselti.test.mjs)
  *   3.7     M paneli rengi sinir rengi
  *   4.1     deneme haritasi (sinir_deneme): sizmaz, uc firca, kenarda gecit, baslangic;
@@ -24,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 import { TiledMap } from '../shared/tiledMap.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
-import { carpismaOto } from '../tools/dunya/harita.js';
+import { carpismaOto, nesneCarpismasi } from '../tools/dunya/harita.js';
 import { sizintiBul } from '../tools/dunya/sizinti.js';
 import { sinirId, sinirCoz } from '../tools/dunya/sinirDuzen.js';
 import { doluId, ENGEL_TURLERI } from '../tools/dunya/zeminDuzen.js';
@@ -57,11 +58,20 @@ const haritaYukle = (rel) => {
 };
 
 /* 3.1 */
+/** Yurume gecitleri duvar sayilan harita: gecide basan sahneden cikar, arkasindaki kareler kapinin esigidir. */
+function gecitleriKapa(map) {
+  const { width: W, tileWidth: tw, tileHeight: th } = map;
+  const collision = Array.from(map.collision, (v, i) => {
+    const x = (i % W + 0.5) * tw, y = (Math.floor(i / W) + 0.5) * th;
+    return map.walkPortals.some((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) ? 1 : v;
+  });
+  return Object.create(map, { collision: { value: collision } });
+}
 const BOS_GECTI = (id) => `${id}: başlangıç noktası yok ya da duvar içinde; sızıntı testi bir şey denetlemedi`;
 for (const s of sahneler) {
   if (s.kapali) continue;
   const { map } = haritaYukle(s.map);
-  const { toplam, kareler, baslangic } = sizintiBul(map);
+  const { toplam, kareler, baslangic } = sizintiBul(gecitleriKapa(map));
   const ilk = kareler.slice(0, 6).map(([x, y]) => `${x},${y}`).join(' ');
   ok(`3.1 ${s.id}: kenar sızıntısı yok`, toplam === 0 && baslangic > 0,
     baslangic > 0 ? `${s.id}: ${toplam} kenar karesi geçit dışında yürünür (${ilk})` : BOS_GECTI(s.id));
@@ -196,10 +206,12 @@ function bantli(ust) {
     const kat = tmj.layers.find((l) => l.name === 'collision_oto');
     if (!kat) continue;
     sayi++;
-    const yeni = carpismaOto(tmj, map);
+    // Magara katinin collision_oto'su kayanin verisidir (tools/gen-ic-magara.js, tests/magara.test.mjs); nesneleri ayri katmanda
+    const uretilen = map.properties.uretilenCarpisma === true, ad = uretilen ? 'collision_nesne' : 'collision_oto';
+    const yeni = uretilen ? nesneCarpismasi(map) : carpismaOto(tmj, map), eski = tmj.layers.find((l) => l.name === ad).data;
     let fark = 0;
-    for (let i = 0; i < yeni.length; i++) if (yeni[i] !== kat.data[i]) fark++;
-    ok(`3.5 ${s.id}: collision_oto dosyayla aynı`, fark === 0, `${fark} kare farklı`);
+    for (let i = 0; i < yeni.length; i++) if (yeni[i] !== eski[i]) fark++;
+    ok(`3.5 ${s.id}: ${ad} dosyayla aynı`, fark === 0, `${fark} kare farklı`);
   }
   ok('3.5 en az bir harita karşılaştırıldı', sayi > 0, `${sayi}`);
 }

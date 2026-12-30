@@ -45,6 +45,7 @@
     "plot": 12,
     "well": 13,
     "craft": 14,
-    "board": 15
+    "board": 15,
+    "cave": 16
   }
 }

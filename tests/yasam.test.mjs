@@ -31,7 +31,7 @@ import { footRect } from '../shared/movement.js';
 import { nesneleriCoz, cizimKutusu } from '../shared/nesne.js';
 import { readTilesetDefs } from '../server/game/tilesetDefs.js';
 import { spawnAyak } from '../server/game/spawns.js';
-import { TARIF } from '../tools/bolge/tarif.js';
+import { IC_KAPILAR, TARIF } from '../tools/bolge/tarif.js';
 import { yolEgrileri, cikisAcikligi, gecitAcikligi } from '../tools/bolge/arazi.js';
 import { UZAKLIK, TEHLIKE_SAYILARI, KAYNAK_SAYILARI, yasamKur } from '../tools/bolge/yasam.js';
 import { bolgeKur, bitkiOrtusu, yerNesneleri, yerSpawnlari } from '../tools/gen-bolge.js';
@@ -287,8 +287,10 @@ const yerdeki = new Set(yerNesneleri().map((n) => `${n.ad} ${n.x * K} ${n.y * K}
   // Ruzgar fazi nesnenin numarasindan gelir: kesilen agacin numarasi bos kalir, otekilerinki kaymaz
   const kayan = [], no = new Map(bitkiler.map((n) => [n.id, n])), ilkNo = bitkiler[0]?.id;
   once.forEach((b, i) => { const n = no.get(ilkNo + i); if (n ? oz(n.x / K, n.y / K) !== oz(b.x, b.y) : !agacta.has(oz(b.x, b.y))) kayan.push(`${b.ad} ${b.x},${b.y}`); });
-  const enBuyuk = Math.max(...['nesneler', 'canli', 'zones', 'stalls', 'buildings', 'plots'].flatMap((ad) => katman(ad).objects.map((o) => o.id)), ...sabit.map((s) => s.id));
-  ok('7.8 bitkilerin numarasi degismez, serpilenlerinki hepsinden sonra', serpilen.length > 0 && !kayan.length && serpilen.every((s) => s.id > enBuyuk) && new Set(tmj.layers.flatMap((l) => l.objects ?? []).map((o) => o.id)).size === tmj.layers.reduce((n, l) => n + (l.objects?.length ?? 0), 0), ilk(kayan));
+  const icZonlari = IC_KAPILAR.flatMap((k) => [`kapi_${k.sahne}`, `giris_${k.sahne}`]), icMi = (o) => icZonlari.includes(o.name);
+  const enBuyuk = Math.max(...['nesneler', 'canli', 'zones', 'stalls', 'buildings', 'plots'].flatMap((ad) => katman(ad).objects.filter((o) => !icMi(o)).map((o) => o.id)), ...sabit.map((s) => s.id));
+  const icNo = katman('zones').objects.filter(icMi).map((o) => o.id), sonSerpilen = Math.max(...serpilen.map((s) => s.id));
+  ok('7.8 bitkilerin numarasi degismez, serpilenlerinki hepsinden sonra, ic mekan kapilarininki en sonda', icNo.length === icZonlari.length && icNo.every((no) => no > sonSerpilen) && serpilen.length > 0 && !kayan.length && serpilen.every((s) => s.id > enBuyuk) && new Set(tmj.layers.flatMap((l) => l.objects ?? []).map((o) => o.id)).size === tmj.layers.reduce((n, l) => n + (l.objects?.length ?? 0), 0), ilk(kayan));
 }
 
 /* ------------------------------------------------------------------ 7.9 */
