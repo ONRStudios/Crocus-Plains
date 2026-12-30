@@ -333,13 +333,13 @@ export class ClientWorld {
     return e.t === ENTITY.STATION ? istasyonUzakligi(x, y, e.rx, e.ry, Data.stations[e.k]) : Math.hypot(x - e.rx, y - e.ry);
   }
 
-  /** En yakin canli mob (saldiri icin). */
-  nearestMob(x, y, maxDist = 40) {
+  /** En yakin canli mob (saldiri icin). olur(e): yalniz bunu gecenler. */
+  nearestMob(x, y, maxDist = 40, olur = null) {
     let best = null, bestD = maxDist;
     for (const e of this.entities.values()) {
       if (e.t !== ENTITY.MOB || e.s === 'dead') continue;
       const d = Math.hypot(x - e.rx, y - e.ry);
-      if (d < bestD) { best = e; bestD = d; }
+      if (d < bestD && (!olur || olur(e))) { best = e; bestD = d; }
     }
     return best;
   }

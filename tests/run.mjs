@@ -118,6 +118,8 @@ const CEVRIMDISI = [
   ['suru', 'kurt surusu birlikte saldirir ve birakir, puskurten gunduz de saldirir'],
   ['mermi', 'ucan ok, buyu ve diken - sunucu ne zaman yollar, veri denetimi, cizim'],
   ['siper', 'citin arkasi - canavar isiramaz, oyuncu kilicla vuramaz, ok ve diken ustunden gecer'],
+  ['gorus', 'duvarin arkasi - canavar fark etmez, izini kaybeden birakir, ok, buyu ve diken duvardan gecmez'],
+  ['uyanma', 'bayilan en yakin durakta ya da meydanda uyanir, donus tomari her yerden meydana goturur'],
   ['daylight', 'gun dongusu, isik ve hava - saat, mesale, yagmur, yildirim'],
   ['shadow', 'golgeli isik - isin duvarda duruyor mu, su saydam mi, canli golge dusurmuyor mu'],
   ['surface', 'yuzey maskesi - palet, sinif katmanlari, yon paylari, uretilen maskeler'],

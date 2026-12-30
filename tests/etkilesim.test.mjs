@@ -751,7 +751,7 @@ function bosluk(esya, ...kurtlar) {
 /** Sunucu d px otedeki kurda bu silahla vurmayi "uzak" diye geri cevirir mi? */
 function sunucuUzak(silah, d) {
   const hatalar = [], DUR = {}, kurt = new Mob(Data.mobs.mob_wolf, d, 0);
-  const scene = { entities: new Map([[kurt.id, kurt]]), collider: { siperVar: () => false }, markCombat: () => { throw DUR; } };            // menzil gecildi: gerisi bu testin isi degil
+  const scene = { entities: new Map([[kurt.id, kurt]]), collider: { siperVar: () => false }, goruyor: () => true, markCombat: () => { throw DUR; } };            // menzil gecildi: gerisi bu testin isi degil
   const oyuncu = { x: 0, y: 0, attackReadyAt: 0, session: { send: (tur, m) => hatalar.push(m?.code) }, inventory: { equippedDefs: () => (silah ? { mainhand: silah } : {}), consumeAmmo: () => false } };
   try { handleAttack(scene, oyuncu, { targetId: kurt.id }); } catch (e) { if (e !== DUR) throw e; }
   return hatalar.includes(ERR.TOO_FAR);
@@ -764,6 +764,13 @@ dene('2.16 Bosluk: yay 136, cirak asasi 120 px\'e kadar yollar; kilicla, elde al
 dene('2.16b yayla da en yakin CANLI canavar secilir; listede olmayan esya cokertmez, bos el sayilir', () => {
   const o = [bosluk('bow_simple', [120], [40, 'dead'], [90]), bosluk('silinmis_esya', [35]), bosluk('silinmis_esya', [37])];
   return [o.join('|') === `${C2S.ATTACK}:3|${C2S.ATTACK}:1|`, o.join('|')];
+});
+dene('2.16d yay ve asa duvarin arkasindaki canavari atlar; gorunen yoksa en yakini yollar (sunucu nedenini soyler); kilic eskisi gibi', () => {
+  // Duvar 7. karo sutununda (x 112-127): oyuncu 100'de, 130'daki arkada, 40'taki solda ve acikta
+  const map = { isOpaqueTile: (tx) => tx === 7 }, kur = (...xs) => ({ map, nearestMob: ClientWorld.prototype.nearestMob, entities: new Map(xs.map((x, i) => [i + 1, varlik(ENTITY.MOB, 'mob_wolf', { id: i + 1, rx: x, ry: 100 })])) });
+  const sec = (esya, ...xs) => E.saldiriHedefi(kur(...xs), 100, 100, { mainhand: { item: esya } }, Data.items)?.id ?? null;
+  const o = [sec('bow_simple', 130, 40), sec('staff_apprentice', 130, 40), sec('bow_simple', 130), sec('sword_copper', 130, 40), sec('bow_simple')];
+  return [o.join() === '2,2,1,1,', JSON.stringify(o)];
 });
 dene('2.16c sunucunun siniri eskisi gibi: silahin menzili (yoksa 24) + 8, sinirin kendisi dahil; istemci hicbirinde daha kisa degil', () => {
   const eller = [null, ...Object.values(Data.items).filter((i) => i.equip === 'mainhand')], hata = [];

@@ -26,7 +26,7 @@ import { ClientWorld } from './world.js';
 import { LocalPlayer } from './localPlayer.js';
 import { ZeminFircasi } from './zeminFircasi.js';
 import { Renderer } from './render/renderer.js';
-import { HEDEF_MENZILI, hedefBilgisi, saldiriHedefMenzili } from './etkilesim.js';
+import { HEDEF_MENZILI, hedefBilgisi, saldiriHedefi } from './etkilesim.js';
 import { FRAMES_PER_DIR, KARAKTER_BOY, mobDeadSize } from './render/sprites.js';
 import { loadTiledMap, TilemapRenderer } from './render/tilemap.js';
 import { HaritaOnbellek } from './render/haritaOnbellek.js';
@@ -275,6 +275,13 @@ function transitionHold() {
 }
 
 let gecisNo = 0;            // son baslayan sahne gecisi
+let bekleyenBildirim = [];  // sahne karti ekrandayken gelenler
+
+/** Sunucu bildirimi. Sahne karti (2 sn) bildirimin (2,6 sn) ustunu ortuyor: o sirada gelen, kart kapaninca gosterilir. */
+function bildir(m) {
+  if (transitioning) bekleyenBildirim.push(m);
+  else hud.toast(m.text, m.kind);
+}
 
 /**
  * SUNUCU "sahne degistin" dedi.
@@ -316,6 +323,7 @@ async function enterScene(m) {
     if (no === gecisNo) {
       showTransition(false);
       transitioning = false;
+      for (const b of bekleyenBildirim.splice(0)) bildir(b);
     }
   }
 }
@@ -348,6 +356,7 @@ async function girisCekirdegi(ayar) {
   // Kopan oturumdan yarim kalmis sahne gecisi: karti, kilidi ve gec gelen hatasi bu girise karismasin
   gecisNo++;
   transitioning = false;
+  bekleyenBildirim = [];
   showTransition(false);
 
   if (!ayar) playBtn.disabled = true; // firebase modunda kilidi kilitliCalistir yonetir
@@ -454,7 +463,7 @@ function wireNet() {
   });
 
   net.on(S2C.PROGRESS, (m) => hud.setProgress(m));
-  net.on(S2C.TOAST, (m) => hud.toast(m.text, m.kind));
+  net.on(S2C.TOAST, bildir);
   // Menzilli vurusun atisi (canlinin ya da oyuncunun) - sadece cizim (BLOK F)
   net.on(S2C.SHOT, (m) => renderer.addShot(m));
   net.on(S2C.CHAT, (m) => hud.addChat(m));
@@ -750,7 +759,7 @@ function handleActions() {
 
   // Saldiri
   if (input.pressed('Space')) {
-    const mob = world.nearestMob(local.renderX(), local.renderY(), saldiriHedefMenzili(panels.inventory.equip, Data.items));
+    const mob = saldiriHedefi(world, local.renderX(), local.renderY(), panels.inventory.equip, Data.items);
     // Bosluk SALDIRIDIR. Yagma icin E var - yoksa oldurdugun anda
     // yagma penceresi acilirdi (istemci mob'un oldugunu henuz bilmiyor).
     if (mob) net.send(C2S.ATTACK, { targetId: mob.id });
