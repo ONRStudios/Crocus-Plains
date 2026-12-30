@@ -18,7 +18,7 @@ export const HALAT = ['#4c3a25', '#7c6138', '#a98a55', '#cfb27b'];
 
 const DAMA = [[-0.4, 0.1], [0.35, -0.15]];
 /** 2x2 dama kaymasi: iki ton arasindaki gecis noktali olur. */
-export const dama = (x, y) => DAMA[y & 1][x & 1];
+const dama = (x, y) => DAMA[y & 1][x & 1];
 /** Tonu dama gecisiyle tas rengine cevirir; en koyu ton kontura kalir. */
 export const tasRengi = (v, x, y, kat = 1) => TAS[sinirla(Math.round(v + dama(x, y) * kat), 1, 7)];
 

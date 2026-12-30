@@ -14,7 +14,7 @@
  * ---------------------------------------------------------------------------
  */
 import { Tuval, hash, KERESTE, INK, golge, parca, elips, kutu, sinirla } from '../../dunya/yer/ortak.js';
-import { TAS, YAPRAK, HALAT, dama, tasRengi, ayaktan } from './cizimOrtak.js';
+import { TAS, YAPRAK, HALAT, tasRengi, ayaktan } from './cizimOrtak.js';
 
 export * from './ayakta.js';
 export * from './catlak.js';
