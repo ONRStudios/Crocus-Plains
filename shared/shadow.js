@@ -193,3 +193,12 @@ export function hasLineOfSight(x0, y0, x1, y1, occ) {
   const ulasilan = castRay(x0, y0, dx / dist, dy / dist, dist, { tile, rects: occ.rects });
   return ulasilan >= dist;
 }
+
+/** Nokta cokgenin (visibilityPolygon: [x0, y0, x1, y1, ...]) icinde mi? */
+export function noktaCokgende(x, y, p) {
+  let ic = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ic = !ic;
+  }
+  return ic;
+}

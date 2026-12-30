@@ -726,7 +726,7 @@ const disarida = (p, c) => {
 }
 
 {
-  const havaCiz = (w, ek = {}) => { const c = kayitci(); const s = sahteR({ ctx: c, world: w, ...ek }); s._drawSicramalar(2000); s._drawWeather(2000); return { c, s }; };
+  const havaCiz = (w, ek = {}) => { const c = kayitci(); const s = sahteR({ ctx: c, world: w, ...ek }); s._drawSicramalar(2000); s._drawWeather(2000); s._drawBolts(); return { c, s }; };
   const yildirim = () => ({ bolts: [{ x: 100, y: 130, t0: performance.now(), seed: 321.5 }] });
   const dene = (islem) => { try { return islem(); } catch (err) { return { hata: err.message }; } };
   const resimsiz = ['rain', 'storm', 'fog'].map((t) => dene(() => havaCiz(hava(t), yildirim())));
@@ -785,9 +785,9 @@ const disarida = (p, c) => {
 
 {
   const yagmur = adSirasi(kareCiz(hava('rain'))), sis = adSirasi(kareCiz(hava('fog')));
-  ok('4.9 cizim sirasi (K11): sicrama topragin ustunde, golgelerden once; damla ve sis isiktan sonra',
-    yagmur === 'parsel, farmland, sicrama, karakter_golge, base_light, crop_wheat, isik, yagmur_damla'
-    && sis === 'parsel, farmland, karakter_golge, base_light, crop_wheat, isik, sis_tul', `${yagmur} | ${sis}`);
+  ok('4.9 cizim sirasi (K11): sicrama topragin ustunde, golgelerden once; damla ve sis catidan sonra, karanliktan once',
+    yagmur === 'parsel, farmland, sicrama, karakter_golge, base_light, crop_wheat, yagmur_damla, isik'
+    && sis === 'parsel, farmland, karakter_golge, base_light, crop_wheat, sis_tul, isik', `${yagmur} | ${sis}`);
 }
 
 {

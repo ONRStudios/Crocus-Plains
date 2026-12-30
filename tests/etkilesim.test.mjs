@@ -356,7 +356,7 @@ function sahneKur(varliklar = [], { ben: [bx, by] = [100, 96], dpr = 1, harita =
     world: { map: harita, indoor: false, selfId: 1, plots: [], ambiyansIsigi: () => 1, entities: new Map([oyuncu, ...varliklar].map((e) => [e.id, e])) },
     zoom: 3, cam: { x: 0, y: 0, w: 0, h: 0 }, canvas: { clientWidth: en, clientHeight: boy }, ustPay, ctx: {}, lightCanvas: {},
     _emitler: new Map(), _npcYon: new Map(), _canliOrtam: {}, _parselZemin: new ParselZemin(), zamanOfs: 0, canli: null, tilemap: null, ghost: null, shots: [], fires: [], _drawSicramalar() {}, _drawParilti() {},
-    _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); },
+    _drawLight() { this.ctx.log.push({ ad: 'isik' }); }, _drawWeather() { this.ctx.log.push({ ad: 'hava' }); }, _drawBolts() {}, _isiklar: [],
   });
   globalThis.devicePixelRatio = dpr;
   R.resize();
@@ -379,7 +379,7 @@ const tekCiz = (h, ayar) => { const s = sahneKur(h.e ? [h.e] : [], ayar), log = 
 /** Resmin (butun karelerinde) ustteki bos satir sayisi, PNG'nin kendisinden. */
 const bosSatir = (im) => Math.floor(im.rgba.findIndex((v, i) => i % 4 === 3 && v > 0) / 4 / im.width);
 /** Varligin kendi cizimi: isiktan onceki son resim (oyuncu ve golgeler haric). */
-const cizimi = (log) => log.slice(0, log.findIndex((k) => k.ad === 'isik')).filter((k) => !/^base_light$|_golge$/.test(k.ad)).at(-1);
+const cizimi = (log) => log.slice(0, log.findIndex((k) => k.ad === 'isik')).filter((k) => !/^base_light$|_golge$|^hava$/.test(k.ad)).at(-1);
 /** Varligin ekranda GORUNEN tepesi (cihaz px, piksel olcegi 3): gercekten cizilen resimden olculur. */
 const gorunenTepe = (log) => { const k = cizimi(log); return k.y + bosSatir(k.im) * 3; };
 

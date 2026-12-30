@@ -110,7 +110,7 @@ const kesisir = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h 
 export const kutuGorunur = (kutu, cam, pad = 0) =>
   kesisir(kutu, { x: cam.x - pad, y: cam.y - pad, w: cam.w + 2 * pad, h: cam.h + 2 * pad });
 
-/** Oyuncu nesnenin arkasinda ve resmi ustune biniyorsa nesne solar. */
+/** Oyuncu nesnenin arkasinda ve resmi ustune biniyor mu? Oyuncu o zaman nesnenin ustunden yari saydam gorunur (renderer: hayalet). */
 export const solukMu = (n, oyuncuKutu, oyuncuAyakY) =>
   !!n.soluk && kesisir(cizimKutusu(n), oyuncuKutu) && oyuncuAyakY < siraAnahtari(n);
 

@@ -73,7 +73,7 @@ const sapan = saatler.filter(([id, h]) => Math.abs(saate(FAZ[id].from) - h) > 0.
 ok('3. Faz baslangiclari tasarimdaki saatlere oturuyor', sapan.length === 0,
   saatler.map(([id]) => `${id}=${ss(FAZ[id].from)}`).join(' '));
 
-ok('4. Gece parlakligi 0.05', FAZ.night.light === 0.05, `${FAZ.night.light}`);
+ok('4. Gece parlakligi 0.03', FAZ.night.light === 0.03, `${FAZ.night.light}`);
 ok('5. Gece gunduzden belirgin karanlik', FAZ.night.light <= FAZ.day.light * 0.2,
   `gece ${FAZ.night.light} / gunduz ${FAZ.day.light}`);
 

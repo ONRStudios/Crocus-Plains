@@ -242,7 +242,10 @@ ok('7.8 parlama: gunduz 0, aksam ~0.49, gece 1; titreme 0.65-1', parlamaAlfa(1) 
 /* --- 7.9: CIZIM SIRASI (kaynak denetimi) ----------------------------------- */
 const dl = govde(R, '_isiklariIsle'), perde = govde(R, '_drawLight'), r = govde(R, 'render');      // yardimcilar Task 4'teki gibi
 ok('7.9 renderer: delik isik tuvaline destination-out, parilti perdeden sonra', sira(dl, '_drawLitFaces(') < sira(dl, 'delik')
-  && sira(dl, 'delik') < Infinity && sira(perde, '_isiklariIsle(') < sira(perde, 'drawImage(this.lightCanvas') && sira(r, '_drawLight(list') < sira(r, '_drawParilti(') && sira(r, '_drawParilti(') < sira(r, '_drawWeather('));
+  && sira(dl, 'delik') < Infinity && sira(perde, '_isiklariIsle(') < sira(perde, 'drawImage(this.lightCanvas') && sira(r, '_drawLight(list') < sira(r, '_drawParilti('));
+// Yagmur perdenin ustundeyken zifiri gecede beyaz beyaz yagiyordu: hava perdeden once, yalniz yildirim sonra
+ok('7.9b yagmur ve sis karanligin altinda, yildirim ustunde', sira(r, '_drawEntity(') < sira(r, '_drawWeather(') && sira(r, '_drawWeather(') < sira(r, '_drawLight(list')
+  && sira(r, '_drawParilti(') < sira(r, '_drawBolts(') && sira(govde(R, '_drawWeather'), '_drawBolts(') === Infinity);
 
 /* --- 7.10 - 7.12: RENDERER (sahte resim, sahte tuval) ---------------------- */
 // Sahte Image: diskteki gercek PNG'yi okur (adres "/assets/...?v=...")

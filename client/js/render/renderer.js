@@ -8,22 +8,23 @@
  *   2. golge + entity sprite'lari, susler, canlilar, yildirim atesleri, parsel
  *      kaziklari ve tabelalari (ayak y'sine gore siralanir = derinlik)
  *   3. ustte kalan tile katmani (cati vb. - arkasindan gecebilirsin)
+ *   3a. hava (yagmur / sis / firtina) - perdenin ALTINDA: gece karanlikta secilmez,
+ *       yalniz isigin aydinlattigi yerde gorunur
  *   4. isik/karanlik katmani (gece Don't Starve baskisi)
  *   4a. gece parlamasi (pencere/fener halesi, ates bocekleri) - perdenin ustunde
- *   4b. hava (yagmur / sis / firtina + yildirim) - isigin USTUNDE, cunku
- *       gece yagan yagmuru gormek gerekir
+ *   4b. yildirim - perdenin USTUNDE: gokyuzunu kendisi aydinlatir
  *   5. ekran uzayinda etiketler (isim, can cubugu), en ustte E rozeti
  *
  * Pixel-art netligi: tuval dpr'a gore olceklenir, kamera TAM PIKSELE oturur,
  * imageSmoothing kapalidir.
  * ---------------------------------------------------------------------------
  */
-import { ENTITY, DIRECTIONS, TILE_SIZE, LIGHT_FLICKER, CAM_TITREME } from '/shared/constants.js';
+import { ENTITY, DIRECTIONS, TILE_SIZE, LIGHT_FLICKER, CAM_TITREME, ALEV_BUYUME } from '/shared/constants.js';
 import { Data, surfaceOf, ustBosluk, PATHS, KARAKTER_GOLGE, YANGIN } from '../assets.js';
 import { KAPI_TEPE, HEDEF_MENZILI, NPC_BIRAKMA, rozetKaresi, npcYonu } from '../etkilesim.js';
 import { SURFACE } from '/shared/surface.js';
 import { lightsFromMap, effectiveRadius, yapiIsigi } from '/shared/light.js';
-import { visibilityPolygon } from '/shared/shadow.js';
+import { visibilityPolygon, noktaCokgende } from '/shared/shadow.js';
 import {
   NESNE, nesneleriCoz, nesneKaresi, siraAnahtari, kutuGorunur, solukMu,
   kaynakKaresi, kaynakKutusu, izgaraKur, izgaradanGorunur, yuzOnu,
@@ -42,7 +43,7 @@ import { PARSEL, parselHavuzu, parselOgeleri } from './parselSus.js';
 import { ParselZemin } from './parselZemin.js';
 import { mermiCiz } from './mermi.js';
 import { YuzSayfasi, katlar } from './yuzSayfasi.js';
-import { IsikDeposu } from './isikResmi.js';
+import { isikAlfasi, IsikDeposu } from './isikResmi.js';
 import { Onbellek } from './onbellek.js';
 import {
   drawCharacter, drawNode, drawMob, drawMobDead, mobDeadSize, drawStation, drawBuild, buildSpriteFile,
@@ -51,6 +52,12 @@ import {
   worldSpriteSize, mobFrameSize, characterFrameSize, nodeSpriteFile, KARAKTER_TEPE,
 } from './sprites.js';
 
+/** Can cubugu canavarindan biraz daha parlak durur (kat); bu alfanin altinda hic cizilmez. */
+const CUBUK_PARLAK = 1.5, CUBUK_GIZLI = 0.1;
+
+/** Nesnenin arkasinda kalan oyuncu, nesnenin ustunde bu alfayla gorunur. */
+const HAYALET = 0.5;
+
 /**
  * Gecenin duz karartma perdesinin TAVANI.
  *
@@ -58,7 +65,7 @@ import {
  * karakterini bile goremezdi. Kenarlarin tamamen kararmasini vinyet
  * saglar (bkz. _drawLight), duz perde degil.
  */
-const DUZ_PERDE_TAVANI = 0.96;
+const DUZ_PERDE_TAVANI = 0.97;
 
 /**
  * YUZ ORNEGININ AYAKTAN KAYMASI (BLOK W2 duzeltmesi).
@@ -183,6 +190,8 @@ export class Renderer {
     /** Isik golgeleri onbellegi: anahtar -> { x, y, r, ver, poly, t0? } (BLOK W). t0: kayit saklanacak resim
      *  icin bekliyorsa beklemenin basladigi an (ms); IsikDeposu (isikResmi.js) yazar. */
     this._golgeler = new Map();
+    // Bu karede yanan isiklar (_isiklariIsle): can cubugu karanlikta gizlensin diye (_secilme)
+    this._isiklar = [];
     /** Duran isiklarin hazir resimleri (isikResmi.js): ilk gece karesinde kurulur. */
     this._isikDeposu = null;
     /** Yuzlerin okudugu puruzsuz perdenin baglami (_duzPerde): ilk isikli karede kurulur. */
@@ -444,6 +453,9 @@ export class Renderer {
       this.tilemap.drawAnimated(ctx, this.cam, 'above', timeMs);
     }
 
+    // 3a) Hava - perdenin ALTINDA: karanlikta yagan yagmur parlamasin
+    this._drawWeather(timeMs);
+
     // 3b) Insaat onizlemesi (BLOK E2)
     this._drawGhost(ctx);
 
@@ -456,8 +468,8 @@ export class Renderer {
     // 4a) Gece parlamasi - perdenin USTUNDE: pencere/fener halesi ve ates bocekleri
     this._drawParilti(list, timeMs);
 
-    // 4b) Hava - isigin USTUNDE: gece yagan yagmuru da gormelisin
-    this._drawWeather(timeMs);
+    // 4b) Yildirim - perdenin ustunde: isigi kendinden
+    this._drawBolts();
 
     // 5) Ekran uzayinda etiketler
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -469,6 +481,14 @@ export class Renderer {
     const pad = 64;
     const out = [];
     const { x: cx, y: cy, w, h } = this.cam;
+    /* ARKADA KALAN OYUNCU: onu orten nesneler (agac, bina) saydamlasmaz; oyuncu en ondekinin ustune
+     * bir kez daha, yari saydam cizilir (hayalet). Yani nesne yalniz bizim kadar saydam gorunur. */
+    let benim = null, ortenSira = -Infinity, oyuncuKutu = null, ly = 0;
+    if (this.world.entities.has(this.world.selfId)) {
+      const ob = characterFrameSize('base_light') || { w: 16, h: 32 };
+      ly = local.renderY();
+      oyuncuKutu = { x: local.renderX() - ob.w / 2, y: ly - ob.h, w: ob.w, h: ob.h };
+    }
 
     for (const e of this.world.entities.values()) {
       const isSelf = e.id === this.world.selfId;
@@ -484,6 +504,7 @@ export class Renderer {
       } else if (wx < cx - pad || wx > cx + w + pad || wy < cy - pad || wy > cy + h + pad) continue;
       const sy = wy - cy;
       if (e.t === ENTITY.NODE) {
+        if (kutu && oyuncuKutu && kutu.h > oyuncuKutu.h && solukMu({ x: wx, y: wy + pay, w: kutu.w, h: kutu.h, derinlik: pay, soluk: true }, oyuncuKutu, ly)) ortenSira = Math.max(ortenSira, sy);
         // Sira gercek ayaga gore, cizim ayagi pay kadar asagida (nesnelerin derinlik kurali)
         out.push({
           e, isSelf, wx, wy, sx: wx - cx, sy: sy + pay, sira: sy, pay,
@@ -491,30 +512,28 @@ export class Renderer {
         });
         continue;
       }
-      out.push({ e, isSelf, wx, wy, sx: wx - cx, sy, sira: sy });
+      const o = { e, isSelf, wx, wy, sx: wx - cx, sy, sira: sy };
+      if (isSelf) benim = o;
+      out.push(o);
     }
 
     // Harita susleri: ayni listede, ayak noktasina (siraAnahtari) gore siralanirlar
     if (this._dikNesneler?.length) {
-      const lx = local.renderX(), ly = local.renderY();
-      const ob = characterFrameSize('base_light');
-      const oyuncuKutu = ob
-        ? { x: lx - ob.w / 2, y: ly - ob.h, w: ob.w, h: ob.h }
-        : { x: lx - 8, y: ly - 32, w: 16, h: 32 };
       const t = timeMs / 1000;
       const dikGorunen = izgaradanGorunur(this._dikIzgara, this.cam, 8);
       dikGorunen.sort((a, b) => a.sn - b.sn);
       for (const n of dikGorunen) {
         const sy = n.y - cy;
         // yuruyus egilmesi (canli dunya) ruzgar karesinin onune gecer
-        const ek = this.canli ? this.canli.egikKare(n, t) : -1;
+        const ek = this.canli ? this.canli.egikKare(n, t) : -1, sira = siraAnahtari(n) - cy;
+        if (oyuncuKutu && solukMu(n, oyuncuKutu, ly)) ortenSira = Math.max(ortenSira, sira);
         out.push({
           e: { t: NESNE, id: 'n' + n.id, n }, isSelf: false, wx: n.x, wy: n.y,
-          sx: n.x - cx, sy, sira: siraAnahtari(n) - cy,
-          kare: ek >= 0 ? ek : nesneKaresi(n, t), soluk: solukMu(n, oyuncuKutu, ly),
+          sx: n.x - cx, sy, sira, kare: ek >= 0 ? ek : nesneKaresi(n, t),
         });
       }
     }
+    if (benim && ortenSira > -Infinity) out.push({ ...benim, sira: ortenSira + 0.001, hayalet: true, soluk: true });
 
     // Canlilar (ordek, kurbaga, serce...): kendi sira anahtarlariyla ayni listede.
     // Ogeler havuzdan: kare basina canli basina nesne uretilmez.
@@ -676,7 +695,7 @@ export class Renderer {
   /** Golge: bir SPRITE degil, isik efektidir - bu yuzden burada cizilir. */
   _drawShadow(ctx, it) {
     const e = it.e;
-    if (e.t === ENTITY.DROP || e.t === NESNE) return;   // sus golgesi cizimin icinde
+    if (e.t === ENTITY.DROP || e.t === NESNE || it.hayalet) return;   // sus golgesi cizimin icinde; hayaletinki asil oyuncuda
     if (e.t === CANLI || e.t === ATES || e.t === PARSEL) return;   // canli, ates, kazik: lekesiz, cizimi yeter
     /* Yassi yapilarin (cit, tarla) LEKESI altlarinda pislik gibi duruyor -
      * veride kapali. DIKKAT: "shadowBlob" bu leke; "shadow" ise isigin
@@ -776,7 +795,7 @@ export class Renderer {
 
     switch (e.t) {
       case NESNE:
-        drawNesne(ctx, e.n, it.kare, it.sx, it.sy, it.soluk ? 0.5 : 1);
+        drawNesne(ctx, e.n, it.kare, it.sx, it.sy);
         break;
       case CANLI:
         canliCiz(ctx, it.c, this.cam.x, this.cam.y);
@@ -790,7 +809,9 @@ export class Renderer {
       case ENTITY.PLAYER:
       case ENTITY.NPC: {
         const { ly, yon, kare } = this._karakterHali(it, timeMs);
+        if (it.hayalet) ctx.globalAlpha = HAYALET;
         drawCharacter(ctx, ly, yon, kare, x, y);
+        if (it.hayalet) ctx.globalAlpha = 1;
         break;
       }
       case ENTITY.MOB: {
@@ -870,6 +891,12 @@ export class Renderer {
     return 0;
   }
 
+  /** Isigi camin ardinda mi (havadan etkilenmez)? Oyuysa acik alevdir: titrerken buyuyup kuculur. */
+  _camliMi(e) {
+    if (e.t === ENTITY.PLAYER) return e.lw === 1;
+    return !!yapiIsigi(e.t === ENTITY.STATION ? Data.stations[e.k] : Data.buildables[e.k])?.weatherProof;
+  }
+
   /**
    * O anki hava - GECIS ortasindaysak eskisiyle yenisinin karisimi.
    *
@@ -904,23 +931,41 @@ export class Renderer {
    * Karanlik maskesinde bir isik deligi acar: hazir isik resmi, golge
    * cokgeninin icinde (isikResmi.js). lc'nin alfasi isiklarin ortak gucudur.
    *
-   * TITREME: PARLAKLIKTA (en cok 2 x LIGHT_FLICKER kisilir, canli/gece.js
-   * alevKisilmasi). Yaricap oynasaydi kenardaki noktalar yanip sonerdi, goz
-   * yorar. Tohum kaynak kimliginden geliyor - yan yana iki mesale ayni anda titrerse alev degil
-   * nabiz gibi gorunur.
+   * TITREME: parlaklik en cok 2 x LIGHT_FLICKER kisilir (canli/gece.js alevKisilmasi).
+   * Acik alev parlayinca hafifce BUYUR, kisilinca kuculur (ALEV_BUYUME); kenar noktalari
+   * yanip sonmez, yavasca belirir (isikResmi.js NEFES). Tohum kaynak kimliginden geliyor -
+   * yan yana iki mesale ayni anda titrerse alev degil nabiz gibi gorunur.
    *
    * @param duran  yeri degismeyen isik (fener, ocak, yildirim atesi); tasinan mesalede false
    * @param duz    yuzlerin okudugu puruzsuz maskenin baglami (_duzPerde) | null
-   * @param titreme LIGHT_FLICKER'in kati: alev 1, camin ardindaki isik CAM_TITREME
+   * @param cam     camin ardindaki isik (fener, pencere): CAM_TITREME kati titrer, buyumez
    */
-  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, titreme = 1) {
+  _punchLight(lc, sx, sy, taban, timeMs, tohum0, duran = false, duz = null, cam = false) {
     const kisik = alevKisilmasi(timeMs, isikTohumu(tohum0));
     const guc = lc.globalAlpha, r = Math.max(1, Math.round(taban));
     const x = Math.round(sx) + this.cam.x, y = Math.round(sy) + this.cam.y;
+    const halka = cam ? 0 : 4 * Math.round(r * ALEV_BUYUME / 4), ic = Math.max(1, r - halka / 2);
     // +1: cokgenin kenari resmin en dis noktalarini yarim kesmesin
-    const kayit = this._golgeBilgisi(tohum0, x, y, r + 1);
-    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r, duran, t: timeMs }, guc * (1 - 2 * LIGHT_FLICKER * titreme * kisik), this.cam);
+    const kayit = this._golgeBilgisi(tohum0, x, y, ic + halka + 1);
+    this._isikDeposu.bas(lc, duz, kayit, { anahtar: tohum0, x, y, r: ic, duran, t: timeMs, halka, nefes: 1 - kisik }, guc * (1 - 2 * LIGHT_FLICKER * (cam ? CAM_TITREME : 1) * kisik), this.cam);
     lc.globalAlpha = guc;
+  }
+
+  /**
+   * Dunyadaki bir nokta bu karede ne kadar seciliyor, 0 (perdenin altinda) .. 1: gun isigi ve
+   * yanan isiklar, golgeleriyle. Perdenin ustune cizilen etiketler (can cubugu) buna bakar.
+   */
+  _secilme(wx, wy) {
+    let karanlik = Math.min(DUZ_PERDE_TAVANI, 1 - (this.world.currentLight() ?? 1));
+    if (karanlik <= 0.02) return 1;
+    const guc = this._geceGucu();
+    for (const L of this._isiklar) {
+      const uzak = Math.hypot(wx - L.wx, wy - L.wy);
+      if (uzak >= L.r) continue;
+      const poly = Data.lights?.shadows === false ? null : this._golgeler.get(L.key)?.poly;
+      if (!poly || noktaCokgende(wx, wy, poly)) karanlik *= 1 - guc * isikAlfasi(uzak, L.r);
+    }
+    return 1 - karanlik;
   }
 
   /**
@@ -971,6 +1016,7 @@ export class Renderer {
    */
   _drawLight(list, timeMs) {
     const light = this.world.currentLight() ?? 1;
+    this._isiklar = [];
     if (light >= 0.98) return;
 
     const lc = this.lightCtx;
@@ -1069,11 +1115,11 @@ export class Renderer {
      * Ekran disindakiler elenir - maskeyi kirpmak zaten yapiyor ama bosuna
      * isin atmayalim. */
     const hava = this._havaKarisim();
-    const isiklar = [];
+    const isiklar = this._isiklar;
     const ekranda = (sx, sy, r) => !(sx < -r || sy < -r || sx > W + r || sy > H + r);
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
-      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, titreme: l.weatherProof ? CAM_TITREME : 1 });
+      if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, cam: !!l.weatherProof });
     }
     for (const f of this.fires) {
       if (timeMs < f.t0 || timeMs >= f.until || f.sahne !== this.world.sceneId) continue;
@@ -1090,13 +1136,13 @@ export class Renderer {
       const wx = ben ? ben.x : e.rx, wy = ben ? ben.y : e.ry;
       const taban = this._lightRadiusOf({ e, isSelf, wx, wy });
       if (taban && ekranda(wx - this.cam.x, wy - 8 - this.cam.y, taban)) {
-        isiklar.push({ wx, wy: wy - 8, r: taban, key: `e${e.id}`, duran: e.t !== ENTITY.PLAYER });
+        isiklar.push({ wx, wy: wy - 8, r: taban, key: `e${e.id}`, duran: e.t !== ENTITY.PLAYER, cam: this._camliMi(e) });
       }
     }
 
     (this._isikDeposu ||= new IsikDeposu()).yeniKare();
     const duz = isiklar.length && Data.lights?.shadows !== false ? this._duzPerde(light) : null;
-    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz, L.titreme);
+    for (const L of isiklar) this._punchLight(lc, L.wx - this.cam.x, L.wy - this.cam.y, L.r, timeMs, L.key, L.duran, duz, L.cam);
 
     // c) ON YUZLER (BLOK W2/W3): isik ondeyse nesne aydinlanir, golge arkasinda
     this._drawLitFaces(lc, list, timeMs, guc, isiklar, duz ? duz.canvas : this.lightCanvas);
@@ -1332,8 +1378,8 @@ export class Renderer {
       const { x, y, w, h, it } = p;
       if (p.r) { karolar(sil, p); continue; }
       if (p.resim) {
-        // Soluk nesne: siluet 0.5 alfayla (gece bina yari saydam, karanligi da)
-        if (it.soluk) sil.globalAlpha = 0.5;
+        // Hayalet (nesnenin arkasindaki oyuncu): siluet de yari saydam, karanligi nesneninkiyle karisir
+        if (it.soluk) sil.globalAlpha = HAYALET;
         kopya(sil, p, p.resim);
         if (p.c) kopya(sil, p, p.cati, p.c.x, p.c.y);
         if (it.soluk) sil.globalAlpha = 1;
@@ -1514,8 +1560,6 @@ export class Renderer {
      * de ayni dizidir: ikincisi istenmeden once ilki cizilir. */
     canliListeCiz(ctx, this.yagis.damlalar(w.weatherPrev, 1 - t, tSn, cam), cam);
     canliListeCiz(ctx, this.yagis.damlalar(w.weather, t, tSn, cam), cam);
-
-    this._drawBolts();
   }
 
   /**
@@ -1769,16 +1813,19 @@ export class Renderer {
 
     for (const it of list) {
       const e = it.e;
-      if (e.t === NESNE || e.t === CANLI || e.t === ATES || e.t === PARSEL) continue;
+      if (e.t === NESNE || e.t === CANLI || e.t === ATES || e.t === PARSEL || it.hayalet) continue;
       const sx = it.sx * z, sy = it.sy * z;
 
-      // Mob can cubugu (yaralandiysa)
-      if (e.t === ENTITY.MOB && e.s !== 'dead' && e.hp < e.mhp) {
+      // Mob can cubugu (yaralandiysa). Karanliktaki canavarin yerini ele vermez: isikla birlikte belirir
+      const cubuk = e.t === ENTITY.MOB && e.s !== 'dead' && e.hp < e.mhp ? Math.min(1, CUBUK_PARLAK * this._secilme(it.wx, it.wy)) : 0;
+      if (cubuk > CUBUK_GIZLI) {
         const w = 26, h = 4;
+        ctx.globalAlpha = cubuk;
         const bx = sx - w / 2, by = sy - this._spriteHeightOf(e) * z - 8;
         ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
         ctx.fillStyle = '#3a1414'; ctx.fillRect(bx, by, w, h);
         ctx.fillStyle = '#c94040'; ctx.fillRect(bx, by, w * (e.hp / e.mhp), h);
+        ctx.globalAlpha = 1;
       }
 
       // Isim

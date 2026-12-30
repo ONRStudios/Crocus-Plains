@@ -7,7 +7,7 @@
  *   5.3 desen dunya izgarasinda: iki duran isik ve kayan kamera ayni esikleri kullanir
  *   5.4 golge: isik cokgenin disina tasmaz; duran isik saklanan resimden kirpilmadan, tek kopyayla; ne zaman yenilenir;
  *       yuruyen isik tuval kurmaz; saklanan resim sayisi tavanli
- *   5.5 titreme parlaklikta: kapladigi pikseller degismez, tam gucu asmaz; metin kimlikli isik cizilir
+ *   5.5 titreme: parlaklik kisilir, tam gucu asmaz; acik alev buyuyup kuculur, kenari yanip sonmez; metin kimlikli isik cizilir
  *   5.6 yuzler puruzsuz maskeden: dikey cizgi yok; isik yokken ikinci maske yok; pahali okuma artmaz; alacakaranlik
  *   5.7 yuzOnu: ayagin alti nesnenin kendi isik kesen karosuysa ornek o karonun altindan; gercek haritada cadir, kapi
  *
@@ -34,7 +34,7 @@ const { Tuval, SAYAC, icinde } = await import('./_sahte-tuval.mjs');
 const { Renderer } = await import('../client/js/render/renderer.js');
 const { BAYER4, isikAlfasi, isikResmi, RESIM_TAVANI, DEPO_TAVANI, DURMA_MS } = await import('../client/js/render/isikResmi.js');
 const { Data } = await import('../client/js/assets.js');
-const { ENTITY, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER, CAM_TITREME } = await import('../shared/constants.js');
+const { ENTITY, LIGHT_BANDS, LIGHT_BAND_ALPHA, LIGHT_FLICKER, CAM_TITREME, ALEV_BUYUME } = await import('../shared/constants.js');
 const { NESNE, nesneleriCoz, tabanHucreleri, yuzOnu } = await import('../shared/nesne.js');
 const { Collider } = await import('../shared/movement.js');
 const { hasLineOfSight } = await import('../shared/shadow.js');
@@ -117,6 +117,10 @@ function sahne({ isiklar = [], duvarlar = [], varliklar = [], atesler = [], kam 
 const enFark = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
 /** Titremenin o andaki carpani: merkez pikselin silineni / tam guc. */
 const carpan = (s, x, y) => s.silinen(x, y) / TAM;
+/** Alevin en kucuk ve en buyuk yaricapi. */
+const alevBoyu = (r) => { const halka = 4 * Math.round(r * ALEV_BUYUME / 4); return [r - halka / 2, r + halka / 2]; };
+/** Alevin d uzaktaki pikselde sildigi, parlaklik carpani c iken: kucuk hali + buyuk haline tamamlayan halka. c = 1 en buyuk, 1 - 2 x LIGHT_FLICKER en kucuk. */
+const alevAlfasi = (d, r, esik, c) => { const [k, b] = alevBoyu(r), a = isikAlfasi(d, k, esik), nefes = 1 - (1 - c) / (2 * LIGHT_FLICKER); return 1 - (1 - c * a) * (1 - c * nefes * (1 - (1 - isikAlfasi(d, b, esik)) / (1 - a))); };
 
 /* --- 5.3 ------------------------------------------------------------------------------------------------ */
 console.log('\n--- 5.3) dunya izgarasi ---');
@@ -126,7 +130,7 @@ console.log('\n--- 5.3) dunya izgarasi ---');
     const { x: kx, y: ky } = s.R.cam, c = carpan(s, mx - kx, my - ky); let en = 0;
     for (let y = 0; y < s.cv.height; y++) for (let x = 0; x < s.cv.width; x++) {
       const wx = x + kx, wy = y + ky, d = Math.hypot(wx + 0.5 - mx, wy + 0.5 - my);
-      en = Math.max(en, Math.abs(s.silinen(x, y) - c * isikAlfasi(d, r, BAYER4[(((wy % 4) + 4) % 4) * 4 + (((wx % 4) + 4) % 4)])));
+      en = Math.max(en, Math.abs(s.silinen(x, y) - alevAlfasi(d, r, BAYER4[(((wy % 4) + 4) % 4) * 4 + (((wx % 4) + 4) % 4)], c)));
     }
     return en;
   };
@@ -146,11 +150,12 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
   /** Isik bu pikseli (ya da bir komsusunu) goruyor mu: cokgenden bagimsiz, tek isinla. */
   const goren = (x, y) => K.some((b) => K.some((a) => hasLineOfSight(120, 90, x + 0.5 + a, y + 0.5 + b, occ)));
   /** [isigin gormedigi yere sizan, cokgenin icinde karanlik kalan] piksel sayisi. */
-  const tasma = (cv) => { const { poly } = s.R._golgeler.get('m1'); let sizan = 0, sonuk = 0; for (let y = 0; y < 140; y++) for (let x = 0; x < 240; x++) { const v = s.silinen(x, y, cv), d = Math.hypot(x + 0.5 - 120, y + 0.5 - 90); if (v > 0.002 && (d >= 60 || !goren(x, y))) sizan++; if (d < 50 && icinde(x + 0.5, y + 0.5, poly) && v < 0.1) sonuk++; } return [sizan, sonuk]; };
+  const tasma = (cv) => { const { poly } = s.R._golgeler.get('m1'); let sizan = 0, sonuk = 0; for (let y = 0; y < 140; y++) for (let x = 0; x < 240; x++) { const v = s.silinen(x, y, cv), d = Math.hypot(x + 0.5 - 120, y + 0.5 - 90); if (v > 0.002 && (d >= alevBoyu(60)[1] || !goren(x, y))) sizan++; if (d < 50 && icinde(x + 0.5, y + 0.5, poly) && v < 0.1) sonuk++; } return [sizan, sonuk]; };
   s.kare(1000, nesneVar); const t1 = [tasma(s.cv), tasma(s.durum.kaynak)]; s.kare(1000, nesneVar); s.kare(1000, nesneVar); const t3 = [tasma(s.cv), tasma(s.durum.kaynak)];
   ok('5.4a isik golge cokgeninin disina tasmaz, icini aydinlatir (noktali ve puruzsuz maske, ilk ve sonraki kareler)', s.durum.kaynak !== s.cv && [...t1, ...t3].flat().every((n) => n === 0), JSON.stringify([t1, t3]));
   const COK = Array.from({ length: 6 }, (_, i) => ({ x: 20 + i * 40, y: 60 + (i % 3) * 30, r: 40 })), c = sahne({ isiklar: COK, duvarlar: DUVAR }), bir = c.kare(); for (let i = 0; i < 5; i++) c.kare();
-  const d = c.kare(); ok('5.4c duran isik kirpilmadan, isik basina tek kopyayla cizilir; tuval kurulmaz', d.kirp === 0 && d.cizim === COK.length && d.tuval === 0, `${COK.length} isik: ${d.kirp} kirpma, ${d.cizim} kopya, ${d.tuval} tuval`);
+  const d = c.kare(); const fn = sahne({ isiklar: COK.map((l) => ({ ...l, tur: 'lantern' })), duvarlar: DUVAR }); for (let i = 0; i < 6; i++) fn.kare(); const e1 = fn.kare();
+  ok('5.4c duran isik kirpilmadan cizilir: fener tek kopya, alev halkasiyla iki; tuval kurulmaz', [d, e1].every((q) => q.kirp === 0 && q.tuval === 0) && d.cizim === 2 * COK.length && e1.cizim === COK.length, `${COK.length} isik: alev ${d.cizim}, fener ${e1.cizim} kopya, ${d.tuval} tuval`);
   // Hazirlik karelere yayilir: ilk karede cogu isik henuz kirpilarak cizilir, goruntu yine ayni
   ok('5.4b saklanan resim kirpilarak cizilenin aynisi', bir.kirp > 4 && enFark(bir.px, d.px) < 0.004, `ilk karede ${bir.kirp} kirpma, fark ${enFark(bir.px, d.px).toFixed(4)}`);
 
@@ -163,7 +168,7 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
   { const a = sahne({ varliklar: [tezgah(120)], duvarlar: DUVAR }), once = (a.kare(), a.kare(), a.kare()).px; a.R.world.entities.get(3).rx = 104; const hemen = a.kare().px; for (let i = 0; i < 4; i++) a.kare(1000 + DURMA_MS); const son = a.kare(), b = sahne({ varliklar: [tezgah(104)], duvarlar: DUVAR }), taze = (b.kare(), b.kare()).px; v.yer = { degisti: enFark(once, taze) > 0.1, hemen: enFark(hemen, taze) < 0.004, son: enFark(son.px, taze) < 0.004, kirp: son.kirp }; }
   ok('5.4d engel, yaricap ya da yer degisince goruntu hemen yenisi; saklanan resim de yenilenir', Object.values(v).every((q) => q.degisti && q.hemen && q.son && q.kirp === 0), JSON.stringify(v));
   { const a = sahne({ isiklar: COK }); for (let i = 0; i < 6; i++) a.kare(); a.R.world.collider.addBlocker(8, { x: 5000, y: 5000, w: 14, h: 8, opaque: true }); const q = a.kare();
-    ok('5.4e uzakta bir engel degisince (agac kesildi) saklanan resimler durur', q.kirp === 0 && q.tuval === 0 && q.cizim === COK.length, `${q.kirp} kirpma, ${q.tuval} tuval`);
+    ok('5.4e uzakta bir engel degisince (agac kesildi) saklanan resimler durur', q.kirp === 0 && q.tuval === 0 && q.cizim === 2 * COK.length, `${q.kirp} kirpma, ${q.tuval} tuval`);
     // Golge kaydi yeni surumu benimser: ayni degisiklik icin engeller her karede bir daha taranmaz
     const col = a.R.world.collider, asil = col.occluders; let tarama = 0; col.occluders = (...k) => { tarama++; return asil.apply(col, k); }; a.kare();
     ok('5.4j uzaktaki degisiklikten sonraki ikinci karede engeller yeniden taranmaz', tarama === 0, `${tarama} tarama`); }
@@ -174,19 +179,20 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
     const taze = (r, an) => { const b = sahne({ isiklar: [{ x: 120, y: 90, r: 100 }], duvarlar: DUVAR }); b.durum.hava = hava(r); return b.kare(an).px; };
     let hazirlanan = 0, fark = 0, enCok = 0;
     for (let i = 1; i <= 60; i++) { a.durum.hava = hava(100 - i); const q = a.kare(t(i)); enCok = Math.max(enCok, q.cagri); if (a.R._isikDeposu._m.get('m1').kayit !== ilk) hazirlanan++; fark = Math.max(fark, enFark(q.px, taze(100 - i, t(i)))); }
-    // 3 cizim: kirpilarak iki maske ve maskenin ekrana inisi; resim hazirlansaydi 5 olurdu
-    ok('5.4k menzil her karede 1 px degisirken (60 kare) resim hazirlanmaz, isik her karede dogru', hazirlanan === 0 && enCok === 3 && fark < 0.004, `${hazirlanan} karede yeni resim, en cok ${enCok} cizim, fark ${fark.toFixed(4)}`);
+    // 5 cizim: iki maskede alev ve halkasi, sonra maskenin ekrana inisi; resim hazirlansaydi 9 olurdu
+    ok('5.4k menzil her karede 1 px degisirken (60 kare) resim hazirlanmaz, isik her karede dogru', hazirlanan === 0 && enCok === 5 && fark < 0.004, `${hazirlanan} karede yeni resim, en cok ${enCok} cizim, fark ${fark.toFixed(4)}`);
     const erken = a.kare(t(60) + DURMA_MS - 1).kirp; a.kare(t(60) + DURMA_MS); const son = a.kare(t(60) + DURMA_MS);
-    ok('5.4l menzil 0.3 sn sabit kalinca yeniden saklanir', erken === 2 && son.kirp === 0 && son.cizim === 1 && a.R._isikDeposu._m.get('m1').kayit !== ilk && enFark(son.px, taze(40, t(60) + DURMA_MS)) < 0.004, `once ${erken}, sonra ${son.kirp} kirpma`); }
+    ok('5.4l menzil 0.3 sn sabit kalinca yeniden saklanir', erken === 2 && son.kirp === 0 && son.cizim === 2 && a.R._isikDeposu._m.get('m1').kayit !== ilk && enFark(son.px, taze(40, t(60) + DURMA_MS)) < 0.004, `once ${erken}, sonra ${son.kirp} kirpma`); }
 
   const mesale = { id: 5, t: ENTITY.PLAYER, rx: 60, ry: 98, lt: 50 }, y = sahne({ varliklar: [mesale] }); y.kare(0); const goreli = (x) => { const o = []; for (let b = 40; b < 140; b++) for (let a = -50; a < 50; a++) o.push(y.silinen(x + a, b)); return Float32Array.from(o); };
-  const ilkDesen = goreli(60), yuru = []; let kayma = 0;
-  for (let i = 1; i <= 30; i++) { mesale.rx = 60 + i * 0.4; yuru.push(y.kare(i * 5)); kayma = Math.max(kayma, enFark(goreli(Math.round(mesale.rx)).map((q) => q / carpan(y, Math.round(mesale.rx), 90)), ilkDesen.map((q) => q / (ilkDesen[50 * 100 + 50] / TAM)))); }
-  // 3 cizim: iki maske ve maskenin ekrana inisi. Her adimda saklanacak resim hazirlansaydi daha cok olurdu
-  ok('5.4f yuruyen isik (elde mesale) saklanmaz: hicbir karede tuval kurulmaz, resim hazirlanmaz; desen isikla gider', yuru.every((q) => q.tuval === 0 && q.kirp === 2 && q.cagri === 3) && kayma < 0.01, `en cok ${Math.max(...yuru.map((q) => q.cagri))} cizim, fark ${kayma.toFixed(4)}`);
-  mesale.rx = 80; y.kare(1000); const once = y.kare(1001).px; for (let i = 0; i < 3; i++) y.kare(1001 + DURMA_MS); const dur = y.kare(1001 + DURMA_MS), k0 = once.map((q) => q), g = (px) => 1 - px[(90 * 240 + 80) * 4 + 3] / KARANLIK;
-  const oran = (px) => Float32Array.from({ length: 240 * 180 }, (_, i) => (1 - px[i * 4 + 3] / KARANLIK) / g(px));
-  ok('5.4g mesaleyle durunca o da saklanir (kalabalik meydan), deseni ziplamaz', dur.kirp === 0 && dur.cizim === 1 && enFark(oran(k0), oran(dur.px)) < 0.01, `${dur.kirp} kirpma, fark ${enFark(oran(k0), oran(dur.px)).toFixed(4)}`);
+  /** Desen isigin kendi izgarasinda: beklenen formul, o anki parlaklikla. */
+  const desenFarki = () => { const X = Math.round(mesale.rx), c = carpan(y, X, 90), ex = X - alevBoyu(50)[0], ey = 90 - alevBoyu(50)[0]; return enFark(goreli(X), Float32Array.from({ length: 100 * 100 }, (_, i) => { const a = X - 50 + i % 100, b = 40 + Math.floor(i / 100); return alevAlfasi(Math.hypot(a + 0.5 - X, b + 0.5 - 90), 50, BAYER4[((b - ey) & 3) * 4 + ((a - ex) & 3)], c); })); };
+  const yuru = []; let kayma = 0;
+  for (let i = 1; i <= 30; i++) { mesale.rx = 60 + i * 0.4; yuru.push(y.kare(i * 5)); kayma = Math.max(kayma, desenFarki()); }
+  // 5 cizim: iki maskede alev ve halkasi, maskenin ekrana inisi. Her adimda saklanacak resim hazirlansaydi daha cok olurdu
+  ok('5.4f yuruyen isik (elde mesale) saklanmaz: hicbir karede tuval kurulmaz, resim hazirlanmaz; desen isikla gider', yuru.every((q) => q.tuval === 0 && q.kirp === 2 && q.cagri === 5) && kayma < 0.01, `en cok ${Math.max(...yuru.map((q) => q.cagri))} cizim, fark ${kayma.toFixed(4)}`);
+  mesale.rx = 80; y.kare(1000); y.kare(1001); const once = desenFarki(); for (let i = 0; i < 3; i++) y.kare(1001 + DURMA_MS); const dur = y.kare(1001 + DURMA_MS), sonra = desenFarki();
+  ok('5.4g mesaleyle durunca o da saklanir (kalabalik meydan), deseni ziplamaz', dur.kirp === 0 && dur.cizim === 2 && Math.max(once, sonra) < 0.01, `${dur.kirp} kirpma, fark ${once.toFixed(4)} / ${sonra.toFixed(4)}`);
 
   // Tavandan cok isik ayni ekranda: fazlasi kirpilarak cizilir, saklananlar her karede birbirini atmaz
   const COKLU = DEPO_TAVANI + 12, dizi = (n) => Array.from({ length: n }, (_, i) => ({ x: 8 + (i % 14) * 16, y: 8 + Math.floor(i / 14) * 16, r: 6 }));
@@ -201,12 +207,17 @@ console.log('\n--- 5.4) golge ve saklanan resim ---');
 /* --- 5.5 ------------------------------------------------------------------------------------------------ */
 console.log('\n--- 5.5) titreme ---');
 {
-  const s = sahne({ isiklar: [{ x: 120, y: 90, r: 60 }] }), V = []; s.kare(0);
-  for (let t = 0; t < 4000; t += 170) { s.kare(t); const v = new Float32Array(240 * 180); for (let i = 0; i < v.length; i++) v[i] = 1 - s.cv.px[i * 4 + 3] / KARANLIK; V.push(v); }
-  const yer = V[0].map((_, i) => Math.max(...V.map((v) => v[i]))), ayni = V.every((v) => v.every((q, i) => (q > 0.002) === (yer[i] > 0.002)));
-  const alt = V.reduce((m, v) => v.reduce((k, q, i) => (yer[i] > 0.002 ? Math.min(k, q / yer[i]) : k), m), 1), ust = Math.max(...yer), oynar = Math.max(...V.map((v) => v[90 * 240 + 120])) - Math.min(...V.map((v) => v[90 * 240 + 120]));
-  ok('5.5a isigin kapladigi pikseller titremeyle degismez', ayni);
-  ok('5.5b silinen karanlik en cok 2 x LIGHT_FLICKER oraninda kisilir, tam gucu asmaz, gercekten titrer', alt >= 1 - 2 * LIGHT_FLICKER - 0.002 && ust <= TAM + 0.002 && oynar > LIGHT_FLICKER * 0.8, `en az ${alt.toFixed(3)}, en cok ${ust.toFixed(4)} / ${TAM.toFixed(4)}, oynama ${oynar.toFixed(3)}`);
+  /** Isigin 3 sn'lik titremesi, 30 Hz, yalniz isigin sigdigi ekranda: her karede [merkezde silinen, kapladigi alan / merkez, orta satirin sag yarisi]. */
+  const izi = (tur) => { const s = sahne({ isiklar: [{ x: 68, y: 68, r: 60, tur }], w: 136, h: 136 }), V = []; s.kare(0); for (let t = 0; t < 3000; t += 33) { s.kare(t); const m = s.silinen(68, 68); let alan = 0; for (let b = 2; b < 134; b += 3) for (let a = 2; a < 134; a++) alan += s.silinen(a, b); V.push([m, alan / m, Array.from({ length: 68 }, (_, i) => s.silinen(68 + i, 68))]); } return V; };
+  const V = izi('torch'), C = izi('lantern'), oranla = (L, k) => Math.max(...L.map((v) => v[k])) / Math.min(...L.map((v) => v[k])), [kucuk, buyuk] = alevBoyu(60);
+  // Alan yaricapin karesiyle gider: +-%6 yaricap, alanda en cok 1.25 kat
+  const alevde = oranla(V, 1), camda = oranla(C, 1);
+  ok('5.5a acik alev parlarken buyur, kisilirken kuculur; camin ardindaki isik buyumez', alevde > 1.12 && alevde < 1.3 && yakin(camda, 1, 0.002) && V.every((v) => v[2].every((q, i) => i < buyuk || q < 0.002)), `alan ${alevde.toFixed(3)} kat, fenerde ${camda.toFixed(3)}; yaricap ${kucuk}-${buyuk}`);
+  // Yaricap adim adim degisseydi kenar noktalari 0 -> 0.34 yanip sonerdi
+  const adim = Math.max(...V.slice(1).map((v, k) => Math.max(...v[2].map((q, i) => Math.abs(q - V[k][2][i]))))), kenar = Array.from({ length: buyuk - kucuk }, (_, i) => Math.max(...V.map((v) => v[2][kucuk + i]))).reduce((a, b) => Math.max(a, b));
+  ok('5.5i buyurken kenar noktalari yanip sonmez, yavasca belirir', adim < 0.05 && kenar > 0.2, `kareler arasi en cok ${adim.toFixed(3)}, kenarda en cok ${kenar.toFixed(3)}`);
+  const M = V.map((v) => v[0]), alt = Math.min(...M) / TAM, ust = Math.max(...M);
+  ok('5.5b parlaklik en cok 2 x LIGHT_FLICKER kisilir, tam gucu asmaz, gercekten titrer', alt >= 1 - 2 * LIGHT_FLICKER - 0.002 && ust <= TAM + 0.002 && ust - Math.min(...M) > LIGHT_FLICKER * 0.8, `en az ${alt.toFixed(3)}, en cok ${ust.toFixed(4)} / ${TAM.toFixed(4)}`);
   const f = sahne({ atesler: [{ x: 120, y: 98, r: 60, t0: 123, until: 1e9, sahne: 'a' }] }); for (let i = 0; i < 3; i++) f.kare(2000);
   ok('5.5c metin kimlikli isik (yildirim atesi, fire123) cizilir', f.silinen(120, 90) > EN_SONUK && f.silinen(100, 90) > 0.3, `${f.silinen(120, 90).toFixed(3)}`);
   // Ic mekan: sabit isik 0.82, gece kurali yok; ocak tam gucle yanar
@@ -216,12 +227,12 @@ console.log('\n--- 5.5) titreme ---');
   const iki = sahne({ isiklar: [{ x: 60, y: 90, r: 40 }, { x: 180, y: 90, r: 40 }] }), g = []; for (let t = 0; t < 3000; t += 210) { iki.kare(t); g.push(iki.silinen(60, 90) - iki.silinen(180, 90)); }
   ok('5.5e iki komsu isik ayni anda titremez', Math.max(...g) - Math.min(...g) > 0.01);
   // Fener camin ardinda: alev gibi oynamaz, hafifce soluklanir
-  const oyna = (tur) => { const q = sahne({ isiklar: [{ x: 120, y: 90, r: 60, tur }] }), v = []; q.kare(0); for (let t = 0; t < 9000; t += 130) { q.kare(t); v.push(q.silinen(120, 90)); } return Math.max(...v) - Math.min(...v); };
+  const oyna = (tur) => { const q = sahne({ isiklar: [{ x: 8, y: 8, r: 60, tur }], w: 16, h: 16 }), v = []; q.kare(0); for (let t = 0; t < 9000; t += 130) { q.kare(t); v.push(q.silinen(8, 8)); } return Math.max(...v) - Math.min(...v); };
   const alev = oyna('torch'), cam = oyna('lantern');
   ok('5.5f camin ardindaki isik (fener) alevin CAM_TITREME kati titrer', yakin(cam / alev, CAM_TITREME, 0.02) && alev > LIGHT_FLICKER, `alev ${alev.toFixed(3)}, fener ${cam.toFixed(3)}`);
   // Kullanici 0.07'lik yavas dalgayi goremedi: titreme GOZLE GORULSUN, ama flas gibi carpmasin.
   // 12 sn, 30 Hz; oynama = en parlak ve en sonuk %5'in disi (tek tuk uc degil, surekli gorulen fark)
-  const izle = (tur) => { const q = sahne({ isiklar: [{ x: 120, y: 90, r: 60, tur }] }), v = []; q.kare(0); for (let t = 0; t < 12000; t += 33) { q.kare(t); v.push(q.silinen(120, 90)); } const z = [...v].sort((m, n) => m - n), n = v.length; let don = 0, yon = 0, son = v[0]; for (const k of v) { if (Math.abs(k - son) > 0.05) { const y = Math.sign(k - son); if (y !== yon) don++; yon = y; son = k; } } return { oynama: 1 - z[Math.floor(n * 0.05)] / z[Math.floor(n * 0.95)], adim: Math.max(...v.slice(1).map((k, i) => Math.abs(k - v[i]))), don: don / 12, orta: v.reduce((m, k) => m + k, 0) / n }; };
+  const izle = (tur) => { const q = sahne({ isiklar: [{ x: 8, y: 8, r: 60, tur }], w: 16, h: 16 }), v = []; q.kare(0); for (let t = 0; t < 12000; t += 33) { q.kare(t); v.push(q.silinen(8, 8)); } const z = [...v].sort((m, n) => m - n), n = v.length; let don = 0, yon = 0, son = v[0]; for (const k of v) { if (Math.abs(k - son) > 0.05) { const y = Math.sign(k - son); if (y !== yon) don++; yon = y; son = k; } } return { oynama: 1 - z[Math.floor(n * 0.05)] / z[Math.floor(n * 0.95)], adim: Math.max(...v.slice(1).map((k, i) => Math.abs(k - v[i]))), don: don / 12, orta: v.reduce((m, k) => m + k, 0) / n }; };
   const A = izle('torch'), F = izle('lantern'), yaz = (q) => `oynama %${(q.oynama * 100).toFixed(1)}, kare basi en cok ${q.adim.toFixed(3)}, saniyede ${q.don.toFixed(1)} donus, ortalama ${q.orta.toFixed(3)}`;
   ok('5.5g titreme gozle gorulur: alev en az %20, fener en az %13 oynar', A.oynama >= 0.2 && F.oynama >= 0.13, `${yaz(A)} | ${yaz(F)}`);
   ok('5.5h ama flas gibi carpmaz: kareler arasi yumusak, saniyede en cok 6 donus, isik ortalamada sonuk kalmaz', A.adim < 0.07 && A.don > 1 && A.don <= 6 && A.orta > TAM * 0.85, yaz(A));
