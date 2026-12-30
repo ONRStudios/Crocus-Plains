@@ -51,6 +51,8 @@ export const PORTAL_COOLDOWN_MS = 800;       // ard arda gecis spam'ini engeller
  * bunlar yeni sahnede uygulanirsa oyuncu varis noktasindan kayar.
  */
 export const TRAVEL_INPUT_GRACE_MS = 250;
+/** Kapidan gecen, giren ya da uyanan oyuncu en cok bu kadar korunur (server/game/varis.js). */
+export const VARIS_KORUMA_MS = 5000;
 
 /* --- Envanter / ekipman -------------------------------------------------- */
 export const INVENTORY_SLOTS = 30;            // sirt cantasi olmadan

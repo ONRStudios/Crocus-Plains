@@ -29,6 +29,7 @@ import { checkWalkPortals } from './portals.js';
 import { tickEffects } from './effects.js';
 import { faintPenalty } from './economy.js';
 import { uyanmaYeri, gotur } from './uyanma.js';
+import { korumali, korumaBitir } from './varis.js';
 import { tickStalls } from './market.js';
 import { tickRentals } from './rentals.js';
 import { tickExplore } from './explore.js';
@@ -654,6 +655,8 @@ export class Scene {
         p.stamina = Math.max(0, p.stamina - RUN_STAMINA_PER_SEC * dtSec);
       }
 
+      // Ilk yuruyus varis korumasini bitirir; yonsuz girdi bitirmez
+      if (inp.up || inp.down || inp.left || inp.right) korumaBitir(p);
       applyInput(p, inp, dtSec, speed, PLAYER_HITBOX, this.collider, p.id);
       p.lastSeq = inp.seq | 0;
       if (p.moving) movedThisTick = true;
@@ -1031,12 +1034,12 @@ export class Scene {
   /** a, b'yi goruyor mu? Duvarin, binanin, sinir kayaliginin arkasi gorulmez (shared/shadow.js gorusAcik; magarada kaya yuzu de). */
   goruyor(a, b) { return gorusAcik(this.map, a.x, a.y, b.x, b.y); }
 
-  /** Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. */
-  _nearestPlayer(e, radius, gorerek = false) {
+  /** Menzil icindeki en yakin oyuncu (yoksa null). gorerek: duvarin arkasindakiler sayilmaz. Varis korumasindaki sayilmaz. */
+  _nearestPlayer(e, radius, gorerek = false, now = Date.now()) {
     if (!(radius > 0)) return null;
     let best = null, bestD = radius;
     for (const p of this.players.values()) {
-      if (p.down) continue;
+      if (p.down || korumali(p, now)) continue;
       const d = dist(e.x, e.y, p.x, p.y);
       if (d < bestD && (!gorerek || this.goruyor(e, p))) { best = p; bestD = d; }
     }
@@ -1054,6 +1057,8 @@ export class Scene {
    */
   suruUyar(e, now = Date.now()) {
     if (!e.def.pack) return;
+    const hedef = this.entities.get(e.targetId);
+    if (hedef && korumali(hedef, now)) return;
     for (const es of this.entitiesNear(e.x, e.y, e.def.pack)) {
       if (es === e || !(es instanceof Mob) || es.def.id !== e.def.id) continue;
       if (!es.isAlive() || es.targetId || es.ai === 'return') continue;
@@ -1077,13 +1082,13 @@ export class Scene {
     if (e.ai === 'return') return;
 
     const kizgin = now < e.angryUntil && e.lastHitBy ? this.entities.get(e.lastHitBy) : null;
-    const kizdiran = kizgin && !kizgin.removed ? kizgin : null;
+    const kizdiran = kizgin && !kizgin.removed && !korumali(kizgin, now) ? kizgin : null;
 
     if (mizac === 'skittish') {
       /* Histerezis: kacarken urkme mesafesi genisler. Yoksa mob sinirda
        * "kac - sakinles - kac" diye titrer. */
       const menzil = e.ai === 'flee' ? e.fleeRange * MOB_FLEE_SAFE_MULT : e.fleeRange;
-      const korkulan = kizdiran || this._nearestPlayer(e, menzil);
+      const korkulan = kizdiran || this._nearestPlayer(e, menzil, false, now);
       if (korkulan) { e.ai = 'flee'; e.fleeFromId = korkulan.id; e.targetId = null; return; }
       if (e.ai === 'flee') { this._mobGiveUp(e); return; }     // uzaklasti, yerine donsun
     } else {
@@ -1091,7 +1096,7 @@ export class Scene {
        * uzak uyeleri yoksa doner donmez vazgecerdi. */
       const birakma = e.def.pack ? Math.max(aggroRange * 2.2, MOB_PACK_KEEP) : aggroRange * 2.2;
       let hedef = e.targetId ? this.entities.get(e.targetId) : null;
-      if (hedef && (hedef.removed || dist(e.x, e.y, hedef.x, hedef.y) > birakma)) hedef = null;
+      if (hedef && (hedef.removed || korumali(hedef, now) || dist(e.x, e.y, hedef.x, hedef.y) > birakma)) hedef = null;
       /* IZINI KAYBETTI: hedefini goremeyen kovalayan bir sure daha gider, sonra birakir.
        * Kizginlik da biter (_mobGiveUp), yoksa notr canli hemen yeniden baslardi. */
       if (hedef) {
@@ -1099,7 +1104,7 @@ export class Scene {
         else if (now - e.gorduAt >= MOB_SIGHT_LOST_MS) { this._mobGiveUp(e); return; }
       }
       if (!hedef) {
-        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange, true);
+        if (mizac === 'aggressive') hedef = this._nearestPlayer(e, aggroRange, true, now);
         else hedef = kizdiran;              // notr: sadece vurana karsilik verir
       }
       if (hedef) {
@@ -1247,7 +1252,7 @@ export class Scene {
 
   _mobAttack(mob, now, buff) {
     const target = this.entities.get(mob.targetId);
-    if (!target || target.type !== ENTITY.PLAYER || target.down) return;
+    if (!target || target.type !== ENTITY.PLAYER || target.down || korumali(target, now)) return;
     const d = dist(mob.x, mob.y, target.x, target.y);
     if (d > mob.attackRange() + 4) return;
     // Citin, kapali kapinin, duvarin arkasini isiramaz; diken citin ustunden gecer, duvardan gecmez

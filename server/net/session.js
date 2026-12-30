@@ -29,6 +29,7 @@ import * as shop from '../game/shop.js';
 import * as travel from '../game/travel.js';
 import * as plots from '../game/plots.js';
 import { girisYeri } from '../game/girisYeri.js';
+import { varis } from '../game/varis.js';
 import * as upkeep from '../game/upkeep.js';
 import * as build from '../game/build.js';
 import { requestFloor } from '../game/parselZemin.js';
@@ -447,6 +448,7 @@ export class Session {
     const targetScene = yer.scene;
     const player = new Player({ session: this, character, inventory, skills, appearance });
     targetScene.addPlayer(player);
+    varis(player);
     // Kesif sisi: bu sahnede nereleri gezmis? (harita paneli)
     fogEnter(player, targetScene);
 

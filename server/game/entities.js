@@ -526,6 +526,8 @@ export class Player extends Entity {
     this.portalCooldownUntil = 0;
     /** Gecisten sonra kisa sure girdi kabul edilmez (yolda kalan tuslar). */
     this.inputBlockedUntil = 0;
+    /** Varis korumasi: bu ana kadar canavarlar gormez ve vurmaz (varis.js). */
+    this.korumaUntil = 0;
 
     this.attackReadyAt = 0;
     this.dirtyInventory = true;

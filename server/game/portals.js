@@ -26,6 +26,7 @@ import {
 import { S2C, ERR, ERR_TEXT } from '../../shared/protocol.js';
 import { dist } from '../../shared/movement.js';
 import { plotsInfo } from './plots.js';
+import { varis, korumaBitir } from './varis.js';
 import { enterScene as fogEnter, fogInfo } from './explore.js';
 
 function fail(player, code) {
@@ -89,6 +90,7 @@ export function checkWalkPortals(scene, player, now) {
  * Istemci sadece HANGI KAPI oldugunu soyler; gerisini sunucu dogrular.
  */
 export function requestUsePortal(scene, player, portalId) {
+  korumaBitir(player);
   const portal = scene.map.portal(portalId);
   if (!portal) return fail(player, ERR.NOT_FOUND);
   if (portal.mode !== 'use') return fail(player, ERR.INVALID);
@@ -153,6 +155,7 @@ export function executeTravel(world, { player, fromScene, portal, via }) {
   if (entry.facing) player.facing = entry.facing;
 
   toScene.addPlayer(player);              // findFreeSpot burada calisir
+  varis(player);
   // Kesif sisi: eskisini kaydet, yenisini yukle (bkz. explore.js)
   fogEnter(player, toScene);
   player.session.sceneId = toScene.id;

@@ -18,6 +18,7 @@ import { S2C } from '../../shared/protocol.js';
 import { dist, findFreeSpot } from '../../shared/movement.js';
 import { allStops, arrivalOf } from './travel.js';
 import { disariNoktasi } from './icMekan.js';
+import { varis } from './varis.js';
 
 /** Kasaba meydani: varsayilan sahnenin baslangic noktasi. */
 export function meydan(world) {
@@ -54,6 +55,7 @@ export function gotur(scene, player, yer, neden, bildirimler = []) {
   const bos = findFreeSpot(yer.x, yer.y, PLAYER_HITBOX, scene.collider);
   player.x = bos.x; player.y = bos.y;
   scene._indexChunk(player);
+  varis(player);
   for (const b of bildirimler) player.session.send(S2C.TOAST, b);
   return true;
 }

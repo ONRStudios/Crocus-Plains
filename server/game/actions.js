@@ -26,6 +26,7 @@ import { interactFarm, fillBucket } from './farm.js';
 import { interactStall } from './market.js';
 import { interactRental } from './rentals.js';
 import { gotur, meydan } from './uyanma.js';
+import { korumaBitir } from './varis.js';
 import {
   rollQuality, masteryScore, hasQuality, qualifiedName, qualityOf, statMultiplier, DEFAULT_QUALITY,
 } from '../../shared/quality.js';
@@ -49,6 +50,7 @@ function inRange(player, target, extra = 0) {
  * tusa bir kez fazla basmistir. Hata mesaji vermek gurultu olurdu.
  */
 export function handleAttack(scene, player, { targetId }) {
+  korumaBitir(player);                    // eylem varis korumasini bitirir (varis.js)
   const target = scene.entities.get(targetId | 0);
   if (!(target instanceof Mob)) return fail(player, ERR.NOT_FOUND);
   if (!target.isAlive()) return true;
@@ -56,6 +58,7 @@ export function handleAttack(scene, player, { targetId }) {
 }
 
 export function handleInteract(scene, player, { targetId }) {
+  korumaBitir(player);                    // toplama, les acma ve diger E eylemleri
   const target = scene.entities.get(targetId | 0);
   if (!target) return fail(player, ERR.NOT_FOUND);
 
@@ -668,6 +671,7 @@ export function handleUnequip(scene, player, { equipSlot }) {
 }
 
 export function handleUseItem(scene, player, { slot }) {
+  korumaBitir(player);                    // tomardan ONCE: sicrama korumayi yeniden verir
   const s = player.inventory.slots[slot | 0];
   if (!s) return fail(player, ERR.INVALID);
   const def = scene.content.item(s.item);
