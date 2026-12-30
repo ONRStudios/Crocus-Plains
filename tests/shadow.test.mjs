@@ -262,7 +262,7 @@ console.log('\n--- istemci cizimi ---');
   ok('31. Sunucu engeli golge iziyle kaydediyor (ayni kural, ayni yer)',
     s.includes('shadowRectsFor(e.type, e.def, opts)') && s.includes('opaque: !!golge, shadow: golge'));
   ok('32. Sunucu "isikta miyim"a isinla cevap veriyor',
-    s.includes("import { hasLineOfSight } from '../../shared/shadow.js'") && s.includes('ulasir(l.x, l.y)'));
+    /import \{[^}]*\bhasLineOfSight\b[^}]*\} from '\.\.\/\.\.\/shared\/shadow\.js'/.test(s) && s.includes('ulasir(l.x, l.y)'));
 
   /* Titreme tohumu metin anahtarla da calismali. Eskiden 'fire123' % 89
    * NaN veriyordu ve yildirim ateslerinin isigi hic cizilmiyordu. */
