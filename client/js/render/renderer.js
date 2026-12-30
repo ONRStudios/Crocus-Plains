@@ -55,6 +55,9 @@ import {
 /** Can cubugu canavarindan biraz daha parlak durur (kat); bu alfanin altinda hic cizilmez. */
 const CUBUK_PARLAK = 1.5, CUBUK_GIZLI = 0.1;
 
+/** Isigin en genis hali (alev buyuyunce, yuvarlamayla): ekranda mi, bir serite degiyor mu sorulari buna bakar. */
+const enGenis = (r) => r * (1 + ALEV_BUYUME / 2) + 2;
+
 /** Nesnenin arkasinda kalan oyuncu, nesnenin ustunde bu alfayla gorunur. */
 const HAYALET = 0.5;
 
@@ -1116,7 +1119,7 @@ export class Renderer {
      * isin atmayalim. */
     const hava = this._havaKarisim();
     const isiklar = this._isiklar;
-    const ekranda = (sx, sy, r) => !(sx < -r || sy < -r || sx > W + r || sy > H + r);
+    const ekranda = (sx, sy, r0) => { const r = enGenis(r0); return !(sx < -r || sy < -r || sx > W + r || sy > H + r); };
     for (const l of this._mapLights()) {
       const r = effectiveRadius(l.radius, l, hava);
       if (r && ekranda(l.x - this.cam.x, l.y - this.cam.y, r)) isiklar.push({ wx: l.x, wy: l.y, r, key: `m${l.id}`, duran: true, cam: !!l.weatherProof });
@@ -1329,7 +1332,7 @@ export class Renderer {
      * (en cok vinyetin yumusak egimi), gerilmesi cizgi birakmaz - ek is yok. isiklar verilmezse (testler)
      * her catiya uygulanir. */
     const isikDeger = ({ kx, kw, satir }) => isiklar.some((L) => {
-      const cx = L.wx - this.cam.x, cy = L.wy - this.cam.y, r = L.r + 1;   // +1: yuvarlama
+      const cx = L.wx - this.cam.x, cy = L.wy - this.cam.y, r = enGenis(L.r);
       const dx = Math.max(kx, Math.min(kx + kw, cx)) - cx, dy = satir + 0.5 - cy;
       return dx * dx + dy * dy < r * r;
     });
