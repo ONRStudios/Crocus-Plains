@@ -18,15 +18,25 @@ import { Collider, footRect } from '../shared/movement.js';
 import { TiledMap } from '../shared/tiledMap.js';
 
 const K = 16;
+/** Bir katin boyanmasi, 5e7 adimlik sayma isinin en cok kac kati surer (8.6g) */
+const ORAN = 400;
 /** Karonun kendisi ve sekiz komsusu: [i, j] */
 const CEVRE = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => [i, j]));
 
 /* ---------------------------------------------------- is parcacigi: tek kati iki kez boyar */
 if (!isMainThread) {
   const ozet = (b) => b.kareler.map((k) => createHash('sha1').update(k).digest('hex')).join();
-  const kat = KATLAR[workerData], t = performance.now();
-  const b = boya(kat), sn = (performance.now() - t) / 1000;
-  parentPort.postMessage({ b, sn, ayni: ozet(b) === ozet(boya(kat)) }, b.kareler.map((k) => k.buffer));
+  /* Sure bilgisayarin O ANKI hizina bolunur: ayni sayma isinin suresi, boyamadan once ve sonra. Islemci
+   * yari hiza dustugunde (isinma, pil) duvar saati sinirini kod degismeden asiyordu. */
+  const sayac = () => {
+    const t = performance.now();
+    let h = 2166136261;
+    for (let i = 0; i < 5e7; i++) h = Math.imul(h ^ (i & 255), 16777619) >>> 0;
+    return h ? (performance.now() - t) / 1000 : 0;
+  };
+  const kat = KATLAR[workerData], once = sayac(), t = performance.now();
+  const b = boya(kat), sn = (performance.now() - t) / 1000, oran = sn / ((once + sayac()) / 2);
+  parentPort.postMessage({ b, sn, oran, ayni: ozet(b) === ozet(boya(kat)) }, b.kareler.map((k) => k.buffer));
 } else {
   const boyali = Object.fromEntries(await Promise.all(Object.keys(KATLAR).map((id) => new Promise((tamam, hata) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: id });
@@ -234,7 +244,7 @@ function sina(boyali) {
     return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
   };
   for (const id of adlar) {
-    const { kat, karo, engel } = katlar[id], { b, sn, ayni } = boyali[id];
+    const { kat, karo, engel } = katlar[id], { b, sn, oran, ayni } = boyali[id];
     const { W, H } = b, kareler = b.kareler.map((k) => new Uint32Array(k.buffer)), ilk = kareler[0];
     ok(`8.6b ${id} dort kare, dunya pikseli`, W === kat.W * K && H === kat.H * K
       && kareler.length === 4 && kareler.every((k) => k.length === W * H)
@@ -287,7 +297,7 @@ function sina(boyali) {
     ok(`8.6d ${id} her piksel dolu`, !saydam, `${saydam} saydam`);
     ok(`8.6e ${id} en cok 200 renk`, renkler.size <= 200, `${renkler.size} renk`);
     ok(`8.6f ${id} ayni plan ayni bayti verir`, ayni);
-    ok(`8.6g ${id} uretim 15 sn'yi gecmez`, sn < 15, `${sn.toFixed(1)} sn`);
+    ok(`8.6g ${id} uretim sayma isinin ${ORAN} katini gecmez`, oran < ORAN, `${oran.toFixed(0)} kat, ${sn.toFixed(1)} sn`);
 
     // Hareket: su karolari karelerde degisir (derinde parilti dusmeyen %3'e kadar karo haric); gecidin altindaki
     // su da oynar. Sudan ve birikintiden uzak karo hic degismez.
