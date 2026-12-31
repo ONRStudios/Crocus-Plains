@@ -5,7 +5,8 @@
  *
  *   kovalarken : hedefe duz yol aciksa duz gider, kapaliysa OYUNCUNUN izinde
  *                duz gidebildigi EN YENI noktaya
- *   ulasamazsa : 4 sn ne yaklasabilir ne vurabilirse birakir (`ulasamadi`)
+ *   ulasamazsa : 4 sn ne yaklasabilir ne vurabilirse birakir (`ulasamadi`;
+ *                tasmasi biten de boyle isaretlenir, scene._tickMobs)
  *   donerken   : aynisi KENDI izinde, EN ESKI (eve en yakin) noktaya
  *   tikanirsa  : `engelsiz` - kayaya, suya, suse bakmadan evine yurur
  *
@@ -251,7 +252,7 @@ function yakinEs(scene, e) {
 
 /**
  * Vurus menzilinde duran canavar esiyle ust uste binmesin: hedefin CEVRESINDE, esinden uzaga kayar. Hedefe
- * uzakligi degismez: ne menzilden cikar ne oyuncunun ustune biner (binse oyuncu kipirdayamazdi).
+ * uzakligi degismez: ne menzilden cikar ne oyuncunun ustune biner.
  */
 export function estenAyril(scene, e, hedef, dtSec) {
   const es = yakinEs(scene, e);

@@ -17,7 +17,7 @@ import {
   MOB_CHASE_SPEED_MAX, MOB_FLEE_SPEED_MAX, MOB_RETURN_SPEED, MOB_FLEE_SAFE_MULT,
   MOB_PACK_KEEP, MOB_SIGHT_LOST_MS, PROJECTILE_SPEED,
 } from '../../shared/constants.js';
-import { Collider, applyInput, footRect, dist, findFreeSpot, kaydir } from '../../shared/movement.js';
+import { Collider, applyInput, dist, findFreeSpot, kaydir } from '../../shared/movement.js';
 import { collisionBoxFor, occludesLight, shadowRectsFor, siperMi } from '../../shared/collision.js';
 import { hasLineOfSight, gorusAcik } from '../../shared/shadow.js';
 import { lightsFromMap, effectiveRadius, weatherProgress, blendWeather, yapiIsigi } from '../../shared/light.js';
@@ -190,12 +190,15 @@ export class Scene {
      * Ikisi de shared/collision.js'te - istemci ayni yeri okuyor. Golge izi
      * olup carpismasi olmayan sey de kaydedilir: yol kesmez, golge duser. */
     const golge = shadowRectsFor(e.type, e.def, opts);
+    /* Canavarin engeli istemcinin bildigi yerde durur: agda TAM SAYI (entities.js netState). Yarim piksel fark,
+     * bitisik duran oyuncuya istemcide "icindesin" dedirtir; tahmin canavara girer, her pakette geri cekilirdi. */
+    const canli = e.type === ENTITY.MOB;
     if (box || golge) {
       this.collider.addBlocker(e.id, {
-        x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
+        x: canli ? Math.round(e.x) : e.x, y: canli ? Math.round(e.y) : e.y, w: box?.w ?? 0, h: box?.h ?? 0,
         opaque: !!golge, shadow: golge,
         siper: siperMi(e.type, e.def),
-        canli: e.type === ENTITY.MOB,
+        canli,
       });
     } else this.collider.removeBlocker(e.id);
   }
@@ -953,8 +956,10 @@ export class Scene {
       }
 
       /* TASMA. Bu kontrol dusunme araliginin DISINDA: yarim saniye daha
-       * kovalasa mob bagli oldugu alanin disina tasardi. */
-      if (e.ai !== 'return' && e.homeDist() > e.leashRange) this._mobGiveUp(e);
+       * kovalasa mob bagli oldugu alanin disina tasardi. Bas canavar boyle
+       * donerken de dokunulmaz: tasmanin hemen disinda duran okcu onu hic
+       * vurulmadan oldururdu. */
+      if (e.ai !== 'return' && e.homeDist() > e.leashRange) this._mobGiveUp(e, true);
 
       if (now >= e.nextThinkAt) {
         e.nextThinkAt = now + 400 + Math.random() * 300;
@@ -1033,7 +1038,7 @@ export class Scene {
 
   /**
    * Kovalamayi/kacmayi birak, evine don. Varinca cani dolar (bkz. _mobMove).
-   * @param ulasamadi hedefine yol bulamadigi icin mi (bas canavar bu donuste dokunulmazdir)
+   * @param ulasamadi hedefine varamadan mi: yol yok ya da tasmasi bitti (bas canavar bu donuste dokunulmazdir)
    */
   _mobGiveUp(e, ulasamadi = false) {
     e.ai = 'return';
@@ -1271,7 +1276,7 @@ export class Scene {
 
   /**
    * Bir adim yurut. Kovalayan ve donen canavar TAM yonde gider (dar egimli araliktan sapmaz) ve oteki
-   * canavarlara takilmaz; gezen ve kacan 8 yonde yurur, herkese takilir.
+   * canavarlara takilmaz; gezen ve kacan 8 yonde yurur, herkese takilir (birinin icinde kaldiysa cikana dek takilmaz).
    */
   _moveEntityToward(e, tx, ty, dtSec, speed) {
     const dx = tx - e.x, dy = ty - e.y;
@@ -1287,12 +1292,7 @@ export class Scene {
       yuzCevir(e, dx, dy);
       kaydir(e, dx / len * yol, dy / len * yol, box, this.collider, e.id, true);
     } else {
-      const { x, y } = e;
       applyInput(e, input, dtSec, speed, box, this.collider, e.id);
-      /* Kovalarken bir esinin icinde kalmis olabilir: bosta ikisi birbirini sonsuza dek tutardi. */
-      if (e.x === x && e.y === y && !engelde(this, e) && this.collider.blocked(...footRect(x, y, box), e.id)) {
-        applyInput(e, input, dtSec, speed, box, this.collider, e.id, true);
-      }
       if (e.def.sideOnly) yuzCevir(e, dx, dy, yan);     // applyInput yukari asagi da baktirir
     }
     this.refreshBlocker(e);

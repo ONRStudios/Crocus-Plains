@@ -6,8 +6,8 @@
  * engelinin dogru yonetildigini dogrular.
  */
 import { collisionBoxFor } from '../shared/collision.js';
-import { ENTITY } from '../shared/constants.js';
-import { Collider } from '../shared/movement.js';
+import { ENTITY, PLAYER_HITBOX, PLAYER_SPEED } from '../shared/constants.js';
+import { Collider, applyInput, footRect } from '../shared/movement.js';
 import fs from 'node:fs';
 
 import { fileURLToPath } from 'node:url';
@@ -88,6 +88,70 @@ ok('11. Olu mob hic engel birakmaz', col.blockers.size === 0, `blockers=${col.bl
 refresh(300, 300, false);
 ok('12. Dirilen mob ANA konumunda kati', col.blocked(295, 295, 305, 301) === true);
 ok('13. Dirilince olum yerinde engel kalmaz', col.blocked(195, 195, 205, 201) === false);
+
+/* 6) CANAVAR OYUNCUNUN USTUNE GELDI ------------------------------------- */
+/* Canavar yururken oyuncuya bakmaz. Ustundeyken her yon "engelli" cikiyor, oyuncu saniyelerce donuyordu. */
+const YON = { sol: { left: true }, sag: { right: true }, yukari: { up: true }, asagi: { down: true } };
+/** Canavarlar, duvar (l, t, sag, b) => kati mi ve cansiz engellerle (sandik, kapali kapi) bir yer. */
+const yer = (canavarlar, { duvar = () => false, engeller = [] } = {}) => {
+  const c = new Collider({ rectBlocked: duvar });
+  canavarlar.forEach(([x, y], i) => c.addBlocker(i + 1, { x, y, ...boar.collision, canli: true }));
+  engeller.forEach((b, i) => c.addBlocker(100 + i, b));
+  return c;
+};
+/** (x, y)'deki oyuncu bir yone `adim` kez basar (tick basina bir girdi). */
+const yuru = (c, x, y, tus, adim = 20) => {
+  const p = { x, y };
+  for (let i = 0; i < adim; i++) applyInput(p, tus, 0.05, PLAYER_SPEED, PLAYER_HITBOX, c);
+  return p;
+};
+const gitti = (p, x, y) => Math.hypot(p.x - x, p.y - y);
+const degiyor = (c, p) => c.blocked(...footRect(p.x, p.y, PLAYER_HITBOX));
+const TAM = PLAYER_SPEED - 0.01;              // 20 tick'te engelsiz yol
+{
+  const kalan = [];
+  for (const [dx, dy] of [[0, 0], [9, 3], [-9, -4], [13, 0], [0, -7], [4, 5]]) {
+    const c = yer([[100, 100]]);
+    for (const [ad, tus] of [...Object.entries(YON), ['capraz', { left: true, down: true }]]) {
+      const p = yuru(c, 100 + dx, 100 + dy, tus);
+      if (gitti(p, 100 + dx, 100 + dy) < TAM || degiyor(c, p)) kalan.push(`(${dx}, ${dy}) ${ad}`);
+    }
+  }
+  ok('14. Canavarin icindeki oyuncu dort yone ve capraza yuruyup cikar', kalan.length === 0, kalan.join(', '));
+}
+{
+  /* Solda duvar, sagda kapali kapi: canavarin altinda da kati kalirlar */
+  const c = yer([[100, 100]], { duvar: (l) => l < 92, engeller: [{ x: 118, y: 104, w: 16, h: 16, siper: true }] });
+  const sol = yuru(c, 98, 99, YON.sol), sag = yuru(c, 98, 99, YON.sag), yukari = yuru(c, 98, 99, YON.yukari);
+  ok('15. Canavarin icindeyken duvar ve kapali kapi yine keser, acik yon acik',
+    sol.x - 5 >= 92 && sol.y === 99 && sag.x + 5 <= 110 && sag.x > 98 && gitti(yukari, 98, 99) >= TAM,
+    `sol ${sol.x.toFixed(1)}, sag ${sag.x.toFixed(1)}, yukari ${gitti(yukari, 98, 99).toFixed(1)} px`);
+}
+{
+  /* Disaridan gelen: dort yandan ve tam degerken (kutular bitisik, ic ice degil) */
+  const c = yer([[100, 100]]), { w, h } = boar.collision, giren = [];
+  for (const [ad, tus, x, y] of [
+    ['sagdan', YON.sol, 130, 99], ['soldan', YON.sag, 70, 99], ['alttan', YON.yukari, 100, 125], ['ustten', YON.asagi, 100, 75],
+    ['sagdan bitisik', YON.sol, 100 + w / 2 + 5, 99], ['ustten bitisik', YON.asagi, 100, 100 - h],
+    ['kosarak', { left: true, run: true }, 131, 99],
+  ]) if (degiyor(c, yuru(c, x, y, tus))) giren.push(ad);
+  ok('16. Disaridaki oyuncunun yolunu canavar yine keser', giren.length === 0, giren.join(', '));
+}
+{
+  const c = yer([[100, 100], [112, 102]]), kalan = [];
+  for (const [ad, tus] of Object.entries(YON)) {
+    const p = yuru(c, 106, 100, tus);
+    if (gitti(p, 106, 100) < TAM || degiyor(c, p)) kalan.push(ad);
+  }
+  ok('17. Ust uste iki canavarin arasindan da cikar', kalan.length === 0, kalan.join(', '));
+}
+{
+  const c = yer([[100, 100]]), asil = c.blocked.bind(c); let soru = 0;
+  c.blocked = (...a) => { soru++; return asil(...a); };
+  yuru(c, 200, 200, YON.sag, 1); const yururken = soru; soru = 0;
+  yuru(c, 200, 200, {}, 1);
+  ok('18. Bedeli girdi basina tek carpisma sorgusu; duran oyuncuda hic', yururken === 2 && soru === 0, `${yururken} / ${soru}`);
+}
 
 console.log(`\n${pass}/${pass + fail} gecti`);
 process.exit(fail ? 1 : 0);

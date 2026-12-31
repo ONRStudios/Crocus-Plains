@@ -154,12 +154,12 @@ export class Mob extends Entity {
     this.iz = [{ x, y, no: 0 }];         // kovalarken gectigi yerler; ilki evi
     this.takip = null;                   // suren kovalamanin ya da donusun hesabi
     this.engelsiz = false;               // donusu tikandi: evine engellere bakmadan yurur
-    this.ulasamadi = false;              // hedefine ulasamadigi icin donuyor
+    this.ulasamadi = false;              // hedefine varamadan donuyor: yol yok ya da tasmasi bitti
   }
 
   isAlive() { return this.hp > 0; }
 
-  /** Bas canavar (mobs.json `bas`) ulasamayip donerken hasar almaz; yoksa karsi kiyidan bedava avlanirdi. */
+  /** Bas canavar (mobs.json `bas`) hedefine varamadan donerken hasar almaz; yoksa karsi kiyidan, tasmanin disindan bedava avlanirdi. */
   get dokunulmaz() { return this.def.bas === true && this.ai === 'return' && this.ulasamadi; }
 
   /** Evinden (spawn noktasindan) uzakligi - leash bunun uzerinden isler. */

@@ -231,6 +231,7 @@ export class ClientWorld {
       this.collider.addBlocker(e.id, {
         x: e.x, y: e.y, w: box?.w ?? 0, h: box?.h ?? 0,
         opaque: !!golge, shadow: golge,
+        canli: e.t === ENTITY.MOB,       // canavarin icinde kalan yurur (shared/movement.js), sunucu da boyle isaretler
       });
     } else this.collider.removeBlocker(e.id);
   }

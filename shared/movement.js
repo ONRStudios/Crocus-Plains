@@ -67,7 +67,7 @@ export class Collider {
    *   shadow: golge izi parcalari (shared/collision.js -> shadowRectsFor).
    *   Yoksa kutunun kendisi golge izidir. w/h 0 ise YOL KESMEZ, sadece
    *   golge dusurur (carpismasiz ama isigi kesen sey).
-   *   canli: canavar mi (yalniz sunucu yazar) - bkz. blocked, canliyiGec.
+   *   canli: canavar mi (iki taraf da yazar) - bkz. blocked, canliyiGec.
    */
   addBlocker(id, box) {
     this.removeBlocker(id);
@@ -165,8 +165,8 @@ export class Collider {
 
   /**
    * Dikdortgen (dunya px, sol/ust/sag/alt) engelli mi?
-   * canliyiGec: `canli` engeller sayilmaz. Yalniz sunucu, kovalayan ve donen canavar icin kullanir;
-   * oyuncunun carpismasi iki tarafta da varsayilanla kosar.
+   * canliyiGec: `canli` engeller sayilmaz. Kovalayan ve donen canavar (sunucu) ile bir canavarin icinde
+   * kalan (canlininIcinde, iki taraf) boyle yurur; geri kalan herkese canavar da engeldir.
    */
   blocked(left, top, right, bottom, ignoreId = null, canliyiGec = false) {
     if (this.map.rectBlocked(left, top, right, bottom)) return true;
@@ -221,7 +221,17 @@ export function yuzDon(state, dx, dy) {
 }
 
 /**
+ * Su an YALNIZ canavarlara mi degiyor? Canavar yururken oyuncuya bakmaz, ustune gelebilir: o zaman her yon
+ * "engelli" cikar, oyuncu canavar cekilene dek donardi. Duvara, suya, kapiya da degiyorsa hayir.
+ */
+function canlininIcinde(state, hitbox, collider, ignoreId) {
+  const [l, t, r, b] = footRect(state.x, state.y, hitbox);
+  return collider.blocked(l, t, r, b, ignoreId) && !collider.blocked(l, t, r, b, ignoreId, true);
+}
+
+/**
  * Tek bir input adimini uygular. SUNUCU VE ISTEMCI AYNI SONUCU URETMELI.
+ * Bir canavarin icinde baslayan adim canavarlara takilmaz (canlininIcinde); disarida baslayan takilir.
  *
  * @param state    {x, y, facing, moving}  - yerinde degistirilir
  * @param input    {up, down, left, right} - sadece tus durumlari
@@ -230,9 +240,8 @@ export function yuzDon(state, dx, dy) {
  * @param hitbox   {w, h}
  * @param collider Collider
  * @param ignoreId carpismada yok sayilacak engel id'si (kendisi)
- * @param canliyiGec canavarlara takilma (Collider.blocked) - oyuncu icin HIC verilmez
  */
-export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreId = null, canliyiGec = false) {
+export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreId = null) {
   let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
 
@@ -243,7 +252,7 @@ export function applyInput(state, input, dtSec, speed, hitbox, collider, ignoreI
 
   yuzDon(state, dx, dy);
   const dist = speed * dtSec;
-  kaydir(state, dx * dist, dy * dist, hitbox, collider, ignoreId, canliyiGec);
+  kaydir(state, dx * dist, dy * dist, hitbox, collider, ignoreId, canlininIcinde(state, hitbox, collider, ignoreId));
   return state;
 }
 

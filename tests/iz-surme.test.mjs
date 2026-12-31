@@ -3,13 +3,14 @@
  * izinden yurur; ulasamazsa birakir; donus tikanirsa engellere bakmadan eve yurur. Sunucu gerekmez: gercek
  * Scene, Mob, Player, handleAttack. Zaman tick'le ilerler, zar tohumludur.
  */
+import './_sahte-dom.mjs';
 import path from 'node:path';
 
 import {
   CANAVAR_IZ_ARALIK, ESTEN_UZAKLIK, IZ_NOKTA, MOB_CHASE_SPEED_MAX, MOB_DONUS_TIKALI_MS, MOB_DONUS_TOPLAM_MS,
   MOB_RETURN_SPEED, MOB_ULASAMAMA_MS, OYUNCU_IZ_ARALIK, PLAYER_HITBOX, PLAYER_SPEED,
 } from '../shared/constants.js';
-import { Collider, applyInput, footRect } from '../shared/movement.js';
+import { applyInput, footRect } from '../shared/movement.js';
 import { ERR, S2C } from '../shared/protocol.js';
 import { TiledMap } from '../shared/tiledMap.js';
 import { Content } from '../server/content/content.js';
@@ -23,6 +24,11 @@ import { canLoot } from '../server/game/corpse.js';
 import { duzYol, izSil, izYaz, sonrakiNokta, ulasamiyor } from '../server/game/izSurme.js';
 import { gotur } from '../server/game/uyanma.js';
 import { korumaBitir, varis } from '../server/game/varis.js';
+import { izgara, yolBul } from './_yol.mjs';
+
+const { ClientWorld } = await import('../client/js/world.js');
+const { LocalPlayer } = await import('../client/js/localPlayer.js');
+const { Data } = await import('../client/js/assets.js');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 let simdi = 1e9; Date.now = () => simdi;
@@ -56,11 +62,14 @@ function kur(satirlar) {
     else if (c !== '.') yer[c] = { x: x * 16 + 8, y: y * 16 + 12 };
     if (c === '#') harita.opaque[y * en + x] = 1;
   }));
-  const s = new Scene({ id: 'iz' }, harita, content, world);
+  const s = elleYurut(new Scene({ id: 'iz' }, harita, content, world));
   s.isNight = () => false;
-  // Oyuncuyu test yurutur (p.adim); izini gercek kod yazar
-  s._tickPlayer = (p, dt) => { p.adim?.(dt / 1000); s._indexChunk(p); izYaz(p); if (p.izsiz) izSil(p); };
   return { s, yer };
+}
+/** Oyuncuyu test yurutur (p.adim); izini gercek kod yazar. */
+function elleYurut(s) {
+  s._tickPlayer = (p, dt) => { p.adim?.(dt / 1000); s._indexChunk(p); izYaz(p); if (p.izsiz) izSil(p); };
+  return s;
 }
 const ACIK = (en, boy) => Array.from({ length: boy }, () => '.'.repeat(en));
 const kos = (s, sn, her = null) => {
@@ -333,6 +342,14 @@ for (const [ad, def, yerAdi] of [['kayanin', KURT, 'C'], ['suyun', GOLGE, 'S']])
 
 /* --- 4.4 canavarlar birbirine takilmaz --- */
 const DAR = ['####################', '#..C.....E.....P...#', '####################'];
+/** Sahnenin o anki canavarlarini agdan alan gercek istemci dunyasi. */
+function istemciDunya(s) {
+  Data.mobs = content.mobs;
+  const w = new ClientWorld();
+  w.setMap(s.map);
+  w.applySnapshot({ add: [...s.entities.values()].filter((e) => e instanceof Mob).map((e) => e.netState()) });
+  return w;
+}
 {
   const { s, yer } = kur(DAR), tikac = uyusuk(s, DOMUZ, yer.E), p = oyuncu(s, yer.P), m = uyusuk(s, GOLGE, yer.C);
   kovalat(m, p); m.nextThinkAt = Infinity;
@@ -349,11 +366,7 @@ const DAR = ['####################', '#..C.....E.....P...#', '##################
   kos(s, 4);
   ok('4.4b Bosta gezen canavar bugunku gibi takilir', w.x > yer.E.x - 40 && w.x < yer.E.x - 13, `${(yer.E.x - w.x).toFixed(1)} px`);
 
-  // Istemci (client/js/world.js) engeli isaretsiz kaydeder; oyuncu iki tarafta da ayni yerde durur
-  const istemci = new Collider(s.map);
-  for (const e of s.entities.values()) {
-    if (e instanceof Mob) istemci.addBlocker(e.id, { x: e.x, y: e.y, ...e.def.collision, opaque: false, shadow: null });
-  }
+  const istemci = istemciDunya(s).collider;
   const surukle = (c) => {
     const o = { x: yer.P.x, y: yer.P.y };
     for (let i = 0; i < 40; i++) applyInput(o, { left: true }, 0.05, PLAYER_SPEED, PLAYER_HITBOX, c, 1);
@@ -370,6 +383,32 @@ const DAR = ['####################', '#..C.....E.....P...#', '##################
   Object.assign(a, { ai: 'wander', wanderTarget: { x: 100, y: 160 } });
   kos(s, 3);
   ok('4.4d Ust uste kalan iki bosta canavar ayrilabilir', a.x < 110 && b.x === 163, `${a.x.toFixed(0)}`);
+}
+{ // Canavar oyuncunun ustunde ya da dibinde, kaya ve su yakinda: ayni tuslar gercek istemciyi ve gercek sunucuyu ayni yere goturur
+  const KAYALI = ['####################', ...Array(4).fill('#..................#'), '#.....~~......##...#', ...Array(4).fill('#..................#'), '####################'];
+  const TUS = ['left', 'right', 'up', 'down'], sec = (n) => Math.floor(Math.random() * n); tohum = 11;
+  let kosu = 0, ustunde = 0, ayrilan = 0, enFark = 0;
+  while (kosu < 150) {
+    const { s } = kur(KAYALI); delete s._tickPlayer;                          // girdiyi sunucunun kendisi islesin
+    const m = uyusuk(s, sec(2) ? DOMUZ : content.mobs.mob_bear, { x: 120 + Math.random() * 100, y: 70 + Math.random() * 30 });
+    const p = oyuncu(s, { x: 40, y: 40 }), x = m.x + Math.random() * 40 - 20, y = m.y + Math.random() * 24 - 12;
+    if (kati(s, m) || s.collider.blocked(...footRect(x, y, PLAYER_HITBOX), p.id, true)) continue;
+    Object.assign(p, { x, y }); s._indexChunk(p);
+    kosu++; if (s.collider.blocked(...footRect(x, y, PLAYER_HITBOX), p.id)) ustunde++;
+    const lp = new LocalPlayer(Object.assign(istemciDunya(s), { selfId: p.id }), {
+      send: (t, g) => p.inputQueue.push({ seq: g.seq, dt: g.dt, up: !!g.u, down: !!g.d, left: !!g.l, right: !!g.r, run: !!g.run }),
+    });
+    lp.reset(x, y);
+    let tus = {}, fark = 0;
+    for (let i = 0; i < 24 && fark < 1e-6; i++) {
+      if (i % 6 === 0) tus = { [TUS[sec(4)]]: true, [TUS[sec(4)]]: true, run: sec(3) === 0 };
+      lp._step(tus); kos(s, 0.05); fark = uzaklik(lp.state, p);
+    }
+    if (fark >= 1e-6) ayrilan++;
+    enFark = Math.max(enFark, fark);
+  }
+  ok('4.4e Canavar ustundeyken de sunucu ve istemci ayni', ayrilan === 0 && ustunde > 40,
+    `${kosu} kosu, ${ustunde} tanesi icinde basladi; ayrilan ${ayrilan}, en buyuk fark ${enFark.toFixed(2)} px`);
 }
 
 /* --- 4.5 esinden ayrilma --- */
@@ -461,7 +500,47 @@ for (const def of [KURT, GOLGE, DOMUZ]) {
   const evde = k.at();
   ok('4.6c Bas evine varinca cani dolu ve yine vurulabilir', !k.m.dokunulmaz && evde.hasar > 0 && k.m.hp === k.m.maxHp - evde.hasar);
   k.s._mobGiveUp(k.m);
-  ok('4.6d Tasmadan ya da izini kaybedip donen bas dokunulmaz degildir', k.m.ai === 'return' && !k.m.dokunulmaz);
+  ok('4.6d Izini kaybedip donen bas dokunulmaz degildir', k.m.ai === 'return' && !k.m.dokunulmaz);
+}
+/* Tasmanin bittigi yerin hemen disinda duran okcu: canavar gelir, doner. Donerken de vurulabilen bas hic vurmadan olurdu. */
+for (const bas of [true, false]) {
+  const { s } = kur(ACIK(30, 8)), p = okcu(s, { x: 180, y: 64 });
+  const m = canli(s, { ...KURT, bas, pack: 0, hp: 5000, leashRange: 60 }, { x: 60, y: 64 });
+  const gelirken = { hasar: 0, ok: 0, red: 0 }, donerken = { hasar: 0, ok: 0, red: 0 }; let bekleme = true;
+  kovalat(m, p);
+  kos(s, 8, () => {
+    p.hp = p.maxHp;
+    if (m.ai !== 'chase' && m.ai !== 'return') return false;             // evinde
+    const donuyor = m.ai === 'return', v = p.at(m), n = donuyor ? donerken : gelirken;
+    if (v) { n.hasar += v.hasar; n.ok += v.ok; n.red += v.hata?.code === ERR.UNREACHABLE && v.hata.message === 'Ulaşılamıyor.' ? 1 : 0; }
+    if (donuyor && v) bekleme &&= p.attackReadyAt <= simdi;
+  });
+  const can = m.hp; p.attackReadyAt = 0;
+  const evde = p.at(m), ayrinti = `gelirken ${JSON.stringify(gelirken)}, donerken ${JSON.stringify(donerken)}, evde can ${can}`;
+  if (bas) {
+    ok('4.6d2 Tasmasi bitip donen bas dokunulmazdir: "Ulaşılamıyor.", ok ve bekleme harcanmaz; evinde cani dolar, yine vurulur',
+      gelirken.hasar > 0 && donerken.red > 0 && donerken.hasar === 0 && donerken.ok === 0 && bekleme
+        && m.homeDist() <= 4 && can === m.maxHp && evde.hasar > 0 && evde.ok === 1, ayrinti);
+  } else ok('4.6d3 Bas olmayan tasmadan donerken de vurulur', donerken.hasar > 0 && donerken.ok > 0 && donerken.red === 0, ayrinti);
+}
+{ // Gercek in: tasmanin (300 px) hemen disinda, ayiya acik uc yer. Oyuncu ayiyi bir okla uyandirir, yerine doner, durup atar
+  const ID = 'ic_magara_3', { map } = izgara(ID), def = content.sceneList.find((d) => d.id === ID); tohum = 7;
+  const sonuc = [[96, 70], [79, 89], [114, 74]].map(([kx, ky]) => {
+    const s = elleYurut(new Scene(def, map, content, world)), canlilar = [...s.entities.values()].filter((e) => e instanceof Mob);
+    const ayi = canlilar.find((m) => m.def.bas), yol = yolBul(ID, kx, ky, 100, 88).map(([x, y]) => ({ x: x * 16 + 8, y: y * 16 + 12 }));
+    for (const m of canlilar) if (m !== ayi) s.removeEntity(m);
+    const p = okcu(s, yol[0]); yuru(p, yol); korumaBitir(p); let donus = null, isabet = 0, red = 0;
+    kos(s, 60, () => {
+      p.hp = p.maxHp;
+      if (donus && !donus.bitti()) return;
+      const v = p.at(ayi); if (v?.hasar > 0) isabet++; if (v?.hata?.code === ERR.UNREACHABLE) red++;
+      if (!donus && isabet) donus = yuru(p, yol.slice(0, yol.findIndex((n) => uzaklik(n, p) < 17) + 1).reverse());
+      return ayi.isAlive();
+    });
+    return { can: ayi.hp, evde: ayi.homeDist() < 60 && ayi.ai !== 'return', isabet, red };
+  });
+  ok('4.6d4 Magaranin ayisi ininin disinda duran okcuya bedava av olmaz: 60 sn sonra evinde, cani dolu',
+    sonuc.every((r) => r.can === content.mobs.mob_bear.hp && r.evde && r.isabet > 1 && r.red > 0), sonuc.map((r) => JSON.stringify(r)).join(' '));
 }
 {
   const k = kiyida(PUSKURTEN, { ates: false });

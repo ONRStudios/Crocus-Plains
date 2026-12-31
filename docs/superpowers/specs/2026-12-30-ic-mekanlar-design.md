@@ -223,10 +223,12 @@ yalniz mezarlik iskeletlerinin %6'si etkileniyor, isin basina 2 us.
   asarsa evine **engelsiz** yurur (kayaya, suya ve suse takilmaz). Isinlanma YOK: canavar oyuncunun gozu onunde kaybolmaz.
   Uyuyan bolgedeki `_mobEveDon` bugunku gibi kalir.
 - **Canavarlar birbirine takilmaz:** kovalayan ve donen canavar icin diger canavarlar engel degildir (oyuncu icin yine engeldir;
-  yarasa ona da degil). Vurus menzilinde duranlar ust uste binmesin diye en yakin esinden yavasca ayrilir.
+  yarasa ona da degil). Canavar oyuncunun ustune gelirse oyuncu donmaz, icinden yuruyup cikar. Vurus menzilinde duranlar
+  ust uste binmesin diye en yakin esinden yavasca ayrilir.
 - **Gorup de ulasamazsa** (nehrin, ucurumun karsisi): 4 sn boyunca hem yaklasamaz hem vuramazsa birakir, evine doner, cani dolar.
   Yoksa karsi kiyidan okla ayi avlanir, sandik bedavaya acilirdi. Bas ve ara canavar bu donuste **dokunulmazdir** (vuran
-  "Ulaşılamıyor" gorur); kucuk canavarlar bugunku gibi vurulabilir.
+  "Ulaşılamıyor" gorur); kucuk canavarlar bugunku gibi vurulabilir. Tasmasi bitip donen bas canavar da dokunulmazdir: ininin
+  hemen disinda duran okcu ayiyi 36 okla, hic vurulmadan olduruyordu.
 - **Tam yon:** kovalayan ve donen canavar 8 yon yerine hedefe tam yonde yurur; yoksa dar araliktan sapip koseye takilir. Hiz ayni.
 - 3 sn goremezse birakma kurali (7.2) ve tasma aynen kalir: iz surme canavari sonsuz takipci yapmaz.
 
