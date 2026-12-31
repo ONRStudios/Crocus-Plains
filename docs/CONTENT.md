@@ -216,7 +216,7 @@ uc katinda tur basina takilma `tests/magara-takilma.test.mjs` ile olculur, sinir
 |---|---|---|
 | `isigaGelir` | `140` | px. Yanan isik tasiyan oyuncuyu bu uzakliktan fark eder; isiksiza `aggroRange` gecerlidir, bu yuzden ondan buyuk yaz. Gorusu kesen sey bunu da keser. Yarasa. |
 | `isirik` | `{ "effect": "slowed", "ms": 2000 }` | hasar veren her vurus oyuncuya bu etkiyi verir; `effect` `data/effects.json` icindeki bir kimliktir. Orumcek. |
-| `bas` | `true` | bas canavar: ulasamadigi oyuncudan evine donerken hasar almaz, vurana "Ulaşılamıyor." yazar. Guvenli yerden okla bedava oldurulmesin. Yasli ayi. |
+| `bas` | `true` | bas canavar: ulasamadigi oyuncudan ya da tasmasinin (`leashRange`) ucundan evine donerken hasar almaz, vurana "Ulaşılamıyor." yazar. Karsi kiyidan ya da tasmanin hemen disindan okla bedava oldurulmesin. Yasli ayi. |
 | `ucar` | `true` | yalniz gorunus: dururken de dort kareyi oynatir (kanat cirpar). |
 
 `isigaGelir` ya da `isirik` bozuksa sunucu acilmaz, hangi canlida ne beklendigini yazar.
@@ -4118,7 +4118,7 @@ Mağaranın ikinci yarısı (sandıklar ve Ağ Anası) yapılırken haritaları 
 **Şimdi küçük bir değişiklik istiyorsanız** onu Tiled'da değil listede yapın; ikinci yarıda da kalır:
 
 1. `tools/ic/magara/elle.js` dosyasını açın. Her satır bir nesnedir: `['fici', 47.5, 79.6]` adı, soldan ve üstten karosudur (nesnenin ayağı).
-2. Sayıyı değiştirin, dosyayı kaydedin. Üç karo tutan nesnelerde (`obek`, `sutun`, `halat`) ilk sayı `,5` ile biter: `61.5`.
+2. Sayıyı değiştirin, dosyayı kaydedin. Üç karo tutan nesnelerde (`obek1`-`4`, `sutun1`-`4`, `halat_inis`, `halat_cikis`) ilk sayı `,5` ile biter: `61.5`.
 3. `npm run gen:ic-magara:force`: üç katı yeniden yazar (yaklaşık 10 saniye).
 4. `npm test`.
 
@@ -4143,7 +4143,7 @@ Canavar ya da kaynak **sayısını** değiştirdiyseniz aynı sayıyı `tests/ma
 **Nesneler**
 
 - `ic_nesne` setinde: `dikit_k1`-`k4` (küçük), `dikit_o1`-`o4` (orta), `dikit_b1`-`b4` (büyük), `obek1`-`4` (dikit öbeği), `sutun1`-`4`, `isikmantar1`-`3`, `kese1`-`3` (yumurta kesesi), `mum`, `halat_inis`, `halat_cikis`, `catlak`. Engeli ve ışığı kendindendir. Nesne koymanın kuralları bölüm 42'dedir.
-- **Üç karo tutanlar** (`obek`, `sutun`, `halat_inis`) karonun tam ortasında durur, yoksa oyuncu bir yanında boşluğa çarpar. Yenisini setten sürüklemek yerine haritadakini kopyalayın ve `X` değerini yalnız **16'nın katı** kadar değiştirin: 16 fazlası bir karo sağdır.
+- **Üç karo tutanlar** (`obek1`-`4`, `sutun1`-`4`, `halat_inis`, `halat_cikis`) karonun tam ortasında durur, yoksa oyuncu bir yanında boşluğa çarpar. Yenisini setten sürüklemek yerine haritadakini kopyalayın ve `X` değerini yalnız **16'nın katı** kadar değiştirin: 16 fazlası bir karo sağdır.
 - `mum` ve `isikmantar` ışığını kendi verir, `lights` katmanına nokta koymayın.
 - `catlak` ve `ic_raf` (asılı raf) kaya duvarının yüzüne konur, yere değil.
 - Ağaç koymayın. Başka bir nesnede `bilinmeyen engel türü "govde"` uyarısı çıkarsa nesneye `engel` (string) özelliği verin, değeri `alcak` olsun.
@@ -4204,7 +4204,7 @@ Resim haritanın diskteki halidir, karanlık ve ışık çizilmez. Oyunda görme
 | `önceki bir yazma yarıda kesilmiş` | bilgisayar ya da araç yazarken kapanmış; dosyaların bir kısmı yeni, bir kısmı eski olabilir | aşağıda |
 | `dosya salt okunur ya da başka bir programda açık` | dosya kilitli | o programı kapatıp yeniden çalıştırın |
 
-**Yarıda kesilen yazma.** Üretici yazmadan önce her dosyanın yanına yedeğini koyar (`ic_magara_1.tmj.eski`), işi bitince siler. Araya elektrik kesintisi girerse yedekler kalır ve sonraki çalıştırma hepsini sayıp durur. İki yol var:
+**Yarıda kesilen yazma.** Üretici yazmadan önce her dosyanın yanına yedeğini koyar (`ic_magara_1.tmj.eski`), işi bitince siler. Araya elektrik kesintisi girerse yedekler kalır ve dosya yazacak ilk çalıştırma (`:force` ya da `--zemin`) hepsini sayıp durur. İki yol var:
 
 - **Eski hale dönmek:** listedeki her yedeğin adından sondaki `.eski`yi silin, aynı adlı dosyanın yerine geçsin. Yanında `değişmemiş` yazanı geri koymayın, silin.
 - **Şimdiki dosyalarla sürdürmek:** haritayı Tiled'da açıp doğru olduğundan emin olun, yedekleri silin.
@@ -4226,4 +4226,5 @@ Bu numaralar `magara` testinin satırlarıdır.
 | `10.3a`, `10.3b` | bir nesne yolu kapatıyor; bir yere ya da kaynağa yürünemiyor | nesneyi yoldan çekin |
 | `10.5a`, `10.5a2` | canavarın evi dolu ya da çevresi dar; satırda türü ve karosu yazar | açık yere taşıyın |
 | `10.5c`, `10.5d` | bir kristalin ışığı ayağında değil ya da `lights` katmanında tanınmayan bir tür var | noktayı kristalin ayağına taşıyın, `kind` değerini düzeltin |
-| `magara-takilma` `12.1b` | bir tür, kovalarken 100 denemenin 5'inden çoğunda takılıyor; satırda kat, tür ve yüzde yazar | son koyduğunuz nesnelerin arasını açın |
+| `magara-takilma` `12.1b` | bir tür, kovalarken 100 denemenin 5'inde ya da daha çoğunda takılıyor, ya da 94'ünden azında oyuncuya yetişiyor; satırda kat, tür ve iki yüzde yazar | son koyduğunuz nesnelerin arasını açın |
+| `magara-takilma` `12.1c` | kovalamayı bırakan bir canavar evine dönemiyor; satırda kat, tür ve en uzun dönüş süresi yazar | canavarın evini açık bir yere taşıyın, çevresini boşaltın |

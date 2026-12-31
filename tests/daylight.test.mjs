@@ -827,6 +827,11 @@ console.log('\n--- isik turu dogrulamasi ---');
     const m = hata({ parilti });
     ok(`T5.7c parilti bozuk: ${JSON.stringify(parilti)}`, /kristal/.test(m) && /"parilti"/.test(m) && /üç tam sayı/.test(m), m);
   }
+  ok('T5.7d sabit ve hale true da false da olur', [true, false].every((v) => hata({ sabit: v, hale: v }) === ''));
+  for (const alan of ['sabit', 'hale']) for (const deger of ['false', 0, 1, null]) {
+    const m = hata({ [alan]: deger });
+    ok(`T5.7e ${alan} bozuk: ${JSON.stringify(deger)}`, /kristal/.test(m) && m.includes(`"${alan}"`) && /true ya da false olmalı/.test(m), m);
+  }
 }
 
 /* ========================================================================== */

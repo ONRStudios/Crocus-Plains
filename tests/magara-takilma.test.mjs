@@ -31,7 +31,7 @@ const DOSYA = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(D
 const KATLAR = [1, 2, 3], ID = (n) => `ic_magara_${n}`;
 
 const SINIR = 5;                 // % takilan - her katta her tur icin; asilirsa neden bulunur, sinir gevsetilmez
-const YETISEN = 90;              // % - yururken izini kaybedenler cogalirsa da belli olsun
+const YETISEN = 94;              // % - yururken izini kaybedenler cogalirsa da belli olsun
 const EN_AZ = 30;                // her turden en az bu kadar kovalama olculmus olmali
 const DENEME = 300;              // her turden bu kadar kovalama denenir
 const KOVALAMA_TICK = 400;       // 20 sn'de ne yetisen ne birakan canavar takilmistir

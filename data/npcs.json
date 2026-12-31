@@ -272,7 +272,7 @@
           ]
         },
         "tip": {
-          "text": "Ay mantarı o. Gündüz boşuna arama, yalnız geceleri, orman içinde çıkar. Karanlıkta ışığından tanırsın.",
+          "text": "Ay mantarı o. Gündüz boşuna arama, yalnız geceleri, orman içinde çıkar. Bir de kuzeydeki mağarada; orası hep karanlık, gündüz de bulunur. Karanlıkta ışığından tanırsın.",
           "options": [{ "text": "Bir gece bakarım.", "goto": null }]
         }
       }

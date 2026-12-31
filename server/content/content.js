@@ -429,7 +429,8 @@ this.mobSettings = {
 
     /* --- Isik turleri (data/lights.json) ---------------------------------
      * Bozuk "guc" isigi sessizce yok eder ya da cezayi yanlis kaldirir,
-     * bozuk "parilti" ekranda renk yerine hicbir sey birakir. */
+     * bozuk "parilti" ekranda renk yerine hicbir sey birakir; tirnak icinde
+     * yazilan true/false hic yazilmamis sayilirdi (shared/light.js). */
     for (const t of this.lights.types || []) {
       if (t.guc !== undefined && !(typeof t.guc === 'number' && t.guc > 0 && t.guc <= 1)) {
         err.push(`lights.json/${t.id}: "guc" 0'dan büyük, en çok 1 olan bir sayı olmalı`);
@@ -437,6 +438,9 @@ this.mobSettings = {
       const p = t.parilti;
       if (p !== undefined && !(Array.isArray(p) && p.length === 3 && p.every((v) => Number.isInteger(v) && v >= 0 && v <= 255))) {
         err.push(`lights.json/${t.id}: "parilti" 0 ile 255 arasında üç tam sayı olmalı, örneğin [44, 70, 104]`);
+      }
+      for (const alan of ['sabit', 'hale']) {
+        if (t[alan] !== undefined && typeof t[alan] !== 'boolean') err.push(`lights.json/${t.id}: "${alan}" true ya da false olmalı (tırnaksız)`);
       }
     }
 
